@@ -84,7 +84,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       fieldsdialog.pas   small multi-field dialog built in code
       spelldialog.pas    the Spelling window
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (551 tests)
+    tests/               FPCUnit suite (558 tests)
     windows/             what the Windows builds ship beside OpenWP.exe:
                          libhunspell.dll per target, dict/en_US, and the
                          script that builds the DLL
@@ -312,8 +312,15 @@ On Windows without the shell scripts, the equivalent for the tests is
   hyphens and hard hyphens split it, and words with digits, single letters,
   e-mail and web addresses are not checked, nor (by default; a box in the
   window) words in capitals.  Typographic apostrophes (don’t) are checked
-  like plain ones and kept in the suggestions.  Body text only for now (not
-  headers, footers or footnotes, like Find).  The dictionaries are Hunspell's
+  like plain ones and kept in the suggestions.  After the body come the
+  headers, footers and footnotes, in document order (with a selection, those
+  whose code lies inside it); the window says where the word is ("In Footnote
+  2:") and the document shows the footnote's number selected, or the caret at
+  the header's code.  A change there is written into the header or note at
+  once and is one undo step of its own; Change all also reaches every
+  header, footer and footnote.  If a note is changed meanwhile (undo, or
+  edited by hand), its check starts again from its beginning.  Codes nested
+  inside a header or note are not looked into.  The dictionaries are Hunspell's
   (`NAME.aff` + `NAME.dic`), looked for in a `dict` folder next to the
   program, a `dict` folder in the settings folder and, on Linux,
   `/usr/share/hunspell` and the myspell folders; the window lists every one
@@ -674,7 +681,7 @@ codes keeps them as unknown elements and writes them back unchanged.
 Tables, text wrapped around graphics, named styles, endnotes, headers, footers, page numbers and footnotes in WordPerfect export,
 lists as real lists in exported ODT and Word files (they are written as text),
 paragraph numbers in WordPerfect files as `LIST` codes,
-spell checking of headers, footers and footnotes, a special-character picker.  Input methods (composing accents, CJK) go through
+a special-character picker.  Input methods (composing accents, CJK) go through
 the toolkit's normal text input; that path has not been tested here.  See `docs/DESIGN-NOTES.md`.
 
 ## License

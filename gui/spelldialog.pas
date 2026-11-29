@@ -20,7 +20,7 @@ type
 
   TSpellForm = class(TForm)
   private
-    FWord: TLabel;
+    FWord, FWordLabel: TLabel;
     FChangeTo: TEdit;
     FList: TListBox;
     FLanguage: TComboBox;
@@ -46,7 +46,9 @@ type
     { ANames holds Name=path pairs as ListDictionaries gives them (nil keeps
       the list); ACurrent is selected. }
     procedure SetLanguages(ANames: TStrings; const ACurrent: string);
-    procedure ShowWord(const AWord: UnicodeString; const ASuggestions: TWordList);
+    { AWhere is '' in the body, else 'Header A', 'Footnote 2' and so on. }
+    procedure ShowWord(const AWord: UnicodeString; const ASuggestions: TWordList;
+      const AWhere: string);
     { The check is complete (or cannot go on): the buttons are disabled. }
     procedure ShowDone(const AText: string);
     procedure SetStatus(const AText: string);
@@ -78,10 +80,10 @@ begin
   KeyPreview := True;
   OnClose := @FormClosed;
 
-  L := TLabel.Create(Self);
-  L.Parent := Self;
-  L.Caption := 'Not in dictionary:';
-  L.SetBounds(12, 14, 120, 20);
+  FWordLabel := TLabel.Create(Self);
+  FWordLabel.Parent := Self;
+  FWordLabel.Caption := 'Not in dictionary:';
+  FWordLabel.SetBounds(12, 14, 120, 20);
   FWord := TLabel.Create(Self);
   FWord.Parent := Self;
   FWord.SetBounds(136, 14, 220, 20);
@@ -246,11 +248,16 @@ begin
   end;
 end;
 
-procedure TSpellForm.ShowWord(const AWord: UnicodeString; const ASuggestions: TWordList);
+procedure TSpellForm.ShowWord(const AWord: UnicodeString; const ASuggestions: TWordList;
+  const AWhere: string);
 var
   S: UnicodeString;
   C: TSpellCommand;
 begin
+  if AWhere = '' then
+    FWordLabel.Caption := 'Not in dictionary:'
+  else
+    FWordLabel.Caption := 'In ' + AWhere + ':';
   FWord.Caption := UTF8Encode(AWord);
   FList.Items.BeginUpdate;
   try
@@ -280,6 +287,7 @@ procedure TSpellForm.ShowDone(const AText: string);
 var
   C: TSpellCommand;
 begin
+  FWordLabel.Caption := 'Not in dictionary:';
   FWord.Caption := '';
   FChangeTo.Text := '';
   FList.Items.Clear;

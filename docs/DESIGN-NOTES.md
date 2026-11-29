@@ -1002,4 +1002,16 @@ used.  The same engine could drive optional underlining later.
 * **Skip all** is a list kept for the session of the program, not stored in
   the document (no file format change).  **Add** goes to `words.txt` in the
   settings folder (portable-aware through `AppDataFolder`).
-* Body text only for the first version, as Find.
+* **Headers, footers and footnotes** come after the body, in document order
+  (2026-11-29).  Each is checked by a nested `TSpellSession` over a copy of
+  its content in an editor of its own (contents off, `StartToEnd`, so it
+  never wraps); a change is written back at once by `ReplaceCode` with a new
+  code holding a copy of the changed content, inside a 'Spelling' group, so
+  each change is one undo step in the main document.  A second phase rather
+  than in-line order keeps the caret-as-cursor rule of the body intact.
+  Because replacing a code gives it a new element ID and undo brings the old
+  one back, the session keeps every ID a code has had.  Before acting on a
+  note it checks that the code still holds what its copy started from
+  (`ContentsEqual`); if not, it starts that note again.  Change all runs over
+  the body and every content code in one group, then goes on in the current
+  note after the changed word.

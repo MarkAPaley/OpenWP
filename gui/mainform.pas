@@ -1498,7 +1498,8 @@ begin
   if (FSpellSession = nil) or (FSpellForm = nil) then
     Exit;
   if FSpellSession.FindNext then
-    FSpellForm.ShowWord(FSpellSession.CurrentWord, FSpellSession.Suggestions)
+    FSpellForm.ShowWord(FSpellSession.CurrentWord, FSpellSession.Suggestions,
+      FSpellSession.Where)
   else
   begin
     if FSpellSession.WordsChecked = 1 then

@@ -58,6 +58,32 @@ type
     procedure SwitchingSpellerChecksTheWordAgain;
   end;
 
+  TSpellContentTests = class(TTestCase)
+  private
+    Doc: TDocument;
+    Ed: TEditor;
+    Speller: TListSpeller;
+    Skipped: TStringList;
+    Session: TSpellSession;
+    function Content(const AText: UnicodeString): TDocument;
+    { Body "teh cat", Header A "hedaer cat" at the start, a footnote
+      "dgo on mat" at the end. }
+    procedure BuildSample;
+    function CodeText(AKind: TInlineKind): UnicodeString;
+    function Remaining: UnicodeString;
+  protected
+    procedure SetUp; override;
+    procedure TearDown; override;
+  published
+    procedure HeadersAndNotesComeAfterTheBody;
+    procedure ChangeInANoteIsWrittenBackAsOneUndoStep;
+    procedure ChangeAllReachesHeadersAndNotes;
+    procedure ChangeAllFromANoteGoesOnInIt;
+    procedure SelectionLimitsTheNotes;
+    procedure UndoMeanwhileStartsTheNoteAgain;
+    procedure TheNoteNumberIsSelected;
+  end;
+
   THunspellTests = class(TTestCase)
   published
     procedure ChecksAndSuggestsWithEnUS;
@@ -426,6 +452,189 @@ begin
   end;
 end;
 
+{ ---- headers, footers and footnotes ---- }
+
+procedure TSpellContentTests.SetUp;
+var
+  W: UnicodeString;
+  O: TSpellWordOptions;
+begin
+  Doc := TDocument.Create;
+  Ed := TEditor.Create(Doc);
+  Speller := TListSpeller.Create;
+  for W in ['the', 'cat', 'on', 'mat', 'dog', 'header'] do
+    Speller.AddWord(W);
+  Skipped := TStringList.Create;
+  Skipped.CaseSensitive := True;
+  O.SkipAllCaps := True;
+  Session := TSpellSession.Create(Ed, Speller, Skipped, O);
+end;
+
+procedure TSpellContentTests.TearDown;
+begin
+  Session.Free;
+  Skipped.Free;
+  Speller.Free;
+  Ed.Free;
+  Doc.Free;
+end;
+
+function TSpellContentTests.Content(const AText: UnicodeString): TDocument;
+begin
+  Result := TDocument.Create;
+  Result.AppendText(Result.Paragraphs[0], AText);
+end;
+
+procedure TSpellContentTests.BuildSample;
+begin
+  Ed.TypeText('teh cat');
+  Ed.MoveDocumentStart(False);
+  Ed.InsertCode(THeaderFooterElement.Create(hfHeaderA, hoEveryPage, Content('hedaer cat')));
+  Ed.MoveDocumentEnd(False);
+  Ed.InsertFootnote(Content('dgo on mat'));
+  Ed.MoveDocumentStart(False);
+end;
+
+function TSpellContentTests.CodeText(AKind: TInlineKind): UnicodeString;
+var
+  P, E: Integer;
+begin
+  for P := 0 to Doc.ParagraphCount - 1 do
+    for E := 0 to Doc.Paragraphs[P].Count - 1 do
+      if Doc.Paragraphs[P][E].Kind = AKind then
+      begin
+        if AKind = ikFootnote then
+          Exit(TFootnoteElement(Doc.Paragraphs[P][E]).Content.Paragraphs[0].PlainText)
+        else
+          Exit(THeaderFooterElement(Doc.Paragraphs[P][E]).Content.Paragraphs[0].PlainText);
+      end;
+  Result := '(none)';
+end;
+
+{ The unknown words still found, as where:word, skipping each. }
+function TSpellContentTests.Remaining: UnicodeString;
+begin
+  Result := '';
+  while Session.FindNext do
+  begin
+    if Result <> '' then
+      Result := Result + '|';
+    if Session.Where <> '' then
+      Result := Result + UTF8Decode(Session.Where) + ':';
+    Result := Result + Session.CurrentWord;
+    Session.Skip;
+  end;
+end;
+
+procedure TSpellContentTests.HeadersAndNotesComeAfterTheBody;
+begin
+  BuildSample;
+  Session.Start;
+  AssertU('teh|Header A:hedaer|Footnote 1:dgo', Remaining);
+  AssertTrue(Session.Finished);
+  AssertEquals('words checked: 2 + 2 + 3', 7, Session.WordsChecked);
+end;
+
+procedure TSpellContentTests.ChangeInANoteIsWrittenBackAsOneUndoStep;
+begin
+  BuildSample;
+  Session.Start;
+  AssertTrue(Session.FindNext);
+  Session.Skip;                       { teh }
+  AssertTrue(Session.FindNext);
+  AssertU('hedaer', Session.CurrentWord);
+  AssertU('header', Session.Suggestions[0]);
+  Session.Change('header');
+  AssertU('header cat', CodeText(ikHeaderFooter));
+  AssertTrue(Session.FindNext);
+  AssertU('dgo', Session.CurrentWord);
+  Session.Change('dog');
+  AssertU('dog on mat', CodeText(ikFootnote));
+  AssertFalse(Session.FindNext);
+  AssertEquals('changed', 2, Session.WordsChanged);
+  Ed.Undo;
+  AssertU('the note change undone', 'dgo on mat', CodeText(ikFootnote));
+  AssertU('the header change stays', 'header cat', CodeText(ikHeaderFooter));
+  Ed.Undo;
+  AssertU('hedaer cat', CodeText(ikHeaderFooter));
+  AssertU('the body is untouched', 'teh cat' + WideChar($FFFC), Doc.Paragraphs[0].PlainText);
+  AssertInvariants('after undo', Doc);
+end;
+
+procedure TSpellContentTests.ChangeAllReachesHeadersAndNotes;
+begin
+  Ed.TypeText('teh cat');
+  Ed.MoveDocumentStart(False);
+  Ed.InsertCode(THeaderFooterElement.Create(hfFooterB, hoEveryPage, Content('teh mat')));
+  Ed.MoveDocumentEnd(False);
+  Ed.InsertFootnote(Content('on teh mat, teh'));
+  Ed.MoveDocumentStart(False);
+  Session.Start;
+  AssertTrue(Session.FindNext);
+  AssertU('teh', Session.CurrentWord);
+  AssertEquals('changed', 4, Session.ChangeAll('the'));
+  AssertU('the cat' + WideChar($FFFC), Doc.Paragraphs[0].PlainText);
+  AssertU('the mat', CodeText(ikHeaderFooter));
+  AssertU('on the mat, the', CodeText(ikFootnote));
+  AssertU('nothing is left', '', Remaining);
+  Ed.Undo;
+  AssertU('teh cat' + WideChar($FFFC), Doc.Paragraphs[0].PlainText);
+  AssertU('teh mat', CodeText(ikHeaderFooter));
+  AssertU('on teh mat, teh', CodeText(ikFootnote));
+end;
+
+procedure TSpellContentTests.ChangeAllFromANoteGoesOnInIt;
+begin
+  Ed.TypeText('cat');
+  Ed.InsertFootnote(Content('teh dgo on teh xyz'));
+  Ed.MoveDocumentStart(False);
+  Session.Start;
+  AssertTrue(Session.FindNext);
+  AssertU('teh', Session.CurrentWord);
+  AssertEquals('Footnote 1', Session.Where);
+  AssertEquals(2, Session.ChangeAll('the'));
+  AssertU('the dgo on the xyz', CodeText(ikFootnote));
+  AssertU('carries on after the changed word', 'Footnote 1:dgo|Footnote 1:xyz', Remaining);
+end;
+
+procedure TSpellContentTests.SelectionLimitsTheNotes;
+begin
+  Ed.TypeText('cat ');
+  Ed.InsertFootnote(Content('aaa'));
+  Ed.TypeText(' cat ');
+  Ed.InsertFootnote(Content('bbb'));
+  Ed.TypeText(' cat');
+  Ed.SelectTextRange(0, 6, 11);   { around the second note only }
+  Session.Start;
+  AssertU('Footnote 2:bbb', Remaining);
+end;
+
+procedure TSpellContentTests.UndoMeanwhileStartsTheNoteAgain;
+begin
+  Ed.TypeText('cat');
+  Ed.InsertFootnote(Content('dgo xyz'));
+  Ed.MoveDocumentStart(False);
+  Session.Start;
+  AssertTrue(Session.FindNext);
+  Session.Change('dog');
+  AssertTrue(Session.FindNext);
+  AssertU('xyz', Session.CurrentWord);
+  Ed.Undo;                            { the user undoes the change by hand }
+  Session.Skip;                       { does nothing to the stale copy }
+  AssertU('dgo xyz', CodeText(ikFootnote));
+  AssertU('the note is checked again', 'Footnote 1:dgo|Footnote 1:xyz', Remaining);
+end;
+
+procedure TSpellContentTests.TheNoteNumberIsSelected;
+begin
+  Ed.TypeText('cat');
+  Ed.InsertFootnote(Content('dgo'));
+  Ed.MoveDocumentStart(False);
+  Session.Start;
+  AssertTrue(Session.FindNext);
+  AssertU(WideChar($FFFC), Ed.SelectedText);
+end;
+
 { ---- Hunspell ---- }
 
 procedure THunspellTests.ChecksAndSuggestsWithEnUS;
@@ -470,5 +679,6 @@ end;
 initialization
   RegisterTest(TSpellWordTests);
   RegisterTest(TSpellSessionTests);
+  RegisterTest(TSpellContentTests);
   RegisterTest(THunspellTests);
 end.
