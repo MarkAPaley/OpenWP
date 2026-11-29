@@ -91,7 +91,7 @@ function PrintPdfFileEx(const AFileName, APrinter: string; ACopies: Integer;
 implementation
 
 uses
-  Process
+  Process, Pipes
   {$IFDEF MSWINDOWS}, Windows, ShellApi, Registry{$ENDIF};
 
 function BuildLpCommand(const ALp, AFileName, APrinter: string; ACopies: Integer): TPrintJob;
@@ -359,7 +359,25 @@ var
   I: Integer;
   Buf: TPipeBuf;
   N: Integer;
-  Text, Entry: string;
+  Text, Errors, Entry: string;
+
+  { Reads whatever S has waiting, without blocking; True if anything came. }
+  function TakeAvailable(S: TInputPipeStream; var AInto: string): Boolean;
+  var
+    K: Integer;
+  begin
+    Result := False;
+    while S.NumBytesAvailable > 0 do
+    begin
+      K := S.Read(Buf, SizeOf(Buf));
+      if K <= 0 then
+        Break;
+      SetLength(AInto, Length(AInto) + K);
+      Move(Buf[0], AInto[Length(AInto) - K + 1], K);
+      Result := True;
+    end;
+  end;
+
 begin
   P := TProcess.Create(nil);
   try
@@ -379,7 +397,17 @@ begin
       P.Options := P.Options + [poStderrToOutput];
     P.Execute;
     Text := '';
+    Errors := '';
     Buf := Default(TPipeBuf);
+    { Read both pipes while it runs: a pipe nobody reads fills up and the
+      program then waits forever.  Unmerged error output is not wanted. }
+    while P.Running do
+      if not TakeAvailable(P.Output, Text) and
+        (AMergeErrors or not TakeAvailable(P.Stderr, Errors)) then
+        Sleep(5);
+    if not AMergeErrors then
+      TakeAvailable(P.Stderr, Errors);
+    { The program has ended: the rest of its output is all there. }
     repeat
       N := P.Output.Read(Buf, SizeOf(Buf));
       if N > 0 then
