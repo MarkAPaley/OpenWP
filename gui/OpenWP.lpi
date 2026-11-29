@@ -1,0 +1,835 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <ProjectOptions>
+    <Version Value="13"/>
+    <General>
+      <Flags>
+        <MainUnitHasCreateFormStatements Value="False"/>
+        <MainUnitHasTitleStatement Value="False"/>
+        <MainUnitHasScaledStatement Value="False"/>
+      </Flags>
+      <SessionStorage Value="InProjectDir"/>
+      <Title Value="OpenWP"/>
+      <UseAppBundle Value="False"/>
+      <ResourceType Value="res"/>
+      <Icon Value="0"/>
+    </General>
+    <BuildModes>
+      <Item Name="Linux Release" Default="True"/>
+      <Item Name="Linux Debug">
+        <CompilerOptions>
+          <Version Value="11"/>
+          <Target>
+            <Filename Value="../bin/$(TargetCPU)-$(TargetOS)/OpenWP"/>
+          </Target>
+          <SearchPaths>
+            <IncludeFiles Value="../src/core"/>
+            <OtherUnitFiles Value="../src/core"/>
+            <UnitOutputDirectory Value="../build/lib/$(TargetCPU)-$(TargetOS)-$(LCLWidgetType)-dbg"/>
+          </SearchPaths>
+          <Parsing>
+            <SyntaxOptions>
+              <IncludeAssertionCode Value="True"/>
+            </SyntaxOptions>
+          </Parsing>
+          <CodeGeneration>
+            <Checks>
+              <IOChecks Value="True"/>
+              <RangeChecks Value="True"/>
+              <OverflowChecks Value="True"/>
+              <StackChecks Value="True"/>
+            </Checks>
+            <Optimizations>
+              <OptimizationLevel Value="0"/>
+            </Optimizations>
+          </CodeGeneration>
+          <Linking>
+            <Debugging>
+              <DebugInfoType Value="dsDwarf3"/>
+              <UseHeaptrc Value="True"/>
+              <TrashVariables Value="True"/>
+            </Debugging>
+          </Linking>
+          <Other>
+            <Verbosity>
+              <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+              <ShowHintsForSenderNotUsed Value="True"/>
+            </Verbosity>
+            <CompilerMessages>
+              <IgnoredMessages idx3124="True" idx3123="True"/>
+            </CompilerMessages>
+            <CustomOptions Value="-dDEBUG"/>
+            <ExecuteAfter>
+              <Command Value="install -D -m 755 $(TargetFile) $Env(HOME)/.local/bin/openwp"/>
+            </ExecuteAfter>
+          </Other>
+        </CompilerOptions>
+      </Item>
+      <Item Name="Windows Release">
+        <CompilerOptions>
+          <Version Value="11"/>
+          <Target>
+            <Filename Value="../bin/$(TargetCPU)-$(TargetOS)/OpenWP.exe"/>
+          </Target>
+          <SearchPaths>
+            <IncludeFiles Value="../src/core"/>
+            <OtherUnitFiles Value="../src/core"/>
+            <UnitOutputDirectory Value="../build/lib/$(TargetCPU)-$(TargetOS)-$(LCLWidgetType)-rel"/>
+          </SearchPaths>
+          <CodeGeneration>
+            <SmartLinkUnit Value="True"/>
+            <Checks>
+              <IOChecks Value="True"/>
+              <RangeChecks Value="True"/>
+              <OverflowChecks Value="True"/>
+              <StackChecks Value="True"/>
+            </Checks>
+            <TargetOS Value="win64"/>
+            <Optimizations>
+              <OptimizationLevel Value="3"/>
+            </Optimizations>
+          </CodeGeneration>
+          <Linking>
+            <Debugging>
+              <GenerateDebugInfo Value="False"/>
+              <RunWithoutDebug Value="True"/>
+              <DebugInfoType Value="dsDwarf3"/>
+            </Debugging>
+            <LinkSmart Value="True"/>
+            <Options>
+              <Win32>
+                <GraphicApplication Value="True"/>
+              </Win32>
+            </Options>
+          </Linking>
+          <Other>
+            <Verbosity>
+              <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+              <ShowHintsForSenderNotUsed Value="True"/>
+            </Verbosity>
+            <CompilerMessages>
+              <IgnoredMessages idx6060="True" idx5043="True" idx5028="True" idx5027="True" idx5025="True" idx5024="True" idx5023="True" idx3124="True" idx3123="True"/>
+            </CompilerMessages>
+          </Other>
+        </CompilerOptions>
+      </Item>
+      <Item Name="Windows Debug">
+        <CompilerOptions>
+          <Version Value="11"/>
+          <Target>
+            <Filename Value="../bin/$(TargetCPU)-$(TargetOS)/OpenWP.exe"/>
+          </Target>
+          <SearchPaths>
+            <IncludeFiles Value="../src/core"/>
+            <OtherUnitFiles Value="../src/core"/>
+            <UnitOutputDirectory Value="../build/lib/$(TargetCPU)-$(TargetOS)-$(LCLWidgetType)-dbg"/>
+          </SearchPaths>
+          <Parsing>
+            <SyntaxOptions>
+              <IncludeAssertionCode Value="True"/>
+            </SyntaxOptions>
+          </Parsing>
+          <CodeGeneration>
+            <Checks>
+              <IOChecks Value="True"/>
+              <RangeChecks Value="True"/>
+              <OverflowChecks Value="True"/>
+              <StackChecks Value="True"/>
+            </Checks>
+            <TargetOS Value="win64"/>
+            <Optimizations>
+              <OptimizationLevel Value="0"/>
+            </Optimizations>
+          </CodeGeneration>
+          <Linking>
+            <Debugging>
+              <DebugInfoType Value="dsDwarf3"/>
+              <UseHeaptrc Value="True"/>
+              <TrashVariables Value="True"/>
+            </Debugging>
+            <Options>
+              <Win32>
+                <GraphicApplication Value="True"/>
+              </Win32>
+            </Options>
+          </Linking>
+          <Other>
+            <Verbosity>
+              <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+              <ShowHintsForSenderNotUsed Value="True"/>
+            </Verbosity>
+            <CompilerMessages>
+              <IgnoredMessages idx6060="True" idx5043="True" idx5028="True" idx5027="True" idx5025="True" idx5024="True" idx5023="True" idx3124="True" idx3123="True"/>
+            </CompilerMessages>
+            <CustomOptions Value="-dDEBUG"/>
+          </Other>
+        </CompilerOptions>
+      </Item>
+      <Item Name="Linux WPO Pass1">
+        <CompilerOptions>
+          <Version Value="11"/>
+          <Target>
+            <Filename Value="../bin/$(TargetCPU)-$(TargetOS)/OpenWP"/>
+          </Target>
+          <SearchPaths>
+            <IncludeFiles Value="../src/core;$(ProjOutDir)"/>
+            <OtherUnitFiles Value="../src/core"/>
+            <UnitOutputDirectory Value="../build/lib/$(TargetCPU)-$(TargetOS)-$(LCLWidgetType)-wpo1"/>
+          </SearchPaths>
+          <Conditionals Value="WpoName := &apos;temp_&apos; + TargetOS + &apos;_&apos; + TargetCPU + &apos;.wpo&apos;;
+        WpoDir := GetEnv(&apos;TEMP&apos;);      // set on Windows hosts
+        if WpoDir = &apos;&apos; then
+          WpoDir := &apos;/tmp&apos;;            // Linux host
+        CustomOptions += &apos; -FW&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
+          <CodeGeneration>
+            <SmartLinkUnit Value="True"/>
+            <Checks>
+              <IOChecks Value="True"/>
+              <RangeChecks Value="True"/>
+              <OverflowChecks Value="True"/>
+              <StackChecks Value="True"/>
+            </Checks>
+            <Optimizations>
+              <OptimizationLevel Value="4"/>
+            </Optimizations>
+          </CodeGeneration>
+          <Linking>
+            <Debugging>
+              <GenerateDebugInfo Value="False"/>
+              <RunWithoutDebug Value="True"/>
+              <DebugInfoType Value="dsDwarf3"/>
+            </Debugging>
+            <LinkSmart Value="True"/>
+          </Linking>
+          <Other>
+            <Verbosity>
+              <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+              <ShowHintsForSenderNotUsed Value="True"/>
+            </Verbosity>
+            <WriteFPCLogo Value="False"/>
+            <CompilerMessages>
+              <IgnoredMessages idx6060="True" idx5043="True" idx5028="True" idx5027="True" idx5025="True" idx5024="True" idx5023="True" idx3124="True" idx3123="True"/>
+            </CompilerMessages>
+            <CustomOptions Value="-OWall
+        -CX
+        -XX
+        -Xs-
+        -dWPO"/>
+          </Other>
+        </CompilerOptions>
+      </Item>
+      <Item Name="Linux WPO Pass2">
+        <CompilerOptions>
+          <Version Value="11"/>
+          <Target>
+            <Filename Value="../bin/$(TargetCPU)-$(TargetOS)/OpenWP"/>
+          </Target>
+          <SearchPaths>
+            <IncludeFiles Value="../src/core"/>
+            <OtherUnitFiles Value="../src/core"/>
+            <UnitOutputDirectory Value="../build/lib/$(TargetCPU)-$(TargetOS)-$(LCLWidgetType)-wpo2"/>
+          </SearchPaths>
+          <Conditionals Value="WpoName := &apos;temp_&apos; + TargetOS + &apos;_&apos; + TargetCPU + &apos;.wpo&apos;;
+        WpoDir := GetEnv(&apos;TEMP&apos;);      // set on Windows hosts
+        if WpoDir = &apos;&apos; then
+          WpoDir := &apos;/tmp&apos;;            // Linux host
+        CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
+          <CodeGeneration>
+            <SmartLinkUnit Value="True"/>
+            <Checks>
+              <IOChecks Value="True"/>
+              <RangeChecks Value="True"/>
+              <OverflowChecks Value="True"/>
+              <StackChecks Value="True"/>
+            </Checks>
+            <Optimizations>
+              <OptimizationLevel Value="4"/>
+            </Optimizations>
+          </CodeGeneration>
+          <Linking>
+            <Debugging>
+              <GenerateDebugInfo Value="False"/>
+              <RunWithoutDebug Value="True"/>
+              <DebugInfoType Value="dsDwarf3"/>
+            </Debugging>
+            <LinkSmart Value="True"/>
+          </Linking>
+          <Other>
+            <Verbosity>
+              <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+              <ShowHintsForSenderNotUsed Value="True"/>
+            </Verbosity>
+            <WriteFPCLogo Value="False"/>
+            <CompilerMessages>
+              <IgnoredMessages idx5024="True" idx4105="True" idx3124="True" idx3123="True"/>
+            </CompilerMessages>
+            <CustomOptions Value="-Owall
+        -B
+        -CX
+        -XX
+        -Xs
+        -dWPO"/>
+            <ExecuteAfter>
+              <Command Value="install -D -m 755 $(TargetFile) $Env(HOME)/.local/bin/openwp"/>
+            </ExecuteAfter>
+          </Other>
+        </CompilerOptions>
+      </Item>
+      <Item Name="Win64 WPO Pass1">
+        <CompilerOptions>
+          <Version Value="11"/>
+          <Target>
+            <Filename Value="../bin/$(TargetCPU)-$(TargetOS)/OpenWP.exe"/>
+          </Target>
+          <SearchPaths>
+            <IncludeFiles Value="../src/core"/>
+            <OtherUnitFiles Value="../src/core"/>
+            <UnitOutputDirectory Value="../build/lib/$(TargetCPU)-$(TargetOS)-$(LCLWidgetType)-wpo1"/>
+          </SearchPaths>
+          <Conditionals Value="WpoName := &apos;temp_&apos; + TargetOS + &apos;_&apos; + TargetCPU + &apos;.wpo&apos;;
+        WpoDir := GetEnv(&apos;TEMP&apos;);      // set on Windows hosts
+        if WpoDir = &apos;&apos; then
+          WpoDir := &apos;/tmp&apos;;            // Linux host
+        CustomOptions += &apos; -FW&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
+          <CodeGeneration>
+            <SmartLinkUnit Value="True"/>
+            <Checks>
+              <IOChecks Value="True"/>
+              <RangeChecks Value="True"/>
+              <OverflowChecks Value="True"/>
+              <StackChecks Value="True"/>
+            </Checks>
+            <TargetOS Value="win64"/>
+            <Optimizations>
+              <OptimizationLevel Value="4"/>
+            </Optimizations>
+          </CodeGeneration>
+          <Linking>
+            <Debugging>
+              <GenerateDebugInfo Value="False"/>
+              <RunWithoutDebug Value="True"/>
+              <DebugInfoType Value="dsDwarf3"/>
+            </Debugging>
+            <LinkSmart Value="True"/>
+            <Options>
+              <Win32>
+                <GraphicApplication Value="True"/>
+              </Win32>
+            </Options>
+          </Linking>
+          <Other>
+            <Verbosity>
+              <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+              <ShowHintsForSenderNotUsed Value="True"/>
+            </Verbosity>
+            <WriteFPCLogo Value="False"/>
+            <CompilerMessages>
+              <IgnoredMessages idx5024="True" idx4105="True" idx3124="True" idx3123="True"/>
+            </CompilerMessages>
+            <CustomOptions Value="-OWDEVIRTCALLS,OPTVMTS
+        -CX
+        -XX
+        -Xs
+        -dWPO"/>
+          </Other>
+        </CompilerOptions>
+      </Item>
+      <Item Name="Win64 WPO Pass2">
+        <CompilerOptions>
+          <Version Value="11"/>
+          <Target>
+            <Filename Value="../bin/$(TargetCPU)-$(TargetOS)/OpenWP.exe"/>
+          </Target>
+          <SearchPaths>
+            <IncludeFiles Value="../src/core"/>
+            <OtherUnitFiles Value="../src/core"/>
+            <UnitOutputDirectory Value="../build/lib/$(TargetCPU)-$(TargetOS)-$(LCLWidgetType)-wpo2"/>
+          </SearchPaths>
+          <Conditionals Value="WpoName := &apos;temp_&apos; + TargetOS + &apos;_&apos; + TargetCPU + &apos;.wpo&apos;;
+        WpoDir := GetEnv(&apos;TEMP&apos;);      // set on Windows hosts
+        if WpoDir = &apos;&apos; then
+          WpoDir := &apos;/tmp&apos;;            // Linux host
+        CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
+          <CodeGeneration>
+            <SmartLinkUnit Value="True"/>
+            <Checks>
+              <IOChecks Value="True"/>
+              <RangeChecks Value="True"/>
+              <OverflowChecks Value="True"/>
+              <StackChecks Value="True"/>
+            </Checks>
+            <TargetOS Value="win64"/>
+            <Optimizations>
+              <OptimizationLevel Value="4"/>
+            </Optimizations>
+          </CodeGeneration>
+          <Linking>
+            <Debugging>
+              <GenerateDebugInfo Value="False"/>
+              <RunWithoutDebug Value="True"/>
+              <DebugInfoType Value="dsDwarf3"/>
+            </Debugging>
+            <LinkSmart Value="True"/>
+            <Options>
+              <Win32>
+                <GraphicApplication Value="True"/>
+              </Win32>
+            </Options>
+          </Linking>
+          <Other>
+            <Verbosity>
+              <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+              <ShowHintsForSenderNotUsed Value="True"/>
+            </Verbosity>
+            <WriteFPCLogo Value="False"/>
+            <CompilerMessages>
+              <IgnoredMessages idx5024="True" idx4105="True" idx3124="True" idx3123="True"/>
+            </CompilerMessages>
+            <CustomOptions Value="-OwDEVIRTCALLS,OPTVMTS
+        -B
+        -CX
+        -XX
+        -Xs
+        -dWPO"/>
+          </Other>
+        </CompilerOptions>
+      </Item>
+      <Item Name="Win32 Release">
+        <CompilerOptions>
+          <Version Value="11"/>
+          <Target>
+            <Filename Value="../bin/$(TargetCPU)-$(TargetOS)/OpenWP.exe"/>
+          </Target>
+          <SearchPaths>
+            <IncludeFiles Value="../src/core"/>
+            <OtherUnitFiles Value="../src/core"/>
+            <UnitOutputDirectory Value="../build/lib/$(TargetCPU)-$(TargetOS)-$(LCLWidgetType)-rel"/>
+          </SearchPaths>
+          <CodeGeneration>
+            <SmartLinkUnit Value="True"/>
+            <Checks>
+              <IOChecks Value="True"/>
+              <RangeChecks Value="True"/>
+              <OverflowChecks Value="True"/>
+              <StackChecks Value="True"/>
+            </Checks>
+            <TargetCPU Value="i386"/>
+            <TargetOS Value="win32"/>
+            <Optimizations>
+              <OptimizationLevel Value="3"/>
+            </Optimizations>
+          </CodeGeneration>
+          <Linking>
+            <Debugging>
+              <GenerateDebugInfo Value="False"/>
+              <RunWithoutDebug Value="True"/>
+              <DebugInfoType Value="dsDwarf3"/>
+            </Debugging>
+            <LinkSmart Value="True"/>
+            <Options>
+              <Win32>
+                <GraphicApplication Value="True"/>
+              </Win32>
+            </Options>
+          </Linking>
+          <Other>
+            <Verbosity>
+              <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+              <ShowHintsForSenderNotUsed Value="True"/>
+            </Verbosity>
+            <CompilerMessages>
+              <IgnoredMessages idx6060="True" idx5043="True" idx5028="True" idx5027="True" idx5025="True" idx5024="True" idx5023="True" idx3124="True" idx3123="True"/>
+            </CompilerMessages>
+          </Other>
+        </CompilerOptions>
+      </Item>
+      <Item Name="Win32 WPO Pass1">
+        <CompilerOptions>
+          <Version Value="11"/>
+          <Target>
+            <Filename Value="../bin/$(TargetCPU)-$(TargetOS)/OpenWP.exe"/>
+          </Target>
+          <SearchPaths>
+            <IncludeFiles Value="../src/core"/>
+            <OtherUnitFiles Value="../src/core"/>
+            <UnitOutputDirectory Value="../build/lib/$(TargetCPU)-$(TargetOS)-$(LCLWidgetType)-wpo1"/>
+          </SearchPaths>
+          <Conditionals Value="WpoName := &apos;temp_&apos; + TargetOS + &apos;_&apos; + TargetCPU + &apos;.wpo&apos;;
+        WpoDir := GetEnv(&apos;TEMP&apos;);      // set on Windows hosts
+        if WpoDir = &apos;&apos; then
+          WpoDir := &apos;/tmp&apos;;            // Linux host
+        CustomOptions += &apos; -FW&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
+          <CodeGeneration>
+            <SmartLinkUnit Value="True"/>
+            <Checks>
+              <IOChecks Value="True"/>
+              <RangeChecks Value="True"/>
+              <OverflowChecks Value="True"/>
+              <StackChecks Value="True"/>
+            </Checks>
+            <TargetCPU Value="i386"/>
+            <TargetOS Value="win32"/>
+            <Optimizations>
+              <OptimizationLevel Value="4"/>
+            </Optimizations>
+          </CodeGeneration>
+          <Linking>
+            <Debugging>
+              <GenerateDebugInfo Value="False"/>
+              <RunWithoutDebug Value="True"/>
+              <DebugInfoType Value="dsDwarf3"/>
+            </Debugging>
+            <LinkSmart Value="True"/>
+            <Options>
+              <Win32>
+                <GraphicApplication Value="True"/>
+              </Win32>
+            </Options>
+          </Linking>
+          <Other>
+            <Verbosity>
+              <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+              <ShowHintsForSenderNotUsed Value="True"/>
+            </Verbosity>
+            <WriteFPCLogo Value="False"/>
+            <CompilerMessages>
+              <IgnoredMessages idx5024="True" idx4105="True" idx3124="True" idx3123="True"/>
+            </CompilerMessages>
+            <CustomOptions Value="-OWDEVIRTCALLS,OPTVMTS
+        -CX
+        -XX
+        -Xs
+        -dWPO"/>
+          </Other>
+        </CompilerOptions>
+      </Item>
+      <Item Name="Win32 WPO Pass2">
+        <CompilerOptions>
+          <Version Value="11"/>
+          <Target>
+            <Filename Value="../bin/$(TargetCPU)-$(TargetOS)/OpenWP.exe"/>
+          </Target>
+          <SearchPaths>
+            <IncludeFiles Value="../src/core;$(ProjOutDir)"/>
+            <OtherUnitFiles Value="../src/core"/>
+            <UnitOutputDirectory Value="../build/lib/$(TargetCPU)-$(TargetOS)-$(LCLWidgetType)-wpo2"/>
+          </SearchPaths>
+          <Conditionals Value="WpoName := &apos;temp_&apos; + TargetOS + &apos;_&apos; + TargetCPU + &apos;.wpo&apos;;
+        WpoDir := GetEnv(&apos;TEMP&apos;);      // set on Windows hosts
+        if WpoDir = &apos;&apos; then
+          WpoDir := &apos;/tmp&apos;;            // Linux host
+        CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
+          <CodeGeneration>
+            <SmartLinkUnit Value="True"/>
+            <Checks>
+              <IOChecks Value="True"/>
+              <RangeChecks Value="True"/>
+              <OverflowChecks Value="True"/>
+              <StackChecks Value="True"/>
+            </Checks>
+            <TargetCPU Value="i386"/>
+            <TargetOS Value="win32"/>
+            <Optimizations>
+              <OptimizationLevel Value="4"/>
+            </Optimizations>
+          </CodeGeneration>
+          <Linking>
+            <Debugging>
+              <GenerateDebugInfo Value="False"/>
+              <RunWithoutDebug Value="True"/>
+              <DebugInfoType Value="dsDwarf3"/>
+            </Debugging>
+            <LinkSmart Value="True"/>
+            <Options>
+              <Win32>
+                <GraphicApplication Value="True"/>
+              </Win32>
+            </Options>
+          </Linking>
+          <Other>
+            <Verbosity>
+              <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+              <ShowHintsForSenderNotUsed Value="True"/>
+            </Verbosity>
+            <WriteFPCLogo Value="False"/>
+            <CompilerMessages>
+              <IgnoredMessages idx5024="True" idx4105="True" idx3124="True" idx3123="True"/>
+            </CompilerMessages>
+            <CustomOptions Value="-OwDEVIRTCALLS,OPTVMTS
+        -B
+        -CX
+        -XX
+        -Xs
+        -dWPO"/>
+          </Other>
+        </CompilerOptions>
+      </Item>
+    </BuildModes>
+    <PublishOptions>
+      <Version Value="2"/>
+    </PublishOptions>
+    <RunParams>
+      <FormatVersion Value="2"/>
+    </RunParams>
+    <RequiredPackages>
+      <Item>
+        <PackageName Value="LCL"/>
+      </Item>
+    </RequiredPackages>
+    <Units>
+      <Unit>
+        <Filename Value="OpenWP.lpr"/>
+      </Unit>
+      <Unit>
+        <Filename Value="editorviews.pas"/>
+        <UnitName Value="EditorViews"/>
+      </Unit>
+      <Unit>
+        <Filename Value="appicon.pas"/>
+        <UnitName Value="AppIcon"/>
+      </Unit>
+      <Unit>
+        <Filename Value="contentdialog.pas"/>
+        <UnitName Value="ContentDialog"/>
+      </Unit>
+      <Unit>
+        <Filename Value="fieldsdialog.pas"/>
+        <UnitName Value="FieldsDialog"/>
+      </Unit>
+      <Unit>
+        <Filename Value="finddialog.pas"/>
+        <UnitName Value="FindDialog"/>
+      </Unit>
+      <Unit>
+        <Filename Value="indentdialog.pas"/>
+        <UnitName Value="IndentDialog"/>
+      </Unit>
+      <Unit>
+        <Filename Value="backupdialog.pas"/>
+        <UnitName Value="BackupDialog"/>
+      </Unit>
+      <Unit>
+        <Filename Value="pagenumdialog.pas"/>
+        <UnitName Value="PageNumDialog"/>
+      </Unit>
+      <Unit>
+        <Filename Value="graphicdialog.pas"/>
+        <UnitName Value="GraphicDialog"/>
+      </Unit>
+      <Unit>
+        <Filename Value="fontdialog.pas"/>
+        <UnitName Value="FontDialog"/>
+      </Unit>
+      <Unit>
+        <Filename Value="makefitdialog.pas"/>
+        <UnitName Value="MakeFitDialog"/>
+      </Unit>
+      <Unit>
+        <Filename Value="printdialog.pas"/>
+        <UnitName Value="PrintDialog"/>
+      </Unit>
+      <Unit>
+        <Filename Value="nativeprintdialog.pas"/>
+        <UnitName Value="NativePrintDialog"/>
+      </Unit>
+      <Unit>
+        <Filename Value="fontregister.pas"/>
+        <UnitName Value="FontRegister"/>
+      </Unit>
+      <Unit>
+        <Filename Value="mainform.pas"/>
+        <UnitName Value="MainForm"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/appinfo.pas"/>
+        <UnitName Value="AppInfo"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/appsetup.pas"/>
+        <UnitName Value="AppSetup"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/bidi.pas"/>
+        <UnitName Value="Bidi"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/builtinfonts.pas"/>
+        <UnitName Value="BuiltinFonts"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/docpackage.pas"/>
+        <UnitName Value="DocPackage"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/documentmodel.pas"/>
+        <UnitName Value="DocumentModel"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/documenttokens.pas"/>
+        <UnitName Value="DocumentTokens"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/docxformat.pas"/>
+        <UnitName Value="DocxFormat"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/docxexport.pas"/>
+        <UnitName Value="DocxExport"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/imageimport.pas"/>
+        <UnitName Value="ImageImport"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/editcommands.pas"/>
+        <UnitName Value="EditCommands"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/editor.pas"/>
+        <UnitName Value="Editor"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/formatting.pas"/>
+        <UnitName Value="Formatting"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/layout.pas"/>
+        <UnitName Value="Layout"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/listnumbering.pas"/>
+        <UnitName Value="ListNumbering"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/documentinfo.pas"/>
+        <UnitName Value="DocumentInfo"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/recoveryrecord.pas"/>
+        <UnitName Value="RecoveryRecord"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/salvage.pas"/>
+        <UnitName Value="Salvage"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/timedbackup.pas"/>
+        <UnitName Value="TimedBackup"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/makefit.pas"/>
+        <UnitName Value="MakeFit"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/odfformat.pas"/>
+        <UnitName Value="OdfFormat"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/pathutils.pas"/>
+        <UnitName Value="PathUtils"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/pdfexport.pas"/>
+        <UnitName Value="PdfExport"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/postnet.pas"/>
+        <UnitName Value="PostNet"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/printing.pas"/>
+        <UnitName Value="Printing"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/owpdf.pas"/>
+        <UnitName Value="OwPdf"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/settings.pas"/>
+        <UnitName Value="Settings"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/revealcodes.pas"/>
+        <UnitName Value="RevealCodes"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/serialization.pas"/>
+        <UnitName Value="Serialization"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/sheetforms.pas"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/textformat.pas"/>
+        <UnitName Value="TextFormat"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/textsearch.pas"/>
+        <UnitName Value="TextSearch"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/unicodeutils.pas"/>
+        <UnitName Value="UnicodeUtils"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/wpdcharset.pas"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/wpdformat.pas"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/wp6format.pas"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/wp6charset.pas"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/wpimage.pas"/>
+      </Unit>
+    </Units>
+  </ProjectOptions>
+  <CompilerOptions>
+    <Version Value="11"/>
+    <Target>
+      <Filename Value="../bin/$(TargetCPU)-$(TargetOS)/OpenWP"/>
+    </Target>
+    <SearchPaths>
+      <IncludeFiles Value="../src/core;$(ProjOutDir)"/>
+      <OtherUnitFiles Value="../src/core"/>
+      <UnitOutputDirectory Value="../build/lib/$(TargetCPU)-$(TargetOS)-$(LCLWidgetType)"/>
+    </SearchPaths>
+    <CodeGeneration>
+      <SmartLinkUnit Value="True"/>
+      <Checks>
+        <IOChecks Value="True"/>
+        <RangeChecks Value="True"/>
+        <OverflowChecks Value="True"/>
+        <StackChecks Value="True"/>
+      </Checks>
+      <Optimizations>
+        <OptimizationLevel Value="3"/>
+      </Optimizations>
+    </CodeGeneration>
+    <Linking>
+      <Debugging>
+        <GenerateDebugInfo Value="False"/>
+        <RunWithoutDebug Value="True"/>
+        <DebugInfoType Value="dsDwarf3"/>
+      </Debugging>
+      <LinkSmart Value="True"/>
+      <Options>
+        <Win32>
+          <GraphicApplication Value="True"/>
+        </Win32>
+      </Options>
+    </Linking>
+    <Other>
+      <CompilerMessages>
+        <IgnoredMessages idx5024="True" idx3124="True" idx3123="True"/>
+      </CompilerMessages>
+      <ExecuteAfter>
+        <Command Value="install -D -m 755 $(TargetFile) $Env(HOME)/.local/bin/openwp"/>
+      </ExecuteAfter>
+    </Other>
+  </CompilerOptions>
+</CONFIG>

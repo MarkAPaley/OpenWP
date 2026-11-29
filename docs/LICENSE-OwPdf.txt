@@ -1,0 +1,18 @@
+src/core/owpdf.pas (and fontmetrics_stdpdf.inc)
+================================================
+
+These two files are the unit fpPDF of the Free Component Library from Free
+Pascal 3.2.2 (packages/fcl-pdf/src/fppdf.pp and fontmetrics_stdpdf.inc),
+Copyright (c) 2014 by Michael Van Canneyt and others.
+
+They are distributed under the license of the Free Component Library: the GNU
+Lesser General Public License, version 2.1 or later, with the "static linking"
+exception of the Free Pascal project, which lets you link the library into
+programs of any license.  The full text is in the Free Pascal source
+distribution (COPYING.modifiedLGPL / COPYING.FPC; on Debian and Ubuntu see
+/usr/share/doc/fpc-source-3.2.2/copyright) and at https://www.freepascal.org.
+
+OpenWP changed the unit as listed in the comment at the top of owpdf.pas: it
+was renamed OwPdf, and the font point size can be fractional (10.5pt) instead
+of a whole number.  The rest is unchanged.  The modified files stay under the
+same license as the originals.

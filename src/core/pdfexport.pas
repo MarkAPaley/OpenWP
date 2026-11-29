@@ -1,0 +1,681 @@
+unit PdfExport;
+
+{ Writes a document laid out by TDocumentLayout to a PDF file.
+
+  The exporter measures with real TrueType fonts (found through the fcl-pdf
+  font cache), lays the document out in points, and draws every fragment at
+  the position the layout gave it.  Right to left fragments are written in
+  visual order, because the PDF writer does not reorder text itself. }
+
+{$I defines.inc}
+
+interface
+
+uses
+  Classes, SysUtils, fpttf, OwPdf, DocumentTokens, DocumentModel, Layout,
+  PathUtils, Bidi, SheetForms, WpImage, FPReadPNG, BuiltinFonts;
+
+type
+  EPdfExport = class(Exception);
+
+  { A stretch of text drawn with one font file. }
+  TPdfFontRun = record
+    Item: TFPFontCacheItem;
+    Text: UnicodeString;
+  end;
+  TPdfFontRuns = array of TPdfFontRun;
+
+  { Finds font files for font specs, with substitutes for common names, and
+    a font with the glyphs for characters the chosen font lacks (Hebrew in
+    a Latin-only font, say), as the screen does through its own fallback. }
+  TPdfFontProvider = class
+  private
+    FFiles: TStringList;      { key -> file name }
+    FFallback: TStringList;   { file + code point -> covering font (sorted) }
+    function Substitute(const AFamily: UnicodeString): string;
+    function FindCovering(const AFamily: string; ABold, AItalic: Boolean;
+      ACode: Cardinal): TFPFontCacheItem;
+    function ItemForChar(APrimary: TFPFontCacheItem; const AFont: TFontSpec;
+      ACode: Cardinal): TFPFontCacheItem;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    { File name of the best font for the spec; raises if none is installed. }
+    function FileFor(const AFont: TFontSpec): string;
+    function Item(const AFont: TFontSpec): TFPFontCacheItem;
+    { The text cut into runs, each with a font that has its glyphs. }
+    function Runs(const AFont: TFontSpec; const AText: UnicodeString): TPdfFontRuns;
+  end;
+
+  TPdfMeasurer = class(TTextMeasurer)
+  private
+    FProvider: TPdfFontProvider;
+  public
+    constructor Create(AProvider: TPdfFontProvider);
+    function TextWidth(const AFont: TFontSpec; const AText: UnicodeString): Double; override;
+    procedure FontMetrics(const AFont: TFontSpec; out AAscent, ADescent: Double); override;
+  end;
+
+{ Exports the document; returns the number of pages written. }
+function ExportPdf(ADoc: TDocument; const AFileName: string): Integer;
+
+implementation
+
+uses
+  fpparsettf;
+
+var
+  FontCacheReady: Boolean = False;
+
+procedure EnsureFontCache;
+var
+  Dirs: array[0..2] of string = ('/usr/share/fonts/', '/usr/local/share/fonts/',
+    '/Library/Fonts/');
+  I: Integer;
+  Home: string;
+begin
+  if FontCacheReady then
+    Exit;
+  { The built-in Postal Address font is always found. }
+  Home := BuiltinFontFolder;
+  if Home <> '' then
+    gTTFontCache.SearchPath.Add(Home);
+  for I := 0 to High(Dirs) do
+    if DirectoryExists(Dirs[I]) then
+      gTTFontCache.SearchPath.Add(Dirs[I]);
+  Home := SysUtils.GetEnvironmentVariable('HOME');
+  if (Home <> '') and DirectoryExists(CombinePath(Home, '.fonts')) then
+    gTTFontCache.SearchPath.Add(CombinePath(Home, '.fonts'));
+  {$IFDEF MSWINDOWS}
+  gTTFontCache.SearchPath.Add(SysUtils.GetEnvironmentVariable('windir') + '\Fonts\');
+  {$ENDIF}
+  gTTFontCache.BuildFontCache;
+  FontCacheReady := True;
+end;
+
+{ Sizes are written to the PDF in hundredths of a point (10.5pt stays 10.5pt);
+  text is measured at the same size.  Never smaller than one point. }
+function PdfFontSize(ASize: Double): Double;
+begin
+  Result := Round(ASize * 100) / 100;
+  if Result < 1 then
+    Result := 1;
+end;
+
+{ The name a font gets in the PDF.  It must be the font's PostScript name:
+  the PDF writer finds the font again by that name to measure text for the
+  underline, so a made-up name ("F1") meant that underlines were never
+  drawn.  A made-up name is only the fallback. }
+function PdfFontName(const AFileName: string; AIndex: Integer): string;
+var
+  I: Integer;
+  Item: TFPFontCacheItem;
+begin
+  for I := 0 to gTTFontCache.Count - 1 do
+  begin
+    Item := gTTFontCache.Items[I];
+    if SameFileName(Item.FileName, AFileName) and (Item.PostScriptName <> '') then
+      Exit(Item.PostScriptName);
+  end;
+  Result := 'F' + IntToStr(AIndex);
+end;
+
+{ ---- TPdfFontProvider ---- }
+
+constructor TPdfFontProvider.Create;
+begin
+  inherited Create;
+  EnsureFontCache;
+  FFiles := TStringList.Create;
+  FFiles.CaseSensitive := True;
+  FFallback := TStringList.Create;
+  FFallback.CaseSensitive := True;
+  FFallback.Sorted := True;
+end;
+
+destructor TPdfFontProvider.Destroy;
+begin
+  FFallback.Free;
+  FFiles.Free;
+  inherited Destroy;
+end;
+
+function TPdfFontProvider.Substitute(const AFamily: UnicodeString): string;
+var
+  L: string;
+begin
+  L := LowerCase(UTF8Encode(AFamily));
+  if (L = 'times new roman') or (L = 'times') or (L = 'serif') or (L = 'georgia') then
+    Result := 'Liberation Serif'
+  else if (L = 'arial') or (L = 'helvetica') or (L = 'sans-serif') or (L = 'calibri') or
+    (L = 'verdana') or (L = 'tahoma') then
+    Result := 'Liberation Sans'
+  else if (L = 'courier new') or (L = 'courier') or (L = 'monospace') or
+    (L = 'consolas') then
+    Result := 'Liberation Mono'
+  else
+    Result := '';
+end;
+
+function TPdfFontProvider.Item(const AFont: TFontSpec): TFPFontCacheItem;
+const
+  Fallbacks: array[0..4] of string = ('Liberation Serif', 'DejaVu Serif',
+    'Liberation Sans', 'DejaVu Sans', 'FreeSerif');
+var
+  Name: string;
+  I: Integer;
+begin
+  Name := UTF8Encode(ResolveFontFamily(AFont.Family));
+  Result := gTTFontCache.Find(Name, AFont.Bold, AFont.Italic);
+  if Result = nil then
+  begin
+    Name := Substitute(AFont.Family);
+    if Name <> '' then
+      Result := gTTFontCache.Find(Name, AFont.Bold, AFont.Italic);
+  end;
+  I := 0;
+  while (Result = nil) and (I <= High(Fallbacks)) do
+  begin
+    Result := gTTFontCache.Find(Fallbacks[I], AFont.Bold, AFont.Italic);
+    Inc(I);
+  end;
+  if Result = nil then
+    raise EPdfExport.Create('No TrueType font is installed that can be used for "' +
+      UTF8Encode(AFont.Family) + '".');
+end;
+
+function TPdfFontProvider.FileFor(const AFont: TFontSpec): string;
+begin
+  Result := Item(AFont).FileName;
+end;
+
+{ True when the font has a glyph for the character.  The font's character
+  map covers the Basic Multilingual Plane only; characters beyond it, and
+  control characters, are left to the font they are already in. }
+function FontCovers(AItem: TFPFontCacheItem; ACode: Cardinal): Boolean;
+var
+  Info: TTFFileInfo;
+begin
+  if (ACode < 32) or (ACode > $FFFF) then
+    Exit(True);
+  try
+    Info := AItem.FontData;
+  except
+    Exit(False);
+  end;
+  Result := (Info <> nil) and (ACode <= Cardinal(High(Info.Chars))) and
+    (Info.Chars[ACode] <> 0);
+end;
+
+{ Spaces, digits and punctuation: they stay in the font of the text around
+  them rather than splitting a run of fallback text. }
+function IsNeutralChar(ACode: Cardinal): Boolean;
+begin
+  if ACode < 128 then
+    Result := not (Chr(ACode) in ['A'..'Z', 'a'..'z'])
+  else
+    Result := (ACode = $A0) or ((ACode >= $2000) and (ACode <= $206F));
+end;
+
+{ A font of the family that has the character, in the asked-for style when
+  there is one. }
+function TPdfFontProvider.FindCovering(const AFamily: string; ABold, AItalic: Boolean;
+  ACode: Cardinal): TFPFontCacheItem;
+var
+  I: Integer;
+  It: TFPFontCacheItem;
+begin
+  Result := nil;
+  for I := 0 to gTTFontCache.Count - 1 do
+  begin
+    It := gTTFontCache.Items[I];
+    if ((AFamily = '') or SameText(It.FamilyName, AFamily)) and FontCovers(It, ACode) then
+    begin
+      if (It.IsBold = ABold) and (It.IsItalic = AItalic) then
+        Exit(It);
+      if Result = nil then
+        Result := It;
+    end;
+  end;
+end;
+
+function TPdfFontProvider.ItemForChar(APrimary: TFPFontCacheItem; const AFont: TFontSpec;
+  ACode: Cardinal): TFPFontCacheItem;
+const
+  Fallbacks: array[0..9] of string = ('Liberation Serif', 'Liberation Sans',
+    'DejaVu Sans', 'DejaVu Serif', 'FreeSerif', 'FreeSans', 'Noto Serif Hebrew',
+    'Noto Sans Hebrew', 'Noto Naskh Arabic', 'Noto Sans Arabic');
+var
+  Key: string;
+  At, I: Integer;
+begin
+  if FontCovers(APrimary, ACode) then
+    Exit(APrimary);
+  Key := APrimary.FileName + #1 + IntToHex(ACode, 6);
+  if FFallback.Find(Key, At) then
+    Exit(TFPFontCacheItem(FFallback.Objects[At]));
+  { Another file of the same family first (an older install of a font can
+    lack scripts a newer one has), then common fonts, then any font. }
+  Result := FindCovering(APrimary.FamilyName, AFont.Bold, AFont.Italic, ACode);
+  I := 0;
+  while (Result = nil) and (I <= High(Fallbacks)) do
+  begin
+    Result := FindCovering(Fallbacks[I], AFont.Bold, AFont.Italic, ACode);
+    Inc(I);
+  end;
+  if Result = nil then
+    Result := FindCovering('', AFont.Bold, AFont.Italic, ACode);
+  if Result = nil then
+    Result := APrimary;      { nothing has it: the primary's missing glyph }
+  FFallback.AddObject(Key, Result);
+end;
+
+function TPdfFontProvider.Runs(const AFont: TFontSpec; const AText: UnicodeString): TPdfFontRuns;
+var
+  Primary, Cur, It: TFPFontCacheItem;
+  I, N, Len: Integer;
+  Code: Cardinal;
+begin
+  Result := nil;
+  if AText = '' then
+    Exit;
+  Primary := Item(AFont);
+  Cur := nil;
+  N := 0;
+  I := 1;
+  while I <= Length(AText) do
+  begin
+    Len := 1;
+    Code := Ord(AText[I]);
+    if (Code >= $D800) and (Code <= $DBFF) and (I < Length(AText)) then
+    begin
+      Code := $10000 + ((Code - $D800) shl 10) + (Cardinal(Ord(AText[I + 1])) - $DC00);
+      Len := 2;
+    end;
+    if (Cur <> nil) and IsNeutralChar(Code) and FontCovers(Cur, Code) then
+      It := Cur
+    else if (Cur <> nil) and (Code > $FFFF) then
+      It := Cur
+    else
+      It := ItemForChar(Primary, AFont, Code);
+    if (N = 0) or (It <> Cur) then
+    begin
+      SetLength(Result, N + 1);
+      Result[N].Item := It;
+      Result[N].Text := '';
+      Inc(N);
+      Cur := It;
+    end;
+    Result[N - 1].Text := Result[N - 1].Text + Copy(AText, I, Len);
+    Inc(I, Len);
+  end;
+end;
+
+{ ---- TPdfMeasurer ---- }
+
+constructor TPdfMeasurer.Create(AProvider: TPdfFontProvider);
+begin
+  inherited Create;
+  FProvider := AProvider;
+end;
+
+function TPdfMeasurer.TextWidth(const AFont: TFontSpec; const AText: UnicodeString): Double;
+var
+  R: TPdfFontRuns;
+  I: Integer;
+begin
+  Result := 0;
+  if AText = '' then
+    Exit;
+  { Measured run by run with the fonts the text will be drawn in.  The font
+    cache measures in pixels at 96 dpi. }
+  R := FProvider.Runs(AFont, AText);
+  for I := 0 to High(R) do
+    Result := Result + R[I].Item.TextWidth(UTF8Encode(R[I].Text),
+      PdfFontSize(AFont.Size)) * 72 / 96;
+end;
+
+procedure TPdfMeasurer.FontMetrics(const AFont: TFontSpec; out AAscent, ADescent: Double);
+begin
+  AAscent := AFont.Size * 0.8;
+  ADescent := AFont.Size * 0.2;
+end;
+
+{ ---- export ---- }
+
+function ReverseCodePoints(const S: UnicodeString): UnicodeString;
+var
+  CP: array of Cardinal;
+  I: Integer;
+  Rev: array of Cardinal;
+begin
+  CP := ToCodePoints(S);
+  Rev := nil;
+  SetLength(Rev, Length(CP));
+  for I := 0 to High(CP) do
+    Rev[High(CP) - I] := CP[I];
+  Result := CodePointsToString(Rev, 0, Length(Rev));
+end;
+
+function ExportPdf(ADoc: TDocument; const AFileName: string): Integer;
+var
+  Provider: TPdfFontProvider;
+  Measurer: TPdfMeasurer;
+  Layout: TDocumentLayout;
+  Pdf: TPdfDocument;
+  Pages: array of TPdfPage;
+  FontIdx: TStringList;
+  Geo: TPageGeometry;
+  I, J, K, PageNo, NPages: Integer;
+  Sec: TPdfSection;
+  Pg: TPdfPage;
+  Para: TLayoutParagraph;
+  Ln: TLayoutLine;
+  Paper: TPdfPaper;
+  S: TFileStream;
+  OffX, OffY, PageW, PageH: Double;
+  Decor: TPageDecor;
+  Form: TSheetForm;
+  CellsPer, Slot, Cell, LogPages: Integer;
+  Objs: TPageObjectArray;
+  ImgSeen: array of IWpImage;
+  ImgIdx: array of Integer;
+  UsedNames: TStringList;
+
+  { Index of a font file in the PDF, added on first use.  The PDF writer
+    tells fonts apart by name, so a second file with the same PostScript
+    name (two installed versions of one font) gets a name of its own. }
+  function FontIndexFor(const AFileName: string): Integer;
+  var
+    At: Integer;
+    Name: string;
+  begin
+    At := FontIdx.IndexOf(AFileName);
+    if At >= 0 then
+      Exit(Integer(PtrInt(FontIdx.Objects[At])));
+    Name := PdfFontName(AFileName, FontIdx.Count + 1);
+    if UsedNames.IndexOf(Name) >= 0 then
+      Name := Name + '-' + IntToStr(FontIdx.Count + 1);
+    UsedNames.Add(Name);
+    Result := Pdf.AddFont(AFileName, Name);
+    FontIdx.AddObject(AFileName, TObject(PtrInt(Result)));
+  end;
+
+  { Index of a picture in the PDF, added on first use.  Pictures with the
+    same bytes share one copy, however they got into the document. }
+  function ImageIndexFor(const AImage: IWpImage): Integer;
+  var
+    K: Integer;
+    M: TMemoryStream;
+  begin
+    for K := 0 to High(ImgSeen) do
+      if SameImage(ImgSeen[K], AImage) then
+        Exit(ImgIdx[K]);
+    M := TMemoryStream.Create;
+    try
+      if Length(AImage.Data) > 0 then
+        M.WriteBuffer(AImage.Data[0], Length(AImage.Data));
+      M.Position := 0;
+      if AImage.Format = ifJpeg then
+        Result := Pdf.Images.AddJPEGStream(M, AImage.PixelWidth, AImage.PixelHeight)
+      else
+        Result := Pdf.Images.AddFromStream(M, TFPReaderPNG, False);
+    finally
+      M.Free;
+    end;
+    SetLength(ImgSeen, Length(ImgSeen) + 1);
+    ImgSeen[High(ImgSeen)] := AImage;
+    SetLength(ImgIdx, Length(ImgIdx) + 1);
+    ImgIdx[High(ImgIdx)] := Result;
+  end;
+
+  { Text at a baseline, each run in a font that has its glyphs, one after
+    the other; the underline is one line under all of them.  Returns the
+    width. }
+  function DrawText(APg: TPdfPage; AX, AY: Double; const AFont: TFontSpec;
+    const AText: UnicodeString): Double;
+  var
+    Runs: TPdfFontRuns;
+    R, Idx: Integer;
+    RunW: Double;
+  begin
+    Result := 0;
+    Runs := Provider.Runs(AFont, AText);
+    for R := 0 to High(Runs) do
+    begin
+      Idx := FontIndexFor(Runs[R].Item.FileName);
+      APg.SetFontPoints(Idx, PdfFontSize(AFont.Size));
+      APg.WriteText(AX + Result, AY, UTF8Encode(Runs[R].Text), 0, False, False);
+      RunW := Runs[R].Item.TextWidth(UTF8Encode(Runs[R].Text),
+        PdfFontSize(AFont.Size)) * 72 / 96;
+      Result := Result + RunW;
+    end;
+    if AFont.Underline and (Result > 0) then
+      APg.DrawLine(AX, AY + 1.5, AX + Result, AY + 1.5, PdfFontSize(AFont.Size) / 16);
+  end;
+
+  { One laid-out line; ABaseX/ABaseY is the top left of the area its
+    layout is measured from. }
+  procedure DrawLine(APg: TPdfPage; const ALn: TLayoutLine; ABaseX, ABaseY: Double);
+  var
+    K: Integer;
+    F: TLayoutFragment;
+    Txt: UnicodeString;
+    LeaderX, X, Y: Double;
+  begin
+    if ALn.Marker <> '' then
+      DrawText(APg, ABaseX + ALn.MarkerX, ABaseY + ALn.PageY + ALn.Ascent, ALn.MarkerFont,
+        ALn.Marker);
+    for K := 0 to High(ALn.Fragments) do
+    begin
+      F := ALn.Fragments[K];
+      if F.Text = '' then
+        Continue;
+      X := ABaseX + ALn.X + F.X;
+      Y := ABaseY + ALn.PageY + ALn.Ascent;
+      if F.Mark <> '' then
+      begin
+        DrawText(APg, X, Y - F.MarkRaise, F.MarkFont, F.Mark);
+        Continue;
+      end;
+      if F.Image <> nil then
+      begin
+        APg.DrawImage(X, Y, F.Width, F.ObjHeight, ImageIndexFor(F.Image));
+        Continue;
+      end;
+      if F.Text = UnicodeString(WideChar(ObjectCharacter)) then
+        Continue;
+      LeaderX := 0;
+      if F.Text = #9 then
+      begin
+        if not F.Leader then
+          Continue;
+        Txt := LeaderText(Measurer, F.Font, F.Width);
+        if Txt = '' then
+          Continue;
+        LeaderX := F.Width - Measurer.TextWidth(F.Font, Txt);
+      end
+      else
+      begin
+        Txt := DisplayText(F.Text);
+        if Odd(F.Level) then
+          Txt := ReverseCodePoints(Txt);
+      end;
+      DrawText(APg, X + LeaderX, Y - F.RaiseBy, F.Font, Txt);
+    end;
+  end;
+
+  { Every line of a header's, footer's or note's layout. }
+  procedure DrawBlockLayout(APg: TPdfPage; ALayout: TDocumentLayout; ABaseX, ABaseY: Double);
+  var
+    PI, LI: Integer;
+    BP: TLayoutParagraph;
+  begin
+    for PI := 0 to ALayout.ParagraphCount - 1 do
+    begin
+      BP := ALayout.Paragraphs[PI];
+      for LI := 0 to High(BP.Lines) do
+        DrawLine(APg, BP.Lines[LI], ABaseX, ABaseY);
+    end;
+  end;
+
+begin
+  Provider := TPdfFontProvider.Create;
+  Measurer := TPdfMeasurer.Create(Provider);
+  Layout := TDocumentLayout.Create(ADoc, Measurer, 0, 0);
+  Pdf := TPdfDocument.Create(nil);
+  FontIdx := TStringList.Create;
+  FontIdx.CaseSensitive := True;
+  UsedNames := TStringList.Create;
+  UsedNames.CaseSensitive := False;
+  try
+    Layout.UsePageSetup := True;
+    Layout.UnitsPerPoint := 1;
+    Layout.Build;
+    NPages := Layout.PageCount;
+    if NPages < 1 then
+      NPages := 1;
+    LogPages := NPages;
+    { Labels and envelopes: one PDF page is a whole sheet and every logical
+      page is a cell on it. }
+    Form := ADoc.Sheet;
+    CellsPer := 1;
+    if Form.Active and SheetFormValid(Form) then
+    begin
+      CellsPer := SheetCellCount(Form);
+      NPages := SheetsForPages(Form, NPages);
+    end
+    else
+      Form := NoSheet;
+
+    Pdf.Infos.Title := UTF8Encode(ADoc.Title);
+    Pdf.Infos.Producer := 'OpenWP';
+    Pdf.Options := [poPageOriginAtTop, poSubsetFont, poCompressFonts, poCompressText];
+    Pdf.DefaultUnitOfMeasure := uomPixels;
+    Pdf.StartDocument;
+    Sec := Pdf.Sections.AddSection;
+    Pages := nil;
+    SetLength(Pages, NPages);
+    for I := 0 to NPages - 1 do
+    begin
+      Geo := Layout.PageGeometry(I);
+      PageW := Geo.PageWidth;
+      PageH := Geo.PageHeight;
+      if Form.Active then
+      begin
+        PageW := Form.SheetWidth;
+        PageH := Form.SheetHeight;
+      end;
+      Pg := Pdf.Pages.AddPage;
+      Pg.UnitOfMeasure := uomPixels;
+      Paper.W := Round(PageW);
+      Paper.H := Round(PageH);
+      Paper.Printable.L := 0;
+      Paper.Printable.T := 0;
+      Paper.Printable.R := 0;
+      Paper.Printable.B := 0;
+      Pg.Paper := Paper;
+      Pg.PaperType := ptCustom;
+      Sec.AddPage(Pg);
+      Pages[I] := Pg;
+    end;
+
+    { Page-anchored pictures go first, so that the text lies over them. }
+    for PageNo := 0 to LogPages - 1 do
+    begin
+      Objs := Layout.PageObjects(PageNo);
+      if Objs = nil then
+        Continue;
+      Geo := Layout.PageGeometry(PageNo);
+      OffX := 0;
+      OffY := 0;
+      Slot := PageNo;
+      if Form.Active then
+      begin
+        Slot := PageNo div CellsPer;
+        Cell := PageNo mod CellsPer;
+        OffX := Form.Cells[Cell].X;
+        OffY := Form.Cells[Cell].Y;
+      end;
+      for K := 0 to High(Objs) do
+        Pages[Slot].DrawImage(OffX + Geo.MarginLeft + Objs[K].X,
+          OffY + Geo.MarginTop + Objs[K].Y + Objs[K].H, Objs[K].W, Objs[K].H,
+          ImageIndexFor(Objs[K].Image));
+    end;
+
+    { Headers, footers and footnotes. }
+    for PageNo := 0 to LogPages - 1 do
+    begin
+      Decor := Layout.PageDecor(PageNo);
+      if (Length(Decor.Blocks) = 0) and not Decor.HasSeparator and not Decor.HasNumber then
+        Continue;
+      Geo := Layout.PageGeometry(PageNo);
+      OffX := 0;
+      OffY := 0;
+      Slot := PageNo;
+      if Form.Active then
+      begin
+        Slot := PageNo div CellsPer;
+        Cell := PageNo mod CellsPer;
+        OffX := Form.Cells[Cell].X;
+        OffY := Form.Cells[Cell].Y;
+      end;
+      Pg := Pages[Slot];
+      if Decor.HasSeparator then
+        Pg.DrawLine(OffX + Geo.MarginLeft, OffY + Geo.MarginTop + Decor.SepY,
+          OffX + Geo.MarginLeft + Decor.SepW, OffY + Geo.MarginTop + Decor.SepY, 0.5);
+      for K := 0 to High(Decor.Blocks) do
+      begin
+        DrawBlockLayout(Pg, Decor.Blocks[K].Layout, OffX + Geo.MarginLeft + Decor.Blocks[K].X,
+          OffY + Geo.MarginTop + Decor.Blocks[K].Y);
+        if Decor.Blocks[K].Mark <> '' then
+          DrawText(Pg, OffX + Geo.MarginLeft, OffY + Geo.MarginTop + Decor.Blocks[K].MarkBaseline,
+            Decor.Blocks[K].MarkFont, Decor.Blocks[K].Mark);
+      end;
+      if Decor.HasNumber then
+        DrawText(Pg, OffX + Geo.MarginLeft + Decor.NumberX,
+          OffY + Geo.MarginTop + Decor.NumberBaseline, Decor.NumberFont, Decor.NumberText);
+    end;
+
+    for I := 0 to Layout.ParagraphCount - 1 do
+    begin
+      Para := Layout.Paragraphs[I];
+      for J := 0 to High(Para.Lines) do
+      begin
+        Ln := Para.Lines[J];
+        PageNo := Ln.Page;
+        if (PageNo < 0) or (PageNo >= LogPages) then
+          Continue;
+        Geo := Layout.PageGeometry(PageNo);
+        OffX := 0;
+        OffY := 0;
+        Slot := PageNo;
+        if Form.Active then
+        begin
+          Slot := PageNo div CellsPer;
+          Cell := PageNo mod CellsPer;
+          OffX := Form.Cells[Cell].X;
+          OffY := Form.Cells[Cell].Y;
+        end;
+        DrawLine(Pages[Slot], Ln, OffX + Geo.MarginLeft, OffY + Geo.MarginTop);
+      end;
+    end;
+
+    S := TFileStream.Create(AFileName, fmCreate);
+    try
+      Pdf.SaveToStream(S);
+    finally
+      S.Free;
+    end;
+    Result := NPages;
+  finally
+    UsedNames.Free;
+    FontIdx.Free;
+    Pdf.Free;
+    Layout.Free;
+    Measurer.Free;
+    Provider.Free;
+  end;
+end;
+
+end.

@@ -1,0 +1,1098 @@
+unit DocxExport;
+
+{ Word (.docx) export.
+
+  Writes word/document.xml with complete paragraph properties on every
+  paragraph (spacing, indents, alignment, direction and tab stops), so the
+  result does not depend on styles; run properties are written where they
+  differ from the document defaults, which go to the document defaults of
+  word/styles.xml.  Sizes are rounded to the half point, the finest Word
+  stores, and a relative size becomes the size it resolves to.  A page
+  setup code starts a new section (a section's properties sit on its last
+  paragraph, the last section's at the end of the body).  A page break code
+  is "page break before" on its paragraph when nothing comes before it there,
+  a page break inside the paragraph otherwise, and moves to the next
+  paragraph when nothing follows it.  Repeating tab stops other than the
+  document's default interval are written out as explicit stops up to the
+  right margin.
+
+  Pictures are stored once each under word/media/ and drawn as inline
+  pictures (paragraph anchor) or as pictures anchored to the paragraph but
+  aligned in the page's text area, behind the text (page anchor), at the
+  size the layout gives them.
+
+  Headers, footers and page numbers: the pages are grouped into sections as
+  PageDesign describes, each with its header and footer parts (and the
+  even-page ones when odd and even pages differ), a PAGE field for page
+  numbers (the number style and any restart in the section's pgNumType), and
+  the page numbering code's number as a paragraph of its own in the header
+  or footer.  A section that only changes headers or numbering starts as a
+  new-page section at the paragraph that begins the page where OpenWP makes
+  the change (that paragraph's own page break is then left to the section
+  break).  Word picks odd and even headers by the page number, OpenWP by the
+  page, so after a restart the two are exchanged where they disagree.  A header that holds text sits at the top margin and pushes the
+  text down, as OpenWP's does; one with only a page number sits in the
+  middle of the margin.  Pictures in headers and footers are left out.
+
+  Footnotes go to word/footnotes.xml (with Word's separator and
+  continuation separator notes), each referred to by a footnote reference
+  at the character OpenWP draws the number at; Word numbers them.  Their
+  text is written like a header's (pictures left out). }
+
+{$I defines.inc}
+
+interface
+
+uses
+  Classes, SysUtils, DocumentModel, DocPackage;
+
+procedure BuildDocxParts(Doc: TDocument; Parts: TPackageParts);
+procedure SaveDocumentAsDocx(Doc: TDocument; const AFileName: string);
+
+implementation
+
+uses
+  Math, DocumentTokens, Formatting, WpImage, AppInfo, ListNumbering, PageDesign, Layout;
+
+const
+  NsW = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  NsR = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  NsWp = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
+  NsA = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+  NsPic = 'http://schemas.openxmlformats.org/drawingml/2006/picture';
+  NsPkgRel = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  RelBase = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
+  XmlHead = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' + LineEnding;
+  EmuPerPoint = 12700;
+  FirstPictureRel = 3;        { rId1 styles, rId2 settings }
+
+{ XML text: markup characters escaped, characters XML cannot hold dropped. }
+function Esc(const S: UnicodeString): UnicodeString;
+var
+  I: Integer;
+  C: WideChar;
+  SB: TUnicodeStringBuilder;
+begin
+  SB := TUnicodeStringBuilder.Create;
+  try
+    I := 1;
+    while I <= Length(S) do
+    begin
+      C := S[I];
+      case C of
+        '&': SB.Append(UnicodeString('&amp;'));
+        '<': SB.Append(UnicodeString('&lt;'));
+        '>': SB.Append(UnicodeString('&gt;'));
+        '"': SB.Append(UnicodeString('&quot;'));
+        #9, #10, #13: SB.Append(C);
+        #0..#8, #11, #12, #14..#31, #$FFFE, #$FFFF: ;
+        #$D800..#$DBFF:
+          if (I < Length(S)) and (S[I + 1] >= #$DC00) and (S[I + 1] <= #$DFFF) then
+          begin
+            SB.Append(C);
+            SB.Append(S[I + 1]);
+            Inc(I);
+          end;
+        #$DC00..#$DFFF: ;     { a lone low surrogate }
+      else
+        SB.Append(C);
+      end;
+      Inc(I);
+    end;
+    Result := SB.ToString;
+  finally
+    SB.Free;
+  end;
+end;
+
+function Twips(V: Double): UnicodeString;
+begin
+  Result := UnicodeString(IntToStr(Round(V * 20)));
+end;
+
+function Emu(V: Double): UnicodeString;
+begin
+  Result := UnicodeString(IntToStr(Round(V * EmuPerPoint)));
+end;
+
+function HalfPoints(V: Double): Integer;
+begin
+  Result := Round(V * 2);
+  if Result < 2 then
+    Result := 2;
+end;
+
+procedure PutPart(Parts: TPackageParts; const AName: string; const AText: UnicodeString);
+var
+  U: UTF8String;
+  M: TMemoryStream;
+begin
+  U := UTF8Encode(AText);
+  M := TMemoryStream.Create;
+  try
+    if Length(U) > 0 then
+      M.WriteBuffer(U[1], Length(U));
+    M.Position := 0;
+    Parts.SetPart(AName, M);
+  finally
+    M.Free;
+  end;
+end;
+
+type
+  TDxOutPara = record
+    PPr: UnicodeString;       { paragraph properties, without section properties }
+    Content: UnicodeString;
+    Setup: TPageSetup;
+  end;
+
+  TDocxExporter = class
+  private
+    FDoc: TDocument;
+    FDef: TDocumentDefaults;
+    FParas: array of TDxOutPara;
+    FPendingBreak: Boolean;   { a page break carried to the next paragraph }
+    FParaFmt: TFormattingState;
+    FKeepTogether, FKeepNext: Boolean;   { block protect in the paragraph being written }
+    FListNo: TListCounters;
+    FPics: array of IWpImage;
+    FDrawCount: Integer;
+    { Headers, footers and page numbers. }
+    FSections: TDesignSections;
+    FEvenOdd: Boolean;            { odd and even pages have their own headers }
+    FHdrParts: array of record
+      Key: string;
+      Footer: Boolean;
+      Xml: UnicodeString;
+    end;
+    FInHeader: Boolean;           { exporting a header, footer or note's own text }
+    FFirstIsPage: Boolean;        { the object character to come is a page number }
+    FPendingNote: TFootnoteElement;   { ... or this footnote's number }
+    FNotes: array of UnicodeString;   { footnote xml, id = index + 1 }
+    function FootnotesXml: UnicodeString;
+    function NoteRefXml(ANote: TFootnoteElement; const ARPr: UnicodeString): UnicodeString;
+    function HeaderPart(const ALook: TPageLook; AFooter: Boolean): Integer;
+    function HeaderRel(AIndex: Integer): UnicodeString;
+    function HeaderPartName(AIndex: Integer): UnicodeString;
+    function HeaderPartXml(const ALook: TPageLook; AFooter: Boolean): UnicodeString;
+    function ContentParasXml(ADoc: TDocument; const AFirstRun: UnicodeString = ''): UnicodeString;
+    function SectionRefsXml(ASection: Integer; ARestart: Boolean;
+      const ASetup: TPageSetup): UnicodeString;
+    function PicturePath(AIndex: Integer): UnicodeString;
+    function PictureIndex(const AImage: IWpImage): Integer;
+    function DrawingXml(const AState: TFormattingState): UnicodeString;
+    function FontXml(const AFamily: UnicodeString; AAll: Boolean): UnicodeString;
+    function RunPropsXml(const AState: TFormattingState): UnicodeString;
+    function TabsXml(const AFmt: TFormattingState): UnicodeString;
+    function ParaPropsXml(const AFmt, AEndState: TFormattingState; ARTL, ABreak: Boolean): UnicodeString;
+    function TextRunsXml(const AText: UnicodeString; ASkipFirstObject: Boolean;
+      const AState: TFormattingState): UnicodeString;
+    procedure ExportParagraph(P: TParagraph; var AState: TFormattingState);
+    function SectionXml(const ASetup: TPageSetup; ASection: Integer = -1;
+      ARestart: Boolean = False; AContinuous: Boolean = False): UnicodeString;
+    function DocumentXml: UnicodeString;
+    function StylesXml: UnicodeString;
+    function SettingsXml: UnicodeString;
+    function ContentTypesXml: UnicodeString;
+    function DocumentRelsXml: UnicodeString;
+    function PackageRelsXml: UnicodeString;
+    function CoreXml: UnicodeString;
+    function AppXml: UnicodeString;
+  public
+    constructor Create(ADoc: TDocument);
+    procedure Build(Parts: TPackageParts);
+  end;
+
+constructor TDocxExporter.Create(ADoc: TDocument);
+begin
+  inherited Create;
+  FDoc := ADoc;
+  FDef := ADoc.Defaults;
+end;
+
+function TDocxExporter.PicturePath(AIndex: Integer): UnicodeString;
+begin
+  Result := 'media/image' + UnicodeString(IntToStr(AIndex + 1) + ImageExtension(FPics[AIndex].Format));
+end;
+
+{ Index of a picture in word/media/, added on first use; pictures with the
+  same bytes share one file. }
+function TDocxExporter.PictureIndex(const AImage: IWpImage): Integer;
+var
+  K: Integer;
+begin
+  for K := 0 to High(FPics) do
+    if SameImage(FPics[K], AImage) then
+      Exit(K);
+  SetLength(FPics, Length(FPics) + 1);
+  FPics[High(FPics)] := AImage;
+  Result := High(FPics);
+end;
+
+{ A run drawing the picture the state holds. }
+function TDocxExporter.DrawingXml(const AState: TFormattingState): UnicodeString;
+const
+  HName: array[TImageHPos] of UnicodeString = ('left', 'center', 'right');
+  VName: array[TImageVPos] of UnicodeString = ('top', 'center', 'bottom');
+var
+  Wd, Ht: Double;
+  Id, Ext, Graphic: UnicodeString;
+begin
+  Result := '';
+  if FInHeader then
+    Exit;                    { a header part would need relations of its own }
+  if not PictureFrameSize(AState, FParaFmt, Wd, Ht) then
+    Exit;
+  Inc(FDrawCount);
+  Id := UnicodeString(IntToStr(FDrawCount));
+  Ext := 'cx="' + Emu(Wd) + '" cy="' + Emu(Ht) + '"';
+  Graphic :=
+    '<wp:docPr id="' + Id + '" name="Picture ' + Id + '"/>' +
+    '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>' +
+    '<a:graphic><a:graphicData uri="' + NsPic + '"><pic:pic>' +
+    '<pic:nvPicPr><pic:cNvPr id="' + Id + '" name="Picture ' + Id + '"/><pic:cNvPicPr/></pic:nvPicPr>' +
+    '<pic:blipFill><a:blip r:embed="rId' +
+    UnicodeString(IntToStr(PictureIndex(AState.Image) + FirstPictureRel)) +
+    '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
+    '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ' + Ext + '/></a:xfrm>' +
+    '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>' +
+    '</pic:pic></a:graphicData></a:graphic>';
+  if AState.ImagePlace.Anchor = iaPage then
+    Result := '<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="' +
+      Id + '" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1">' +
+      '<wp:simplePos x="0" y="0"/>' +
+      '<wp:positionH relativeFrom="margin"><wp:align>' + HName[AState.ImagePlace.HPos] +
+      '</wp:align></wp:positionH>' +
+      '<wp:positionV relativeFrom="margin"><wp:align>' + VName[AState.ImagePlace.VPos] +
+      '</wp:align></wp:positionV>' +
+      '<wp:extent ' + Ext + '/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/>' +
+      Graphic + '</wp:anchor>'
+  else
+    Result := '<wp:inline distT="0" distB="0" distL="0" distR="0">' +
+      '<wp:extent ' + Ext + '/><wp:effectExtent l="0" t="0" r="0" b="0"/>' +
+      Graphic + '</wp:inline>';
+  Result := '<w:r>' + RunPropsXml(AState) + '<w:drawing>' + Result + '</w:drawing></w:r>';
+end;
+
+{ The font, for the Latin, East Asian and complex-script slots alike; only
+  when it differs from the document default, unless AAll. }
+function TDocxExporter.FontXml(const AFamily: UnicodeString; AAll: Boolean): UnicodeString;
+var
+  F: UnicodeString;
+begin
+  Result := '';
+  if AAll or (AFamily <> FDef.FontFamily) then
+  begin
+    F := Esc(AFamily);
+    Result := '<w:rFonts w:ascii="' + F + '" w:hAnsi="' + F + '" w:eastAsia="' + F +
+      '" w:cs="' + F + '"/>';
+  end;
+end;
+
+function TDocxExporter.RunPropsXml(const AState: TFormattingState): UnicodeString;
+var
+  Sz: Double;
+  H: UnicodeString;
+begin
+  Result := FontXml(AState.FontFamily, False);
+  if AState.Bold then
+    Result := Result + '<w:b/><w:bCs/>';
+  if AState.Italic then
+    Result := Result + '<w:i/><w:iCs/>';
+  Sz := EffectiveFontPoints(AState, FDef);
+  if HalfPoints(Sz) <> HalfPoints(FDef.BaseFontSize) then
+  begin
+    H := UnicodeString(IntToStr(HalfPoints(Sz)));
+    Result := Result + '<w:sz w:val="' + H + '"/><w:szCs w:val="' + H + '"/>';
+  end;
+  if AState.Underline then
+    Result := Result + '<w:u w:val="single"/>';
+  if AState.Superscript then
+    Result := Result + '<w:vertAlign w:val="superscript"/>';
+  if (AState.Language <> FDef.Language) and (AState.Language <> '') then
+    Result := Result + '<w:lang w:val="' + Esc(AState.Language) + '" w:eastAsia="' +
+      Esc(AState.Language) + '" w:bidi="' + Esc(AState.Language) + '"/>';
+  if Result <> '' then
+    Result := '<w:rPr>' + Result + '</w:rPr>';
+end;
+
+{ Tab stops, relative to the left margin as in the model.  Repeating stops
+  are written out when they do not repeat at the document's interval, or
+  when explicit stops come first (Word would continue from the margin, the
+  model from the last explicit stop). }
+function TDocxExporter.TabsXml(const AFmt: TFormattingState): UnicodeString;
+var
+  Tabs: TTabSet;
+  I, K: Integer;
+  Last, Step, TextW: Double;
+
+  procedure AddStop(APos: Double; AKind: TTabKind; ALeader: Boolean);
+  var
+    V: UnicodeString;
+  begin
+    if APos <= 0.01 then
+      Exit;
+    case AKind of
+      tkCenter: V := 'center';
+      tkRight: V := 'right';
+      tkDecimal: V := 'decimal';
+    else
+      V := 'left';
+    end;
+    Result := Result + '<w:tab w:val="' + V + '"';
+    if ALeader then
+      Result := Result + ' w:leader="dot"';
+    Result := Result + ' w:pos="' + Twips(APos) + '"/>';
+  end;
+
+begin
+  Result := '';
+  Tabs := AFmt.TabStops;
+  Last := 0;
+  for I := 0 to High(Tabs.Stops) do
+  begin
+    AddStop(Tabs.Stops[I].Pos, Tabs.Stops[I].Kind, Tabs.Stops[I].Leader);
+    Last := Tabs.Stops[I].Pos;
+  end;
+  if Tabs.RepeatEvery > 0.5 then
+    Step := Tabs.RepeatEvery
+  else
+    Step := FDef.DefaultTabInterval;
+  if (Step > 0.5) and ((Length(Tabs.Stops) > 0) or
+    (Abs(Step - FDef.DefaultTabInterval) > 1e-6)) then
+  begin
+    TextW := AFmt.PageSetup.Width - AFmt.PageSetup.MarginLeft - AFmt.PageSetup.MarginRight;
+    K := 1;
+    while (Last + K * Step <= TextW) and (K <= 400) do
+    begin
+      AddStop(Last + K * Step, tkLeft, False);
+      Inc(K);
+    end;
+  end;
+  if Result <> '' then
+    Result := '<w:tabs>' + Result + '</w:tabs>';
+end;
+
+{ Every paragraph property, in schema order; the paragraph mark takes the
+  run properties in force at the end, which give an empty paragraph its
+  height in Word. }
+function TDocxExporter.ParaPropsXml(const AFmt, AEndState: TFormattingState; ARTL,
+  ABreak: Boolean): UnicodeString;
+var
+  Jc, Ind: UnicodeString;
+  StartInd, EndInd: Double;
+begin
+  Result := '';
+  if FKeepNext then
+    Result := Result + '<w:keepNext/>';
+  if FKeepTogether then
+    Result := Result + '<w:keepLines/>';
+  if ABreak then
+    Result := Result + '<w:pageBreakBefore/>';
+  { Two lines at least at the foot and the head of a page, as the layout
+    does (which also keeps paragraphs of three lines together). }
+  Result := Result + '<w:widowControl/>' + TabsXml(AFmt);
+  if ARTL then
+    Result := Result + '<w:bidi/>';
+  Result := Result + '<w:spacing w:before="' + Twips(AFmt.SpaceBefore) + '" w:after="' +
+    Twips(AFmt.SpaceAfter) + '" w:line="' + UnicodeString(IntToStr(Round(AFmt.LineSpacing * 240))) +
+    '" w:lineRule="auto"/>';
+  { In a right-to-left paragraph Word's "left" indent is the one at the
+    start, on the right, and "right" the one at the end. }
+  if ARTL then
+  begin
+    StartInd := AFmt.RightIndent;
+    EndInd := AFmt.LeftIndent;
+  end
+  else
+  begin
+    StartInd := AFmt.LeftIndent;
+    EndInd := AFmt.RightIndent;
+  end;
+  Ind := '<w:ind w:left="' + Twips(StartInd) + '" w:right="' + Twips(EndInd) + '"';
+  if AFmt.FirstLineIndent < 0 then
+    Ind := Ind + ' w:hanging="' + Twips(-AFmt.FirstLineIndent) + '"'
+  else
+    Ind := Ind + ' w:firstLine="' + Twips(AFmt.FirstLineIndent) + '"';
+  Result := Result + Ind + '/>';
+  { Alignment too: "left" is the start, "right" the end. }
+  case AFmt.Alignment of
+    paCenter: Jc := 'center';
+    paJustify: Jc := 'both';
+    paLeft: if ARTL then Jc := 'right' else Jc := 'left';
+    paRight: if ARTL then Jc := 'left' else Jc := 'right';
+  else
+    Jc := 'left';
+  end;
+  Result := Result + '<w:jc w:val="' + Jc + '"/>' + RunPropsXml(AEndState);
+end;
+
+{ Runs for a text element: tabs become <w:tab/>, and each object character
+  draws the picture in force, unless it belongs to a footnote or page number
+  code just before it (not exported). }
+function TDocxExporter.TextRunsXml(const AText: UnicodeString; ASkipFirstObject: Boolean;
+  const AState: TFormattingState): UnicodeString;
+var
+  RPr, Body: UnicodeString;
+  I, From: Integer;
+
+  procedure FlushText;
+  begin
+    if I > From then
+      Body := Body + '<w:t xml:space="preserve">' + Esc(Copy(AText, From, I - From)) + '</w:t>';
+    From := I + 1;
+  end;
+
+  procedure FlushRun;
+  begin
+    FlushText;
+    if Body <> '' then
+      Result := Result + '<w:r>' + RPr + Body + '</w:r>';
+    Body := '';
+  end;
+
+begin
+  Result := '';
+  RPr := RunPropsXml(AState);
+  Body := '';
+  From := 1;
+  for I := 1 to Length(AText) do
+    case AText[I] of
+      #9:
+        begin
+          FlushText;
+          Body := Body + '<w:tab/>';
+        end;
+      #$2011:
+        begin
+          FlushText;
+          Body := Body + '<w:noBreakHyphen/>';
+        end;
+      #$00AD:
+        begin
+          FlushText;
+          Body := Body + '<w:softHyphen/>';
+        end;
+      #$FFFC:
+        begin
+          FlushRun;
+          if not (ASkipFirstObject and (I = 1)) then
+            Result := Result + DrawingXml(AState)
+          else if FPendingNote <> nil then
+            Result := Result + NoteRefXml(FPendingNote, RPr)
+          else if FFirstIsPage then
+            { A page number code: Word's PAGE field (its style is the
+              section's). }
+            Result := Result + '<w:fldSimple w:instr=" PAGE "><w:r>' + RPr +
+              '<w:t>1</w:t></w:r></w:fldSimple>';
+        end;
+    end;
+  I := Length(AText) + 1;
+  FlushRun;
+end;
+
+procedure TDocxExporter.ExportParagraph(P: TParagraph; var AState: TFormattingState);
+var
+  Fmt, Probe: TFormattingState;
+  EI: Integer;
+  RTL, SawText, HasContent, BreakHere, BreakPending, PendingMark: Boolean;
+  Content: TUnicodeStringBuilder;
+  E: TInlineElement;
+  Para: TDxOutPara;
+  Marker: UnicodeString;
+  MarkState: TFormattingState;
+begin
+  { Paragraph formatting: the state at the start with the paragraph-level
+    codes anywhere inside applied. }
+  Fmt := AState;
+  for EI := 0 to P.Count - 1 do
+    if IsParagraphCode(P[EI].Kind) then
+      ApplyElement(Fmt, P[EI]);
+  { Direction, as the layout takes it: in force at the first text. }
+  Probe := AState;
+  FKeepTogether := AState.BlockProtect;
+  SawText := False;
+  RTL := False;
+  for EI := 0 to P.Count - 1 do
+  begin
+    E := P[EI];
+    if E.Kind = ikText then
+    begin
+      if not SawText then
+      begin
+        RTL := Probe.Direction = tdRTL;
+        SawText := True;
+      end;
+    end
+    else if E.Kind <> ikPageBreak then
+    begin
+      ApplyElement(Probe, E);
+      if Probe.BlockProtect then
+        FKeepTogether := True;
+    end;
+  end;
+  if not SawText then
+    RTL := Probe.Direction = tdRTL;
+  { Block protect: the nearest the other program has is keeping the
+    paragraph's lines together, and with the next one when the protection
+    goes on into it. }
+  FKeepNext := Probe.BlockProtect;
+  { A list item is written as its marker and a tab, with a hanging indent. }
+  Marker := FlattenListItem(FListNo, P, Fmt, RTL, True);
+  FParaFmt := Fmt;
+
+  BreakHere := FPendingBreak;
+  FPendingBreak := False;
+  BreakPending := False;
+  PendingMark := False;
+  HasContent := False;
+  Content := TUnicodeStringBuilder.Create;
+  try
+    if Marker <> '' then
+    begin
+      MarkState := AState;
+      MarkState.Underline := False;
+      MarkState.Superscript := False;
+      Content.Append(TextRunsXml(Marker + #9, False, MarkState));
+      HasContent := True;
+    end;
+    for EI := 0 to P.Count - 1 do
+    begin
+      E := P[EI];
+      case E.Kind of
+        ikText:
+          begin
+            if BreakPending then
+            begin
+              if HasContent then
+                Content.Append(UnicodeString('<w:r><w:br w:type="page"/></w:r>'))
+              else
+                BreakHere := True;
+              BreakPending := False;
+            end;
+            Content.Append(TextRunsXml(TTextElement(E).Text, PendingMark, AState));
+            PendingMark := False;
+            FFirstIsPage := False;
+            FPendingNote := nil;
+            HasContent := True;
+          end;
+        ikPageBreak:
+          BreakPending := True;
+        ikFootnote:
+          begin
+            PendingMark := True;
+            FFirstIsPage := False;
+            if FInHeader then
+              FPendingNote := nil      { no notes inside headers or notes }
+            else
+              FPendingNote := TFootnoteElement(E);
+          end;
+        ikPageNumber:
+          begin
+            PendingMark := True;
+            FFirstIsPage := True;
+            FPendingNote := nil;
+          end;
+      else
+        ApplyElement(AState, E);
+      end;
+    end;
+    if BreakPending then
+      FPendingBreak := True;
+    Para.Content := Content.ToString;
+  finally
+    Content.Free;
+  end;
+  Para.PPr := ParaPropsXml(Fmt, AState, RTL, BreakHere);
+  Para.Setup := Fmt.PageSetup;
+  SetLength(FParas, Length(FParas) + 1);
+  FParas[High(FParas)] := Para;
+end;
+
+{ Word's name of a page number style. }
+function PageNumFormat(S: TPageNumStyle): UnicodeString;
+begin
+  case S of
+    psLowerRoman: Result := 'lowerRoman';
+    psUpperRoman: Result := 'upperRoman';
+    psLowerLetter: Result := 'lowerLetter';
+    psUpperLetter: Result := 'upperLetter';
+  else
+    Result := 'decimal';
+  end;
+end;
+
+{ ASection is the design section (-1 none); ARestart puts its number
+  restart in; AContinuous makes the section begin without a new page. }
+function TDocxExporter.SectionXml(const ASetup: TPageSetup; ASection: Integer;
+  ARestart: Boolean; AContinuous: Boolean): UnicodeString;
+var
+  HeaderAt, FooterAt, NumH: Double;
+  Look: TPageLook;
+begin
+  { Where the header and footer sit, from the top and bottom edges: at the
+    margin when they hold text (Word then moves the body below them, as
+    OpenWP takes their room from the text area), in the middle of the margin
+    when they hold only a page number (which OpenWP prints in the margin). }
+  HeaderAt := 36;
+  FooterAt := 36;
+  if ASection >= 0 then
+  begin
+    NumH := FDef.BaseFontSize * 1.2;
+    Look := FSections[ASection].Odd;
+    if (Length(Look.Headers) > 0) or (Length(EvenLook(FSections[ASection]).Headers) > 0) then
+      HeaderAt := ASetup.MarginTop
+    else
+      HeaderAt := Max(0, (ASetup.MarginTop - NumH) / 2);
+    if (Length(Look.Footers) > 0) or (Length(EvenLook(FSections[ASection]).Footers) > 0) then
+      FooterAt := ASetup.MarginBottom
+    else
+      FooterAt := Max(0, (ASetup.MarginBottom - NumH) / 2);
+  end;
+  Result := '<w:sectPr>';
+  if ASection >= 0 then
+    Result := Result + SectionRefsXml(ASection, ARestart, ASetup);
+  if AContinuous then
+    Result := Result + '<w:type w:val="continuous"/>';
+  Result := Result + '<w:pgSz w:w="' + Twips(ASetup.Width) + '" w:h="' + Twips(ASetup.Height) + '"';
+  if ASetup.Width > ASetup.Height then
+    Result := Result + ' w:orient="landscape"';
+  Result := Result + '/><w:pgMar w:top="' + Twips(ASetup.MarginTop) +
+    '" w:right="' + Twips(ASetup.MarginRight) + '" w:bottom="' + Twips(ASetup.MarginBottom) +
+    '" w:left="' + Twips(ASetup.MarginLeft) + '" w:header="' + Twips(HeaderAt) +
+    '" w:footer="' + Twips(FooterAt) + '" w:gutter="0"/>';
+  if ASection >= 0 then
+  begin
+    Result := Result + '<w:pgNumType w:fmt="' + PageNumFormat(FSections[ASection].Style) + '"';
+    if ARestart and (FSections[ASection].Start > 0) then
+      Result := Result + ' w:start="' + UnicodeString(IntToStr(FSections[ASection].Start)) + '"';
+    Result := Result + '/>';
+  end;
+  Result := Result + '</w:sectPr>';
+end;
+
+{ The header and footer references of a section (every kind is given, so
+  nothing is inherited from the section before). }
+function TDocxExporter.SectionRefsXml(ASection: Integer; ARestart: Boolean;
+  const ASetup: TPageSetup): UnicodeString;
+var
+  Odd_, Even_: TPageLook;
+begin
+  Odd_ := OddNumberLook(FSections[ASection]);
+  Even_ := EvenNumberLook(FSections[ASection]);
+  Result := '<w:headerReference w:type="default" r:id="' + HeaderRel(HeaderPart(Odd_, False)) + '"/>';
+  if FEvenOdd then
+    Result := Result + '<w:headerReference w:type="even" r:id="' +
+      HeaderRel(HeaderPart(Even_, False)) + '"/>';
+  Result := Result + '<w:footerReference w:type="default" r:id="' +
+    HeaderRel(HeaderPart(Odd_, True)) + '"/>';
+  if FEvenOdd then
+    Result := Result + '<w:footerReference w:type="even" r:id="' +
+      HeaderRel(HeaderPart(Even_, True)) + '"/>';
+end;
+
+{ The part (index into FHdrParts) for a header or footer look, made once. }
+function TDocxExporter.HeaderPart(const ALook: TPageLook; AFooter: Boolean): Integer;
+var
+  Key: string;
+  I: Integer;
+begin
+  Key := LookKey(ALook, AFooter);
+  for I := 0 to High(FHdrParts) do
+    if (FHdrParts[I].Footer = AFooter) and (FHdrParts[I].Key = Key) then
+      Exit(I);
+  SetLength(FHdrParts, Length(FHdrParts) + 1);
+  Result := High(FHdrParts);
+  FHdrParts[Result].Key := Key;
+  FHdrParts[Result].Footer := AFooter;
+  FHdrParts[Result].Xml := HeaderPartXml(ALook, AFooter);
+end;
+
+function TDocxExporter.HeaderPartName(AIndex: Integer): UnicodeString;
+begin
+  if FHdrParts[AIndex].Footer then
+    Result := 'footer' + UnicodeString(IntToStr(AIndex + 1)) + '.xml'
+  else
+    Result := 'header' + UnicodeString(IntToStr(AIndex + 1)) + '.xml';
+end;
+
+function TDocxExporter.HeaderRel(AIndex: Integer): UnicodeString;
+begin
+  Result := 'rId' + UnicodeString(IntToStr(FirstPictureRel + Length(FPics) + AIndex));
+end;
+
+{ The paragraphs of a header's, footer's own document. }
+function TDocxExporter.ContentParasXml(ADoc: TDocument; const AFirstRun: UnicodeString): UnicodeString;
+var
+  SavedParas: array of TDxOutPara;
+  SavedBreak, SavedIn, SavedPage: Boolean;
+  SavedNote: TFootnoteElement;
+  SavedKeepT, SavedKeepN: Boolean;
+  SavedList: TListCounters;
+  SavedFmt: TFormattingState;
+  State: TFormattingState;
+  I: Integer;
+begin
+  SavedParas := FParas;
+  SavedBreak := FPendingBreak;
+  SavedIn := FInHeader;
+  SavedList := FListNo;
+  SavedFmt := FParaFmt;
+  SavedPage := FFirstIsPage;
+  SavedNote := FPendingNote;
+  SavedKeepT := FKeepTogether;
+  SavedKeepN := FKeepNext;
+  FParas := nil;
+  FPendingBreak := False;
+  FInHeader := True;
+  FFirstIsPage := False;
+  FPendingNote := nil;
+  ResetListCounters(FListNo);
+  try
+    State := DefaultFormattingState(ADoc.Defaults);
+    for I := 0 to ADoc.ParagraphCount - 1 do
+      ExportParagraph(ADoc.Paragraphs[I], State);
+    Result := '';
+    for I := 0 to High(FParas) do
+      if I = 0 then
+        Result := Result + '<w:p><w:pPr>' + FParas[I].PPr + '</w:pPr>' + AFirstRun +
+          FParas[I].Content + '</w:p>'
+      else
+        Result := Result + '<w:p><w:pPr>' + FParas[I].PPr + '</w:pPr>' + FParas[I].Content + '</w:p>';
+  finally
+    FParas := SavedParas;
+    FPendingBreak := SavedBreak;
+    FInHeader := SavedIn;
+    FFirstIsPage := SavedPage;
+    FPendingNote := SavedNote;
+    FKeepTogether := SavedKeepT;
+    FKeepNext := SavedKeepN;
+    FListNo := SavedList;
+    FParaFmt := SavedFmt;
+  end;
+end;
+
+{ The reference to a footnote in the text (its number, raised), the note
+  itself kept for footnotes.xml. }
+function TDocxExporter.NoteRefXml(ANote: TFootnoteElement; const ARPr: UnicodeString): UnicodeString;
+var
+  Id: UnicodeString;
+  Mark: UnicodeString;
+begin
+  SetLength(FNotes, Length(FNotes) + 1);
+  Id := UnicodeString(IntToStr(Length(FNotes)));
+  Mark := '<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteRef/></w:r>' +
+    '<w:r><w:t xml:space="preserve"> </w:t></w:r>';
+  FNotes[High(FNotes)] := '<w:footnote w:id="' + Id + '">' +
+    ContentParasXml(ANote.Content, Mark) + '</w:footnote>';
+  Result := '<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteReference w:id="' +
+    Id + '"/></w:r>';
+end;
+
+function TDocxExporter.FootnotesXml: UnicodeString;
+var
+  I: Integer;
+begin
+  Result := XmlHead + '<w:footnotes xmlns:w="' + NsW + '" xmlns:r="' + NsR + '">' +
+    '<w:footnote w:type="separator" w:id="-1"><w:p><w:pPr><w:spacing w:after="0" ' +
+    'w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:separator/></w:r></w:p></w:footnote>' +
+    '<w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:pPr><w:spacing w:after="0" ' +
+    'w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>';
+  for I := 0 to High(FNotes) do
+    Result := Result + FNotes[I];
+  Result := Result + '</w:footnotes>';
+end;
+
+function TDocxExporter.HeaderPartXml(const ALook: TPageLook; AFooter: Boolean): UnicodeString;
+const
+  Jc: array[TPageNumPosition] of UnicodeString = ('', 'left', 'center', 'right', '',
+    'left', 'center', 'right', '');
+var
+  List: THeaderFooterArray;
+  Body, Num: UnicodeString;
+  I: Integer;
+  HasNum: Boolean;
+begin
+  if AFooter then
+  begin
+    List := ALook.Footers;
+    HasNum := NumberAtBottom(ALook.NumPos);
+  end
+  else
+  begin
+    List := ALook.Headers;
+    HasNum := NumberAtTop(ALook.NumPos);
+  end;
+  Body := '';
+  for I := 0 to High(List) do
+    Body := Body + ContentParasXml(List[I].Content);
+  Num := '';
+  if HasNum then
+    Num := '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="' + Jc[ALook.NumPos] +
+      '"/></w:pPr><w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p>';
+  { The number goes nearest the edge: above a header's text, below a
+    footer's. }
+  if AFooter then
+    Body := Body + Num
+  else
+    Body := Num + Body;
+  if Body = '' then
+    Body := '<w:p/>';
+  if AFooter then
+    Result := XmlHead + '<w:ftr xmlns:w="' + NsW + '" xmlns:r="' + NsR + '">' + Body + '</w:ftr>'
+  else
+    Result := XmlHead + '<w:hdr xmlns:w="' + NsW + '" xmlns:r="' + NsR + '">' + Body + '</w:hdr>';
+end;
+
+{ A section ends with the paragraph before one whose page setup differs; its
+  properties go in that paragraph's properties, the last section's after
+  the last paragraph. }
+function TDocxExporter.DocumentXml: UnicodeString;
+var
+  SB: TUnicodeStringBuilder;
+  I, K, SecStart: Integer;
+  PPr: UnicodeString;
+  NewPaper, NewDesign: Boolean;
+
+  { The properties of the Word section of paragraphs AFirst..ALast. }
+  function WordSection(AFirst, ALast: Integer; AContinuous: Boolean): UnicodeString;
+  var
+    D: Integer;
+  begin
+    if Length(FSections) = 0 then
+      Exit(SectionXml(FParas[ALast].Setup));
+    D := SectionOfParagraph(FSections, AFirst);
+    Result := SectionXml(FParas[ALast].Setup, D, FSections[D].Paragraph = AFirst, AContinuous);
+  end;
+
+begin
+  SB := TUnicodeStringBuilder.Create;
+  try
+    SB.Append(UnicodeString(XmlHead + '<w:document xmlns:w="' + NsW + '" xmlns:r="' + NsR +
+      '" xmlns:wp="' + NsWp + '" xmlns:a="' + NsA + '" xmlns:pic="' + NsPic + '"><w:body>'));
+    { A Word section ends before a paragraph whose paper differs (a new
+      page) or that begins a design section (continuous). }
+    SecStart := 0;
+    for I := 0 to High(FParas) do
+    begin
+      PPr := FParas[I].PPr;
+      if I < High(FParas) then
+      begin
+        NewPaper := not PageSetupEquals(FParas[I].Setup, FParas[I + 1].Setup);
+        NewDesign := (Length(FSections) > 0) and StartsSection(FSections, I + 1);
+        if NewPaper or NewDesign then
+        begin
+          PPr := PPr + WordSection(SecStart, I, False);
+          SecStart := I + 1;
+        end;
+      end;
+      { The section break is the page break of a paragraph that begins a
+        section. }
+      if (I > 0) and (I = SecStart) then
+      begin
+        K := Pos(UnicodeString('<w:pageBreakBefore/>'), PPr);
+        if K > 0 then
+          Delete(PPr, K, Length('<w:pageBreakBefore/>'));
+      end;
+      SB.Append(UnicodeString('<w:p><w:pPr>')).Append(PPr).Append(UnicodeString('</w:pPr>')).
+        Append(FParas[I].Content).Append(UnicodeString('</w:p>'));
+    end;
+    SB.Append(WordSection(SecStart, High(FParas), False));
+    SB.Append(UnicodeString('</w:body></w:document>'));
+    Result := SB.ToString;
+  finally
+    SB.Free;
+  end;
+end;
+
+function TDocxExporter.StylesXml: UnicodeString;
+var
+  H, L: UnicodeString;
+begin
+  H := UnicodeString(IntToStr(HalfPoints(FDef.BaseFontSize)));
+  L := Esc(FDef.Language);
+  Result := XmlHead + '<w:styles xmlns:w="' + NsW + '"><w:docDefaults><w:rPrDefault><w:rPr>' +
+    FontXml(FDef.FontFamily, True) +
+    '<w:sz w:val="' + H + '"/><w:szCs w:val="' + H + '"/>';
+  if L <> '' then
+    Result := Result + '<w:lang w:val="' + L + '" w:eastAsia="' + L + '" w:bidi="' + L + '"/>';
+  Result := Result + '</w:rPr></w:rPrDefault><w:pPrDefault><w:pPr>' +
+    '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>' +
+    '</w:pPr></w:pPrDefault></w:docDefaults>' +
+    '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/>' +
+    '<w:qFormat/></w:style>' +
+    '<w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont">' +
+    '<w:name w:val="Default Paragraph Font"/><w:uiPriority w:val="1"/><w:semiHidden/>' +
+    '<w:unhideWhenUsed/></w:style></w:styles>';
+end;
+
+function TDocxExporter.SettingsXml: UnicodeString;
+var
+  EvenOdd, NotePr: UnicodeString;
+begin
+  if FEvenOdd then
+    EvenOdd := '<w:evenAndOddHeaders/>'
+  else
+    EvenOdd := '';
+  if Length(FNotes) > 0 then
+    NotePr := '<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>'
+  else
+    NotePr := '';
+  Result := XmlHead + '<w:settings xmlns:w="' + NsW + '">' +
+    '<w:defaultTabStop w:val="' + Twips(FDef.DefaultTabInterval) + '"/>' +
+    EvenOdd + NotePr +
+    '<w:compat><w:compatSetting w:name="compatibilityMode" ' +
+    'w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>';
+end;
+
+function TDocxExporter.ContentTypesXml: UnicodeString;
+const
+  Ooxml = 'application/vnd.openxmlformats-officedocument.';
+var
+  HeaderTypes, NoteType: UnicodeString;
+  I: Integer;
+begin
+  NoteType := '';
+  if Length(FNotes) > 0 then
+    NoteType := '<Override PartName="/word/footnotes.xml" ContentType="' + Ooxml +
+      'wordprocessingml.footnotes+xml"/>';
+  HeaderTypes := '';
+  for I := 0 to High(FHdrParts) do
+    if FHdrParts[I].Footer then
+      HeaderTypes := HeaderTypes + '<Override PartName="/word/' + HeaderPartName(I) +
+        '" ContentType="' + Ooxml + 'wordprocessingml.footer+xml"/>'
+    else
+      HeaderTypes := HeaderTypes + '<Override PartName="/word/' + HeaderPartName(I) +
+        '" ContentType="' + Ooxml + 'wordprocessingml.header+xml"/>';
+  Result := XmlHead +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Default Extension="png" ContentType="image/png"/>' +
+    '<Default Extension="jpg" ContentType="image/jpeg"/>' +
+    '<Override PartName="/word/document.xml" ContentType="' + Ooxml +
+    'wordprocessingml.document.main+xml"/>' +
+    '<Override PartName="/word/styles.xml" ContentType="' + Ooxml + 'wordprocessingml.styles+xml"/>' +
+    '<Override PartName="/word/settings.xml" ContentType="' + Ooxml + 'wordprocessingml.settings+xml"/>' +
+    '<Override PartName="/docProps/core.xml" ' +
+    'ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
+    '<Override PartName="/docProps/app.xml" ContentType="' + Ooxml + 'extended-properties+xml"/>' +
+    HeaderTypes + NoteType + '</Types>';
+end;
+
+function TDocxExporter.DocumentRelsXml: UnicodeString;
+var
+  I: Integer;
+begin
+  Result := XmlHead + '<Relationships xmlns="' + NsPkgRel + '">' +
+    '<Relationship Id="rId1" Type="' + RelBase + 'styles" Target="styles.xml"/>' +
+    '<Relationship Id="rId2" Type="' + RelBase + 'settings" Target="settings.xml"/>';
+  for I := 0 to High(FPics) do
+    Result := Result + '<Relationship Id="rId' + UnicodeString(IntToStr(I + FirstPictureRel)) +
+      '" Type="' + RelBase + 'image" Target="' + PicturePath(I) + '"/>';
+  for I := 0 to High(FHdrParts) do
+    if FHdrParts[I].Footer then
+      Result := Result + '<Relationship Id="' + HeaderRel(I) + '" Type="' + RelBase +
+        'footer" Target="' + HeaderPartName(I) + '"/>'
+    else
+      Result := Result + '<Relationship Id="' + HeaderRel(I) + '" Type="' + RelBase +
+        'header" Target="' + HeaderPartName(I) + '"/>';
+  if Length(FNotes) > 0 then
+    Result := Result + '<Relationship Id="rIdNotes" Type="' + RelBase +
+      'footnotes" Target="footnotes.xml"/>';
+  Result := Result + '</Relationships>';
+end;
+
+function TDocxExporter.PackageRelsXml: UnicodeString;
+begin
+  Result := XmlHead + '<Relationships xmlns="' + NsPkgRel + '">' +
+    '<Relationship Id="rId1" Type="' + RelBase + 'officeDocument" Target="word/document.xml"/>' +
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/' +
+    'metadata/core-properties" Target="docProps/core.xml"/>' +
+    '<Relationship Id="rId3" Type="' + RelBase + 'extended-properties" Target="docProps/app.xml"/>' +
+    '</Relationships>';
+end;
+
+function TDocxExporter.CoreXml: UnicodeString;
+begin
+  Result := XmlHead + '<cp:coreProperties ' +
+    'xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" ' +
+    'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" ' +
+    'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
+    '<dc:title>' + Esc(FDoc.Title) + '</dc:title></cp:coreProperties>';
+end;
+
+function TDocxExporter.AppXml: UnicodeString;
+begin
+  Result := XmlHead + '<Properties ' +
+    'xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">' +
+    '<Application>' + Esc(UnicodeString(AppName + ' ' + AppVersion)) + '</Application></Properties>';
+end;
+
+procedure TDocxExporter.Build(Parts: TPackageParts);
+var
+  State: TFormattingState;
+  I: Integer;
+  M: TMemoryStream;
+  Doc: UnicodeString;
+begin
+  FSections := DesignSections(FDoc);
+  FEvenOdd := NeedsEvenPages(FSections);
+  State := DefaultFormattingState(FDef);
+  FPendingBreak := False;
+  for I := 0 to FDoc.ParagraphCount - 1 do
+    ExportParagraph(FDoc.Paragraphs[I], State);
+  { The body first: it makes the header and footer parts it refers to. }
+  Doc := DocumentXml;
+  PutPart(Parts, 'word/document.xml', Doc);
+  for I := 0 to High(FHdrParts) do
+    PutPart(Parts, 'word/' + string(HeaderPartName(I)), FHdrParts[I].Xml);
+  if Length(FNotes) > 0 then
+    PutPart(Parts, 'word/footnotes.xml', FootnotesXml);
+  PutPart(Parts, '[Content_Types].xml', ContentTypesXml);
+  PutPart(Parts, '_rels/.rels', PackageRelsXml);
+  PutPart(Parts, 'word/styles.xml', StylesXml);
+  PutPart(Parts, 'word/settings.xml', SettingsXml);
+  PutPart(Parts, 'word/_rels/document.xml.rels', DocumentRelsXml);
+  PutPart(Parts, 'docProps/core.xml', CoreXml);
+  PutPart(Parts, 'docProps/app.xml', AppXml);
+  for I := 0 to High(FPics) do
+  begin
+    M := TMemoryStream.Create;
+    try
+      if Length(FPics[I].Data) > 0 then
+        M.WriteBuffer(FPics[I].Data[0], Length(FPics[I].Data));
+      M.Position := 0;
+      Parts.SetPart('word/' + string(PicturePath(I)), M);
+    finally
+      M.Free;
+    end;
+  end;
+end;
+
+procedure BuildDocxParts(Doc: TDocument; Parts: TPackageParts);
+var
+  X: TDocxExporter;
+begin
+  X := TDocxExporter.Create(Doc);
+  try
+    X.Build(Parts);
+  finally
+    X.Free;
+  end;
+end;
+
+procedure SaveDocumentAsDocx(Doc: TDocument; const AFileName: string);
+var
+  Parts: TPackageParts;
+begin
+  Parts := TPackageParts.Create;
+  try
+    BuildDocxParts(Doc, Parts);
+    WritePackageFile(AFileName, Parts);
+  finally
+    Parts.Free;
+  end;
+end;
+
+end.

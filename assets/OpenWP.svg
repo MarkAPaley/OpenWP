@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>OpenWP</title>
+  <!-- A page with a folded corner and three inline "codes", in the colours
+       of the Reveal Codes pane.  Original artwork, free of any third-party
+       license: it may be used, changed and redistributed with OpenWP. -->
+  <path d="M60 30 H166 L212 76 V240 H60 Z" fill="#1d2733" opacity="0.18" transform="translate(0 0)"/>
+  <path d="M48 16 H160 L206 62 V232 H48 Z" fill="#ffffff" stroke="#46566b" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M160 16 V62 H206 Z" fill="#d6dde7" stroke="#46566b" stroke-width="8" stroke-linejoin="round"/>
+  <!-- row 1 -->
+  <rect x="70" y="84" width="58" height="28" rx="9" fill="#3d6db0"/>
+  <rect x="136" y="92" width="44" height="12" rx="6" fill="#b4bdc9"/>
+  <!-- row 2 -->
+  <rect x="70" y="124" width="54" height="12" rx="6" fill="#b4bdc9"/>
+  <rect x="132" y="116" width="48" height="28" rx="9" fill="#4e9a06"/>
+  <!-- row 3 -->
+  <rect x="70" y="156" width="74" height="12" rx="6" fill="#b4bdc9"/>
+  <rect x="152" y="148" width="28" height="28" rx="9" fill="#d2570f"/>
+  <!-- row 4 -->
+  <rect x="70" y="188" width="110" height="12" rx="6" fill="#b4bdc9"/>
+</svg>

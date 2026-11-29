@@ -1,0 +1,25 @@
+# Build output (rebuilt by build.sh, build_gui.sh or lazbuild)
+build/
+bin/
+lib/
+*.o
+*.ppu
+*.a
+*.or
+*.rsj
+*.compiled
+*.dbg
+*.wpo
+
+# Lazarus: per-user session state and editor backups.
+# (gui/OpenWP.res stays tracked: build_gui.sh needs it and only the IDE
+# regenerates it.)
+*.lps
+backup/
+
+# Editor and tool leftovers
+*.tmp
+*.bak
+*~
+*.log
+heaptrc*.txt

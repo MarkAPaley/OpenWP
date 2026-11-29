@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OpenWP
+GenericName=Word Processor
+Comment=A word processor that shows its codes
+Exec=/home/mark/.local/bin/openwp %f
+Icon=/mnt/d-drive/data/delphi/OpenWP/OpenWP/assets/OpenWP.svg
+Terminal=false
+Categories=Office;WordProcessor;
+StartupNotify=true

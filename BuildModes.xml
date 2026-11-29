@@ -1,0 +1,584 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <CompilerOptions>
+    <Version Value="11"/>
+    <PathDelim Value="\"/>
+    <Target>
+      <Filename Value="bin\$(TargetCPU)-$(TargetOS)\openwp"/>
+    </Target>
+    <SearchPaths>
+      <IncludeFiles Value="$(ProjOutDir);..\src\core"/>
+      <Libraries Value="lib\$(TargetCPU)-$(TargetOS)"/>
+      <OtherUnitFiles Value="$(FPCSrcDir)\packages\fcl-db\src\dbase;..\src\core"/>
+    </SearchPaths>
+    <CodeGeneration>
+      <Optimizations>
+        <OptimizationLevel Value="3"/>
+      </Optimizations>
+      <SmartLinkUnit Value="True"/>
+      <Checks>
+        <IOChecks Value="True"/>
+        <RangeChecks Value="True"/>
+        <OverflowChecks Value="True"/>
+        <StackChecks Value="True"/>
+      </Checks>
+    </CodeGeneration>
+    <Linking>
+      <Debugging>
+        <GenerateDebugInfo Value="False"/>
+        <DebugInfoType Value="dsDwarf3"/>
+        <RunWithoutDebug Value="True"/>
+      </Debugging>
+      <LinkSmart Value="True"/>
+    </Linking>
+    <Other>
+      <Verbosity>
+        <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+        <ShowHintsForSenderNotUsed Value="True"/>
+        <ShowDebugInfo Value="True"/>
+      </Verbosity>
+      <CompilerMessages>
+        <IgnoredMessages idx5024="True" idx3124="True" idx3123="True"/>
+      </CompilerMessages>
+    </Other>
+  </CompilerOptions>
+  <BuildModes Count="8">
+    <Item1 Name="Linux Release" Default="True"/>
+    <Item2 Name="Linux Debug">
+      <CompilerOptions>
+        <Version Value="11"/>
+        <PathDelim Value="\"/>
+        <Target>
+          <Filename Value="bin\$(TargetCPU)-$(TargetOS)\openwp"/>
+        </Target>
+        <SearchPaths>
+          <IncludeFiles Value="$(ProjOutDir);..\src\core"/>
+          <Libraries Value="lib\$(TargetCPU)-$(TargetOS)"/>
+          <OtherUnitFiles Value="$(FPCSrcDir)\packages\fcl-db\src\dbase;..\src\core"/>
+        </SearchPaths>
+        <Parsing>
+          <SyntaxOptions>
+            <IncludeAssertionCode Value="True"/>
+          </SyntaxOptions>
+        </Parsing>
+        <CodeGeneration>
+          <Checks>
+            <IOChecks Value="True"/>
+            <RangeChecks Value="True"/>
+            <OverflowChecks Value="True"/>
+            <StackChecks Value="True"/>
+          </Checks>
+          <Optimizations>
+            <OptimizationLevel Value="0"/>
+          </Optimizations>
+        </CodeGeneration>
+        <Linking>
+          <Debugging>
+            <DebugInfoType Value="dsDwarf3"/>
+            <UseHeaptrc Value="True"/>
+          </Debugging>
+        </Linking>
+        <Other>
+          <Verbosity>
+            <ShowDebugInfo Value="True"/>
+            <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+            <ShowHintsForSenderNotUsed Value="True"/>
+          </Verbosity>
+          <CompilerMessages>
+            <IgnoredMessages idx3124="True" idx3123="True"/>
+          </CompilerMessages>
+          <CustomOptions Value="-dDEBUG"/>
+          <OtherDefines Count="3">
+            <Define0 Value="{$mode objfpc}"/>
+            <Define1 Value="{$H+}"/>
+            <Define2 Value="{$LONGSTRINGS ON}"/>
+          </OtherDefines>
+        </Other>
+      </CompilerOptions>
+    </Item2>
+    <Item3 Name="Windows Release">
+      <CompilerOptions>
+        <Version Value="11"/>
+        <PathDelim Value="\"/>
+        <Target>
+          <Filename Value="bin\$(TargetCPU)-$(TargetOS)\openwp.exe"/>
+        </Target>
+        <SearchPaths>
+          <IncludeFiles Value="$(ProjOutDir);..\src\core"/>
+          <Libraries Value="lib\$(TargetCPU)-$(TargetOS)"/>
+          <OtherUnitFiles Value="$(FPCSrcDir)\packages\fcl-db\src\dbase;..\src\core"/>
+        </SearchPaths>
+        <CodeGeneration>
+          <SmartLinkUnit Value="True"/>
+          <Optimizations>
+            <OptimizationLevel Value="3"/>
+          </Optimizations>
+          <Checks>
+            <IOChecks Value="True"/>
+            <RangeChecks Value="True"/>
+            <OverflowChecks Value="True"/>
+            <StackChecks Value="True"/>
+          </Checks>
+          <TargetOS Value="win64"/>
+        </CodeGeneration>
+        <Linking>
+          <Debugging>
+            <GenerateDebugInfo Value="False"/>
+            <DebugInfoType Value="dsDwarf3"/>
+            <RunWithoutDebug Value="True"/>
+          </Debugging>
+          <LinkSmart Value="True"/>
+          <Options>
+            <Win32>
+              <GraphicApplication Value="True"/>
+            </Win32>
+          </Options>
+        </Linking>
+        <Other>
+          <Verbosity>
+            <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+            <ShowHintsForSenderNotUsed Value="True"/>
+          </Verbosity>
+          <CompilerMessages>
+            <IgnoredMessages idx6058="True" idx3123="True" idx6060="True" idx5043="True" idx5028="True" idx5027="True" idx5025="True" idx5024="True" idx5023="True" idx3124="True"/>
+          </CompilerMessages>
+        </Other>
+      </CompilerOptions>
+      <MacroValues>
+        <Macro1 Name="LCLWidgetType" Value="win32"/>
+      </MacroValues>
+    </Item3>
+    <Item4 Name="Windows Debug">
+      <CompilerOptions>
+        <Version Value="11"/>
+        <PathDelim Value="\"/>
+        <Target>
+          <Filename Value="bin\$(TargetCPU)-$(TargetOS)\openwp.exe"/>
+        </Target>
+        <SearchPaths>
+          <IncludeFiles Value="$(ProjOutDir);..\src\core"/>
+          <Libraries Value="lib\$(TargetCPU)-$(TargetOS)"/>
+          <OtherUnitFiles Value="$(FPCSrcDir)\packages\fcl-db\src\dbase;..\src\core"/>
+        </SearchPaths>
+        <CodeGeneration>
+          <TargetOS Value="win64"/>
+          <Optimizations>
+            <OptimizationLevel Value="0"/>
+          </Optimizations>
+          <Checks>
+            <IOChecks Value="True"/>
+            <RangeChecks Value="True"/>
+            <OverflowChecks Value="True"/>
+            <StackChecks Value="True"/>
+          </Checks>
+        </CodeGeneration>
+        <Linking>
+          <Debugging>
+            <DebugInfoType Value="dsDwarf3"/>
+            <UseHeaptrc Value="True"/>
+            <TrashVariables Value="True"/>
+          </Debugging>
+          <Options>
+            <Win32>
+              <GraphicApplication Value="True"/>
+            </Win32>
+          </Options>
+        </Linking>
+        <Other>
+          <Verbosity>
+            <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+            <ShowHintsForSenderNotUsed Value="True"/>
+            <ShowDebugInfo Value="True"/>
+          </Verbosity>
+          <CompilerMessages>
+            <IgnoredMessages idx6060="True" idx5043="True" idx5028="True" idx5027="True" idx5025="True" idx5024="True" idx5023="True" idx3124="True" idx3123="True"/>
+          </CompilerMessages>
+          <CustomOptions Value="-dDEBUG"/>
+        </Other>
+        <Parsing>
+          <SyntaxOptions>
+            <IncludeAssertionCode Value="True"/>
+          </SyntaxOptions>
+        </Parsing>
+      </CompilerOptions>
+      <MacroValues>
+        <Macro1 Name="LCLWidgetType" Value="win32"/>
+      </MacroValues>
+    </Item4>
+    <Item5 Name="Linux WPO Pass1">
+      <MacroValues>
+        <Macro1 Name="LCLWidgetType" Value="win32"/>
+      </MacroValues>
+      <CompilerOptions>
+        <Version Value="11"/>
+        <PathDelim Value="\"/>
+        <Target>
+          <Filename Value="bin\$(TargetCPU)-$(TargetOS)\openwp"/>
+        </Target>
+        <SearchPaths>
+          <IncludeFiles Value="$(ProjOutDir);..\src\core"/>
+          <Libraries Value="lib\$(TargetCPU)-$(TargetOS)"/>
+          <OtherUnitFiles Value="$(FPCSrcDir)\packages\fcl-db\src\dbase;..\src\core"/>
+        </SearchPaths>
+        <CodeGeneration>
+          <SmartLinkUnit Value="True"/>
+          <Optimizations>
+            <OptimizationLevel Value="4"/>
+          </Optimizations>
+          <Checks>
+            <IOChecks Value="True"/>
+            <RangeChecks Value="True"/>
+            <OverflowChecks Value="True"/>
+            <StackChecks Value="True"/>
+          </Checks>
+        </CodeGeneration>
+        <Linking>
+          <Debugging>
+            <GenerateDebugInfo Value="False"/>
+            <DebugInfoType Value="dsDwarf3"/>
+            <RunWithoutDebug Value="True"/>
+          </Debugging>
+          <LinkSmart Value="True"/>
+        </Linking>
+        <Other>
+          <CompilerMessages>
+            <IgnoredMessages idx6060="True" idx5043="True" idx5028="True" idx5027="True" idx5025="True" idx5024="True" idx5023="True" idx3124="True" idx3123="True" idx4105="True"/>
+          </CompilerMessages>
+          <WriteFPCLogo Value="False"/>
+          <CustomOptions Value="-OWall
+-Xs-
+-CX
+-dWPO"/>
+          <CompilerPath Value="$(CompPath) "/>
+        </Other>
+        <Conditionals Value="WpoName := &apos;temp_&apos; + TargetOS + &apos;_&apos; + TargetCPU + &apos;.wpo&apos;;
+WpoDir := GetEnv(&apos;TEMP&apos;);      // set on Windows hosts
+if WpoDir = &apos;&apos; then
+  WpoDir := &apos;/tmp&apos;;            // Linux host
+CustomOptions += &apos; -FW&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
+      </CompilerOptions>
+    </Item5>
+    <Item6 Name="Linux WPO Pass2">
+      <CompilerOptions>
+        <Version Value="11"/>
+        <PathDelim Value="\"/>
+        <Target>
+          <Filename Value="bin\$(TargetCPU)-$(TargetOS)\openwp"/>
+        </Target>
+        <SearchPaths>
+          <IncludeFiles Value="$(ProjOutDir);..\src\core"/>
+          <Libraries Value="lib\$(TargetCPU)-$(TargetOS)"/>
+          <OtherUnitFiles Value="$(FPCSrcDir)\packages\fcl-db\src\dbase;..\src\core"/>
+        </SearchPaths>
+        <CodeGeneration>
+          <SmartLinkUnit Value="True"/>
+          <Optimizations>
+            <OptimizationLevel Value="4"/>
+          </Optimizations>
+          <Checks>
+            <IOChecks Value="True"/>
+            <RangeChecks Value="True"/>
+            <OverflowChecks Value="True"/>
+            <StackChecks Value="True"/>
+          </Checks>
+        </CodeGeneration>
+        <Linking>
+          <Debugging>
+            <GenerateDebugInfo Value="False"/>
+            <DebugInfoType Value="dsDwarf3"/>
+            <RunWithoutDebug Value="True"/>
+          </Debugging>
+          <LinkSmart Value="True"/>
+        </Linking>
+        <Other>
+          <WriteFPCLogo Value="False"/>
+          <CompilerMessages>
+            <IgnoredMessages idx5024="True" idx4105="True" idx3124="True" idx3123="True"/>
+          </CompilerMessages>
+          <CustomOptions Value="-Owall
+-Xs-
+-CX
+-dWPO"/>
+          <CompilerPath Value="$(CompPath) "/>
+        </Other>
+        <Conditionals Value="WpoName := &apos;temp_&apos; + TargetOS + &apos;_&apos; + TargetCPU + &apos;.wpo&apos;;
+WpoDir := GetEnv(&apos;TEMP&apos;);      // set on Windows hosts
+if WpoDir = &apos;&apos; then
+  WpoDir := &apos;/tmp&apos;;            // Linux host
+CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
+      </CompilerOptions>
+    </Item6>
+    <Item7 Name="Win64 WPO Pass1">
+      <CompilerOptions>
+        <Version Value="11"/>
+        <PathDelim Value="\"/>
+        <Target>
+          <Filename Value="bin\$(TargetCPU)-$(TargetOS)\openwp.exe"/>
+        </Target>
+        <SearchPaths>
+          <IncludeFiles Value="$(ProjOutDir);..\src\core"/>
+          <Libraries Value="lib\$(TargetCPU)-$(TargetOS)"/>
+          <OtherUnitFiles Value="$(FPCSrcDir)\packages\fcl-db\src\dbase;..\src\core"/>
+        </SearchPaths>
+        <CodeGeneration>
+          <SmartLinkUnit Value="True"/>
+          <Optimizations>
+            <OptimizationLevel Value="4"/>
+          </Optimizations>
+          <Checks>
+            <IOChecks Value="True"/>
+            <RangeChecks Value="True"/>
+            <OverflowChecks Value="True"/>
+            <StackChecks Value="True"/>
+          </Checks>
+          <TargetOS Value="win64"/>
+        </CodeGeneration>
+        <Linking>
+          <Debugging>
+            <GenerateDebugInfo Value="False"/>
+            <DebugInfoType Value="dsDwarf3"/>
+            <RunWithoutDebug Value="True"/>
+          </Debugging>
+          <LinkSmart Value="True"/>
+          <Options>
+            <Win32>
+              <GraphicApplication Value="True"/>
+            </Win32>
+          </Options>
+        </Linking>
+        <Other>
+          <CompilerMessages>
+            <IgnoredMessages idx5024="True" idx4105="True" idx3124="True" idx3123="True"/>
+          </CompilerMessages>
+          <CustomOptions Value="-OWDEVIRTCALLS,OPTVMTS
+-CX
+-XX
+-Xs-
+-dWPO"/>
+          <Verbosity>
+            <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+            <ShowHintsForSenderNotUsed Value="True"/>
+          </Verbosity>
+        </Other>
+        <Conditionals Value="WpoName := &apos;temp_&apos; + TargetOS + &apos;_&apos; + TargetCPU + &apos;.wpo&apos;;
+WpoDir := GetEnv(&apos;TEMP&apos;);      // set on Windows hosts
+if WpoDir = &apos;&apos; then
+  WpoDir := &apos;/tmp&apos;;            // Linux host
+CustomOptions += &apos; -FW&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
+      </CompilerOptions>
+      <MacroValues>
+        <Macro1 Name="LCLWidgetType" Value="win32"/>
+      </MacroValues>
+    </Item7>
+    <Item8 Name="Win64 WPO Pass2">
+      <CompilerOptions>
+        <Version Value="11"/>
+        <PathDelim Value="\"/>
+        <Target>
+          <Filename Value="bin\$(TargetCPU)-$(TargetOS)\openwp.exe"/>
+        </Target>
+        <SearchPaths>
+          <IncludeFiles Value="$(ProjOutDir);..\src\core"/>
+          <Libraries Value="lib\$(TargetCPU)-$(TargetOS)"/>
+          <OtherUnitFiles Value="$(FPCSrcDir)\packages\fcl-db\src\dbase;..\src\core"/>
+        </SearchPaths>
+        <CodeGeneration>
+          <SmartLinkUnit Value="True"/>
+          <Optimizations>
+            <OptimizationLevel Value="4"/>
+          </Optimizations>
+          <Checks>
+            <IOChecks Value="True"/>
+            <RangeChecks Value="True"/>
+            <OverflowChecks Value="True"/>
+            <StackChecks Value="True"/>
+          </Checks>
+          <TargetOS Value="win64"/>
+        </CodeGeneration>
+        <Linking>
+          <Debugging>
+            <GenerateDebugInfo Value="False"/>
+            <DebugInfoType Value="dsDwarf3"/>
+            <RunWithoutDebug Value="True"/>
+          </Debugging>
+          <LinkSmart Value="True"/>
+          <Options>
+            <Win32>
+              <GraphicApplication Value="True"/>
+            </Win32>
+          </Options>
+        </Linking>
+        <Other>
+          <Verbosity>
+            <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+            <ShowHintsForSenderNotUsed Value="True"/>
+          </Verbosity>
+          <CompilerMessages>
+            <IgnoredMessages idx5024="True" idx3124="True" idx3123="True"/>
+          </CompilerMessages>
+          <CustomOptions Value="-OwDEVIRTCALLS,OPTVMTS
+-CX
+-XX
+-Xs-
+-dWPO"/>
+        </Other>
+        <Conditionals Value="WpoName := &apos;temp_&apos; + TargetOS + &apos;_&apos; + TargetCPU + &apos;.wpo&apos;;
+WpoDir := GetEnv(&apos;TEMP&apos;);      // set on Windows hosts
+if WpoDir = &apos;&apos; then
+  WpoDir := &apos;/tmp&apos;;            // Linux host
+CustomOptions += &apos; -Fw&apos; + WpoDir + &apos;/&apos; + WpoName;"/>
+      </CompilerOptions>
+      <MacroValues>
+        <Macro1 Name="LCLWidgetType" Value="win32"/>
+      </MacroValues>
+    </Item8>
+    <Item9 Name="Win32WPO Pass2">
+      <CompilerOptions>
+        <Version Value="11"/>
+        <PathDelim Value="\"/>
+        <Target>
+          <Filename Value="bin\$(TargetCPU)-$(TargetOS)\filey.exe"/>
+        </Target>
+        <SearchPaths>
+          <IncludeFiles Value="$(ProjOutDir)"/>
+          <Libraries Value="lib\$(TargetCPU)-$(TargetOS)"/>
+          <OtherUnitFiles Value="\home\mark\fpcupdeluxe\fpcsrc\packages\fcl-db\src\dbase\;C:\fpcupdeluxe\fpcupdeluxe\fpcsrc\packages\fcl-db\src\dbase"/>
+        </SearchPaths>
+        <CodeGeneration>
+          <SmartLinkUnit Value="True"/>
+          <TargetCPU Value="i386"/>
+          <TargetOS Value="win32"/>
+          <Optimizations>
+            <OptimizationLevel Value="4"/>
+          </Optimizations>
+        </CodeGeneration>
+        <Linking>
+          <Debugging>
+            <GenerateDebugInfo Value="False"/>
+            <DebugInfoType Value="dsDwarf3"/>
+          </Debugging>
+          <LinkSmart Value="True"/>
+          <Options>
+            <Win32>
+              <GraphicApplication Value="True"/>
+            </Win32>
+          </Options>
+        </Linking>
+        <Other>
+          <Verbosity>
+            <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+            <ShowHintsForSenderNotUsed Value="True"/>
+          </Verbosity>
+          <CompilerMessages>
+            <IgnoredMessages idx5024="True" idx3124="True" idx3123="True"/>
+          </CompilerMessages>
+          <CustomOptions Value="-OwDEVIRTCALLS,OPTVMTS
+-FwfileyEXE.wpo
+-CX
+-XX
+-Xs-"/>
+        </Other>
+      </CompilerOptions>
+    </Item9>
+    <Item10 Name="Win64 WPO Pass1">
+      <MacroValues Count="1">
+        <Macro1 Name="LCLWidgetType" Value="win32"/>
+      </MacroValues>
+      <CompilerOptions>
+        <Version Value="11"/>
+        <PathDelim Value="\"/>
+        <Target>
+          <Filename Value="bin\$(TargetCPU)-$(TargetOS)\filey.exe"/>
+        </Target>
+        <SearchPaths>
+          <IncludeFiles Value="$(ProjOutDir)"/>
+          <Libraries Value="lib\$(TargetCPU)-$(TargetOS)"/>
+          <OtherUnitFiles Value="\home\mark\fpcupdeluxe\fpcsrc\packages\fcl-db\src\dbase\;C:\fpcupdeluxe\fpcupdeluxe\fpcsrc\packages\fcl-db\src\dbase"/>
+        </SearchPaths>
+        <CodeGeneration>
+          <SmartLinkUnit Value="True"/>
+          <TargetOS Value="win64"/>
+          <Optimizations>
+            <OptimizationLevel Value="4"/>
+          </Optimizations>
+        </CodeGeneration>
+        <Linking>
+          <Debugging>
+            <GenerateDebugInfo Value="False"/>
+            <DebugInfoType Value="dsDwarf3"/>
+          </Debugging>
+          <LinkSmart Value="True"/>
+          <Options>
+            <Win32>
+              <GraphicApplication Value="True"/>
+            </Win32>
+          </Options>
+        </Linking>
+        <Other>
+          <Verbosity>
+            <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+            <ShowHintsForSenderNotUsed Value="True"/>
+          </Verbosity>
+          <CompilerMessages>
+            <IgnoredMessages idx5024="True" idx3124="True" idx3123="True"/>
+          </CompilerMessages>
+          <CustomOptions Value="-OWDEVIRTCALLS,OPTVMTS
+-FWfileyEXE.wpo
+-CX
+-XX
+-Xs-"/>
+        </Other>
+      </CompilerOptions>
+    </Item10>
+    <Item11 Name="Win64 WPO Pass2">
+      <MacroValues Count="1">
+        <Macro1 Name="LCLWidgetType" Value="win32"/>
+      </MacroValues>
+      <CompilerOptions>
+        <Version Value="11"/>
+        <PathDelim Value="\"/>
+        <Target>
+          <Filename Value="bin\$(TargetCPU)-$(TargetOS)\filey.exe"/>
+        </Target>
+        <SearchPaths>
+          <IncludeFiles Value="$(ProjOutDir)"/>
+          <Libraries Value="lib\$(TargetCPU)-$(TargetOS)"/>
+          <OtherUnitFiles Value="\home\mark\fpcupdeluxe\fpcsrc\packages\fcl-db\src\dbase\;C:\fpcupdeluxe\fpcupdeluxe\fpcsrc\packages\fcl-db\src\dbase"/>
+        </SearchPaths>
+        <CodeGeneration>
+          <SmartLinkUnit Value="True"/>
+          <TargetOS Value="win64"/>
+          <Optimizations>
+            <OptimizationLevel Value="4"/>
+          </Optimizations>
+        </CodeGeneration>
+        <Linking>
+          <Debugging>
+            <GenerateDebugInfo Value="False"/>
+            <DebugInfoType Value="dsDwarf3"/>
+          </Debugging>
+          <LinkSmart Value="True"/>
+          <Options>
+            <Win32>
+              <GraphicApplication Value="True"/>
+            </Win32>
+          </Options>
+        </Linking>
+        <Other>
+          <Verbosity>
+            <ShowHintsForUnusedUnitsInMainSrc Value="True"/>
+            <ShowHintsForSenderNotUsed Value="True"/>
+          </Verbosity>
+          <CompilerMessages>
+            <IgnoredMessages idx5024="True" idx3124="True" idx3123="True"/>
+          </CompilerMessages>
+          <CustomOptions Value="-OwDEVIRTCALLS,OPTVMTS
+-FwfileyEXE.wpo
+-CX
+-XX
+-Xs-"/>
+        </Other>
+      </CompilerOptions>
+    </Item11>
+  </BuildModes>
+</CONFIG>

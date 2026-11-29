@@ -1,0 +1,1156 @@
+unit wpdformat;
+
+{ WordPerfect 5.x (.wpd) import and export.
+
+  Scope, stated plainly:
+    * Written files use the WordPerfect 5.1 body format: a 16-byte header, then
+      the document stream directly (no prefix area, no fonts-used packet).
+    * Read files may be WordPerfect 5.x (major version 0 in the header) or
+      WordPerfect 6 and later (major version 2), which use a different, much
+      larger format and are read by Wp6Format.
+    * Carried both ways: text, bold, italic, underline, relative sizes
+      (fine .. extra large), left/right margins, line spacing, justification,
+      tab sets (with decimal and dot-leader stops), page size and margins,
+      hard page breaks, the common extended characters.
+    * Not carried: font faces, paragraph spacing before/after, first-line
+      indent, language and text direction, headers/footers, footnotes, tables
+      and graphics (these are skipped on import).
+    * Written files were checked against libwpd (LibreOffice's WordPerfect
+      import); they have not been opened in WordPerfect itself. }
+
+{$mode objfpc}{$H+}
+
+interface
+
+uses
+  Classes, SysUtils, DocumentModel;
+
+const
+  WpdExtension = '.wpd';
+
+type
+  EWpdError = class(Exception);
+
+{ Writes the document to AStream.  Returns the number of characters that have
+  no WordPerfect equivalent (written as "?"). }
+function BuildWpdStream(Doc: TDocument; AStream: TStream): Integer;
+function SaveDocumentAsWpd(Doc: TDocument; const AFileName: string): Integer;
+
+{ Replaces the document's content.  Reads WordPerfect 5.x and WordPerfect 6
+  and later; raises EWpdError for anything else. }
+procedure LoadDocumentFromWpdStream(Doc: TDocument; AStream: TStream);
+procedure LoadDocumentFromWpd(Doc: TDocument; const AFileName: string);
+
+implementation
+
+uses
+  Math, DocumentTokens, Formatting, WpdCharset, SheetForms, Wp6Format, ListNumbering;
+
+type
+  TGroupBytes8 = array[0..7] of Byte;
+  TFormBytes = array[0..193] of Byte;
+  TTabSetBytes = array[0..203] of Byte;
+  TFileHeader = array[0..15] of Byte;
+
+const
+  WpuPerInch = 1200;
+
+  { Total size of each fixed-length group 0xC0..0xCF, both group bytes included. }
+  FixedGroupSize: array[0..15] of Integer = (4, 9, 11, 3, 3, 5, 6, 7, 4, 5, 6, 6, 8, 10, 10, 12);
+
+  GrpPageFormat = $D0;
+
+  SubLeftRight = $01;
+  SubSpacing = $02;
+  SubTabSet = $04;
+  SubTopBottom = $05;
+  SubJustify = $06;
+  SubForm = $0B;
+
+  AttrExtraLarge = 0;   { 1 very large, 2 large, 3 small: not used }
+  AttrFine = 4;
+  AttrSuperscript = 5;
+  AttrItalic = $08;
+  AttrDoubleUnderline = $0B;
+  AttrBold = $0C;
+  AttrUnderline = $0E;
+
+  { Relative size attributes as percentages, indexed by attribute number. }
+  SizePercent: array[0..4] of Double = (200, 150, 120, 80, 60);
+
+function PtToWpu(APoints: Double): Integer;
+begin
+  Result := Round(APoints * WpuPerInch / 72);
+  if Result < 0 then
+    Result := 0;
+  if Result > $FFFE then
+    Result := $FFFE;
+end;
+
+function WpuToPt(AWpu: Integer): Double;
+begin
+  Result := AWpu * 72 / WpuPerInch;
+end;
+
+function SizeEqual(const A, B: TFontSize): Boolean;
+begin
+  Result := (A.Mode = B.Mode) and (Abs(A.Value - B.Value) < 1e-9);
+end;
+
+{ =================================================================== }
+{ writer                                                               }
+{ =================================================================== }
+
+type
+  TWpdWriter = class
+  private
+    FDoc: TDocument;
+    FOut: TStream;
+    FUnmapped: Integer;
+    FHavePage: Boolean;
+    FPage: TPageSetup;
+    FMarginL, FMarginR: Integer;
+    FAlignCode: Integer;
+    FLine: Double;
+    FTabs: TTabSet;
+    FBold, FItalic, FUnder, FSuper: Boolean;
+    FSizeAttr: Integer;
+    procedure PutByte(AValue: Integer);
+    procedure PutU16(AValue: Integer);
+    procedure PutZeros(ACount: Integer);
+    procedure PutGroup(AGroup, ASub: Integer; const AData: array of Byte);
+    procedure PutAttr(AOn: Boolean; AAttr: Integer);
+    procedure PutCodePoint(ACode: Cardinal);
+    procedure PutText(const AText: UnicodeString);
+    procedure WritePageGroups(const ASetup: TPageSetup);
+    procedure WriteMargins(ALeft, ARight: Integer);
+    procedure WriteTabSet(const ATabs: TTabSet);
+    procedure SyncAttributes(const AState: TFormattingState);
+    procedure ParagraphFormat(const AFmt: TFormattingState);
+    function SizeAttrFor(const AState: TFormattingState): Integer;
+  public
+    constructor Create(ADoc: TDocument; AOut: TStream);
+    procedure Run;
+    property Unmapped: Integer read FUnmapped;
+  end;
+
+constructor TWpdWriter.Create(ADoc: TDocument; AOut: TStream);
+begin
+  inherited Create;
+  FDoc := ADoc;
+  FOut := AOut;
+  FAlignCode := 0;
+  FLine := 1.0;
+  FTabs := EmptyTabSet;
+  FSizeAttr := -1;
+  FMarginL := -1;
+  FMarginR := -1;
+end;
+
+procedure TWpdWriter.PutByte(AValue: Integer);
+begin
+  FOut.WriteByte(Byte(AValue and $FF));
+end;
+
+procedure TWpdWriter.PutU16(AValue: Integer);
+begin
+  PutByte(AValue and $FF);
+  PutByte((AValue shr 8) and $FF);
+end;
+
+procedure TWpdWriter.PutZeros(ACount: Integer);
+begin
+  while ACount > 0 do
+  begin
+    PutByte(0);
+    Dec(ACount);
+  end;
+end;
+
+procedure TWpdWriter.PutGroup(AGroup, ASub: Integer; const AData: array of Byte);
+var
+  I, N: Integer;
+begin
+  N := Length(AData);
+  PutByte(AGroup);
+  PutByte(ASub);
+  PutU16(N + 4);
+  for I := 0 to N - 1 do
+    PutByte(AData[I]);
+  PutU16(N + 4);
+  PutByte(ASub);
+  PutByte(AGroup);
+end;
+
+procedure TWpdWriter.PutAttr(AOn: Boolean; AAttr: Integer);
+var
+  G: Integer;
+begin
+  if AOn then
+    G := $C3
+  else
+    G := $C4;
+  PutByte(G);
+  PutByte(AAttr);
+  PutByte(G);
+end;
+
+procedure TWpdWriter.PutCodePoint(ACode: Cardinal);
+var
+  S, C: Integer;
+begin
+  if ACode = $FFFC then
+    Exit                 { a picture: not exported }
+  else if ACode = Ord('-') then
+    PutByte($A9)         { [-]: a hyphen the line may break after }
+  else if ACode = $2011 then
+    PutByte(Ord('-'))    { the hyphen character, which never breaks }
+  else if (ACode >= $20) and (ACode < $7F) then
+    PutByte(Integer(ACode))
+  else if ACode = 9 then
+  begin
+    { [Tab]: a left tab with no recorded position. }
+    PutByte($C1);
+    PutZeros(7);
+    PutByte($C1);
+  end
+  else if ACode = $A0 then
+    PutByte($A0)
+  else if ACode = $AD then
+    PutByte($AC)
+  else if ACode < $20 then
+    PutByte($20)
+  else if UnicodeToWpExtended(ACode, S, C) then
+  begin
+    PutByte($C0);
+    PutByte(C);
+    PutByte(S);
+    PutByte($C0);
+  end
+  else
+  begin
+    PutByte(Ord('?'));
+    Inc(FUnmapped);
+  end;
+end;
+
+procedure TWpdWriter.PutText(const AText: UnicodeString);
+var
+  I: Integer;
+  Hi, Lo: Cardinal;
+begin
+  I := 1;
+  while I <= Length(AText) do
+  begin
+    Hi := Ord(AText[I]);
+    Inc(I);
+    if (Hi >= $D800) and (Hi < $DC00) and (I <= Length(AText)) then
+    begin
+      Lo := Ord(AText[I]);
+      if (Lo >= $DC00) and (Lo < $E000) then
+      begin
+        Hi := $10000 + ((Hi - $D800) shl 10) + (Lo - $DC00);
+        Inc(I);
+      end;
+    end;
+    PutCodePoint(Hi);
+  end;
+end;
+
+procedure TWpdWriter.WriteMargins(ALeft, ARight: Integer);
+var
+  D: TGroupBytes8;
+begin
+  D := Default(TGroupBytes8);
+  D[4] := ALeft and $FF;
+  D[5] := (ALeft shr 8) and $FF;
+  D[6] := ARight and $FF;
+  D[7] := (ARight shr 8) and $FF;
+  PutGroup(GrpPageFormat, SubLeftRight, D);
+  FMarginL := ALeft;
+  FMarginR := ARight;
+end;
+
+procedure TWpdWriter.WritePageGroups(const ASetup: TPageSetup);
+var
+  Form: TFormBytes;
+  TB: TGroupBytes8;
+  L, W, T, B: Integer;
+begin
+  { Form: 95 bytes, length, width, 90 bytes, orientation. }
+  Form := Default(TFormBytes);
+  L := PtToWpu(ASetup.Height);
+  W := PtToWpu(ASetup.Width);
+  Form[95] := L and $FF;
+  Form[96] := (L shr 8) and $FF;
+  Form[97] := W and $FF;
+  Form[98] := (W shr 8) and $FF;
+  if ASetup.Width > ASetup.Height then
+    Form[189] := 1;
+  PutGroup(GrpPageFormat, SubForm, Form);
+  WriteMargins(PtToWpu(ASetup.MarginLeft), PtToWpu(ASetup.MarginRight));
+  TB := Default(TGroupBytes8);
+  T := PtToWpu(ASetup.MarginTop);
+  B := PtToWpu(ASetup.MarginBottom);
+  TB[4] := T and $FF;
+  TB[5] := (T shr 8) and $FF;
+  TB[6] := B and $FF;
+  TB[7] := (B shr 8) and $FF;
+  PutGroup(GrpPageFormat, SubTopBottom, TB);
+end;
+
+procedure TWpdWriter.WriteTabSet(const ATabs: TTabSet);
+var
+  Pos: array of Double;
+  Kind: array of TTabKind;
+  Lead: array of Boolean;
+  N, I, J: Integer;
+  Width, Next, Step, Left: Double;
+  D: TTabSetBytes;
+  V: Integer;
+  B: Byte;
+
+  procedure Add(APos: Double; AKind: TTabKind; ALeader: Boolean);
+  begin
+    if N >= 40 then
+      Exit;
+    SetLength(Pos, N + 1);
+    SetLength(Kind, N + 1);
+    SetLength(Lead, N + 1);
+    Pos[N] := APos;
+    Kind[N] := AKind;
+    Lead[N] := ALeader;
+    Inc(N);
+  end;
+
+begin
+  Pos := nil;
+  Kind := nil;
+  Lead := nil;
+  N := 0;
+  Left := FPage.MarginLeft;
+  Width := FPage.Width - FPage.MarginLeft - FPage.MarginRight;
+  for I := 0 to High(ATabs.Stops) do
+    Add(ATabs.Stops[I].Pos, ATabs.Stops[I].Kind, ATabs.Stops[I].Leader);
+  Step := ATabs.RepeatEvery;
+  if (Step <= 0) and (Length(ATabs.Stops) = 0) then
+    Step := FDoc.Defaults.DefaultTabInterval;
+  if Step > 0.5 then
+  begin
+    if N > 0 then
+      Next := Pos[N - 1] + Step
+    else
+      Next := Step;
+    while (Next <= Width + 1e-6) and (N < 40) do
+    begin
+      Add(Next, tkLeft, False);
+      Next := Next + Step;
+    end;
+  end;
+  D := Default(TTabSetBytes);
+  { 100 old bytes, then 40 positions. }
+  for I := 0 to 39 do
+  begin
+    if I < N then
+      V := PtToWpu(Left + Pos[I])
+    else
+      V := $FFFF;
+    D[100 + I * 2] := V and $FF;
+    D[101 + I * 2] := (V shr 8) and $FF;
+  end;
+  for J := 0 to 19 do
+  begin
+    B := 0;
+    I := J * 2;
+    if I < N then
+    begin
+      B := B or (Ord(Kind[I]) shl 4);
+      if Lead[I] then
+        B := B or $40;
+    end;
+    if I + 1 < N then
+    begin
+      B := B or Ord(Kind[I + 1]);
+      if Lead[I + 1] then
+        B := B or $04;
+    end;
+    D[180 + J] := B;
+  end;
+  D[202] := $FF;
+  D[203] := $FF;
+  PutGroup(GrpPageFormat, SubTabSet, D);
+end;
+
+function TWpdWriter.SizeAttrFor(const AState: TFormattingState): Integer;
+var
+  Ratio, Best, Diff: Double;
+  I: Integer;
+begin
+  Result := -1;
+  if FDoc.Defaults.BaseFontSize <= 0 then
+    Exit;
+  Ratio := EffectiveFontPoints(AState, FDoc.Defaults) / FDoc.Defaults.BaseFontSize * 100;
+  Best := Abs(Ratio - 100);
+  for I := 0 to 4 do
+  begin
+    Diff := Abs(Ratio - SizePercent[I]);
+    if Diff < Best then
+    begin
+      Best := Diff;
+      Result := I;
+    end;
+  end;
+end;
+
+procedure TWpdWriter.SyncAttributes(const AState: TFormattingState);
+var
+  S: Integer;
+begin
+  if AState.Bold <> FBold then
+  begin
+    PutAttr(AState.Bold, AttrBold);
+    FBold := AState.Bold;
+  end;
+  if AState.Italic <> FItalic then
+  begin
+    PutAttr(AState.Italic, AttrItalic);
+    FItalic := AState.Italic;
+  end;
+  if AState.Underline <> FUnder then
+  begin
+    PutAttr(AState.Underline, AttrUnderline);
+    FUnder := AState.Underline;
+  end;
+  if AState.Superscript <> FSuper then
+  begin
+    PutAttr(AState.Superscript, AttrSuperscript);
+    FSuper := AState.Superscript;
+  end;
+  S := SizeAttrFor(AState);
+  if S <> FSizeAttr then
+  begin
+    if FSizeAttr >= 0 then
+      PutAttr(False, FSizeAttr);
+    if S >= 0 then
+      PutAttr(True, S);
+    FSizeAttr := S;
+  end;
+end;
+
+procedure TWpdWriter.ParagraphFormat(const AFmt: TFormattingState);
+var
+  L, R, Code, Hi, Lo: Integer;
+  D2: array[0..3] of Byte;
+  D6: array[0..1] of Byte;
+begin
+  if (not FHavePage) or not PageSetupEquals(FPage, AFmt.PageSetup) then
+  begin
+    FPage := AFmt.PageSetup;
+    FHavePage := True;
+    WritePageGroups(FPage);
+  end;
+  L := PtToWpu(FPage.MarginLeft + Max(AFmt.LeftIndent, 0));
+  R := PtToWpu(FPage.MarginRight + Max(AFmt.RightIndent, 0));
+  if (L <> FMarginL) or (R <> FMarginR) then
+    WriteMargins(L, R);
+
+  case AFmt.Alignment of
+    paJustify: Code := 1;
+    paCenter: Code := 2;
+    paRight: Code := 3;
+  else
+    Code := 0;
+  end;
+  if Code <> FAlignCode then
+  begin
+    D6[0] := FAlignCode;
+    D6[1] := Code;
+    PutGroup(GrpPageFormat, SubJustify, D6);
+    FAlignCode := Code;
+  end;
+
+  if Abs(AFmt.LineSpacing - FLine) > 1e-9 then
+  begin
+    Hi := Trunc(AFmt.LineSpacing);
+    Lo := Round((AFmt.LineSpacing - Hi) * 255);
+    if Lo > 255 then
+      Lo := 255;
+    D2[0] := 0;
+    D2[1] := 0;
+    D2[2] := Lo;
+    D2[3] := Hi;
+    PutGroup(GrpPageFormat, SubSpacing, D2);
+    FLine := AFmt.LineSpacing;
+  end;
+
+  if not TabSetEqual(AFmt.TabStops, FTabs) then
+  begin
+    WriteTabSet(AFmt.TabStops);
+    FTabs := CopyTabSet(AFmt.TabStops);
+  end;
+end;
+
+procedure TWpdWriter.Run;
+var
+  Header: TFileHeader;
+  State, Fmt, MarkState: TFormattingState;
+  PI, EI: Integer;
+  P: TParagraph;
+  E: TInlineElement;
+  Counters: TListCounters;
+  Marker: UnicodeString;
+begin
+  ResetListCounters(Counters);
+  Header := Default(TFileHeader);
+  Header[0] := $FF;
+  Header[1] := Ord('W');
+  Header[2] := Ord('P');
+  Header[3] := Ord('C');
+  Header[4] := 16;
+  Header[8] := 1;     { product: WordPerfect }
+  Header[9] := $0A;   { file type: document }
+  Header[10] := 0;    { major version: WordPerfect 5.x }
+  Header[11] := 1;    { minor version: 5.1 }
+  FOut.WriteBuffer(PByte(@Header)^, SizeOf(Header));   { untyped const: FPC misses the read }
+
+  State := DefaultFormattingState(FDoc.Defaults);
+  for PI := 0 to FDoc.ParagraphCount - 1 do
+  begin
+    P := FDoc.Paragraphs[PI];
+    Fmt := State;
+    for EI := 0 to P.Count - 1 do
+      if IsParagraphCode(P[EI].Kind) then
+        ApplyElement(Fmt, P[EI]);
+    { WordPerfect 5.1 output has no first-line indent: a list item is its
+      marker and a tab, with the margin at the marker. }
+    Marker := FlattenListItem(Counters, P, Fmt, False, False);
+    ParagraphFormat(Fmt);
+    if Marker <> '' then
+    begin
+      MarkState := State;
+      MarkState.Underline := False;
+      MarkState.Superscript := False;
+      SyncAttributes(MarkState);
+      PutText(Marker + #9);
+    end;
+    for EI := 0 to P.Count - 1 do
+    begin
+      E := P[EI];
+      case E.Kind of
+        ikText:
+          begin
+            SyncAttributes(State);
+            PutText(TTextElement(E).Text);
+          end;
+        ikPageBreak:
+          PutByte($0C);
+      else
+        ApplyElement(State, E);
+      end;
+    end;
+    PutByte($0A);
+  end;
+end;
+
+function BuildWpdStream(Doc: TDocument; AStream: TStream): Integer;
+var
+  W: TWpdWriter;
+begin
+  W := TWpdWriter.Create(Doc, AStream);
+  try
+    W.Run;
+    Result := W.Unmapped;
+  finally
+    W.Free;
+  end;
+end;
+
+function SaveDocumentAsWpd(Doc: TDocument; const AFileName: string): Integer;
+var
+  M: TMemoryStream;
+begin
+  M := TMemoryStream.Create;
+  try
+    Result := BuildWpdStream(Doc, M);
+    M.SaveToFile(AFileName);
+  finally
+    M.Free;
+  end;
+end;
+
+{ =================================================================== }
+{ reader                                                               }
+{ =================================================================== }
+
+type
+  TWpdReader = class
+  private
+    FDoc: TDocument;
+    FData: TBytes;
+    FEnd: Integer;
+    FWant, FState: TFormattingState;
+    FDefaultSize: TFontSize;
+    FStarted, FFirst, FParOpen: Boolean;
+    FLRSet, FTBSet: Boolean;
+    FPar: TParagraph;
+    FText: TUnicodeStringBuilder;
+    FTempSaved: Boolean;
+    FSavedAlign: TParagraphAlign;
+    FSavedLeft, FSavedRight: Double;
+    function U8(AIndex: Integer): Integer;
+    function U16(AIndex: Integer): Integer;
+    procedure FlushText;
+    procedure OpenParagraph;
+    procedure CloseParagraph;
+    procedure SaveTemp;
+    procedure AddChar(ACode: Cardinal);
+    procedure Attribute(AOn: Boolean; AAttr: Integer);
+    procedure PageFormat(ASub, ADataStart, ADataLen: Integer);
+    procedure ReadTabSet(ADataStart: Integer);
+    procedure TabCode(AIndex: Integer);
+    procedure IndentCode(AIndex: Integer);
+    function VarGroup(AIndex: Integer; out ADataStart, ADataLen, ANext: Integer): Boolean;
+  public
+    constructor Create(ADoc: TDocument; const AData: TBytes);
+    destructor Destroy; override;
+    procedure Run;
+  end;
+
+constructor TWpdReader.Create(ADoc: TDocument; const AData: TBytes);
+begin
+  inherited Create;
+  FDoc := ADoc;
+  FData := AData;
+  FEnd := Length(AData);
+  FText := TUnicodeStringBuilder.Create;
+end;
+
+destructor TWpdReader.Destroy;
+begin
+  FText.Free;
+  inherited Destroy;
+end;
+
+function TWpdReader.U8(AIndex: Integer): Integer;
+begin
+  if (AIndex >= 0) and (AIndex < FEnd) then
+    Result := FData[AIndex]
+  else
+    Result := 0;
+end;
+
+function TWpdReader.U16(AIndex: Integer): Integer;
+begin
+  Result := U8(AIndex) or (U8(AIndex + 1) shl 8);
+end;
+
+procedure TWpdReader.OpenParagraph;
+var
+  D: TDocumentDefaults;
+  Tmp: TParagraph;
+begin
+  if FParOpen then
+    Exit;
+  if not FStarted then
+  begin
+    FStarted := True;
+    D := FDoc.Defaults;
+    D.PageSetup := FWant.PageSetup;
+    FDoc.Defaults := D;
+    FState := DefaultFormattingState(FDoc.Defaults);
+    FDefaultSize := FState.FontSize;
+  end;
+  if FFirst then
+    FFirst := False
+  else
+    FDoc.AppendParagraph;
+  Tmp := FDoc.Paragraphs[FDoc.ParagraphCount - 1];
+  FPar := Tmp;
+  FParOpen := True;
+
+  if not PageSetupEquals(FWant.PageSetup, FState.PageSetup) then
+  begin
+    FDoc.AppendElement(FPar, TPageSetupElement.Create(FWant.PageSetup));
+    FState.PageSetup := FWant.PageSetup;
+  end;
+  if FWant.Alignment <> FState.Alignment then
+  begin
+    FDoc.AppendElement(FPar, TAlignmentElement.Create(FWant.Alignment));
+    FState.Alignment := FWant.Alignment;
+  end;
+  if (Abs(FWant.LeftIndent - FState.LeftIndent) > 1e-6) or
+    (Abs(FWant.RightIndent - FState.RightIndent) > 1e-6) or
+    (Abs(FWant.FirstLineIndent - FState.FirstLineIndent) > 1e-6) then
+  begin
+    FDoc.AppendElement(FPar, TIndentElement.Create(FWant.LeftIndent, FWant.RightIndent,
+      FWant.FirstLineIndent));
+    FState.LeftIndent := FWant.LeftIndent;
+    FState.RightIndent := FWant.RightIndent;
+    FState.FirstLineIndent := FWant.FirstLineIndent;
+  end;
+  if Abs(FWant.LineSpacing - FState.LineSpacing) > 1e-6 then
+  begin
+    FDoc.AppendElement(FPar, TSpacingElement.Create(FState.SpaceBefore, FState.SpaceAfter,
+      FWant.LineSpacing));
+    FState.LineSpacing := FWant.LineSpacing;
+  end;
+  if not TabSetEqual(FWant.TabStops, FState.TabStops) then
+  begin
+    FDoc.AppendElement(FPar, TTabSetElement.Create(FWant.TabStops));
+    FState.TabStops := CopyTabSet(FWant.TabStops);
+  end;
+end;
+
+procedure TWpdReader.FlushText;
+var
+  S: UnicodeString;
+begin
+  if FText.Length = 0 then
+    Exit;
+  S := FText.ToString;
+  FText.Clear;
+  OpenParagraph;
+  if FWant.Bold <> FState.Bold then
+  begin
+    FDoc.AppendElement(FPar, TToggleElement.Create(tgBold, FWant.Bold));
+    FState.Bold := FWant.Bold;
+  end;
+  if FWant.Italic <> FState.Italic then
+  begin
+    FDoc.AppendElement(FPar, TToggleElement.Create(tgItalic, FWant.Italic));
+    FState.Italic := FWant.Italic;
+  end;
+  if FWant.Underline <> FState.Underline then
+  begin
+    FDoc.AppendElement(FPar, TToggleElement.Create(tgUnderline, FWant.Underline));
+    FState.Underline := FWant.Underline;
+  end;
+  if FWant.Superscript <> FState.Superscript then
+  begin
+    FDoc.AppendElement(FPar, TToggleElement.Create(tgSuperscript, FWant.Superscript));
+    FState.Superscript := FWant.Superscript;
+  end;
+  if not SizeEqual(FWant.FontSize, FState.FontSize) then
+  begin
+    FDoc.AppendElement(FPar, TFontSizeElement.Create(FWant.FontSize));
+    FState.FontSize := FWant.FontSize;
+  end;
+  FDoc.AppendText(FPar, S);
+end;
+
+procedure TWpdReader.CloseParagraph;
+begin
+  FlushText;
+  if not FParOpen then
+    OpenParagraph;
+  FParOpen := False;
+  if FTempSaved then
+  begin
+    FWant.Alignment := FSavedAlign;
+    FWant.LeftIndent := FSavedLeft;
+    FWant.RightIndent := FSavedRight;
+    FTempSaved := False;
+  end;
+end;
+
+procedure TWpdReader.SaveTemp;
+begin
+  if not FTempSaved then
+  begin
+    FSavedAlign := FWant.Alignment;
+    FSavedLeft := FWant.LeftIndent;
+    FSavedRight := FWant.RightIndent;
+    FTempSaved := True;
+  end;
+end;
+
+procedure TWpdReader.AddChar(ACode: Cardinal);
+begin
+  if ACode = 0 then
+    Exit;
+  if ACode >= $10000 then
+  begin
+    ACode := ACode - $10000;
+    FText.Append(WideChar($D800 + (ACode shr 10)));
+    FText.Append(WideChar($DC00 + (ACode and $3FF)));
+  end
+  else
+    FText.Append(WideChar(ACode));
+end;
+
+procedure TWpdReader.Attribute(AOn: Boolean; AAttr: Integer);
+begin
+  case AAttr of
+    AttrBold, AttrItalic, AttrUnderline, AttrDoubleUnderline, AttrSuperscript,
+    AttrExtraLarge .. AttrFine:
+      FlushText;
+  else
+    Exit;
+  end;
+  case AAttr of
+    AttrBold: FWant.Bold := AOn;
+    AttrItalic: FWant.Italic := AOn;
+    AttrUnderline, AttrDoubleUnderline: FWant.Underline := AOn;
+    AttrSuperscript: FWant.Superscript := AOn;
+    AttrExtraLarge .. AttrFine:
+      if AOn then
+        FWant.FontSize := RelativeSize(SizePercent[AAttr])
+      else
+        FWant.FontSize := FDefaultSize;
+  end;
+end;
+
+procedure TWpdReader.ReadTabSet(ADataStart: Integer);
+var
+  Stops: array of TTabStop;
+  N, I, V, B, Offset: Integer;
+  Base, Step: Double;
+  Grid: Boolean;
+  T: TTabSet;
+begin
+  N := 0;
+  Stops := nil;
+  for I := 0 to 39 do
+  begin
+    V := U16(ADataStart + 100 + I * 2);
+    if V = $FFFF then
+      Break;
+    SetLength(Stops, N + 1);
+    Stops[N].Pos := WpuToPt(V);
+    Stops[N].Kind := tkLeft;
+    Stops[N].Leader := False;
+    Inc(N);
+  end;
+  for I := 0 to N - 1 do
+  begin
+    B := U8(ADataStart + 180 + I div 2);
+    if Odd(I) then
+    begin
+      Stops[I].Kind := TTabKind(B and $03);
+      Stops[I].Leader := (B and $04) <> 0;
+    end
+    else
+    begin
+      Stops[I].Kind := TTabKind((B shr 4) and $03);
+      Stops[I].Leader := (B and $40) <> 0;
+    end;
+  end;
+  { Positions are from the page edge unless an offset says they are relative
+    to the current left margin. }
+  Base := FWant.PageSetup.MarginLeft;
+  Offset := U16(ADataStart + 202);
+  for I := 0 to N - 1 do
+    if Offset = $FFFF then
+      Stops[I].Pos := Stops[I].Pos - Base
+    else
+      Stops[I].Pos := Stops[I].Pos - WpuToPt(Offset) + FWant.LeftIndent;
+  { Drop stops left of the margin. }
+  V := 0;
+  for I := 0 to N - 1 do
+    if Stops[I].Pos > 0.01 then
+    begin
+      Stops[V] := Stops[I];
+      Inc(V);
+    end;
+  N := V;
+  T := EmptyTabSet;
+  { A plain evenly spaced run of left tabs is WordPerfect's way of saying
+    "repeating tabs". }
+  Grid := N >= 3;
+  if Grid then
+  begin
+    Step := Stops[0].Pos;
+    for I := 0 to N - 1 do
+      if (Stops[I].Kind <> tkLeft) or Stops[I].Leader or
+        (Abs(Stops[I].Pos - Step * (I + 1)) > 1.0) then
+      begin
+        Grid := False;
+        Break;
+      end;
+  end
+  else
+    Step := 0;
+  if Grid then
+  begin
+    if Abs(Step - FDoc.Defaults.DefaultTabInterval) > 0.5 then
+      T.RepeatEvery := Step;
+  end
+  else if N > 0 then
+  begin
+    SetLength(T.Stops, N);
+    for I := 0 to N - 1 do
+      T.Stops[I] := Stops[I];
+  end;
+  FWant.TabStops := T;
+end;
+
+procedure TWpdReader.PageFormat(ASub, ADataStart, ADataLen: Integer);
+var
+  L, R, Code, Hi, Lo: Integer;
+  V: Double;
+begin
+  case ASub of
+    SubLeftRight:
+      begin
+        L := U16(ADataStart + 4);
+        R := U16(ADataStart + 6);
+        if not FLRSet then
+        begin
+          FWant.PageSetup.MarginLeft := WpuToPt(L);
+          FWant.PageSetup.MarginRight := WpuToPt(R);
+          FWant.LeftIndent := 0;
+          FWant.RightIndent := 0;
+          FLRSet := True;
+        end
+        else
+        begin
+          FWant.LeftIndent := Max(0, WpuToPt(L) - FWant.PageSetup.MarginLeft);
+          FWant.RightIndent := Max(0, WpuToPt(R) - FWant.PageSetup.MarginRight);
+        end;
+      end;
+    SubTopBottom:
+      if not FTBSet then
+      begin
+        FWant.PageSetup.MarginTop := WpuToPt(U16(ADataStart + 4));
+        FWant.PageSetup.MarginBottom := WpuToPt(U16(ADataStart + 6));
+        FTBSet := True;
+      end;
+    SubSpacing:
+      begin
+        Lo := U8(ADataStart + 2);
+        Hi := U8(ADataStart + 3);
+        if Hi > 127 then
+          Hi := 0;
+        V := Round((Hi + Lo / 255) * 100) / 100;
+        if (V >= 0.1) and (V <= 10) then
+          FWant.LineSpacing := V;
+      end;
+    SubTabSet:
+      if ADataLen >= 204 then
+        ReadTabSet(ADataStart);
+    SubJustify:
+      begin
+        Code := U8(ADataStart + 1);
+        case Code of
+          1, 4, 5: FWant.Alignment := paJustify;
+          2: FWant.Alignment := paCenter;
+          3: FWant.Alignment := paRight;
+        else
+          FWant.Alignment := paStart;
+        end;
+      end;
+    SubForm:
+      if ADataLen >= 100 then
+      begin
+        L := U16(ADataStart + 95);
+        R := U16(ADataStart + 97);
+        if (L > 0) and (R > 0) then
+        begin
+          FWant.PageSetup.Height := WpuToPt(L);
+          FWant.PageSetup.Width := WpuToPt(R);
+        end;
+        { A new form starts new page margins. }
+        FLRSet := False;
+        FTBSet := False;
+      end;
+  end;
+end;
+
+procedure TWpdReader.TabCode(AIndex: Integer);
+var
+  Kind: Integer;
+begin
+  Kind := (U8(AIndex + 1) and $E8) shr 3;
+  if (not FParOpen) and (FText.Length = 0) then
+    case Kind of
+      $1C, $18:
+        begin
+          { Centre on margins / centre on position, at line start. }
+          SaveTemp;
+          FWant.Alignment := paCenter;
+          Exit;
+        end;
+      $0C, $0D:
+        begin
+          { Flush right at line start. }
+          SaveTemp;
+          FWant.Alignment := paRight;
+          Exit;
+        end;
+    end;
+  if Kind = $10 then
+    Exit;  { back-tab: no equivalent }
+  AddChar(9);
+end;
+
+procedure TWpdReader.IndentCode(AIndex: Integer);
+var
+  Pos: Integer;
+  Target: Double;
+begin
+  if FParOpen or (FText.Length > 0) then
+  begin
+    AddChar(9);
+    Exit;
+  end;
+  SaveTemp;
+  Pos := U16(AIndex + 6);
+  if (Pos = 0) or (Pos >= $FFFE) then
+    Target := FWant.LeftIndent + 36
+  else
+    Target := Max(0, WpuToPt(Pos) - FWant.PageSetup.MarginLeft);
+  FWant.LeftIndent := Target;
+  if (U8(AIndex + 1) and 1) <> 0 then
+    FWant.RightIndent := Target;
+end;
+
+function TWpdReader.VarGroup(AIndex: Integer; out ADataStart, ADataLen, ANext: Integer): Boolean;
+var
+  Size, Sub, Group: Integer;
+begin
+  Result := False;
+  Group := U8(AIndex);
+  Sub := U8(AIndex + 1);
+  Size := U16(AIndex + 2);
+  ANext := AIndex + Size + 4;
+  if (Size < 4) or (ANext > FEnd) then
+    Exit;
+  if (U16(ANext - 4) <> Size) or (U8(ANext - 2) <> Sub) or (U8(ANext - 1) <> Group) then
+    Exit;
+  ADataStart := AIndex + 4;
+  ADataLen := Size - 4;
+  Result := True;
+end;
+
+procedure TWpdReader.Run;
+var
+  Start, P, B, Next, Sz, DS, DL: Integer;
+  Cp: Cardinal;
+begin
+  Start := Integer(Cardinal(FData[4]) or (Cardinal(FData[5]) shl 8) or
+    (Cardinal(FData[6]) shl 16) or (Cardinal(FData[7]) shl 24));
+  if (Start < 16) or (Start >= FEnd) then
+    raise EWpdError.Create('The WordPerfect file has no document area');
+
+  FDoc.ClearContent;
+  FDoc.Sheet := NoSheet;
+  FDoc.Defaults := StandardDefaults;
+  FWant := DefaultFormattingState(FDoc.Defaults);
+  FState := FWant;
+  FDefaultSize := FWant.FontSize;
+  FFirst := True;
+
+  P := Start;
+  while P < FEnd do
+  begin
+    B := FData[P];
+    Next := P + 1;
+    case B of
+      $0A, $8C, $90, $99:
+        CloseParagraph;
+      $0C:
+        begin
+          FlushText;
+          OpenParagraph;
+          FDoc.AppendElement(FPar, TPageBreakElement.Create);
+        end;
+      $0B, $0D, $93, $94, $95:
+        AddChar($20);
+      Ord('-'):
+        AddChar($2011);  { the hyphen character never breaks; [-] (A9) does }
+      $20 .. $2C, $2E .. $7E:
+        AddChar(B);
+      $A0:
+        AddChar($A0);
+      $A9, $AA, $AB:
+        AddChar(Ord('-'));
+      $AC, $AD, $AE:
+        AddChar($AD);
+      $C0 .. $CF:
+        begin
+          Sz := FixedGroupSize[B - $C0];
+          Next := P + Sz;
+          if (Next > FEnd) or (U8(Next - 1) <> B) then
+            Next := P + 1
+          else
+            case B of
+              $C0:
+                begin
+                  Cp := WpExtendedToUnicode(U8(P + 2), U8(P + 1));
+                  AddChar(Cp);
+                end;
+              $C1: TabCode(P);
+              $C2: IndentCode(P);
+              $C3: Attribute(True, U8(P + 1));
+              $C4: Attribute(False, U8(P + 1));
+            end;
+        end;
+      $D0 .. $FF:
+        begin
+          if VarGroup(P, DS, DL, Next) then
+          begin
+            if B = GrpPageFormat then
+            begin
+              FlushText;
+              PageFormat(U8(P + 1), DS, DL);
+            end;
+          end
+          else
+            Next := P + 1;
+        end;
+    end;
+    P := Next;
+  end;
+  FlushText;
+  if FParOpen then
+    CloseParagraph;
+  if not FStarted then
+    OpenParagraph;
+  FDoc.Normalize;
+end;
+
+procedure LoadDocumentFromWpdStream(Doc: TDocument; AStream: TStream);
+var
+  Data: TBytes;
+  R: TWpdReader;
+begin
+  Data := nil;
+  SetLength(Data, AStream.Size - AStream.Position);
+  if Length(Data) > 0 then
+    AStream.ReadBuffer(Data[0], Length(Data));
+  if (Length(Data) < 16) or (Data[0] <> $FF) or (Data[1] <> Ord('W')) or
+    (Data[2] <> Ord('P')) or (Data[3] <> Ord('C')) then
+    raise EWpdError.Create('Not a WordPerfect document');
+  if Data[9] <> $0A then
+    raise EWpdError.Create('This WordPerfect file is not a document');
+  if not (Data[10] in [0, 2]) then
+    raise EWpdError.Create('This WordPerfect version is not supported. ' +
+      'Save the file as WordPerfect 5.1 (or as OpenDocument) from WordPerfect first.');
+  if (Data[12] <> 0) or (Data[13] <> 0) then
+    raise EWpdError.Create('This WordPerfect file is password-protected');
+  if Data[10] = 2 then
+  begin
+    LoadDocumentFromWp6Data(Doc, Data);
+    Exit;
+  end;
+  R := TWpdReader.Create(Doc, Data);
+  try
+    R.Run;
+  finally
+    R.Free;
+  end;
+end;
+
+procedure LoadDocumentFromWpd(Doc: TDocument; const AFileName: string);
+var
+  F: TFileStream;
+begin
+  F := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite);
+  try
+    LoadDocumentFromWpdStream(Doc, F);
+  finally
+    F.Free;
+  end;
+end;
+
+end.

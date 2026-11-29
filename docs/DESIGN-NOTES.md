@@ -1,0 +1,970 @@
+# Design notes for milestones 1 and 2
+
+Decisions taken while implementing the Design Specification, with the reason.
+Each one is covered by a test and can be revisited.
+
+## Formatting state carries across paragraph boundaries
+Codes apply in document order over the whole document (WordPerfect behavior).
+A [BOLD ON] in paragraph 1 still applies in paragraph 2 until a [BOLD OFF].
+Consequences: splitting a paragraph needs no copied codes; merging is
+concatenation.  Cost: `GetFormattingAt` scans from the document start.  A
+per-paragraph cache of the starting state is the planned fix once layout needs
+it.  Paragraph and section *properties* (alignment, page layout) are a
+different class of instruction and will be scoped to their paragraph/section.
+
+## Deleting [BOLD OFF] makes the following text bold
+This answers the model question raised in the discussion: the text after a
+deleted [BOLD OFF], and later paragraphs, stay bold until the next code.
+Inserting a [BOLD OFF] again restores the boundary.
+
+## Relative sizes resolve against the document base size
+`[SIZE:150%]` is 150% of `Defaults.BaseFontSize`, even if an absolute
+`[SIZE:10pt]` came before it.  Changing the base size updates all relative
+sizes.  The mode (absolute or relative) is stored and never flattened.
+Open question 8 in the specification (interaction with styles and explicit
+overrides) is still open: there are no styles yet.
+
+## Positions
+`TDocumentPosition = (Paragraph, Element, Offset)` means "just before
+Element, Offset code points in".  The end of a text element, (E, length), and
+the start of the next element, (E+1, 0), are the same point;
+`ComparePositions` treats them as equal.  Byte offsets are never used.
+Grapheme-cluster movement (Hebrew nikud, combined characters) is a later
+layer on top of code points.
+
+## Text constraints
+Text may not contain line breaks or control characters (tab is allowed) and
+must be well-formed UTF-16.  A paragraph break is structure
+(`SplitParagraph`), and these characters cannot be stored in XML 1.0.  The
+editor layer will translate typed or pasted line breaks into paragraph splits.
+
+## Normalization is explicit
+`Normalize` removes only codes that change no value at that point (for
+example a second consecutive [BOLD ON], or a [BOLD OFF] when bold is already
+off) and merges adjacent text.  It never runs implicitly.  Unknown elements
+are never touched.
+
+## Package format
+`.owp` is a ZIP with `document.xml`, `styles.xml`, `metadata.xml` and
+`manifest.xml` (format version and an MD5 per part: integrity, not security).
+The model is currently a flat list of paragraphs; sections will be added to
+format version 1 or a later version.  `document.xml` is written directly (not
+through a DOM writer) so that text is exact and unknown inline elements are
+embedded byte for byte.  A reader refuses files with a newer format version.
+Not preserved yet: unknown attributes on known elements, unknown top-level
+elements, namespaced unknown elements whose prefix is declared on an ancestor.
+
+## Strings
+Document text is `UnicodeString`.  `string` (AnsiString) appears only where
+the RTL requires it (file names, exception messages) and is UTF-8 because
+`SetupUtf8` sets the default code pages.  `TStringBuilder` in FPC 3.2 is
+AnsiString-based; use `TUnicodeStringBuilder` for text.
+
+## Paths
+`CombinePath` currently wraps the RTL's `ConcatPaths`.  The project
+convention is to wrap `uUtils.TFilePath.Combine`; swap the body in
+`pathutils.pas` when that unit is added.
+
+# Notes for milestone 3 (editor, undo, GUI)
+
+## Slots: one caret address for both views
+A paragraph is a sequence of items: each text code point and each code is one
+item.  A caret is (paragraph, slot), the gap after `slot` items.  Because a
+code is an item, the gap before a code and the gap after it are different
+slots, so the Reveal Codes caret is exact.  Slots survive structural edits
+(splitting a text element, merging after a delete), which positions do not;
+undo records and restores carets as slots.
+
+## Two movement modes over the same caret
+Normal view: codes are invisible; arrows step over text only and hop across
+codes.  Arriving from the left the caret stops before the codes at a boundary,
+arriving from the right it stops after them, so typing at "Hello |[BOLD ON]"
+continues the plain text and typing at "[BOLD ON]|world" continues the bold
+text.  Reveal Codes view: every code is a step.  The mode follows the focused
+view.
+
+## Deleting in the two modes
+Backspace and Delete in the normal view remove text only and leave codes in
+place; in the Reveal Codes view they remove the code or character next to the
+caret.  Deleting a selection removes everything inside it, codes included.
+Backspace at the start of a paragraph merges it into the previous one.
+
+## Formatting commands
+With a selection, a code is inserted at its start and a code that restores the
+previous state at its end (so bolding part of a bold run resumes bold
+afterwards).  Without a selection a toggle inserts an ON/OFF pair with the
+caret between them; value codes (size, font, language, direction) are inserted
+at the caret.  "Remove redundant codes" cleans up leftovers and is one undo
+step.
+
+## Undo design
+Each model operation has a command that can run and reverse itself;
+transactions group commands into one user-visible step.  Single-character
+typing is merged into the previous typing step until the caret moves or another
+action happens.  A lesson from the randomized test: a position stored before an
+insertion can become stale when inserted text merges into a neighbouring text
+element, so commands that restore content address their start by slot and
+resolve it again afterwards.
+
+## Clipboard
+Copy/cut keep an internal fragment that includes codes, and put the plain text
+on the system clipboard.  Pasting text that equals what was last copied pastes
+the fragment (codes included); anything else is typed as plain text.
+
+## GUI prototype decisions
+Both views are thin clients of one `TEditor`: they draw the document, turn keys
+and mouse clicks into editor calls, and repaint when told.  The views build
+their layout on every change (fine for a prototype, replaced by the incremental
+layout engine in milestone 4).  The GUI is compiled against the LCL only in
+`gui/`; nothing in `src/core` depends on Lazarus.
+
+# Notes for milestone 4 (layout and bidirectional text)
+
+## Layout is separate from drawing
+`TDocumentLayout` produces lines of positioned fragments and answers questions
+about them; it asks a `TTextMeasurer` for widths and font metrics.  The GUI
+supplies a canvas-based measurer (with a cache), the tests supply a fixed-width
+one, so every wrapping and caret rule is tested with exact numbers.  Text
+columns (characters before a point, codes not counted) are the currency between
+the editor and the layout.
+
+## Line breaking
+Breaks happen after spaces; a word is never broken unless it is wider than a
+whole line, in which case it is split by characters.  Spaces at the end of a
+line hang past the edge instead of forcing a break, and a click at the end of a
+wrapped line puts the caret before them.  A formatting code in the middle of a
+word does not break it.  Tabs are four spaces.  Not done: Unicode line-break
+rules, hyphenation, justification.
+
+## Bidirectional text
+`Bidi` implements the Unicode algorithm for one paragraph (rules W1 to W7, N1
+and N2, I1 and I2, and L2 reordering).  The paragraph direction comes from the
+[DIR] code in effect at its first text, which carries across paragraphs like
+other codes.  Lines are broken in logical order and then reordered visually; a
+right-to-left paragraph is right aligned.  Missing: explicit embeddings and
+isolates, brackets (N0), rule L1, Arabic shaping.
+
+## Caret at direction changes
+Between a left-to-right and a right-to-left run two logical columns can share
+one point on screen.  The caret is drawn at the trailing edge of the character
+before it (the leading edge at the start of a line).  Arrow keys move on screen:
+the direction is taken from the run the caret is in, so Right inside Hebrew
+moves backwards through the logical order.  A click maps to the nearest column.
+A split caret showing both positions is a later refinement.
+
+## Page view
+US Letter sheets (8.5 by 11 inch) with 1 inch margins on a grey desk, or
+wrapping to the window.  The view draws only the pages and lines on screen.
+
+# Notes for incremental layout and pagination
+
+## What makes a cached paragraph valid
+Paragraphs carry a stable ID (never reused; a split gives the new part a new
+one) and a revision that the document increases whenever the paragraph changes.
+A cache entry is reused when the revision, the document defaults' revision, the
+text width and the formatting state at the start of the paragraph all match.
+The last one matters because formatting codes carry across paragraphs: bolding
+one paragraph changes the start state of the next ones until the code is turned
+off, and the cache sees exactly that.  The test suite includes a randomized
+check that an incrementally updated layout equals a fresh one after every edit.
+
+## Pagination
+Lines are placed greedily on pages.  A paragraph that does not fit is split
+with orphan and widow control: at least two lines at the foot and the head of a
+page; paragraphs of three lines or fewer move as a whole when they can; a line
+taller than the page still gets a page of its own.  The gap between paragraphs
+is dropped at the top of a page.  Each paragraph remembers the page position it
+started at and ended at; it is placed again only when it changed or the position
+it now starts at differs.  When a forced page follows, how far down the previous
+page the text reached does not matter, so an edit stops disturbing placement at
+the end of its page.
+
+## Hard page breaks
+`[PAGE BREAK]` is an inline code with no formatting state.  Before text in a
+paragraph it starts the paragraph on a new page; in the middle it forces a line
+break and starts the next line on a new page; after the last text it makes the
+next paragraph start on a new page.  Ctrl+Enter inserts one and splits the
+paragraph there, as one undo step.  `Normalize` never removes it.  Without pages
+(wrap-to-window) page breaks are ignored.
+
+## Costs and limits
+Update is still O(number of paragraphs) for the cache comparisons, which is
+about a millisecond per 5,000 paragraphs.  Making the layout independent of
+document size would need a balanced tree of paragraph heights; that is worth
+doing only if documents of hundreds of thousands of paragraphs matter.
+Measuring is cached per canvas font and text in the GUI.  Not done:
+keep-with-next.
+
+# Notes for paragraph formatting and sections
+
+## Codes that carry forward, scoped to the whole paragraph
+Alignment, indents, spacing, tab stops and page setup are inline codes, so they
+appear in Reveal Codes, step in the caret model, and undo like everything else.
+A code anywhere in a paragraph applies to all of that paragraph (not only to
+text after it), and its value carries to the following paragraphs until another
+code changes it, exactly like bold carries.  This refines the specification's
+rule that paragraph formatting does not leak (section 7.3): without carrying,
+pressing Enter would have to copy codes, and a paragraph's format would have no
+visible code to delete.
+
+## Commands restore afterwards
+Because values carry, applying "centre" to one paragraph would otherwise centre
+everything after it.  The editor commands therefore insert the new code at the
+start of the first selected paragraph, remove the old codes of that kind inside
+the selection, and insert a code with the previous value at the start of the
+paragraph after the last one, unless that paragraph already has its own code or
+the value did not change.  This is the same idea as the closing code after bold.
+A selection ending at the very start of a paragraph does not include it.
+
+## Merging paragraphs
+Backspace at a paragraph's start and Delete at its end merge two paragraphs
+the way word processors do: the first paragraph's format wins.  The second
+one's paragraph codes are removed and codes with its old values are put at the
+start of the following paragraph, so nothing after the merge changes; undo
+restores it all in one step.  Deleting a selection across paragraphs uses plain
+range deletion and does not do this (known limit).
+
+## Page setup and sections
+A page setup code (paper, orientation, margins in points) is the same kind of
+code.  Paragraphs with the same setup form a section implicitly; a change
+starts a new page, and each page remembers its geometry, so a landscape section
+draws a wider sheet.  "Whole document" replaces all page setup codes by one at
+the start; "from here on" puts one code at the start of the caret's paragraph.
+
+## Layout
+The text width of a paragraph comes from its paper and margins, indents narrow
+the line, a first-line indent affects only the first line, and a negative one
+makes a hanging indent.  Justification adds the slack to the gaps between words
+on every line except the last and lines that end at a hard break.  Right and
+centre alignment ignore hanging spaces.  Tabs are real: a tab segment takes its
+width from the next stop (custom stops, then multiples of the default interval)
+at the point where it lands, measured from the start edge of the text area.  A
+chain containing a tab is measured again if it moves to a new line.  Lengths in
+the model are points; the layout multiplies by `UnitsPerPoint` (the GUI uses the
+screen's pixels per inch / 72).  The cache validity check includes the new
+formatting state, and the randomized incremental-versus-fresh test covers these
+codes.
+
+## Defaults
+New documents made by the application get 6 points after each paragraph (the
+library default is 0, so files and tests are unaffected).
+
+## Tab Set
+A single code, `TTabSetElement`, replaces the old left-only tab stop list; there
+is deliberately no ruler.  It holds explicit stops (position in points, type
+left/centre/right/decimal, leader flag) and an optional `RepeatEvery`
+interval.  Text form, shared by the dialog, the Reveal Codes label and the file:
+`0.5" 1.5"C 3"R. every 0.5"` (inches, with the quote mark written but optional
+on input); the file stores the same syntax in points (`stops="36 108C 216R.
+every 36"`), so files with plain point lists from earlier builds still load.
+Layout looks for the next stop beyond the current position: explicit stops
+first, then multiples of `RepeatEvery` after the last explicit stop (or from
+zero), then the default grid.  Before the chains of a paragraph are placed, a
+look-ahead measures, for each tab, the width of the text up to the next tab and
+up to the first `.`; centre, right and decimal tabs subtract that from the stop
+(never going back past the current position).  Leader tabs carry
+`TLayoutFragment.Leader`; the GUI and the PDF exporter draw " ." units
+right aligned in the tab, using `LeaderText`.  Limits: the text after a tab is
+measured on one line (if it wraps, the tab simply collapses), and the decimal
+point is always `.`.
+
+## OpenDocument text
+`OdfFormat` has an exporter and an importer sharing the package reader and
+writer of `.owp` (`TPackageParts`, with the `mimetype` entry stored first and
+uncompressed as the format requires).  The exporter walks each paragraph with
+the same state machine as the layout: paragraph formatting is the state at the
+start plus the paragraph-level codes anywhere inside, direction is the one in
+force at the first text, and character formatting comes from the running state
+at each text element.  Styles are automatic and keyed by their XML, so equal
+formatting shares a style.  Every property is written in full (no reliance on
+inheritance), for the western, asian and complex-script variants, because
+LibreOffice picks Hebrew text's font and size from the complex-script
+properties.  The importer reads styles.xml and content.xml, resolves parent
+styles, and keeps a running `TFormattingState` so that it emits a code only
+when a value differs from what is in force; a paragraph's character properties
+choose the complex-script variants when the run contains right-to-left
+letters.  Verified by round-trip tests (layout of the original and the
+re-imported document is compared fragment by fragment) and, when LibreOffice
+is installed, by `tests/odf_lo_check.sh`.
+
+## PDF export
+`PdfExport` runs a second `TDocumentLayout` with a measurer backed by the
+fcl-pdf font cache (`TPdfMeasurer`), `UsePageSetup` on and `UnitsPerPoint` 1, so
+the numbers are points.  Pages are created from `PageGeometry(page)`; each
+fragment is drawn at (margin left + line X + fragment X, margin top + line
+PageY + ascent) with `poPageOriginAtTop`.  Right to left fragments are
+reversed to visual order because the writer does not reorder text.  fcl-pdf
+only takes whole-point sizes, so the measurer rounds sizes the same way.  The
+font cache returns widths in pixels at 96 dpi (times 72/96 for points).  Output
+was verified by rendering with pdftoppm and extracting with pdftotext/pdffonts.
+
+## WordPerfect 5.x
+`WpdFormat` (character tables in `WpdCharset`, taken from libwpd's published
+tables).  Header: `FF 'WPC'`, document pointer 16, product 1, type 0x0A, major
+0, minor 1.  Body: ASCII, 0x0A hard return, 0x0C hard page, 0x0B/0x0D soft
+breaks (read as a space), fixed groups 0xC0..0xCF (extended character, tab,
+indent, attribute on/off) sized by a table, and variable groups
+`[group][sub][size][data][size][sub][group]`.  Group 0xD0 carries margins
+(1/1200 inch from the page edge), line spacing, the 40-stop tab set, justification,
+top/bottom margins and the form.  The first margin group after a form is the
+page margin; later ones are indents.  Tab stops are written absolute from the
+page edge and read back relative to the margin; an evenly spaced run of left
+tabs is read as a repeating tab set.  Fixed-size paragraph codes apply at the
+start of the next paragraph; [Center], flush right and [Indent] at line start
+apply to that paragraph only.
+
+## WordPerfect 6 and later
+`Wp6Format` (character sets in `Wp6Charset`, generated from libwpd's tables;
+format details from libwpd's source).  `WpdFormat.LoadDocumentFromWpdStream`
+sends files with header major version 2 there.  Header: as 5.x, plus the index
+header offset at 14 (at least 16).  Index header: packet count at +2, then
+14-byte entries from +14 (flags, type, use count, hide count, size, offset);
+the entry number is the prefix id that codes refer to.  Only font descriptors
+(type 0x55: name length at +22, name as charset/char words at +24) and the
+initial font (0x25: font id at +2, size in 1/3600 inch at +4) are read.
+Body: 0x01..0x20 are accented letters from a fixed table, 0x21..0x7F ASCII,
+0x80..0xCF one-byte codes (soft/hard space and hyphen, hard and soft returns,
+hard page, table row/cell/off), 0xD0..0xEF variable groups
+`[id][sub][size][flags]([n][ids])[non-deletable size]data..[size][id]`, and
+0xF0..0xFE fixed groups (sizes 4,5,3,3,3,3,4,4,4,5,5,6,6,8,8): extended
+character, undo, attribute on/off.  Groups used: 0xD0 end of line, 0xD1 page
+(top/bottom margin, form), 0xD2 left/right margin set (the first before any
+text is the page margin, later ones indents, as in 5.x), 0xD3 paragraph (line
+spacing 16.16, tab set, justification, spacing after, first-line indent,
+margin adjustments), 0xD4 character (font face and size; a table definition
+starts a new paragraph), 0xD7 notes and 0xDD styles (to hide note numbers,
+style-end text and note globals), 0xE0 tabs (the kind is subgroup >> 3; the
+position is found where libwpd found it).  Text between undo codes 0/1 is
+skipped.  Tab-group codes at the start of a line ([Center], flush right,
+[Lft Indent], [Lft/Rgt Indent], back tab) change that paragraph only, as in
+the 5.x reader.  Paragraph numbers are the text WordPerfect stored between the
+display-number codes, so they are the numbers WordPerfect showed.
+
+## Headers, footers and footnotes
+`THeaderFooterElement` and `TFootnoteElement` (DocumentModel) are codes that
+own a `TDocument` of their own (`Content`); `Clone` copies it, so undo and the
+clipboard work unchanged, and editing replaces the whole code
+(`TEditor.ReplaceCode`) with one whose content was edited in a separate editor
+over a copy (`ContentDialog`).  A footnote and a [Page Number] code
+(`TPageNumberElement`, DocumentTokens) are each followed by an object character
+(U+FFFC), as a picture is: layout draws the note's number or the page number
+there (fragment `Mark`, `MarkFont`, `MarkRaise`), so caret columns are
+unchanged.  The editor deletes code and character together (`WidenForPairs`).
+`Normalize` never removes these codes (`IsStructuralCode`).  In document.xml:
+`<header which="A" occurs="every">` paragraphs `</header>`, `<footer ...>`,
+`<footnote>` paragraphs `</footnote>`, `<pagenumber/>`; pictures inside them
+are collected into the shared `<media>` list.
+
+Layout: `BuildParagraph` lays out each footnote's content at the text width
+less 14 pt (`TNoteLayout`, owned by the cache entry) and records header/footer
+codes with their content height (`THFCode`), each tied to the line holding the
+column it is at; a line's `NoteH` is the room its notes need.  Note numbers
+run in document order: the entry stores the number before and after it, and
+reuse requires the same starting number, so adding a note re-lays the
+paragraphs after it.  The page state carries the header/footer slot in force
+(`THFSlot`: element ID, occurrence, height) for the four kinds, codes pending
+for the next page, the header and footer room (`Top`, `Bottom`) and the note
+room used (`NoteH`); `PageStateEquals` compares them all, which keeps
+incremental pagination exact.  A code on a line that starts an empty page takes
+effect on that page, otherwise from the next (`ApplyCodes`).  A line fits when
+it and its notes (plus a 12 pt separator for the first notes on the page) fit
+above the footer.  After pagination `BuildPageInfo` records per page the slots
+in force (from `TLayoutEntry.PageStarts`, carried over to pages without a first
+line) and its notes; `PageDecor` gives renderers the blocks to draw: headers
+from the top, footers ending at the foot of the text area, notes above the
+footer under a 2" separator.  Header and footer layouts are made per page
+(`DecorLayout`, cached until the next Update) with that page's number as
+`PageNumberText`.  Heights exclude the trailing paragraph gap.
+
+WordPerfect 6+ import: [Header A]..[Footer B] (group 0xD6; sub 4, 5 are
+watermarks, skipped) and footnotes/endnotes (0xD7 on) name a general text
+packet (type 0x08: block count, 4 bytes, block sizes, blocks) as their first
+prefix id; its stream is read by a second `TWp6Reader` sharing the file's
+packet index (`FSub`: page and column codes ignored).  In a sub-document the
+page number display (0xDA 4/5) becomes a [Page Number] code, and a note's own
+number display (0xDA 0x0E/0x0F, 0x10/0x11) and the space after it are
+dropped.  Occurrence bits: 1 odd, 2 even; no text packet means discontinue.
+A header code at the start of a paragraph waits for that paragraph's codes
+(`FPendingCodes`) so that it does not open the paragraph, and fix the page
+setup, before the margin codes that follow it.
+
+## Labels, envelopes and pictures
+`SheetForms` describes a form: sheet size, a list of equal-sized cells with
+their top-left corners, an inner margin.  The document holds one
+(`Document.Sheet`, saved in styles.xml) and its page setup is one cell, so the
+layout engine needs no change: label N is logical page N.  `TDocumentView`
+(`PlaceSheets`, `PaintSheetBackground`, `PageAtPoint`) maps logical page N to
+sheet N div cells, cell N mod cells, draws the gray sheet and white cells, and
+all the existing line and caret code works through `PageLeft`/`PageTop`.
+`ExportPdf` makes one PDF page per sheet and adds the cell origin to every
+coordinate.  OL100 numbers: 14 cells of 288 x 95.04 pt, pitch 302.04 pt across
+and 95.04 pt down, first cell at (10.98, 63.36).
+
+Pictures use `WpImage` (a reference-counted `IWpImage` that keeps the file bytes
+and reads the pixel size from the PNG/JPEG header).  `TImageElement` sets
+`State.Image` and `State.ImageWidth`; the next U+FFFC in the text is drawn as
+that picture.  In `Layout` the object character is a segment of its own that
+ends a chain like a tab; `ObjectSize` gives width (fit the text area, or the
+set width, never wider than the area) and height (in proportion, never taller
+than the page's text area).  The line height grows to the picture, which sits
+on the baseline.  The file stores each picture once as base64 in a `<media>`
+element and refers to it with `<image media=... width=...>`.
+
+## PostNet and the built-in font
+`PostNet` makes the bar pattern (frame, 5 bars per digit, check digit, frame)
+and renders it as a 660 dpi grayscale PNG: 22 bars per inch is exactly 30 dots
+at that resolution, bars are 13 dots wide and 83 / 33 dots tall.  It goes in
+as an ordinary picture of fixed width (`PostNetWidthPoints`), so layout, view
+and PDF export needed nothing new.  The Postal Service only asks for a plain
+sans-serif in capitals for the address, so the built-in "address" font is
+Liberation Sans (OFL 1.1), which can be redistributed, instead of POSTAL.TTF.
+`BuiltinFontData` holds the four styles as generated byte tables (about 1.6 MB
+in the executable) and `BuiltinFonts` writes them once to the per-user config
+folder; `ResolveFontFamily` maps the name "Postal Address" to Liberation Sans in
+the editor view and the PDF export.  `ExportPdf` adds the folder to the font
+search path, and `gui/fontregister` passes the files to fontconfig
+(`FcConfigAppFontAddFile`, Unix) or `AddFontResourceEx` with `FR_PRIVATE`
+(Windows) before the first window opens.  There is no registration on macOS
+(the PDF export still has the fonts).
+
+## Find, words, text, Word and printing
+`TextSearch` works on arrays of code points (`ToCodePoints`), so a position is
+exactly a text column of the editor.  `FoldCodePoint` uses the one-to-one lower
+case mapping of the Unicode data (no widestring manager needed, and the text
+can never change length).  `TEditor` turns columns into slots with
+`ContentSlotAtColumn` (just after the character, before the codes that follow
+it) and `CharItemIndex` (the character itself, so a match does not swallow the
+codes in front of it).  `ReplaceAll` collects every match first and replaces
+from the last one back, inside `BeginGroup`, so the earlier positions hold and
+the whole thing is one undo step.  `FindDialog` only collects the request; the
+main form calls the editor.
+
+`TextFormat` and `DocxFormat` are importers like `OdfFormat`: they `Reset` the
+document and write codes only where the value differs from the running
+`TFormattingState`.  The Word reader keeps style properties as "set or unset"
+records (`TDxRun`, `TDxPara`) and merges document defaults, the style chain and
+the direct properties in that order, then the numbering level's indents.  Word
+export is a separate unit, `DocxExport`, built like the ODT exporter: complete
+paragraph properties per paragraph, run properties only where they differ from
+the document defaults, a section's properties on its last paragraph.  In a
+right-to-left paragraph Word's `w:left`/`w:right` indents and `left`/`right`
+alignment are the start and end edges; both directions swap them.  ODF is the same for
+`fo:margin-left`/`fo:margin-right` in an `rl-tb` paragraph (LibreOffice takes
+them as start and end), but `fo:text-align` left/right stay physical.  Tab
+stops: the model measures them from the start edge of the text area (as Word
+does, whatever the indents); ODF from the start indent, i.e. `fo:margin-left`
+before the swap, unless settings.xml has `TabsRelativeToIndent` = false, when
+they are from the margin as in Word.  All checked against LibreOffice.
+Sections are scanned first, because a section's properties sit at its end.
+
+`Printing` builds the `lp` command (`BuildLpCommand`, tested) and runs it with
+`TProcess`; Windows uses `ShellExecute` with the print verb ("printto" when a
+printer was chosen).  `ListPrinters` runs `lpstat -e` (then `-a`, and `-d` for
+the default) in the C locale, or reads the registry on Windows; the parsing
+steps are separate public functions so they are tested without CUPS.
+
+`Settings` wraps `TMemIniFile`: typed reads that fall back to defaults, a save
+that writes a temporary file and renames it, and `FitRectToDesktop`.  The main
+form stores sizes divided by `PixelsPerInch / DesignTimePPI`, because
+`Application.Scaled` multiplies the window and pane sizes when the form is
+first shown (found by testing: the window grew 4% per start at 100 dpi).
+
+## Next steps
+* Indent markers in a ruler (read-only display, if at all: tabs stay in the
+  Tab Set code by design).
+* Direct printing through the same layout (PDF export is done).
+* Named styles; endnotes and page numbering options; headers, footers and
+  footnotes in ODT and WordPerfect 5.1 export.
+* Fill a sheet with copies of one label; pictures in ODT and as floating boxes.
+* Word-wise movement and selection, find and replace, grapheme-aware movement.
+* Shaping through a library (HarfBuzz or Pango) and a split caret.
+
+## Fractional font sizes and underline in the PDF (0.13)
+`fpPDF` writes `"<size> Tf"` from a private string but only accepts an integer
+size, and reads it back with `StrToInt`, so 10.5pt was rounded.  `OwPdf` is a
+copy of the 3.2.2 unit with `PointSize` as a Single and `SetFontPoints` taking
+a Double (two hundredths of a point at most); `PdfExport` uses it and measures
+text at the same size.  While testing this it turned out that underlines had
+never been drawn: the PDF writer looks the font up again by its PostScript name
+to measure the text, and the font had been registered under a made-up name
+("F1").  `PdfFontName` now passes the PostScript name from the font cache.
+If a newer FPC changes `fpttf`, `owpdf.pas` may need the same re-sync.
+
+## Make It Fit (0.14)
+`MakeFit` changes everything chosen by one amount T from -1 (largest) to 1
+(smallest) with fixed per-quantity limits (see the unit header), and bisects T
+with a fresh `TDocumentLayout` per candidate.  Candidates are written straight
+into the live document (no undo, no notification) and restored before the next
+one, so the layout sees them but nothing else does; the final change goes
+through the editor in one group (`SetDefaults`, a new undoable command, plus
+`ReplaceCode` for every size, spacing and page setup code, last to first so
+indexes stay valid).  The unit is named MakeFit because a unit and a function
+both called MakeItFit clash in Pascal.  The measurer is passed in: the editor
+passes the PDF measurer, tests pass the fixed-width one.
+
+## Font dialog (0.14)
+The family list is an owner-drawn `TListBox` (a combo box with owner drawing
+cannot be typed into in the LCL, so the typeahead is a separate edit box that
+selects the first prefix match).
+
+0.16: the dialog is `bsSizeable` with a minimum size.  Controls are placed by
+`LayoutControls` (OnResize/OnShow) from the real client size, not by Anchors:
+bottom anchors lost the Size box on one user's screen.  Its place is kept in the
+`[FontDialog]` section of the ini (Left, Top, Width, Height, Family, Size) and is
+saved whether the dialog was accepted or cancelled.  Unlike the main window it
+is stored in real pixels: this code-built dialog is not rescaled when shown, and
+converting by PixelsPerInch made it shrink ~4% per use.  FitRectToDesktop
+recovers it from a vanished monitor.
+
+0.17: names in the list are 14 pt (was 12) and grow with the dialog: size =
+14 pt x sqrt(width ratio x height ratio) against the default dialog, never
+below 14, capped at 36; `ItemHeight` follows (`UpdateListFont`).
+
+## First line indent (0.15)
+WordPerfect has a separate first-line-indent code; OpenWP has one indent code
+with left, right and first-line values, so a separate attribute is simulated.
+`SetFirstLineIndent(AFirst, AFromHere)` writes the code with no "restore after"
+(which is what makes it carry forward) and `PropagateFirstLine` then walks the
+later indent codes: one whose first-line value equals the value just before it,
+or the value before the change, is taken to have only repeated the inherited
+indent (typically the restoring code after a block set with Indent more) and
+gets the new value; any other value was set on purpose and stays.  The one
+case this gets wrong is a deliberate first-line indent of exactly the old value
+(for example 0 on a heading, when there was no indent before the change).
+
+## 0.18: labels without their page code
+
+With a label or envelope form active, `TDocument.Defaults` now returns the
+form's cell as the default page setup (`GetDefaults`), whatever page setup was
+stored.  Before, a label document whose own `PAGE` code was missing (deleted in
+Reveal Codes, say) fell back to the stored Letter default: the picture was laid
+out on 6.5" x 9" and drawn from the label's corner, spilling over the
+neighbouring labels.  Setting the form also bumps `DefaultsRevision` so views
+refresh.  Test: `LabelWithoutItsPageCodeStillFitsTheLabel`.
+
+A "fit" picture is limited by the text width and by the height of the page's
+text area (for a label, the cell less its inner margin), so on a label it already
+fits inside the label; it is not anchored to the page (it flows with its paragraph).
+
+## 0.19: page-anchored graphics
+
+`TImageElement` carries a `TImagePlacement` (anchor paragraph|page, horizontal
+and vertical position).  Like the width, it is part of the formatting state
+(`State.ImagePlace`), so it is carried by the Graphic code to the object
+character that follows.  Equality, serialisation (`<image ... anchor="page"
+hpos= vpos=>`, absent for an ordinary picture) and Reveal Codes follow.
+
+Layout: a page-anchored picture's object character is a zero-width, zero-height
+segment (the line keeps the height of its font) whose fragment carries
+`PageImage`/`PagePlace`/`PageWidth` instead of `Image`, so painters that draw
+`F.Image` ignore it.  `TDocumentLayout.PageObjects(APage)` collects them from the
+lines that are on that page and sizes them against `PageGeometry(APage)`:
+width "fit" = inside the text area keeping proportions, otherwise the given
+width cut down to the text area.  Positions are relative to the text area.  The
+screen view paints them after the page background and before selection and text;
+PDF export draws them before any text of the page.  Not stored: an offset from
+the page edge, wrap, z-order.  ODT and DOCX export write pictures (stored once
+each, by content) at the size `PictureFrameSize` in `Formatting` gives, a copy
+of the layout's sizing rules for exporters; a page-anchored picture is anchored
+to its paragraph and aligned in the page's text area, behind the text.  The
+ODT and DOCX importers read pictures back through `ImageImport.ImportImage`
+(PNG/JPEG kept, BMP/GIF/TIFF converted with fcl-image, anything else nil), so
+`WpImage` stays free of image libraries.  A picture becomes a picture code
+followed by an object character in the run; in-line and text-wrapped frames
+become paragraph-anchored pictures at their width, and frames behind the
+text, run-through or page-anchored become page pictures at the nearest third
+of the text area.  WPD still skips pictures.
+
+## Lists (2026-11-28)
+
+`TListElement` (`ikList`) is a paragraph code: style (none, bullet, number),
+level 1 to 9 and an optional restart number.  Style and level are part of the
+formatting state (`ListStyle`, `ListLevel`, property `fpList`) and carry on like
+indents; the restart number is not state, it belongs to the paragraph the code
+is in (`ParagraphListStart`), and a code with one is never redundant, so
+normalising keeps it.  `IsParagraphCode` in `DocumentTokens` replaces the
+copies of the paragraph-code set in the layout and the exporters.
+
+The marker is not in the text.  Numbering works like footnote numbers: the
+layout carries a `TListCounters` from paragraph to paragraph, stores it before
+and after each cache entry, and reuses an entry only when the counters it
+started with are the same.  Adding an item therefore lays out the items after
+it again (their numbers changed), up to the end of the list, where a non-item
+resets the counters and the cache matches again.  The marker is laid out on
+the first line (`TLayoutLine.Marker`, `MarkerX`, `MarkerFont`: the paragraph
+font at its start, never underlined) and the two painters draw it before the
+fragments; it takes no column, so caret, selection and clicks are unchanged.
+An item's text is indented by `ListTextIndent` from the paragraph's start
+indent and the first-line indent is ignored; a marker wider than its room
+pushes the first line along instead of overlapping it.  `ListNumbering` holds
+the rules so that the layout, the text export and the exporters agree.
+
+Editor: `ToggleList`, `ChangeListLevel` and `SetListStart` go through
+`SetListRange`, which removes the list codes of the paragraphs concerned,
+puts a code only where a paragraph's state would otherwise differ, and
+restores the state that followed the range, all in one undo step.
+`MergeKeepingFormat` treats the list code like the other paragraph codes.
+
+Not done: lists as real lists in ODT (`text:list`) and DOCX (`numbering.xml`,
+`w:numPr`) export, turning imported lists into list codes (the DOCX importer
+already reads the numbering definitions, and WP6 paragraph numbers would map
+too), other number formats, custom bullets and indents per level.
+
+## Outline styles and body text (2026-11-28)
+
+`TListElement.Scheme` (`TNumberScheme`: Paragraph, Outline, Legal) belongs to
+numbered codes only; the constructor clears it, and Start, for other styles.
+It is formatting state (`ListScheme`) that only numbered codes set, so a bullet
+or body code inside a Legal outline does not change it, and the editor gives a
+new numbered code the scheme in force.  Per-level formats are tables in
+`ListNumbering` (number format and wrapper); Legal joins the counters of
+levels 1..L, a level with no item yet counting as 1.  `ListMarkerIndent`
+takes the scheme: Legal markers start at the level's position.
+
+`lsBody` is a list style that leaves the counters alone (a `lsNone` paragraph
+still resets them).  The layout indents it by `ListTextIndent` and keeps its
+first-line indent; exporters indent it the same way.  Enter in an empty body
+paragraph and Backspace at its start behave as in ordinary paragraphs (only
+bullet and number items end or lose their marker).
+
+`SetListScheme` finds the run of non-`lsNone` paragraphs around the caret and
+rewrites the scheme of every numbered code in it with `ReplaceCode` inside one
+group.  Not done: per-document outline style definitions, outline levels
+tied to heading styles.
+
+Left out on purpose, at the author's request; do not add either:
+- Collapsing and expanding outline levels.  The author finds hidden text and
+  small expand/collapse buttons confusing and easy to hit by accident, so
+  OpenWP always shows the full text.
+- Moving or copying an item together with its sub-items ("family" moves).
+  The author prefers to move text deliberately with cut and paste.  The
+  internal clipboard keeps codes, so any LIST codes inside the cut text go
+  with it, and the numbers are worked out again at the new place.
+
+
+## Imported lists become LIST codes (2026-11-29)
+
+The Word and ODT importers used to write a list's marker as text in front of
+the paragraph.  They now emit `[List]` codes, through
+`AppendImportedListCode` in listnumbering.pas, which each importer calls once
+for every paragraph after its other codes.  It appends a code only when the
+formatting state would change (so a run of items at one level has one code,
+like the other imported codes), and keeps `TListCounters` as OpenWP will
+count.
+
+Numbers: the importer works out the number the source gives each item (Word:
+per numId, with the level's start and any `w:startOverride`; ODT: per
+top-level `text:list`, restarted unless `text:continue-numbering` or
+`text:continue-list`, with level and item `text:start-value`).  When OpenWP's
+own count would differ, the code carries that number as `START`.  This one
+rule covers restarted lists, lists that go on after ordinary paragraphs and
+lists that start above 1, without needing a model of either program's list
+identity.
+
+Formats: OpenWP has three schemes, not per-level formats, so the nearest is
+chosen per list: Legal when a numbered level shows the levels above it (Word
+lvlText with `%1` in a deeper level; ODT `text:display-levels` > 1), Outline
+when level 1 is upper-case Roman, Paragraph otherwise.  Bullet characters and
+number formats are dropped; the code is visible and can be edited.  A level
+with no number (Word `none`, ODT empty `style:num-format` or a picture
+bullet) is not a list item at all, so numbered headings with hidden numbers
+do not get indented.
+
+Indents: both programs put the list indent into the paragraph (Word through
+the level's `w:ind`, ODT when the paragraph has its own margin), and OpenWP's
+layout adds `ListTextIndent` itself, so the importer subtracts it from the
+start indent (clamped at 0) and drops the first-line indent.  Word's `num` tab
+stops, which only place the number, are ignored.
+
+Structure: in ODT the first paragraph of a `text:list-item` is the item;
+its later paragraphs and `text:list-header` are body text at that level; an
+item holding only a nested list gets no number.  In both formats the part of
+an item after a line break (which becomes a new paragraph) is body text.
+
+Not done: WordPerfect paragraph numbering (WP 5.1 and 6+) still arrives as
+text; there were no sample files with outlines to check against.
+
+## Damage and recovery (2026-11-29)
+
+Two kinds of loss need different answers.  A program that writes bad data
+(WordPerfect's type-ahead corruption) is caught by checking before replacing:
+`SaveDocumentToFile` builds the package in memory, reads it back with the
+strict local-header reader and loads it as a document, and refuses to save if
+that fails or the text differs (`DocumentFingerprint`: paragraph count and
+plain text, deliberately not a byte comparison of re-serialised XML, so that
+a harmless difference in number formatting can never make saving
+impossible).  `WriteFileSafely` then writes `name.tmp`, `FileFlush`es it,
+reads it back and compares, keeps previous versions, renames over the
+target (`rename(2)` on Unix, `MoveFileEx` with REPLACE_EXISTING and
+WRITE_THROUGH on Windows; the old delete-then-rename left a moment with no
+file) and on Unix fsyncs the folder.  ODT and Word export go through the same
+function (the ZIP is built in memory with `TZipper.SaveToStream`).
+
+Damage on the disk is answered by the recovery record and salvage.
+
+Package layout: OpenWP now writes `.owp` with its own small ZIP writer
+(`PackageBytes`): every part stored, sizes and CRC in the local headers (no
+data descriptors), then `recovery.dat`, then the central directory.  Stored
+parts mean the bytes on the disk are the XML itself, so a damaged region
+spoils lines, not the rest of a deflate stream, and the parts can be found
+from their local headers alone.  Text is small; the size cost is small in
+absolute terms (sample.owp: 16 KB instead of 2.5 KB compressed).  The format
+version stays 1: an older OpenWP reads stored entries and ignores the extra
+part, which is not in the manifest.
+
+Recovery record (`recoveryrecord.pas`): a Reed-Solomon erasure code over
+GF(2^8) with a Cauchy matrix, over every byte before the `recovery.dat` local
+header.  Erasure coding with per-block CRC-32s was chosen over error-locating
+Reed-Solomon (Berlekamp-Massey): disk damage comes in runs, the CRCs say which
+blocks are bad, and the decoder is one small matrix inversion.  At most 200
+data blocks (block size at least 512, a multiple of 512), parity about 10%,
+and at least enough blocks to cover one lost 4 KB sector (4096/B + 1)
+unless the file is smaller than that.  The header (with all the CRCs) is
+written before and after the parity, and the parity is located by trying
+both positions against the parity CRCs, so either header copy may be lost.
+The central directory is not protected, and need not be: after repair the
+parts are read from the local headers.
+
+Opening (`LoadDocumentFromFileEx`): the normal ZIP reader and the manifest
+first; if anything fails, repair from the record (result `loRepaired`, exact,
+since the repaired parts still pass the manifest MD5s); if that fails and
+salvage is asked for, `SalvageInto` (`loSalvaged`).  `LoadDocumentFromFile`
+repairs but never salvages, so tools and tests never take a salvaged
+document for the real thing.
+
+Salvage (`salvage.pas`) relies on document.xml having one element per line
+(serialization writes it that way on purpose).  Each line is kept if it loads
+on its own as a tiny document (well-formed *and* valid values: the loader is
+strict, so a well-formed line with a spoilt attribute would otherwise make
+the whole salvage fail); the nesting of paragraphs, headers, footers and
+footnotes is rebuilt with a stack; a damaged `<text>` line keeps its valid
+UTF-8 with U+FFFD per bad run; pictures are kept only if their `<media>` line
+survived.  Fallbacks: without pictures, then text only.  The GUI never saves
+a salvaged document over the damaged file without asking (Save As with the
+name suggested).
+
+Timed backup (`timedbackup.pas`, GUI in mainform): one backup per running
+process, `backup-<pid>.owp` with a `.info` beside it (original file name,
+time).  The clock starts at the first change after a backup, so at most the
+interval's work is lost; a failed backup is reported once.  Saving, New, Open
+and a normal close remove it.  At start, backups whose process is not
+running (`kill(pid, 0)` / `OpenProcess`) are offered: open (the backup is
+then adopted as this session's own, so it keeps protecting the work until it
+is saved), delete, or keep for later.  Previous versions are named
+`name.owp.bk1` .. `.bkN` (WordPerfect used `.bk!`); opening one clears the
+file name so Save cannot overwrite it with itself.
+
+Not done: protecting the timed backups' folder against the disk itself
+failing (a copy on another drive is the only answer to that), and a
+"recovery record" for exported formats, which belong to other programs.
+
+Copy on another drive (added the same day): `SaveDocumentCopy` saves the
+document again, with the same verification and safe write, to
+`CopyTargetFor(file, folder)` (same file name; nothing when the folder is the
+document's own).  It runs after the real save has succeeded, so a missing or
+failing copy never stops a save; the GUI reports the first failure in a
+message and later ones in the status bar.  The folder is never created:
+on Linux a missing `/media/<user>/STICK` would otherwise become an ordinary
+folder on the internal disk and hide the fact that nothing reached the
+stick.  Same-named documents from different folders share one copy, a known
+limit, softened by the copy's previous versions.  The folder is kept with
+`StorablePath`, so in portable mode a folder on the program's own stick stays
+relative.
+
+## Hard space, hard and soft hyphens, date, word count (2026-11-29)
+
+The three are characters, not codes: U+00A0, U+2011 and U+00AD.  As
+characters they need no new element kind, are found by Find, survive copy
+and paste, and every other format already has them.  Reveal Codes shows them
+as [HSpace], [Hard Hyphen] and [Soft Hyphen] (`SpecialCharLabel`), so they
+are still visible, which is the point of Reveal Codes.
+
+Layout: `DisplayText` is the one place that turns text into what is
+measured and drawn (it replaced `ExpandTabs` at the three call sites:
+`Measure`, the screen and the PDF): tabs expanded, U+00A0 drawn as a space,
+U+2011 as '-', U+00AD dropped.  Since lengths change only for tabs and
+soft hyphens and every width goes through it, caret positions stay right.
+Breaking works on the real characters: segments now also end after
+`HyphenBreakAfter` (a soft hyphen, or '-' between two letters/digits), and
+a chain ends at such a segment as well as at a space.  A chain ending in a
+soft hyphen reserves the hyphen's width when it is tested for fit
+(`SoftHyphenW`), and `FinishLine` puts a '-' in place of the soft hyphen in
+the fragment's text when the line ends there, so columns are unchanged.
+
+PDF: drawing U+00A0 itself made every space in the document a box, because
+the font subsetter (fpTTFSubsetter, used by owpdf) spoils a glyph that two
+characters share, and fonts give U+00A0 the space glyph.  Drawing the
+look-alike avoids it.  The subsetter bug remains for other pairs of
+characters that share a glyph in a font (rare in practice).
+
+WordPerfect 5.1: 0xA9 is the [-] hyphen code, which may break (0xAA/0xAB are
+the same hyphen at the end of a line/page); a plain 0x2D is the hyphen
+character (Home,-), which never breaks.  So '-' is written as 0xA9 and
+U+2011 as 0x2D, and 0x2D is read as U+2011.  WordPerfect 6's 0x84 hard
+hyphen is read as U+2011.
+
+The date is typed as text (`DateText`), as asked: no date code.  The word
+count (`DocumentInfo`) counts the main text, footnotes apart, headers and
+footers not at all; soft hyphens and object characters are not characters.
+
+Not done: automatic hyphenation (soft hyphens are placed by hand), Ctrl+Space
+can be taken by an input method on some desktops (the Insert menu item still
+works).
+
+## Superscript (2026-11-29)
+
+A fourth toggle, `tgSuperscript` (`[SUPERSCRIPT ON/OFF]`, saved as
+`<toggle name="superscript" .../>`), with `fpSuperscript` and
+`TFormattingState.Superscript`.  The size code in force is unchanged: the
+layout (`FontFor`) sets superscript text at `SuperscriptScale` (60%) of it and
+marks the `TFontSpec`; `FinishLine` gives the fragment a `RaiseBy` of
+`SuperscriptRaise` (60%) of the small font's ascent and counts the raised top
+in the line's ascent, which for an ordinary superscript stays under the
+line's own ascent, so lines do not grow.  The screen and the PDF draw at the
+baseline minus `RaiseBy`.  List markers are built from the paragraph's font
+with the superscript taken back out.
+
+Formats: Word `<w:vertAlign w:val="superscript"/>`; ODT
+`style:text-position="super 58%"` (the size written stays the full size, as
+ODF scales it); WordPerfect 5.1 and 6 attribute 5 (in the attribute numbering
+both share: 0-4 sizes, 5 superscript, 6 subscript, 8 italic, 11 double
+underline, 12 bold, 14 underline).  Subscript is deliberately not added (the
+author only wants superscript); imported subscript is left as normal text.
+The name `Raise` could not be used for the field: it is a reserved word.
+
+## Block Protect (2026-11-29)
+
+A fifth toggle, `tgBlockProtect` (`[BLOCK PROTECT ON/OFF]`, saved as
+`<toggle name="blockprotect" .../>`), carried in `TFormattingState.BlockProtect`
+like the others, so it continues across paragraphs until turned off and the
+editor's pair insertion, undo, copy/paste and Remove redundant codes all work
+unchanged.  `TEditor.ToggleBlockProtect` uses the selection, or the caret's
+whole paragraph when there is none (a protect is about existing text, never
+about what is typed next).  There is no separate "keep with next": a block
+that runs from a heading into the first line of the next paragraph does it,
+with one mechanism and visible codes.
+
+Layout: `BuildParagraph` records where in the paragraph protection goes on
+and off, and marks each line `Protected` when it is on at the line's start or
+comes on inside it.  `Update` now builds every paragraph first and places them
+afterwards, so that placement can look ahead: `LeadingKeep`, computed from the
+last paragraph backwards, is the height of the protected run each paragraph
+starts with, continuing through the following paragraphs while it lasts
+(with the space between them).  `PlaceParagraph` receives the next
+paragraph's value and (1) starts a new page before a run that begins here,
+fits on a page and does not fit in what is left, and (2) when a paragraph
+does not fit, ends the page before a run instead of inside it.  A run taller
+than a page is laid out normally, as WordPerfect does.  Placement of a
+paragraph is redone when the next paragraph's leading run height changes
+(`PlacedNextKeep`), so growing text inside a block moves the block even when
+the block's first paragraph is unchanged; the incremental layout still
+matches a fresh one.
+
+Export: Word `<w:keepLines/>` for every paragraph touched by protection and
+`<w:keepNext/>` where it is still on at the paragraph's end; ODT
+`fo:keep-together` / `fo:keep-with-next`.  These are the nearest the other
+programs have, not the same thing (a block from mid-paragraph to
+mid-paragraph becomes whole paragraphs).  Not imported: Word's heading styles
+carry keepNext, and turning every one into a pair of codes would litter
+imported documents.  WordPerfect 5.1 export leaves it out.
+
+## Page numbering (2026-11-29)
+
+One element kind, `ikPageNumbering` / `TPageNumberingElement`, with three
+actions: format (position and style), restart (new page number) and suppress.
+Saved as `<pagenumbering position="bottom-center" style="arabic"/>`,
+`<pagenumbering restart="5"/>` and `<pagenumbering suppress="true"/>`.  It is
+a structural code (never removed by Remove redundant codes).
+
+The number is printed in the middle of the top or bottom margin, so it takes
+no room from the text and changes no pagination.  That keeps it out of the
+incremental placement entirely: `BuildParagraph` records each code's column
+(`PNCodes`, given its line in step 6) and `BuildPageInfo`, after every page
+is placed, works out each page's number, position, style and suppression.
+A code takes effect on its page when it is on the page's first line, and
+otherwise from the next page (the same rule as header codes; WordPerfect
+wants such codes at the top of the page).  `PageDecor` carries the number
+(`HasNumber`, `NumberText`, `NumberX`, `NumberBaseline`, `NumberFont`, the
+document's default font); the screen and the PDF draw it.  `PageNumberLabel`
+is what a `[PAGE NUMBER]` code in a header or footer shows, so headers follow
+restarts and roman numbers too.  Outside corner uses the physical page
+(index 0 is page 1, odd: right).  The view's grey page number in the margin
+is not drawn on pages that print a number of their own.
+
+`TEditor.InsertPageNumbering` never deletes a selection (unlike `InsertCode`);
+"whole document" puts the code at slot 0 of the first paragraph, replacing a
+code of the same action that stands before the first text, so repeated
+changes do not pile up codes.
+
+Not done: export.  None of the exporters write headers or footers yet;
+page numbering would go with them (a footer with a PAGE field and the
+section's `pgNumType` in Word, `text:page-number` and a page style in ODT).
+
+## Headers, footers and page numbers in Word and ODT export (2026-11-29)
+
+OpenWP attaches headers, footers and numbering to pages ("from the page this
+code is on, or the next"); Word and ODT attach them to sections / master
+pages that begin at a paragraph.  `PageDesign.DesignSections` bridges the
+two by laying the document out as the PDF export does (`TPdfMeasurer`) and
+grouping pages: a section's "look" is recorded per parity (the headers and
+footers active on the page, from the new `TDocumentLayout.PageHeaderFooters`,
+and the number position with the outside corner resolved and suppression
+applied); a new section starts at a page whose look conflicts with the
+section's look for that parity, whose number style changes, or whose number
+does not follow on.  It begins at the paragraph whose first line begins
+that page; when the page begins inside a paragraph, the change waits for the
+next page that begins with one.  Label sheets get none.
+
+Word: every Word section's sectPr names all its header and footer parts
+(default, and even when any section's odd and even looks differ, with
+`w:evenAndOddHeaders` in settings), so nothing is inherited.  Parts are made
+once per distinct look (`LookKey`); a header's own paragraphs go through
+`ExportParagraph` with `FInHeader` (pictures left out, since a header part
+would need relations of its own).  A `[PAGE NUMBER]` code becomes
+`<w:fldSimple w:instr=" PAGE ">`; the style and any restart are the
+section's `pgNumType`.  Sections begin as new-page sections and the
+paragraph's own `pageBreakBefore` is dropped: "continuous" sections were
+tried first, but LibreOffice lost the number format of continuous sections,
+and since a section begins where OpenWP's page begins, a new-page break is
+the faithful choice.  `w:header`/`w:footer` put a header with text at the
+margin (Word moves the body below it, as OpenWP takes its room from the
+text area) and a number-only one in the middle of the margin.
+
+ODT: masters are keyed by (page setup, section); the paragraph that begins a
+section takes its master page, with `style:page-number` when the numbering
+restarts.  Header texts go to `<style:header>` / `<style:header-left>` (even
+pages, only when they differ), their paragraph and text styles to
+styles.xml's automatic styles (`HP`, `HT`; `HNumL/C/R` for the number).  The
+page layout's top margin and header spacing reproduce OpenWP's placement in
+the same two ways as for Word.
+
+Odd and even: Word and LibreOffice choose by the page number, OpenWP's
+layout by the physical page.  After a restart they can disagree within a
+section, consistently; `OddNumberLook` / `EvenNumberLook` exchange the looks
+so each physical page prints what OpenWP prints.  Checked by rendering both
+exports with LibreOffice against OpenWP's PDF (title page bare, roman
+preface, chapter restarting at 1 with odd/even footers): the same text and
+numbers on every page.
+
+Not done: pictures in headers and footers, footnotes, and headers, footers
+and page numbers in WordPerfect export.
+
+## Footnotes in Word and ODT export (2026-11-29)
+
+A footnote is a `[Footnote]` code holding its own document, followed by the
+object character the number is drawn at.  The exporters used to skip that
+character; now, when the code before it was a footnote (`FPendingNote`), they
+write the note there: Word a `w:footnoteReference` (raised) to a note in
+`word/footnotes.xml`, which also holds the separator (-1) and continuation
+separator (0) notes named in settings' `w:footnotePr`, with a
+`w:footnoteRef` and a space starting the note's first paragraph; ODT an
+inline `text:note` with `text:note-citation` and `text:note-body`.  The note's
+paragraphs go through the same nested export as headers (`ContentParasXml`,
+which now also saves the pending page-number and note state), so their
+formatting is kept and pictures are left out; in ODT their styles stay in
+content.xml (`FInNote`), unlike a header's, which go to styles.xml.  Notes
+inside headers or inside notes are not written.  Word and LibreOffice number
+the notes themselves, in the same order as OpenWP.  Checked against
+LibreOffice: both exports print the same notes at the same places as
+OpenWP's PDF; LibreOffice puts an ODT note's number tight against its text
+where OpenWP indents the text a little (cosmetic).

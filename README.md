@@ -1,0 +1,640 @@
+# OpenWP
+
+A native, cross-platform word processor inspired by WordPerfect, written in
+Free Pascal / Lazarus.  Its defining feature is **Reveal Codes**: the
+formatting instructions are real elements of the document, not hidden widget
+state.  This repository implements **milestones 1 to 5** of the Design
+Specification (section 21.2) and the first part of the layout stage: the
+canonical document model, formatting resolution, the editing controller with
+undo/redo, a ZIP package format, an incremental layout engine with line
+wrapping, bidirectional text, pagination, paragraph formatting and sections, and
+a Lazarus GUI with a multi-page view and a live Reveal Codes pane.
+
+## Build and test
+
+Requires Free Pascal 3.2 or later (units used: fcl-xml, fcl-fpcunit,
+paszlib, hash).  The core and its tests need no Lazarus.
+
+    ./build.sh          # builds the test runner and demos, runs the tests
+    ./build.sh debug    # same, with heap tracing (reports leaks)
+                        # (both use the fpcupdeluxe compiler in
+                        # ~/fpcupdeluxe/fpcupdeluxe when present;
+                        # FPCUP_DIR or FPC override it)
+    ./bin/RevealDemo    # console walk-through of the model
+    ./bin/MakeSample sample.owp   # a multi-page document with Hebrew text
+    ./bin/LayoutBench [paragraphs]   # full layout versus incremental update
+
+The GUI needs the Lazarus LCL:
+
+    ./build_gui.sh      # fpc against a built gtk2 LCL; defaults to the
+                        # fpcupdeluxe install in ~/fpcupdeluxe/fpcupdeluxe
+                        # (FPCUP_DIR, LAZARUS_DIR or FPC override it)
+    ./bin/OpenWP [file.owp]
+
+`gui/OpenWP.lpi` is provided for opening the project in the Lazarus IDE
+(`lazbuild gui/OpenWP.lpi`).  It has not been opened in Lazarus: the GUI was
+built and exercised with `build_gui.sh`.  If the .lpi gives trouble, create a
+new Application project, add `gui/OpenWP.lpr`, and set the unit search path to
+`src/core;gui`.
+
+The .lpi has eleven build modes (Linux/Windows Release and Debug, a Win32
+Release, and two-pass whole-program-optimisation modes for Linux, Win64 and
+Win32).  `gui/BuildModes.xml` is the same set exported on its own.  Output goes
+to `bin/<cpu>-<os>/`, units to `build/lib/...` (one folder per mode).  For a
+WPO build run **Build** (not just Compile) in Pass1, then Pass2.  The Linux
+modes carry no target OS, so they build for whichever system you are on.
+Debug modes have debug info and heaptrc on; Release modes keep range,
+overflow, stack and I/O checks on.
+
+On Windows without the shell scripts, the equivalent for the tests is
+
+    fpc -Mobjfpc -Sh -Fusrc\core -Fisrc\core -Futests -Fitests -FUbuild -FEbin tests\TestRunner.lpr
+
+## Layout
+
+    src/core/
+      defines.inc        compiler settings and string policy (objfpc, UTF-8)
+      appsetup.pas       SetupUtf8: UTF-8 default code page
+      pathutils.pas      CombinePath (never join paths with raw +)
+      unicodeutils.pas   code-point counting, surrogate-safe helpers
+      documenttokens.pas inline elements: text, toggles, font, size, language,
+                         direction, unknown (preserved verbatim)
+      formatting.pas     effective formatting and where each property came from
+      documentmodel.pas  TDocument / TParagraph and all editing operations
+      revealcodes.pas    Reveal Codes text and item list (no GUI dependency)
+      serialization.pas  document.xml, styles.xml, metadata.xml
+      docpackage.pas     .owp ZIP package, manifest with MD5 checksums, safe
+                         saving, repair and salvage on opening
+      recoveryrecord.pas Reed-Solomon recovery record
+      salvage.pas        reading what is left of a damaged document.xml
+      timedbackup.pas    timed backups and the ones a crash left behind
+      documentinfo.pas   word and character counts, the date as text
+      editcommands.pas   undoable commands, transactions, undo manager
+      editor.pas         TEditor: caret, selection, typing, formatting, clipboard
+      bidi.pas           Unicode bidirectional algorithm (levels, visual order)
+      layout.pas         layout engine: wrapping, bidi, pagination, incremental
+                         updates, caret/selection mapping
+      listnumbering.pas  list markers, numbering and placement
+    gui/
+      editorviews.pas    TDocumentView (pages), TRevealView (codes pane)
+      mainform.pas       window, menus, status bar, code-editing dialog
+      fieldsdialog.pas   small multi-field dialog built in code
+      OpenWP.lpr / .lpi  program and Lazarus project
+    tests/               FPCUnit suite (521 tests)
+    demo/RevealDemo.lpr  console walk-through
+    docs/DESIGN-NOTES.md decisions taken while implementing, and what is next
+
+## What is implemented
+
+* One canonical model: Document, Paragraphs, ordered inline elements.
+* Positions in code points (never bytes); surrogate pairs are one position.
+* Edit operations with invariants, `GetFormattingAt` with per-property source
+  tracking, relative and absolute font sizes that keep their mode.
+* Reveal Codes text and `ExplainProperty` ("Bold = ON, set by [BOLD ON]").
+* ZIP package with version number, checksums, atomic-style save and
+  forward-compatible handling of unknown inline elements.
+* **Protection against damaged files and lost work**:
+  * Every `.owp` carries a recovery record (about 10% of the file, at least
+    4.5 KB): when a damaged file is opened, OpenWP rebuilds it exactly, for
+    damage up to about a tenth of the file, or a whole lost 4 KB disk sector
+    in even a small file.  It says so, and saving stores the repaired copy.
+  * Beyond that, opening salvages what can still be read, line by line, with
+    formatting, notes and pictures: a damaged stretch of text is kept with a
+    mark (U+FFFD) where it was spoilt, and only what was on the bad lines is
+    lost.  Save then asks for a name, so the damaged file stays until you
+    decide.  Files saved by older versions (compressed, without a record) are
+    salvaged too, as far as they can be decompressed.
+  * The parts are stored uncompressed, so the text in an `.owp` file is plain
+    text even to a text editor or `unzip`.
+  * Saving reads the new file back as a document before it may replace the
+    old one, flushes it to the disk, and reads it back again to compare; a
+    failure leaves the old file untouched.
+  * Previous versions: saving keeps the file as it was as `letter.owp.bk1`,
+    the one before as `.bk2` (2 by default, 0 to 9).  Open them with File >
+    Open ("Previous versions"); Save then asks for a name, so a previous
+    version is not overwritten by itself.
+  * Timed backup (every 5 minutes by default) while there are unsaved
+    changes, to a `backup` folder in OpenWP's data folder.  Saving, starting
+    another document or quitting normally removes it; a backup that a crash
+    or power cut left behind is offered at the next start: open it, delete
+    it, or keep it for later.  Several OpenWP windows running at once leave
+    each other's backups alone.
+  * A copy on another drive: with a folder set (a USB stick, a network
+    drive), every save also writes the document there under the same name,
+    with its own previous versions.  If the folder is not there (the stick is
+    not plugged in) the document is still saved and you are told, in a
+    message the first time and in the status bar after that; the folder is
+    never created, since a missing one is usually a drive that is not
+    connected.  Documents with the same name in different folders share one
+    copy (the other's survives as a previous version).
+  * File > Backup settings sets the minutes, the number of previous
+    versions and the copy folder.  The format is unchanged otherwise: an older OpenWP opens the
+    new files and ignores the record.
+* **Editing controller** (`TEditor`): caret and selection addressed by
+  paragraph and *slot* (every character and every code is one step), movement
+  that hops over codes in the normal view and steps over each code in the
+  codes view, typing (grouped for undo), delete and backspace, split and merge,
+  bold/italic/underline/size/font/language/direction over a selection or at the
+  caret, copy/cut/paste that keeps codes, direct replacement of a code,
+  removal of redundant codes.
+* **Undo/redo** as transactions of reversible commands, with caret and
+  selection restored.  A randomized test undoes and redoes through hundreds of
+  steps over several seeds and compares the document at every step.
+* **Layout engine** (`TDocumentLayout`, no Lazarus dependency): wraps lines at
+  spaces with trailing spaces hanging, splits words wider than a line, takes the
+  font of each fragment from the effective formatting, runs the Unicode
+  bidirectional algorithm per paragraph, reorders each line visually,
+  right-aligns right-to-left paragraphs, and maps between text columns and
+  points for the caret, clicks and selections.  Measurement goes through an
+  abstract measurer, so it is tested with fixed widths.
+* **Incremental layout**: one cache entry per paragraph, keyed by a stable
+  paragraph ID and checked against the paragraph's revision, the formatting it
+  starts in, the width and the document defaults.  Typing in a 5,000-paragraph
+  document measures one paragraph in about 1 ms (a full layout takes about
+  700 ms); 20,000 paragraphs update in about 4 ms.  A randomized test checks that
+  the incremental result is identical to a fresh layout after every one of
+  1,500 random edits, including undo, redo and page breaks.
+* **Pagination**: lines are placed on pages of a fixed height, never split;
+  paragraphs are divided with orphan and widow control (two lines minimum at the
+  foot and head, short paragraphs kept together); the gap between paragraphs is
+  dropped at the top of a page; a hard `[PAGE BREAK]` code (Ctrl+Enter) starts a
+  new page.  Page placement is incremental too: after a page break the
+  positions line up again, so an edit normally disturbs only its own page.
+* **Paragraph formatting**: alignment (left, centre, right, justified, or
+  "start", which follows the text direction), left and right indents, first-line
+  and hanging indents, space before and after, line spacing, and the WordPerfect-style Tab Set code (below)
+  with a default interval.  They are codes like bold: they show in Reveal Codes,
+  can be edited or deleted there, and are undoable.  A code applies to the whole
+  paragraph it is in and carries on to the following paragraphs until another
+  changes it, so a new paragraph inherits the format.  The editor commands
+  (Ctrl+L, E, R, J, M, the Paragraph and Tab Set dialogs) apply to the
+  selected paragraphs and put a restoring code after them, so nothing else
+  changes; merging paragraphs with Backspace or Delete keeps the first one's
+  format and preserves what follows.
+* **Sections and page setup**: a page setup code sets paper size, orientation
+  and margins from its paragraph on; a change starts a new section on a new
+  page, and each page is drawn with its own size.  The Page setup dialogs offer
+  Letter, A4 and Legal in portrait or landscape with margins in inches, for the
+  whole document or from the caret on; the file format stores any size.
+* **GUI**: a multi-page view (US Letter sheets on a grey desk with 1 inch
+  margins and page numbers, or wrap to the window) with formatted text, caret and selection that behave in wrapped and
+  right-to-left text (arrow keys move on screen, Up/Down by visual line,
+  Home/End by line, Page Up/Down) and zoom from 25% to 500% (Ctrl+mouse wheel,
+  Ctrl+NumPad plus and minus, Ctrl+0 for actual size, also in the View menu); a
+  Reveal Codes pane with coloured code chips; both edit
+  the same document and update each other; double-click a chip to change a
+  code; File, Edit, Format, View and Help menus (Help > About); a status bar with the page,
+  the zoom, and where the
+  formatting at the caret comes from.
+* **Tab Set**: tabs are set the WordPerfect way, by dropping a `TAB SET` code
+  into the text (Format > Tab Set..., or double-click the code in Reveal
+  Codes), not with a ruler.  Positions are decimal inches from the left margin;
+  each stop can be left (default), centre `C`, right `R` or decimal `D`, with an
+  optional trailing `.` for a dot leader, and `every N` adds stops that repeat
+  after the last one.  For example `0.5 1.5C 3R. 4.5D every 0.5` or just
+  `every 0.5`; `default` clears the set.  Like every other code it applies
+  from where it is, and a later Tab Set replaces it.  Centre, right and decimal
+  stops align the text between that tab and the next one (or the end of the
+  line); a decimal stop with no decimal point acts as a right stop.  If the
+  text is too wide for its stop, it just starts at the tab.
+* **OpenDocument text (.odt)**: File > Open reads `.odt` files (the result is an
+  untitled document: Save writes `.owp`) and File > Export as ODT writes
+  them; `bin/OdfConvert in.owp out.odt` (or the reverse) does the same from
+  the command line.  Export writes complete styles for every paragraph, a master
+  page per page setup, tab stops (repeating stops written out explicitly),
+  right-to-left paragraphs, language/complex-script properties and pictures
+  (stored once each, at the size they are drawn here); LibreOffice opens the
+  result with the same pagination.  Import resolves the style
+  hierarchy (including percent sizes and complex-script fonts), turns master-page
+  changes into page setup codes and "break before" into page breaks, turns
+  lists into `LIST` codes (see Bulleted and numbered lists), flattens tables
+  (one paragraph per cell), keeps pictures (see below), and skips text frames, notes and
+  tracked changes.
+  `tests/odf_lo_check.sh` checks both directions against LibreOffice when it is
+  installed.
+* **Labels and envelopes** (Labels menu): `#10 Envelope`, `OL100 mailing labels`
+  (4" x 1.32", 14 per sheet), `OL25 return address labels` (1.75" x 0.5", 80 per
+  sheet), `OL125 shipping labels` (4" x 2", 10 per sheet), `OL125 shipping
+  labels, half sheet` (an OL125 sheet cut down the middle: 4.25" x 11", five
+  labels, centred so either half fits), all from the OnlineLabels
+  specifications, and `Custom label sheet...` (any grid you measure from the package).  As in WordPerfect,
+  every label is a logical page: type the first label, press Ctrl+Enter
+  (Labels > Next label) for the next one, and long text flows on by itself.  The
+  page view shows the physical sheet in gray with each label as a white cell, so
+  white is where you can type; cells not yet used are drawn dimmed.  An
+  envelope has two white areas, "Return address" and "Mailing address", on
+  landscape 9.5" x 4.125" paper.  PDF export puts each sheet on its own PDF page
+  at the real sheet size (labels at their exact positions, nothing drawn
+  around them), and the form is saved in the .owp file.  `bin/MakeLabels`
+  writes a sample sheet and envelope.
+* **Headers, footers and footnotes** (Insert menu), the WordPerfect way: each is
+  a code in the text ([Header A], [Header B], [Footer A], [Footer B],
+  [Footnote]) that holds its own formatted text, edited in a window of its own
+  (Insert > Header/Footer, Insert > Footnote or Ctrl+F7, Insert > Edit footnote or
+  Ctrl+Shift+F7, or a double click on the code in Reveal Codes).  A header or
+  footer prints on every page, odd pages or even pages, from the page its code
+  is on (when no text comes before it there) or from the next page, until
+  another code for the same one replaces or discontinues it; it takes room in
+  the text area, with 0.167" between it and the text.  The header/footer window
+  has a Page number button that puts a [Page Number] code in.  Footnotes are
+  numbered in document order; the number is raised in the text, and the note
+  goes to the foot of the page its number is on, under a 2" separator line (a
+  line whose note does not fit moves to the next page with it).  Deleting the
+  number deletes the note.  Shown in page view and in the PDF, saved in .owp,
+  and read from WordPerfect 6+ files.
+* **Graphics** (Graphics > Insert graphic, Ctrl+G): PNG and JPEG are stored
+  as they are, GIF and BMP are converted to PNG.  A picture is a [Graphic]
+  code followed by one object character, so it is a single position that the
+  caret, selection and deletion can reach.  By default it fits the width of
+  the text area (the label less its inner margin) with the height in
+  proportion; Graphics > Graphic width (or double-click the code in Reveal
+  Codes) sets a width in inches.  A picture taller than the label is shrunk to
+  the label's height, keeping its proportions.  Pictures are embedded in PDF
+  exports and saved inside the .owp file.
+* **Page-anchored graphics** (Graphics > Insert page graphic, Ctrl+Shift+G;
+  or Graphics > Graphic properties, or double-click the code in Reveal Codes,
+  and choose "Anchor to page"): the picture belongs to the page that holds
+  its code (on a label sheet, to that label), takes no room in the text, and
+  the text runs over it.  With width "fit" it is made as large as fits inside
+  the page's text area (for a label, inside its inner margin, so a sheet that
+  feeds slightly crooked still prints inside the label), keeping its
+  proportions; or give a width in inches.  Its position is left / center /
+  right and top / middle / bottom of that text area.  To put the same picture
+  on every label, copy it (the code and its object character) and paste it
+  after each page break.  Reveal Codes shows it as `GRAPHIC:name fit @page
+  center middle`.  Not yet: an exact offset from the page edge, text wrapping
+  around the picture, sending it behind or in front of the text.
+* **PostNet barcodes** (Labels > Insert PostNet barcode, Ctrl+Shift+P): asks
+  for a ZIP, ZIP+4 or ZIP+4 plus delivery point (5, 9 or 11 digits), already
+  filled in from the selection or the ZIP at the end of the address above the
+  caret.  It adds the check digit and the two frame bars and puts the barcode
+  on a line of its own at the caret, drawn to the Postal Service's dimensions
+  (22 bars per inch, 0.020" wide, 0.125" and 0.050" tall).  The barcode is a
+  600+ dpi picture, so it prints the same from the PDF export, but it is not
+  updated if you later edit the digits: delete it and insert it again.
+* **Address font**: Liberation Sans (Regular, Bold, Italic, Bold Italic; a free
+  Helvetica/Arial look-alike under the SIL Open Font License) is built into the
+  program, so it is always there with nothing to install.  Use it with Labels >
+  Use address font, or Format > Font family: `Liberation Sans`.  The editor
+  registers it with the system's font library for its own process and the PDF
+  export finds it by name; a copy is kept in the program's per-user
+  configuration folder (`~/.config/OpenWP/fonts` on Linux).  Documents that name
+  the old commercial `Postal Address` font (POSTAL.TTF) are shown and printed in
+  Liberation Sans.  The license text is in `docs/LICENSE-LiberationSans.txt`.
+* **Find and replace** (Edit > Find and replace, Ctrl+F; Ctrl+H; F3 and Shift+F3
+  for the next and previous match): a window that stays open beside the
+  document, with Match case and Whole word, Replace and Replace all.  Matching
+  is by Unicode code point and the case folding is one-to-one, so positions
+  never shift; "Whole word" uses the same letter, digit, punctuation and space
+  classes as word movement.  A match lies inside one paragraph (you cannot
+  search for a line break).  Replace all is one undo step.  A replacement takes
+  the formatting in force where the match started; codes inside the match are
+  removed with it.
+* **Words**: Ctrl+Left and Ctrl+Right move by word (by visual direction in
+  right-to-left text), Ctrl+Backspace and Ctrl+Delete delete a word, double click
+  selects a word, triple click a paragraph.  Words are runs of letters, marks,
+  digits and the underscore; punctuation runs count as words of their own.
+* **Print** (File > Print, Ctrl+P): exports the PDF and sends it to the system
+  print command (`lp` or `lpr` with exact scaling, so labels and envelopes keep
+  their position; the Windows shell "printto"/"print" action on Windows).  The
+  dialog lists the printers the system knows (`lpstat` on Linux and macOS, the
+  registry on Windows) with "System default" first, and asks for the number of
+  copies; the last printer and copies are remembered.  Every queue is listed,
+  so a "print to PDF" queue (CUPS-PDF on Linux, Microsoft Print to PDF on
+  Windows) gives a second way to make a PDF file, where that queue is
+  installed.  When no print command exists the PDF is opened in the viewer
+  instead.  If CUPS reports that a queue cannot take PDF files ("Unsupported
+  document-format"), the PDF is converted to PostScript with `pdftops`,
+  `pdftocairo` or `gs` and printed again; without any of them the error says
+  what to install (`cups-filters`, `poppler-utils` or ghostscript).  Tested with stand-in `lp` and `lpstat` programs only: it has not
+  been tried on a physical printer, and the Windows branch has never been
+  compiled.
+* **Font** (Format > Font, F9): the family and the size in one dialog.  The
+  family list shows every installed font name drawn in that font; typing in the
+  box above it jumps to the first name that starts with what you typed, and a
+  click copies the name into the box.  A name that is not installed can still
+  be typed, since a document may use a font this computer lacks.  The size is a
+  drop-down with common point sizes (6 to 96pt) and percentages (50% to 300% of
+  the surrounding size) that you can also type into: `10.5`, `10.25pt` or
+  `150%`.  A line at the bottom previews the choice.  Only what you changed is
+  applied (no needless code), and both changes are one undo step.  Sizes are
+  kept and written to the PDF in hundredths of a point (10.25pt stays 10.25pt).
+  That needed a modified copy of the Free Pascal PDF unit, `src/core/owpdf.pas`
+  (see `docs/LICENSE-OwPdf.txt`), because the original takes whole points only.
+* **First line indent** (Format > First line indent), after WordPerfect's
+  First Line Indent code: one code at the start of a paragraph that indents the
+  first line of that paragraph and of every paragraph after it, until another
+  indent code.  The amount is in inches by default (`0.5`, `0.5"`) or with a
+  unit (`36pt`, `1.27cm`, `12.7mm`); 0 removes it, and a negative amount hangs
+  the first line out to the left (limited by the left indent).  Untick "Every
+  paragraph from here on" to indent only the paragraph or selection.  Left and
+  right indents are kept.  In Reveal Codes it is the indent code,
+  `INDENT:L0 R0 F36` (left, right and first-line indent in points).  Because
+  OpenWP keeps the three indents in one code, a later indent code that merely
+  repeats the old first-line value (such as the one that ends a block set with
+  Indent more) is brought along, while one with a first-line value of its own is
+  left alone.  Setting the indent again replaces the code instead of adding
+  another, and the whole change is one undo step.
+* **Bulleted and numbered lists** (Format > Bulleted list, Ctrl+Shift+L;
+  Numbered list, Ctrl+Shift+N): a `LIST` code, like the other paragraph codes,
+  makes its paragraph and the ones after it list items until another list code.
+  The bullet or number is not text: the layout draws it in front of each item,
+  so numbers follow the items as they are added, moved or deleted.  Up to nine
+  levels; each level indents the text by 0.5" and the marker hangs 0.25" before
+  it.  Bullets are a dot, a ring and a square.  A numbered item counts up the
+  number of its level and starts the levels under it again; a paragraph that is
+  no list item ends the list, so the next list starts at 1.
+  **Outline styles** (Format > Outline style...), after WordPerfect's:
+  Paragraph `1. a. i. (1) (a) (i) 1) a) i)` (the default), Outline
+  `I. A. 1. a. (1) (a) i) a) 1)` and Legal `1 1.1 1.1.1 ...` (Legal numbers
+  start at the level's position rather than 0.25" in, since they are wider; a
+  number wider than its room pushes the first line along).  The style is
+  changed for the whole list the cursor is in, as one undo step, and new
+  numbered items take the style in force.  **Body text** (Format > Body text in
+  a list or outline, Ctrl+Shift+B, toggles) is a paragraph inside a list
+  without a number: it is indented like the text of its level (Tab and
+  Shift+Tab change that too), keeps its first-line indent, and the numbering
+  carries on after it.  Enter after body text starts more body text, and
+  Enter and Backspace in it work as in ordinary paragraphs.  Format > Start numbering at...
+  makes an item any number (the following ones count on from it).  Applied to a
+  selection, the command makes every paragraph an item (keeping each level),
+  or, when they all are items of that kind already, ends the list for them;
+  the paragraphs after the selection keep what they had.  In an item, Tab at
+  the start of the text moves it a level in and Shift+Tab a level out (also in
+  the Format menu, and for a selection of several paragraphs); Enter in an
+  empty item moves it out a level or ends the list; Backspace at the start of
+  an item removes its bullet or number first.  In Reveal Codes the code reads
+  `LIST:BULLET 1`, `LIST:NUMBER 2 LEGAL START 5`, `LIST:BODY 2` or `LIST:NONE`;
+  double-click it to change it.  Saved in .owp.  ODT, Word and WordPerfect export write the marker
+  as text followed by a tab, with a hanging indent (WordPerfect: the margin at
+  the marker, since WordPerfect 5.1 output has no first-line indent), so the
+  page looks the same but the other program sees ordinary paragraphs (body
+  text becomes an indented paragraph); plain text export puts the marker in
+  front of the line.  Importing an ODT or Word file turns its lists into
+  `LIST` codes: bulleted or numbered, the level from the nesting, and the
+  nearest outline style (Legal when a level shows the numbers above it, such
+  as 1.1; Outline when the first level is I.; Paragraph otherwise).  The
+  numbers stay as they were: where OpenWP would count differently (the file
+  restarted a list, or carried on after other paragraphs) the code gets a
+  `START` number.  The file's own number formats and bullet characters are
+  not kept, since OpenWP draws each level its own way; an item's later
+  paragraphs, and the part after a line break, become body text.  Paragraph
+  numbers in WordPerfect files still come in as text.
+* **Page numbering** (Format menu), after WordPerfect's codes:
+  * Page numbering... puts `[PAGE NUMBERING: BOTTOM CENTER, ARABIC]`: the
+    number printed in the top or bottom margin, left, centre, right or on
+    the outside corner (right on odd pages, left on even), as 1 2 3, i ii
+    iii, I II III, a b c or A B C; "None" stops it.  For the whole document
+    the code goes at the very start (replacing one already there), or from
+    the page at the cursor.
+  * New page number... puts `[NEW PAGE NUMBER: 5]`: that page is 5 and the
+    count goes on from there (a preface in roman, then chapter 1 on page 1).
+  * Suppress page number puts `[SUPPRESS PAGE NUMBER]`: no number on that
+    page (it still counts), for a title page.
+  Each takes effect on the page whose first line holds it, otherwise from the
+  next page, like header codes.  A `[PAGE NUMBER]` code in a header or footer
+  shows the same number, in the same style.  Double-click a code in Reveal
+  Codes to change it.  Shown on the page, printed, in the PDF and saved in
+  .owp.  Word and ODT export carry headers, footers and page numbering
+  (sections / master pages starting where OpenWP's pages do, PAGE fields,
+  roman numbers, restarts, odd/even pages); WordPerfect export leaves them
+  out.  Footnotes go to Word and ODT too.  Pictures inside headers, footers
+  and footnotes are not exported.
+* **Block Protect** (Format > Block Protect), after WordPerfect: puts
+  `[BLOCK PROTECT ON]` ... `[BLOCK PROTECT OFF]` around the selection (or the
+  caret's paragraph), and the lines from the one with ON to the one with OFF
+  are kept on one page: if they do not fit in what is left of a page, they
+  start the next.  A block may span paragraphs, so to keep a heading with
+  its text, select from the heading into the first line of the paragraph
+  after it.  A block taller than a page flows on as usual.  The codes can be
+  moved or deleted in Reveal Codes like any other.  Saved in .owp; Word and
+  ODT get "keep lines together" for the paragraphs touched and "keep with
+  next" where the block goes on into the next paragraph (their nearest
+  equivalent); WordPerfect export leaves it out.
+* **Superscript** (Format > Superscript, Ctrl+Shift+=): a code pair like
+  bold, `[SUPERSCRIPT ON]` ... `[SUPERSCRIPT OFF]`; the text is set at 60%
+  of the size in force and raised, without making the line taller for an
+  ordinary superscript.  A list's bullet or number is never raised.  Saved
+  in .owp; written to Word as superscript, to ODT as "super 58%", to
+  WordPerfect 5.1 as its Superscript attribute, and read back from those and
+  from WordPerfect 6 files (subscript in imported files is not kept).
+* **Hard space, hard and soft hyphens** (Insert menu): a hard space
+  (Ctrl+Space) and a hard hyphen (Ctrl+Shift+minus) look like a space and a
+  hyphen but never let the line break there ("Mr. Smith", "No. 24-1234"); an
+  ordinary hyphen between letters now may.  A soft hyphen (Insert > Soft
+  hyphen) is invisible unless the word divides there at the end of a line,
+  when a hyphen shows.  In Reveal Codes they appear as [HSpace], [Hard
+  Hyphen] and [Soft Hyphen].  Find matches a hard space with a space and a
+  hard hyphen with a hyphen.  Saved in .owp; written to Word as its own
+  no-break and optional hyphens, to ODT as the Unicode characters, to
+  WordPerfect 5.1 as [HSpace], the hyphen character (which does not break;
+  an ordinary hyphen goes out as the [-] code, which does) and the soft
+  hyphen; plain text gets an ordinary hyphen and no soft hyphens.  They are
+  read back from all of these, and from WordPerfect 6 files.
+* **Date** (Insert > Date, Ctrl+D): today's date typed as text, by default
+  "November 29, 2026"; the format is `DateFormat` in the `[Insert]` section
+  of OpenWP.ini (FormatDateTime's letters: `yyyy-mm-dd`, `d mmmm yyyy`).
+* **Document information** (File > Document information): words,
+  characters with and without spaces, paragraphs and pages; footnotes and
+  their words separately; and the words and characters of the selection.  A
+  word is a run between spaces with a letter or digit in it ("well-known"
+  is one, a lone dash none).
+* **Make It Fit** (Format > Make It Fit), after WordPerfect: you say how many
+  pages the document should take and which of four things may be adjusted (font
+  size, line spacing, left and right margins, top and bottom margins).  It
+  finds the smallest change that gets there, measuring with the same layout the
+  PDF uses, so the page count it reports is the printed one.  Limits: font size
+  down to 70%, line spacing not below 0.9, margins not below half an inch
+  (unless they already were).  Sizes, line spacings and margins already set in
+  the text are scaled too (relative sizes such as 150% follow the base size);
+  pictures, paragraph spacing and indents are left alone.  The whole change is
+  one undo step.  When the document is shorter than the pages you ask for, it
+  stays as it is unless you tick "Enlarge the text when the document is too
+  short", which grows the text (up to 130%) to fill them.  Not available for
+  labels and envelopes.
+* **Icon**: an original design (a page with a folded corner and three inline
+  codes in the Reveal Codes colours), free of third-party licenses.  The
+  artwork is `assets/OpenWP.svg`; `assets/make_icon.sh` renders `OpenWP.png` and
+  a multi-size `OpenWP.ico` and regenerates `gui/appicon.pas`, which embeds the
+  icon so the program needs no icon file at run time (window, taskbar).  For
+  the icon of the Windows `.exe` itself in Explorer, load `assets/OpenWP.ico`
+  once in Lazarus: Project > Project Options > Application > Load Icon.
+* **Settings** (`OpenWP.ini`): remembers the window position and size (and
+  whether it was maximized), the zoom, whether Reveal Codes is shown and how
+  tall it is, page view, the last folder used in the open and save dialogs, and
+  the last printer and copies, and the Font dialog's position and size (the
+  dialog can be resized, e.g. made wider, and the font names in its list are drawn larger the larger the dialog is) with the font and size last chosen in
+  it (used as the starting values where the text at the cursor has none).  The
+  file is in the per-user configuration folder
+  (`~/.config/OpenWP/` on Linux, `%LOCALAPPDATA%\OpenWP\` on Windows); if an
+  `OpenWP.ini` already exists next to the program, that one is used instead
+  ("portable mode", e.g. from a USB stick: create an empty `OpenWP.ini` there
+  to turn it on).  A portable copy keeps everything else it writes (the
+  unpacked built-in fonts) in an `OpenWP-data` folder next to the program, so
+  nothing is left on the computer, and remembers a folder on its own drive
+  relative to the program's folder, so it is still found when the stick gets
+  another drive letter or mount point (and on Windows and Linux alike).  It is plain UTF-8 text and may be
+  edited by hand; a missing or damaged file just gives the defaults, and a
+  window saved on a monitor that is no longer connected is moved back onto the
+  screen.  Window sizes are stored in 96-dpi pixels so that they do not grow at
+  every start on a high-resolution screen.
+* **Plain text** (.txt): File > Open reads UTF-8 (with or without a byte order
+  mark), UTF-16 and, when a file is not valid UTF-8, Windows-1252; each line
+  becomes a paragraph.  File > Export as plain text writes UTF-8, one line per
+  paragraph (formatting, page breaks and pictures are not written).
+* **Word (.docx)**: File > Open reads Word files (`bin/OdfConvert in.docx
+  out.odt` does it from the command line).  It resolves document defaults,
+  the default style, "based on" chains, character styles, the theme font,
+  numbering (as `LIST` codes, see Bulleted and numbered lists) and the
+  page size and margins of every section; it keeps bold, italic, underline,
+  font, size, language, alignment, indents, spacing, tab stops, text direction
+  and page breaks.  Tables are flattened to one paragraph per cell paragraph; a
+  line break starts a new paragraph; pictures are kept (see below); text boxes,
+  shapes, headers, footers, footnotes, comments and deleted text are left out; exact and "at least" line
+  heights become single spacing; a continuous section break starts a new page.
+  In a right-to-left paragraph Word's "left" indent is the one on the right.
+  `tests/docx_lo_check.sh` checks the result against LibreOffice's own reading.
+  File > Export as Word (.docx) (or `bin/OdfConvert in.owp out.docx`) writes
+  Word files: complete paragraph properties on every paragraph (alignment,
+  indents, spacing, line spacing, tab stops, direction, widow and orphan
+  control), run formatting, document defaults, a section per page setup, page
+  breaks and pictures (stored once each, inline or aligned on the page behind
+  the text, at the size they are drawn here).  Sizes are rounded to the half
+  point, the finest Word stores; headers, footers and page numbers go into
+  sections (see Page numbering), and footnotes into word/footnotes.xml,
+  numbered by Word.  `tests/docx_export_lo_check.sh` checks that LibreOffice
+  renders the result like our .odt.
+* **Pictures in imported files** (.odt and .docx): PNG and JPEG are kept as
+  they are; BMP, GIF and TIFF are converted to PNG (a GIF or TIFF keeps its
+  first frame); SVG, EMF and WMF cannot be shown and are left out (when a frame
+  also carries a PNG or JPEG copy, as LibreOffice and Word often write, that
+  copy is used).  A picture in the line, or a floating one with text wrapped
+  around it, becomes a picture in the line at its width; a floating one behind
+  the text, with text running through it or (in .odt) anchored to the page is
+  placed on the page at the nearest of left/centre/right and
+  top/middle/bottom.  Text wrapping and exact offsets are not kept; an .odt
+  frame anchored to the page goes to the next paragraph (the page it names is
+  not kept).
+* **WordPerfect** (File > Open / Export as WordPerfect, or
+  `bin/OdfConvert in.owp out.wpd`): reads WordPerfect 5.x and WordPerfect 6 and
+  later (6.0 through the current WordPerfect Office all use one format), and
+  writes the WordPerfect 5.1 body format, which every later WordPerfect opens.  Carried both ways: text, bold, italic, underline, relative sizes
+  (fine to extra large), left/right margins, line spacing, justification, tab
+  sets (left, centre, right, decimal, dot leaders, repeating tabs), page size
+  and margins, hard page breaks, and the common accented, typographic, Greek,
+  Hebrew and Cyrillic characters.  On import, [Center], flush-right and
+  [Indent] codes at the start of a line become alignment and indent codes;
+  footnotes, headers, tables and graphics are skipped.  `tests/wpd_lo_check.sh`
+  checks the output against LibreOffice's WordPerfect import.
+* **WordPerfect 6 and later** (opened the same way): carries text, bold,
+  italic, underline, relative sizes, font face and point size, line spacing,
+  justification, tab sets, first-line indent, spacing after paragraphs, margins
+  and margin adjustments, [Lft Indent], [Lft/Rgt Indent], hanging indents,
+  [Center] and flush right at the start of a line, page size, top and bottom
+  margins, hard page breaks, headers, footers (with their page numbers),
+  footnotes, and the WordPerfect 6 character sets.  Paragraph
+  numbers and bullets come in as text, exactly as WordPerfect last showed them;
+  tables are flattened to one paragraph per cell.  Font names are tidied to
+  family names ("Times New RomanTT" -> "Times New Roman", "Arial-BoldMT" ->
+  "Arial").  `tests/wp6_lo_check.sh file.wpd...` compares the words read from
+  your own files with LibreOffice's reading.
+* **PDF export** (File > Export as PDF, or `bin/ExportPdfDemo in.owp out.pdf`):
+  the document is laid out in points with real TrueType fonts (found in the
+  system font folders; Times New Roman, Arial and Courier New map to the
+  Liberation fonts) and every line is placed exactly as the layout engine
+  decided, with its own paper size per page, bold, italic, underline, tabs,
+  justification and right-to-left runs.  Fonts are embedded and subset.
+
+## Known limits
+
+ODT: sizes are written as absolute points, so a relative size in the .owp turns
+into the size it resolves to; a page break in the middle of a paragraph splits
+the paragraph in the exported file; a tab stop at or before the start indent
+(the left one, or the right one in a right-to-left paragraph) cannot be expressed
+(OpenDocument measures from that indent) and is dropped; import measures stops
+from the margin instead when the file says so (LibreOffice's
+TabsRelativeToIndent, false in documents that came from Word);
+importing turns a soft line break into a new paragraph and puts table cells on
+separate paragraphs; footnotes, headers, footers and the list styles' own
+number formats and bullets are not imported; export writes headers, footers,
+page numbers (master pages) and footnotes (text:note).  In a right-to-left paragraph fo:margin-left is the start margin (on the
+right), as LibreOffice takes it; export and import swap the two margins there.
+
+DOCX export: font sizes are rounded to the half point; repeating tab stops other
+than the document's default interval are written out explicitly; pictures inside
+headers, footers and footnotes are not written; a page break in the middle
+of a paragraph is a page break inside it, which our importer (like the .odt
+round trip) reads back as two paragraphs.
+
+WordPerfect: files are written in the 5.1 format only.  Not carried in 5.x
+files: font faces, paragraph spacing before/after, first-line indent, language,
+text direction, characters outside WordPerfect's sets (written as "?", counted
+in the status bar), and a dot leader on every second tab stop is lost in
+LibreOffice's reader.  Files written here were checked with libwpd only; they
+have not been opened in WordPerfect itself.  The 5.x reader has still not been
+tried on real WordPerfect 5 files.  The WordPerfect 6+ reader was tried on five
+real documents from 1997 to 2022 (a 600 KB law outline with tables, a law
+review article, a numbered service contract, a label sheet and a graphics-only
+shipping label): the words matched LibreOffice's reading except for the
+paragraph numbers, where LibreOffice's own renumbering was wrong and ours
+matched WordPerfect's.  Headers, footers and footnotes are read (page numbers
+in headers and footers become [Page Number] codes; endnotes come in as
+footnotes; watermarks are skipped); in the samples the running headers and the
+footer matched what LibreOffice shows.  None of the sample files had
+footnotes, so the footnote import was tried only on files built in the tests.
+Not read from WordPerfect 6+ files: comments, graphics and text boxes, label
+definitions, columns, colour, redline/strikeout, super/subscript, header and
+footer suppression on single pages, Document Initial Codes kept in the style
+area, and the Tibetan character set.  Deleted text that
+WordPerfect keeps for undo is skipped, as is a tab WordPerfect marks
+"ignore".
+
+Graphics: pictures are not exported to ODT or WPD (the text around them is);
+a picture cannot be moved by cut and paste reliably (delete it and insert it
+again); a picture is always in line with the text, there are no floating
+boxes, captions or borders; only PNG and JPEG are read by the PDF export (other
+formats are converted on insert).  Labels: there is no "fill the sheet with
+this label" command yet, and changing the paper under Format > Page setup
+leaves the sheet form in the file.
+
+There is no ruler: tabs are set only with the [Tab Set] code.  No columns, tables,
+keep-with-next or direct printing yet (use PDF export and print the PDF).
+Headers, footers and footnotes: they show only in page view (not in draft view
+or on label sheets); a footnote is never split across pages, and one too long
+for any page runs past the foot; endnotes, "suppress on this page", starting
+page numbers, and number styles other than 1, 2, 3 are not there yet; a
+[Page Number] code in the body shows "#"; WordPerfect 5.1 export leaves
+headers, footers and footnotes out (the text around them is kept).  On screen the text is drawn in whole pixels, so sizes
+that differ by a tenth of a point look alike until you zoom in; the PDF has the exact
+size.  Text in a font that lacks a glyph is not substituted, and the PDF
+has no tagging or selectable-text ordering beyond what the viewer infers.  Lines break
+after spaces, after a hyphen between two letters or digits, and at soft hyphens (no
+breaking inside long CJK text, and no automatic hyphenation).  A tab is
+measured in logical order, so tabs in mixed left-to-right and right-to-left
+lines are approximate.  Deleting a selection that spans paragraphs merges them
+without moving paragraph codes, so the merged paragraph can take a format from
+inside the deleted range's tail.  An update still compares every paragraph's
+cache entry (cheap), and in wrap-to-window mode, where there are no page breaks
+to realign the positions, the lines after an edit get new positions
+(arithmetic only, nothing is measured).  The bidi implementation covers
+English, Hebrew and numbers; Arabic is ordered correctly but not shaped, and
+explicit embeddings, brackets (rule N0) and trailing-whitespace rule L1 are not
+implemented.  Drawing of right-to-left runs relies on the platform's text
+rendering; it was checked under GTK2 only.  The Reveal Codes pane shows text in
+logical order.  Input methods, high-DPI scaling and the Windows and macOS
+widgetsets have not been tested.
+
+## File compatibility
+
+Files from earlier builds still load (the paragraph and page defaults in
+`styles.xml` are optional).  An older build opening a file that uses the new
+codes keeps them as unknown elements and writes them back unchanged.
+
+## Not yet implemented
+
+Tables, text wrapped around graphics, named styles, endnotes, headers, footers, page numbers and footnotes in WordPerfect export,
+lists as real lists in exported ODT and Word files (they are written as text),
+paragraph numbers in WordPerfect files as `LIST` codes,
+spell
+checking, a special-character picker.  Input methods (composing accents, CJK) go through
+the toolkit's normal text input; that path has not been tested here.  See `docs/DESIGN-NOTES.md`.
