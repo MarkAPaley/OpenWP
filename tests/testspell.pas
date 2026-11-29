@@ -1,0 +1,474 @@
+unit TestSpell;
+
+{ Tests for the spelling check: the words it looks at, the minimal change,
+  the check itself over a word-list speller, and (when the Hunspell library
+  and an en_US dictionary are installed) the Hunspell binding. }
+
+{$I defines.inc}
+
+interface
+
+uses
+  SysUtils, Classes, fpcunit, testregistry, DocumentTokens, DocumentModel,
+  Editor, TextSearch, SpellWords, SpellCheck, Hunspell, TestHelpers;
+
+type
+  TSpellWordTests = class(TTestCase)
+  private
+    function WordsOf(const AText: UnicodeString; ASkipCaps: Boolean = False): UnicodeString;
+  published
+    procedure SplitsAtSpacesAndPunctuation;
+    procedure SoftHyphenStaysInTheWord;
+    procedure HyphensAndHardSpacesSplit;
+    procedure ApostrophesOnlyBetweenLetters;
+    procedure DigitsAndSingleLettersAreSkipped;
+    procedure AddressesAreSkipped;
+    procedure CapitalsSkippedWhenAsked;
+    procedure ColumnInsideAWordFindsItWhole;
+    procedure CommonEndsOfTwoWords;
+    procedure ApostropheForms;
+  end;
+
+  TSpellSessionTests = class(TTestCase)
+  private
+    Doc: TDocument;
+    Ed: TEditor;
+    Speller: TListSpeller;
+    Skipped: TStringList;
+    Session: TSpellSession;
+    procedure Load(const AText: UnicodeString);
+    procedure StartSession;
+    function Remaining: UnicodeString;
+  protected
+    procedure SetUp; override;
+    procedure TearDown; override;
+  published
+    procedure FindsUnknownWordsInOrder;
+    procedure WrapsFromTheCaret;
+    procedure SelectionChecksOnlyTheSelection;
+    procedure ChangeIsOneUndoStep;
+    procedure ChangeKeepsACodeInsideTheWord;
+    procedure ChangeWithInsertionKeepsTheCode;
+    procedure ChangeAllIsOneUndoStep;
+    procedure SkipAllAndAdd;
+    procedure WordWithSoftHyphenIsChanged;
+    procedure TypographicApostrophesInSuggestions;
+    procedure EditingByHandCarriesOn;
+    procedure ButtonsAfterAnEditDoNothing;
+    procedure SwitchingSpellerChecksTheWordAgain;
+  end;
+
+  THunspellTests = class(TTestCase)
+  published
+    procedure ChecksAndSuggestsWithEnUS;
+  end;
+
+implementation
+
+{ ---- words ---- }
+
+function TSpellWordTests.WordsOf(const AText: UnicodeString; ASkipCaps: Boolean): UnicodeString;
+var
+  A: TCodePoints;
+  W: TSpellWord;
+  O: TSpellWordOptions;
+  Col: Integer;
+begin
+  O.SkipAllCaps := ASkipCaps;
+  A := ToCodePoints(AText);
+  Result := '';
+  Col := 0;
+  while NextSpellWord(A, Col, O, W) do
+  begin
+    if Result <> '' then
+      Result := Result + '|';
+    Result := Result + W.Word;
+    Col := W.Till;
+  end;
+end;
+
+procedure TSpellWordTests.SplitsAtSpacesAndPunctuation;
+begin
+  AssertU('Hello|world|again', WordsOf('Hello, world!  (again)'));
+  AssertU('', WordsOf(''));
+  AssertU('', WordsOf('... --- !!!'));
+end;
+
+procedure TSpellWordTests.SoftHyphenStaysInTheWord;
+var
+  A: TCodePoints;
+  W: TSpellWord;
+  O: TSpellWordOptions;
+begin
+  O.SkipAllCaps := False;
+  A := ToCodePoints('nec' + WideChar($AD) + 'essary.');
+  AssertTrue(NextSpellWord(A, 0, O, W));
+  AssertU('necessary', W.Word);
+  AssertEquals('from', 0, W.From);
+  AssertEquals('till covers the soft hyphen', 10, W.Till);
+  { A soft hyphen at the end of a word is not part of it. }
+  AssertU('word', WordsOf('word' + WideChar($AD)));
+end;
+
+procedure TSpellWordTests.HyphensAndHardSpacesSplit;
+begin
+  AssertU('well|known', WordsOf('well-known'));
+  AssertU('well|known', WordsOf('well' + WideChar($2011) + 'known'));
+  AssertU('ten|dollars', WordsOf('ten' + WideChar($A0) + 'dollars'));
+end;
+
+procedure TSpellWordTests.ApostrophesOnlyBetweenLetters;
+begin
+  AssertU('don''t|stop', WordsOf('don''t stop'));
+  AssertU('don' + WideChar($2019) + 't', WordsOf('don' + WideChar($2019) + 't'));
+  AssertU('dogs|bones', WordsOf('dogs'' bones'));
+  AssertU('quoted', WordsOf('''quoted'''));
+end;
+
+procedure TSpellWordTests.DigitsAndSingleLettersAreSkipped;
+begin
+  AssertU('word', WordsOf('3rd B12 a I word 1999'));
+end;
+
+procedure TSpellWordTests.AddressesAreSkipped;
+begin
+  AssertU('mail|or|see|and|done',
+    WordsOf('mail me@example.com or see https://example.org/page and www.test.com done'));
+end;
+
+procedure TSpellWordTests.CapitalsSkippedWhenAsked;
+begin
+  AssertU('NASA|rules', WordsOf('NASA rules'));
+  AssertU('rules', WordsOf('NASA rules', True));
+  AssertU('Rules', WordsOf('Rules', True));
+end;
+
+procedure TSpellWordTests.ColumnInsideAWordFindsItWhole;
+var
+  A: TCodePoints;
+  W: TSpellWord;
+  O: TSpellWordOptions;
+begin
+  O.SkipAllCaps := False;
+  A := ToCodePoints('alpha beta gamma');
+  AssertTrue(NextSpellWord(A, 8, O, W));
+  AssertU('beta', W.Word);
+  AssertTrue(NextSpellWord(A, 10, O, W));
+  AssertU('a column at the end of a word goes on to the next', 'gamma', W.Word);
+  AssertFalse(NextSpellWord(A, 16, O, W));
+end;
+
+procedure TSpellWordTests.CommonEndsOfTwoWords;
+var
+  Pre, Suf: Integer;
+begin
+  CommonEnds(ToCodePoints('recieve'), ToCodePoints('receive'), Pre, Suf);
+  AssertEquals('recieve prefix', 3, Pre);
+  AssertEquals('recieve suffix', 2, Suf);
+  CommonEnds(ToCodePoints('occured'), ToCodePoints('occurred'), Pre, Suf);
+  AssertEquals('occured prefix', 5, Pre);
+  AssertEquals('occured suffix', 2, Suf);
+  CommonEnds(ToCodePoints('aa'), ToCodePoints('aaa'), Pre, Suf);
+  AssertEquals('repeated letters: prefix', 2, Pre);
+  AssertEquals('repeated letters: suffix limited', 0, Suf);
+  CommonEnds(ToCodePoints('cat'), ToCodePoints('dog'), Pre, Suf);
+  AssertEquals(0, Pre);
+  AssertEquals(0, Suf);
+end;
+
+procedure TSpellWordTests.ApostropheForms;
+begin
+  AssertU('don''t', DictionaryForm('don' + WideChar($2019) + 't'));
+  AssertU('won' + WideChar($2019) + 't', DocumentForm('won''t', 'wont' + WideChar($2019) + 's'));
+  AssertU('won''t', DocumentForm('won''t', 'wont'));
+end;
+
+{ ---- session ---- }
+
+procedure TSpellSessionTests.SetUp;
+var
+  W: UnicodeString;
+  O: TSpellWordOptions;
+begin
+  Doc := TDocument.Create;
+  Ed := TEditor.Create(Doc);
+  Speller := TListSpeller.Create;
+  for W in ['the', 'cat', 'sat', 'on', 'mat', 'receive', 'occurred', 'necessary',
+    'dog', 'and', 'don''t', 'Paris'] do
+    Speller.AddWord(W);
+  Skipped := TStringList.Create;
+  Skipped.CaseSensitive := True;
+  O.SkipAllCaps := True;
+  Session := TSpellSession.Create(Ed, Speller, Skipped, O);
+end;
+
+procedure TSpellSessionTests.TearDown;
+begin
+  Session.Free;
+  Skipped.Free;
+  Speller.Free;
+  Ed.Free;
+  Doc.Free;
+end;
+
+procedure TSpellSessionTests.Load(const AText: UnicodeString);
+begin
+  Ed.TypeText(AText);
+  Ed.MoveDocumentStart(False);
+end;
+
+procedure TSpellSessionTests.StartSession;
+begin
+  Session.Start;
+end;
+
+{ The unknown words still found from here on, skipping each. }
+function TSpellSessionTests.Remaining: UnicodeString;
+begin
+  Result := '';
+  while Session.FindNext do
+  begin
+    if Result <> '' then
+      Result := Result + '|';
+    Result := Result + Session.CurrentWord;
+    Session.Skip;
+  end;
+end;
+
+procedure TSpellSessionTests.FindsUnknownWordsInOrder;
+begin
+  Load('teh cat sat' + #10 + 'on teh matt');
+  StartSession;
+  AssertTrue(Session.FindNext);
+  AssertU('teh', Session.CurrentWord);
+  AssertU('the word is selected', 'teh', Ed.SelectedText);
+  Session.Skip;
+  AssertU('teh|matt', Remaining);
+  AssertTrue(Session.Finished);
+  AssertEquals('words checked', 6, Session.WordsChecked);
+end;
+
+procedure TSpellSessionTests.WrapsFromTheCaret;
+begin
+  Load('aaa cat bbb' + #10 + 'ccc');
+  Ed.SetCaretAtTextColumn(0, 5, False);   { inside "cat" }
+  StartSession;
+  AssertU('to the end, then from the start', 'bbb|ccc|aaa', Remaining);
+end;
+
+procedure TSpellSessionTests.SelectionChecksOnlyTheSelection;
+begin
+  Load('aaa bbb ccc ddd');
+  Ed.SelectTextRange(0, 5, 10);   { touches "bbb" and "ccc" }
+  StartSession;
+  AssertFalse(Session.WholeDocument);
+  AssertU('bbb|ccc', Remaining);
+end;
+
+procedure TSpellSessionTests.ChangeIsOneUndoStep;
+begin
+  Load('I recieve mail');
+  StartSession;
+  AssertTrue(Session.FindNext);
+  AssertU('recieve', Session.CurrentWord);
+  AssertU('receive', Session.Suggestions[0]);
+  Session.Change('receive');
+  AssertU('I receive mail', Doc.Paragraphs[0].PlainText);
+  AssertEquals('caret after the word', 9, Ed.TextColumnOf(Ed.Caret));
+  AssertTrue('mail', Session.FindNext);
+  AssertU('mail', Session.CurrentWord);
+  Ed.Undo;
+  AssertU('I recieve mail', Doc.Paragraphs[0].PlainText);
+  AssertInvariants('after undo', Doc);
+end;
+
+procedure TSpellSessionTests.ChangeKeepsACodeInsideTheWord;
+var
+  P: TParagraph;
+begin
+  P := Doc.Paragraphs[0];
+  Doc.AppendText(P, 're');
+  Doc.AppendElement(P, ToggleOn(tgBold));
+  Doc.AppendText(P, 'cieve');
+  Ed.ResetState;
+  StartSession;
+  AssertTrue(Session.FindNext);
+  AssertU('recieve', Session.CurrentWord);
+  Session.Change('receive');
+  AssertU('receive', P.PlainText);
+  AssertEquals('three elements', 3, P.Count);
+  AssertTrue('the code is still second', P[1] is TToggleElement);
+  AssertU('before the code', 're', TTextElement(P[0]).Text);
+  AssertInvariants('after the change', Doc);
+end;
+
+procedure TSpellSessionTests.ChangeWithInsertionKeepsTheCode;
+var
+  P: TParagraph;
+begin
+  { "occur" BOLD "ed" -> "occurred": the "r" goes in before the code. }
+  P := Doc.Paragraphs[0];
+  Doc.AppendText(P, 'occur');
+  Doc.AppendElement(P, ToggleOn(tgBold));
+  Doc.AppendText(P, 'ed');
+  Ed.ResetState;
+  StartSession;
+  AssertTrue(Session.FindNext);
+  Session.Change('occurred');
+  AssertU('occurred', P.PlainText);
+  AssertEquals(3, P.Count);
+  AssertU('occurr', TTextElement(P[0]).Text);
+  AssertInvariants('after the change', Doc);
+end;
+
+procedure TSpellSessionTests.ChangeAllIsOneUndoStep;
+begin
+  Load('teh cat and teh dog' + #10 + 'teh mat, tehx');
+  Ed.SetCaretAtTextColumn(0, 8, False);   { after "cat " }
+  StartSession;
+  AssertTrue(Session.FindNext);
+  AssertU('teh', Session.CurrentWord);
+  AssertEquals('the second one, from the caret', 12, Ed.TextColumnOf(Ed.Anchor));
+  AssertEquals('changed', 3, Session.ChangeAll('the'));
+  AssertU('the cat and the dog', Doc.Paragraphs[0].PlainText);
+  AssertU('the mat, tehx', Doc.Paragraphs[1].PlainText);
+  AssertEquals('caret after the current word', 15, Ed.TextColumnOf(Ed.Caret));
+  AssertU('tehx', Remaining);
+  Ed.Undo;
+  AssertU('teh cat and teh dog', Doc.Paragraphs[0].PlainText);
+  AssertU('teh mat, tehx', Doc.Paragraphs[1].PlainText);
+end;
+
+procedure TSpellSessionTests.SkipAllAndAdd;
+begin
+  Load('foo bar foo bar baz');
+  StartSession;
+  AssertTrue(Session.FindNext);
+  AssertU('foo', Session.CurrentWord);
+  Session.SkipAll;
+  AssertTrue(Session.FindNext);
+  AssertU('bar', Session.CurrentWord);
+  Session.AddCurrent;
+  AssertTrue(Speller.IsCorrect('bar'));
+  AssertU('baz', Remaining);
+  { Skip all lasts beyond one check. }
+  Ed.MoveDocumentStart(False);
+  StartSession;
+  AssertU('baz', Remaining);
+end;
+
+procedure TSpellSessionTests.WordWithSoftHyphenIsChanged;
+begin
+  Load('neces' + WideChar($AD) + 'sary nec' + WideChar($AD) + 'esary');
+  StartSession;
+  AssertTrue(Session.FindNext);
+  AssertU('the correct word with a soft hyphen is known', 'necesary', Session.CurrentWord);
+  Session.Change('necessary');
+  AssertU('neces' + WideChar($AD) + 'sary necessary', Doc.Paragraphs[0].PlainText);
+end;
+
+procedure TSpellSessionTests.TypographicApostrophesInSuggestions;
+begin
+  Load('don' + WideChar($2019) + 't dan' + WideChar($2019) + 't');
+  StartSession;
+  AssertTrue(Session.FindNext);
+  AssertU('dan' + WideChar($2019) + 't', Session.CurrentWord);
+  AssertU('don' + WideChar($2019) + 't', Session.Suggestions[0]);
+end;
+
+procedure TSpellSessionTests.EditingByHandCarriesOn;
+begin
+  Load('aaa cat bbb ccc');
+  StartSession;
+  AssertTrue(Session.FindNext);
+  AssertU('aaa', Session.CurrentWord);
+  { The user fixes it by typing over the selection, then asks for the next. }
+  Ed.TypeText('the');
+  AssertTrue(Session.FindNext);
+  AssertU('bbb', Session.CurrentWord);
+  Session.Skip;
+  AssertU('ccc', Remaining);
+  AssertU('the cat bbb ccc', Doc.Paragraphs[0].PlainText);
+end;
+
+procedure TSpellSessionTests.ButtonsAfterAnEditDoNothing;
+begin
+  Load('aaa cat bbb');
+  StartSession;
+  AssertTrue(Session.FindNext);
+  AssertU('aaa', Session.CurrentWord);
+  Ed.TypeText('xyz');
+  Session.Change('the');
+  AssertU('the edit stands', 'xyz cat bbb', Doc.Paragraphs[0].PlainText);
+  AssertTrue(Session.FindNext);
+  AssertU('bbb', Session.CurrentWord);
+  Ed.SetCaretAtTextColumn(0, 0, False);
+  Session.Skip;
+  AssertEquals('Skip leaves the moved caret alone', 0, Ed.TextColumnOf(Ed.Caret));
+end;
+
+procedure TSpellSessionTests.SwitchingSpellerChecksTheWordAgain;
+var
+  Other: TListSpeller;
+begin
+  Load('cat colour dog');
+  StartSession;
+  AssertTrue(Session.FindNext);
+  AssertU('colour', Session.CurrentWord);
+  Other := TListSpeller.Create;
+  try
+    Other.AddWord('colour');
+    Session.SwitchSpeller(Other);
+    AssertFalse('colour is known now; dog is not', not Session.FindNext);
+    AssertU('dog', Session.CurrentWord);
+  finally
+    Other.Free;
+  end;
+end;
+
+{ ---- Hunspell ---- }
+
+procedure THunspellTests.ChecksAndSuggestsWithEnUS;
+var
+  L: TStringList;
+  Err: string;
+  H: THunspellSpeller;
+  S: TWordList;
+  W: UnicodeString;
+  Found: Boolean;
+begin
+  { Only where the library and an en_US dictionary are installed. }
+  if not LoadHunspellLibrary(Err) then
+    Exit;
+  L := TStringList.Create;
+  try
+    ListDictionaries(L);
+    if L.IndexOfName('en_US') < 0 then
+      Exit;
+    H := THunspellSpeller.Create(L.Values['en_US']);
+    try
+      AssertTrue('receive', H.IsCorrect('receive'));
+      AssertFalse('recieve', H.IsCorrect('recieve'));
+      AssertTrue('typographic apostrophe', H.IsCorrect('don' + WideChar($2019) + 't'));
+      S := H.Suggest('recieve');
+      Found := False;
+      for W in S do
+        if W = 'receive' then
+          Found := True;
+      AssertTrue('receive is suggested', Found);
+      AssertFalse(H.IsCorrect('Zyxwvutz'));
+      H.AddWord('Zyxwvutz');
+      AssertTrue('added', H.IsCorrect('Zyxwvutz'));
+    finally
+      H.Free;
+    end;
+  finally
+    L.Free;
+  end;
+end;
+
+initialization
+  RegisterTest(TSpellWordTests);
+  RegisterTest(TSpellSessionTests);
+  RegisterTest(THunspellTests);
+end.

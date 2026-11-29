@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog;
 
 type
   TMainForm = class(TForm)
@@ -49,6 +49,20 @@ type
     FCopyFolder: string;            { a copy of every save goes here; '' = none }
     FCopyFailed: Boolean;           { the copy failed already this session }
     FDateFormat: string;            { Insert > Date; FormatDateTime's format }
+    { Spelling: the dictionary is loaded at the first check and kept. }
+    FSpellForm: TSpellForm;
+    FSpeller: THunspellSpeller;
+    FSpellSession: TSpellSession;
+    FSpellSkipped: TStringList;     { Skip all, until the program closes }
+    FSpellLanguage: string;
+    FSkipCapitals: Boolean;
+    function PersonalDictionaryFile: string;
+    function LoadSpeller(const AName: string): Boolean;
+    function SpellOptions: TSpellWordOptions;
+    procedure DoSpelling(Sender: TObject);
+    procedure SpellCommand(Sender: TObject; ACommand: TSpellCommand);
+    procedure SpellNext;
+    procedure EndSpelling;
     function BackupDir: string;
     procedure BackupTick(Sender: TObject);
     procedure DocumentReplaced;
@@ -253,6 +267,9 @@ end;
 
 destructor TMainForm.Destroy;
 begin
+  FSpellSession.Free;
+  FSpeller.Free;
+  FSpellSkipped.Free;
   FSettings.Free;
   FEditor.Free;
   FDoc.Free;
@@ -296,6 +313,8 @@ begin
   FCopyFolder := RestoredPath(FSettings.ReadString(SecBackup, 'CopyFolder', ''), ProgramFolder);
   FVersions := FSettings.ReadInt(SecBackup, 'PreviousVersions', 2);
   FDateFormat := FSettings.ReadString(SecInsert, 'DateFormat', DefaultDateFormat);
+  FSpellLanguage := FSettings.ReadString(SecSpelling, 'Dictionary', '');
+  FSkipCapitals := FSettings.ReadBool(SecSpelling, 'SkipCapitals', True);
   if (FVersions < 0) or (FVersions > 9) then
     FVersions := 2;
   if (FLastDir <> '') and not DirectoryExists(FLastDir) then
@@ -376,6 +395,9 @@ begin
   FSettings.WriteInt(SecBackup, 'TimedMinutes', FBackupMinutes);
   FSettings.WriteInt(SecBackup, 'PreviousVersions', FVersions);
   FSettings.WriteString(SecInsert, 'DateFormat', FDateFormat);
+  if FSpellLanguage <> '' then
+    FSettings.WriteString(SecSpelling, 'Dictionary', FSpellLanguage);
+  FSettings.WriteBool(SecSpelling, 'SkipCapitals', FSkipCapitals);
   FSettings.WriteString(SecBackup, 'CopyFolder', StorablePath(FCopyFolder, ProgramFolder, IsPortable));
   if FFontPlace.Valid then
   begin
@@ -469,6 +491,8 @@ begin
   AddItem(FMenuEdit, '&Replace...', @DoFind, VK_H, [ssCtrl]);
   AddItem(FMenuEdit, 'Find &next', @DoFindNext, VK_F3);
   AddItem(FMenuEdit, 'Find pre&vious', @DoFindPrevious, VK_F3, [ssShift]);
+  AddItem(FMenuEdit, '-', nil);
+  AddItem(FMenuEdit, '&Spelling...', @DoSpelling, VK_F7);
   AddItem(FMenuEdit, '-', nil);
   AddItem(FMenuEdit, 'Select &All', @DoSelectAll, VK_A, [ssCtrl]);
 
@@ -1055,6 +1079,7 @@ end;
   is no longer needed. }
 procedure TMainForm.DocumentReplaced;
 begin
+  EndSpelling;
   RemoveOwnBackup(BackupDir);
   FUnbackedChanges := False;
   FBackupFailed := False;
@@ -1355,6 +1380,205 @@ begin
           FFindForm.SetStatus(IntToStr(N) + ' replaced');
       end;
   end;
+end;
+
+{ ---- spelling ---- }
+
+function TMainForm.PersonalDictionaryFile: string;
+begin
+  Result := AppDataFolder + 'words.txt';
+end;
+
+function TMainForm.SpellOptions: TSpellWordOptions;
+begin
+  Result.SkipAllCaps := FSkipCapitals;
+end;
+
+{ Loads a dictionary by name (en_US ...), or the remembered one, en_US or the
+  first found when AName is ''.  The personal dictionary is added to it. }
+function TMainForm.LoadSpeller(const AName: string): Boolean;
+var
+  Names: TStringList;
+  Dict, Err: string;
+  NewSpeller: THunspellSpeller;
+  W: UnicodeString;
+begin
+  Result := False;
+  if not LoadHunspellLibrary(Err) then
+  begin
+    MessageDlg('Spelling', Err, mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  Names := TStringList.Create;
+  try
+    ListDictionaries(Names);
+    if Names.Count = 0 then
+    begin
+      MessageDlg('Spelling', 'No spelling dictionaries were found.  Put a pair of ' +
+        'Hunspell files (such as en_US.aff and en_US.dic) in a folder called "dict" ' +
+        'next to the program' {$IFNDEF WINDOWS} + ', or install a hunspell dictionary ' +
+        'package (such as hunspell-en-us)'{$ENDIF} + '.', mtInformation, [mbOK], 0);
+      Exit;
+    end;
+    Dict := AName;
+    if Dict = '' then
+      Dict := FSpellLanguage;
+    if Names.IndexOfName(Dict) < 0 then
+      Dict := 'en_US';
+    if Names.IndexOfName(Dict) < 0 then
+      Dict := Names.Names[0];
+    if (FSpeller <> nil) and (FSpeller.Name = Dict) then
+      Exit(True);
+    try
+      NewSpeller := THunspellSpeller.Create(Names.Values[Dict]);
+    except
+      on E: Exception do
+      begin
+        ReportError('The dictionary could not be loaded.', E);
+        Exit;
+      end;
+    end;
+    try
+      for W in LoadWordList(PersonalDictionaryFile) do
+        NewSpeller.AddWord(W);
+    except
+      on E: Exception do
+        ReportError('The personal dictionary could not be read: ' +
+          PersonalDictionaryFile, E);
+    end;
+    if FSpellSession <> nil then
+      FSpellSession.SwitchSpeller(NewSpeller);
+    FSpeller.Free;
+    FSpeller := NewSpeller;
+    FSpellLanguage := Dict;
+    if FSpellForm <> nil then
+      FSpellForm.SetLanguages(Names, Dict);
+    Result := True;
+  finally
+    Names.Free;
+  end;
+end;
+
+procedure TMainForm.DoSpelling(Sender: TObject);
+var
+  Names: TStringList;
+begin
+  FEditor.Mode := cmContent;
+  if not LoadSpeller('') then
+    Exit;
+  if FSpellSkipped = nil then
+  begin
+    FSpellSkipped := TStringList.Create;
+    FSpellSkipped.CaseSensitive := True;
+  end;
+  if FSpellForm = nil then
+  begin
+    FSpellForm := TSpellForm.Create(Self);
+    FSpellForm.OnCommand := @SpellCommand;
+  end;
+  Names := TStringList.Create;
+  try
+    ListDictionaries(Names);
+    FSpellForm.SetLanguages(Names, FSpellLanguage);
+  finally
+    Names.Free;
+  end;
+  FSpellForm.SkipCapitals := FSkipCapitals;
+  FreeAndNil(FSpellSession);
+  FSpellSession := TSpellSession.Create(FEditor, FSpeller, FSpellSkipped, SpellOptions);
+  FSpellSession.Start;
+  FSpellForm.Open;
+  SpellNext;
+end;
+
+procedure TMainForm.SpellNext;
+var
+  Msg: string;
+begin
+  if (FSpellSession = nil) or (FSpellForm = nil) then
+    Exit;
+  if FSpellSession.FindNext then
+    FSpellForm.ShowWord(FSpellSession.CurrentWord, FSpellSession.Suggestions)
+  else
+  begin
+    if FSpellSession.WordsChecked = 1 then
+      Msg := '1 word checked'
+    else
+      Msg := IntToStr(FSpellSession.WordsChecked) + ' words checked';
+    if FSpellSession.WordsChanged = 1 then
+      Msg := Msg + ', 1 changed'
+    else if FSpellSession.WordsChanged > 1 then
+      Msg := Msg + ', ' + IntToStr(FSpellSession.WordsChanged) + ' changed';
+    if FSpellSession.WholeDocument then
+      FSpellForm.ShowDone('Spelling check complete: ' + Msg + '.')
+    else
+      FSpellForm.ShowDone('Selection checked: ' + Msg + '.');
+  end;
+end;
+
+procedure TMainForm.SpellCommand(Sender: TObject; ACommand: TSpellCommand);
+var
+  N: Integer;
+  W: UnicodeString;
+begin
+  if ACommand = scClose then
+  begin
+    FreeAndNil(FSpellSession);
+    Exit;
+  end;
+  if FSpellSession = nil then
+    Exit;
+  FEditor.Mode := cmContent;
+  case ACommand of
+    scChange:
+      FSpellSession.Change(FSpellForm.ChangeTo);
+    scChangeAll:
+      begin
+        N := FSpellSession.ChangeAll(FSpellForm.ChangeTo);
+        SpellNext;
+        if (N > 1) and FSpellSession.HasWord then
+          FSpellForm.SetStatus(IntToStr(N) + ' changed');
+        Exit;
+      end;
+    scSkip:
+      FSpellSession.Skip;
+    scSkipAll:
+      FSpellSession.SkipAll;
+    scAdd:
+      begin
+        W := FSpellSession.CurrentWord;
+        if FSpellSession.AddCurrent then
+          try
+            AppendWordToList(PersonalDictionaryFile, W);
+          except
+            on E: Exception do
+              ReportError('The word could not be saved in the personal dictionary: ' +
+                PersonalDictionaryFile, E);
+          end;
+      end;
+    scLanguage:
+      if not LoadSpeller(FSpellForm.Language) then
+      begin
+        FSpellForm.SetLanguages(nil, FSpellLanguage);
+        Exit;
+      end;
+    scCapitals:
+      begin
+        FSkipCapitals := FSpellForm.SkipCapitals;
+        FSpellSession.Options := SpellOptions;
+        { The current word may now be one to skip: look again from its start. }
+        FSpellSession.SwitchSpeller(FSpeller);
+      end;
+    scClose: ;   { handled above }
+  end;
+  SpellNext;
+end;
+
+procedure TMainForm.EndSpelling;
+begin
+  FreeAndNil(FSpellSession);
+  if (FSpellForm <> nil) and FSpellForm.Visible then
+    FSpellForm.Hide;
 end;
 
 procedure TMainForm.DoPrint(Sender: TObject);

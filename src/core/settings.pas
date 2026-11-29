@@ -42,6 +42,7 @@ const
   SecFontDialog = 'FontDialog';
   SecBackup = 'Backup';
   SecInsert = 'Insert';
+  SecSpelling = 'Spelling';
 
 type
   TAppSettings = class

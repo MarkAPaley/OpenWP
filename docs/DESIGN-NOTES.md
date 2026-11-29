@@ -968,3 +968,38 @@ the notes themselves, in the same order as OpenWP.  Checked against
 LibreOffice: both exports print the same notes at the same places as
 OpenWP's PDF; LibreOffice puts an ODT note's number tight against its text
 where OpenWP indents the text a little (cosmetic).
+
+## Spelling (2026-11-29)
+
+On demand, not as you type: a command (Edit > Spelling, F7) rather than red
+underlining.  Live checking would run on every keystroke in the layout and
+paint code and flag legal names, citations and Latin constantly; a pass you
+start fits the program's deliberate, visible style and costs nothing until
+used.  The same engine could drive optional underlining later.
+
+* **Hunspell, loaded at run time** (`hunspell.pas`, `dynlibs`): seven C
+  functions, no link-time dependency, so OpenWP starts and runs the same
+  without it.  Lazarus's `syneditspellchecker` binds Aspell, not Hunspell,
+  so it was not usable.  On Windows paths go to Hunspell as UTF-8 with the
+  `\\?\` prefix (its `myfopen` converts those to wide characters); 8-bit
+  dictionaries are read as Latin-1.  FPU exceptions are masked around calls
+  into the C++ code.
+* **Words** (`spellwords.pas`) come from `TParagraph.PlainText`, which leaves
+  codes out, so `re[Bold]cieve` is one word without any special handling.
+* **The caret is the cursor.**  The session keeps no position of its own:
+  each step goes on from the editor's caret (the end of the selection while
+  a word is shown).  Hand edits while the window is open therefore just work.
+  The point where the check stops is a paragraph ID plus a distance from the
+  paragraph's end, which edits before it do not move.  The buttons check
+  first that the shown word is still selected and unchanged; if not, they do
+  nothing and the check carries on from the caret.
+* **Minimal change**: a correction replaces only the part between the common
+  start and end of the old and new word (`CommonEnds`), so codes inside the
+  word survive unless they are in the changed part.  A pure insertion goes
+  in before any codes at that column (`SetCaretAtTextColumn`), a replaced
+  range starts after the codes before it (`SelectTextRange`).  Each change is
+  an undo group so it never merges with typing.
+* **Skip all** is a list kept for the session of the program, not stored in
+  the document (no file format change).  **Add** goes to `words.txt` in the
+  settings folder (portable-aware through `AppDataFolder`).
+* Body text only for the first version, as Find.

@@ -75,12 +75,19 @@ On Windows without the shell scripts, the equivalent for the tests is
       layout.pas         layout engine: wrapping, bidi, pagination, incremental
                          updates, caret/selection mapping
       listnumbering.pas  list markers, numbering and placement
+      spellwords.pas     the words a spelling check looks at; minimal change
+      spellcheck.pas     the spelling check as a command (no GUI)
+      hunspell.pas       Hunspell, loaded at run time; dictionary search
     gui/
       editorviews.pas    TDocumentView (pages), TRevealView (codes pane)
       mainform.pas       window, menus, status bar, code-editing dialog
       fieldsdialog.pas   small multi-field dialog built in code
+      spelldialog.pas    the Spelling window
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (521 tests)
+    tests/               FPCUnit suite (551 tests)
+    windows/             what the Windows builds ship beside OpenWP.exe:
+                         libhunspell.dll per target, dict/en_US, and the
+                         script that builds the DLL
     demo/RevealDemo.lpr  console walk-through
     docs/DESIGN-NOTES.md decisions taken while implementing, and what is next
 
@@ -290,6 +297,38 @@ On Windows without the shell scripts, the equivalent for the tests is
   search for a line break).  Replace all is one undo step.  A replacement takes
   the formatting in force where the match started; codes inside the match are
   removed with it.
+* **Spelling** (Edit > Spelling, F7): a check you run when you choose to,
+  not underlining as you type.  Without a selection it runs from the caret to
+  the end of the document and then from the start back to the caret; with a
+  selection it checks only the words the selection touches.  Each unknown
+  word is selected in the document and shown in a window that stays open
+  beside it (like Find and replace), with suggestions: Change, Change all (one
+  undo step for all of them), Skip, Skip all (until the program closes) and
+  Add to dictionary.  You can also click into the document and fix a word by
+  hand; the next button carries on from where you typed.  A change replaces
+  only the letters that differ, so a code inside a word (`re[Bold On]cieve`)
+  stays put unless it sits in the part that changes; every change can be
+  undone.  Codes never split a word, a soft hyphen inside one is ignored,
+  hyphens and hard hyphens split it, and words with digits, single letters,
+  e-mail and web addresses are not checked, nor (by default; a box in the
+  window) words in capitals.  Typographic apostrophes (don’t) are checked
+  like plain ones and kept in the suggestions.  Body text only for now (not
+  headers, footers or footnotes, like Find).  The dictionaries are Hunspell's
+  (`NAME.aff` + `NAME.dic`), looked for in a `dict` folder next to the
+  program, a `dict` folder in the settings folder and, on Linux,
+  `/usr/share/hunspell` and the myspell folders; the window lists every one
+  found and the choice is remembered.  The Hunspell library is loaded only
+  when the command is first used (nothing is loaded at start-up, and the
+  rest of the program does not need it): on Linux the system's
+  `libhunspell-1.7.so.0` (package `libhunspell-1.7-0`, with e.g.
+  `hunspell-en-us`), on Windows `libhunspell.dll` next to `OpenWP.exe`.  Your
+  own words are kept one per line in `words.txt` in the settings folder
+  (plain UTF-8; edit it with any text editor).  Nothing leaves the computer.
+  For a Windows build, copy `windows/<target>/libhunspell.dll` and the
+  `windows/dict` folder next to the `.exe` (`windows/stage.sh` does it for
+  the lazbuild output); `windows/build_hunspell_dll.sh` rebuilds the DLL from
+  the Hunspell source with mingw-w64.  See `docs/LICENSE-Hunspell.txt` and
+  `docs/LICENSE-en_US-dictionary.txt`.
 * **Words**: Ctrl+Left and Ctrl+Right move by word (by visual direction in
   right-to-left text), Ctrl+Backspace and Ctrl+Delete delete a word, double click
   selects a word, triple click a paragraph.  Words are runs of letters, marks,
@@ -635,6 +674,23 @@ codes keeps them as unknown elements and writes them back unchanged.
 Tables, text wrapped around graphics, named styles, endnotes, headers, footers, page numbers and footnotes in WordPerfect export,
 lists as real lists in exported ODT and Word files (they are written as text),
 paragraph numbers in WordPerfect files as `LIST` codes,
-spell
-checking, a special-character picker.  Input methods (composing accents, CJK) go through
+spell checking of headers, footers and footnotes, a special-character picker.  Input methods (composing accents, CJK) go through
 the toolkit's normal text input; that path has not been tested here.  See `docs/DESIGN-NOTES.md`.
+
+## License
+
+OpenWP is free software under the Mozilla Public License 2.0; the full text
+is in `LICENSE`.  In short: you may use, copy, change and distribute it, also
+together with code under other licenses, as long as the source of OpenWP's
+own files, changed or not, stays available under the MPL.
+
+Parts that come from elsewhere keep their own licenses:
+
+* `src/core/owpdf.pas` and `fontmetrics_stdpdf.inc`: the Free Pascal PDF unit,
+  LGPL 2.1 with the static-linking exception (`docs/LICENSE-OwPdf.txt`).
+* Liberation Sans, built into the program: SIL Open Font License
+  (`docs/LICENSE-LiberationSans.txt`).
+* `libhunspell.dll` (Windows builds only; loaded at run time, not linked):
+  Hunspell 1.7.2, used under the LGPL 2.1 (`docs/LICENSE-Hunspell.txt`).
+* `windows/dict/en_US.*`: the SCOWL-based en_US dictionary, permissive
+  licenses (`docs/LICENSE-en_US-dictionary.txt`).
