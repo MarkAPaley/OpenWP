@@ -24,41 +24,78 @@ function AskChoice(const ACaption, APrompt: string; AItems: TStrings;
 
 implementation
 
+{ How many lines AText takes when wrapped at spaces to AWidth pixels. }
+function WrappedLines(ACanvas: TCanvas; const AText: string; AWidth: Integer): Integer;
+var
+  Words: TStringArray;
+  Line, Trial: string;
+  I: Integer;
+begin
+  Result := 1;
+  Line := '';
+  Words := AText.Split([' ']);
+  for I := 0 to High(Words) do
+  begin
+    if Line = '' then
+      Trial := Words[I]
+    else
+      Trial := Line + ' ' + Words[I];
+    if (Line <> '') and (ACanvas.TextWidth(Trial) > AWidth) then
+    begin
+      Inc(Result);
+      Line := Words[I];
+    end
+    else
+      Line := Trial;
+  end;
+end;
+
+{ Each label stands above its edit box, wrapped to the dialog's width, so a
+  label of any length can be read. }
 function AskFields(const ACaption: string; const ALabels: array of string;
   var AValues: array of string): Boolean;
 const
-  RowHeight = 30;
-  LabelWidth = 250;
+  Margin = 12;
+  FieldWidth = 466;
 var
   F: TForm;
   Edits: array of TEdit;
   Lbl: TLabel;
   Ok, Cancel: TButton;
-  I, Y: Integer;
+  Bmp: TBitmap;
+  I, Y, H, LineH: Integer;
 begin
   Result := False;
   F := TForm.CreateNew(nil);
+  Bmp := TBitmap.Create;
   try
     F.Caption := ACaption;
     F.BorderStyle := bsDialog;
     F.Position := poScreenCenter;
-    F.ClientWidth := 490;
-    Y := 14;
+    F.ClientWidth := FieldWidth + 2 * Margin;
+    Bmp.Canvas.Font.Assign(F.Font);
+    LineH := Bmp.Canvas.TextHeight('Ag') + 2;
+    Y := Margin;
     Edits := nil;
     SetLength(Edits, Length(ALabels));
     for I := 0 to High(ALabels) do
     begin
+      H := LineH * WrappedLines(Bmp.Canvas, ALabels[I], FieldWidth - 8);
       Lbl := TLabel.Create(F);
       Lbl.Parent := F;
+      Lbl.AutoSize := False;
+      Lbl.WordWrap := True;
       Lbl.Caption := ALabels[I];
-      Lbl.SetBounds(12, Y + 4, LabelWidth, 20);
+      Lbl.SetBounds(Margin, Y, FieldWidth, H);
+      Inc(Y, H + 2);
       Edits[I] := TEdit.Create(F);
       Edits[I].Parent := F;
-      Edits[I].SetBounds(12 + LabelWidth + 8, Y, 200, 24);
+      Edits[I].SetBounds(Margin, Y, FieldWidth, 26);
       Edits[I].Text := AValues[I];
-      Inc(Y, RowHeight);
+      Lbl.FocusControl := Edits[I];
+      Inc(Y, 26 + 12);
     end;
-    Inc(Y, 8);
+    Inc(Y, 4);
     Ok := TButton.Create(F);
     Ok.Parent := F;
     Ok.Caption := 'OK';
@@ -81,6 +118,7 @@ begin
       Result := True;
     end;
   finally
+    Bmp.Free;
     F.Free;
   end;
 end;
