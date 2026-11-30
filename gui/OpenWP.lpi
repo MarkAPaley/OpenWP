@@ -597,6 +597,10 @@
         <UnitName Value="FieldsDialog"/>
       </Unit>
       <Unit>
+        <Filename Value="textwindow.pas"/>
+        <UnitName Value="TextWindow"/>
+      </Unit>
+      <Unit>
         <Filename Value="finddialog.pas"/>
         <UnitName Value="FindDialog"/>
       </Unit>

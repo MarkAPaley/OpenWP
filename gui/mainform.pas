@@ -11,7 +11,7 @@ uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, Menus, ComCtrls,
   ExtCtrls, StdCtrls, LCLType, Clipbrd, DocumentTokens, Formatting, DocumentModel,
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
-  FieldsDialog, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
+  FieldsDialog, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
   PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog;
 
@@ -158,6 +158,8 @@ type
     procedure DoZoomOut(Sender: TObject);
     procedure DoZoomReset(Sender: TObject);
     procedure DoAbout(Sender: TObject);
+    procedure DoLicense(Sender: TObject);
+    procedure DoPrivacy(Sender: TObject);
     procedure ZoomChanged(Sender: TObject);
     procedure DoPageBreak(Sender: TObject);
     procedure DoColumnBreak(Sender: TObject);
@@ -651,6 +653,9 @@ begin
   AddItem(M, '&Actual size', @DoZoomReset, VK_0, [ssCtrl]);
 
   M := Top('&Help');
+  AddItem(M, '&License...', @DoLicense);
+  AddItem(M, '&Privacy Policy...', @DoPrivacy);
+  AddItem(M, '-', nil);
   AddItem(M, '&About ' + AppName + '...', @DoAbout);
 end;
 
@@ -2818,6 +2823,16 @@ begin
     Result := FormatFloat('0.0', ABytes / 1024) + ' KB';
 end;
 
+procedure TMainForm.DoLicense(Sender: TObject);
+begin
+  ShowTextWindow(AppName + ' License', LicenseText);
+end;
+
+procedure TMainForm.DoPrivacy(Sender: TObject);
+begin
+  ShowTextWindow(AppName + ' Privacy Policy', PrivacyText);
+end;
+
 procedure TMainForm.DoAbout(Sender: TObject);
 const
 {$IFDEF WPO}
@@ -2831,7 +2846,7 @@ begin
   Heap := GetFPCHeapStatus;
   MessageDlg('About ' + AppName,
     AppName + ' ' + AppVersion + BuildTag + LineEnding +
-    AppTagline + LineEnding +
+    AppTagline + LineEnding + LineEnding +
     'Copyright (C) 2026 Mark A Paley' + LineEnding + LineEnding +
     'Inspired by WordPerfect: the formatting instructions are part of the document, ' +
     'and Reveal Codes shows them.' + LineEnding + LineEnding +
