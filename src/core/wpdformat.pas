@@ -12,9 +12,15 @@ unit wpdformat;
       (fine .. extra large), left/right margins, line spacing, justification,
       tab sets (with decimal and dot-leader stops), page size and margins,
       hard page breaks, the common extended characters.
+    * Tables both ways: column widths, rows and cells ([Tbl Def], the
+      table's row, cell and end codes, after libwpd's WP5DefinitionGroup and
+      WP5TableEOLGroup).  libwpd gives every WordPerfect 5 cell all four
+      lines and reads no line settings, so cell lines are not written (the
+      file has the default all lines) and read tables have all lines.
+      Indents inside cells are not written.
     * Not carried: font faces, paragraph spacing before/after, first-line
-      indent, language and text direction, headers/footers, footnotes, tables
-      and graphics (these are skipped on import).  Columns are not written
+      indent, language and text direction, headers/footers, footnotes and
+      graphics (these are skipped on import).  Columns are not written
       either (libwpd, the format reference, does not read WordPerfect 5.x
       column codes, so a written one could not be checked); the text comes
       out in one column and column breaks are left out.  WordPerfect 6 files
@@ -63,6 +69,10 @@ const
   FixedGroupSize: array[0..15] of Integer = (4, 9, 11, 3, 3, 5, 6, 7, 4, 5, 6, 6, 8, 10, 10, 12);
 
   GrpPageFormat = $D0;
+  GrpDefinition = $D2;          { subgroup $0B: define tables }
+  GrpTableEol = $DC;            { subgroups: 0 cell, 1 row, 2 table off }
+  GrpTableEop = $DD;            { the same at the end of a page: 1, 3 row, 2 off }
+  SubDefineTables = $0B;
 
   SubLeftRight = $01;
   SubSpacing = $02;
@@ -119,7 +129,14 @@ type
     FTabs: TTabSet;
     FBold, FItalic, FUnder, FSuper: Boolean;
     FSizeAttr: Integer;
+    FInTbl: Boolean;              { inside a table: the paragraphs are cells }
+    FTblCols, FTblCol: Integer;
     procedure PutByte(AValue: Integer);
+    procedure WriteTableDef(const ADef: TTableDef);
+    procedure WriteRow;
+    procedure WriteCell;
+    procedure WriteTableOff;
+    procedure TableCodes(P: TParagraph);
     procedure PutU16(AValue: Integer);
     procedure PutZeros(ACount: Integer);
     procedure PutGroup(AGroup, ASub: Integer; const AData: array of Byte);
@@ -455,7 +472,9 @@ begin
   end;
   L := PtToWpu(FPage.MarginLeft + Max(AFmt.LeftIndent, 0));
   R := PtToWpu(FPage.MarginRight + Max(AFmt.RightIndent, 0));
-  if (L <> FMarginL) or (R <> FMarginR) then
+  { (WordPerfect measures margins in a cell from the page; they are left as
+    they are inside a table.) }
+  if not FInTbl and ((L <> FMarginL) or (R <> FMarginR)) then
     WriteMargins(L, R);
 
   case AFmt.Alignment of
@@ -494,6 +513,147 @@ begin
   end;
 end;
 
+{ ---- tables ---- }
+
+{ [Tbl Def]: the old values (as WordPerfect keeps them for undo; libwpd
+  skips them), then flags (position 0: at the left margin), the number of
+  columns, the gutters (the cell padding), the left offset, and per column
+  its width, attributes and alignment.  48 + 10 bytes per column. }
+procedure TWpdWriter.WriteTableDef(const ADef: TTableDef);
+var
+  D: TBytes;
+  N, K, Q, Gut: Integer;
+
+  procedure Put16(AAt, AValue: Integer);
+  begin
+    D[AAt] := AValue and $FF;
+    D[AAt + 1] := (AValue shr 8) and $FF;
+  end;
+
+begin
+  N := Length(ADef.Widths);
+  D := nil;
+  SetLength(D, 48 + 10 * N);
+  FillChar(D[0], Length(D), 0);
+  Put16(2, N);                       { old number of columns }
+  Q := 24 + 5 * N;
+  D[Q] := 0;                         { flags: position at the left margin }
+  Put16(Q + 2, N);
+  Gut := PtToWpu(6);                 { the layout's cell padding }
+  Put16(Q + 8, Gut);
+  Put16(Q + 10, Gut);
+  Put16(Q + 22, 0);                  { left offset }
+  for K := 0 to N - 1 do
+    Put16(Q + 24 + 2 * K, PtToWpu(ADef.Widths[K]));
+  { attributes (2 bytes) and alignment (1 byte) per column stay 0 }
+  PutGroup(GrpDefinition, SubDefineTables, D);
+  FInTbl := True;
+  FTblCols := N;
+  FTblCol := -1;
+end;
+
+procedure TWpdWriter.WriteRow;
+var
+  D: TBytes;
+begin
+  D := nil;
+  PutGroup(GrpTableEol, 1, D);
+  FTblCol := -1;
+end;
+
+{ A cell: flags, column number, columns spanned (1), rows spanned (1), four
+  bytes, attributes, justification. }
+procedure TWpdWriter.WriteCell;
+var
+  D: TBytes;
+begin
+  Inc(FTblCol);
+  if FTblCol >= FTblCols then
+  begin
+    WriteRow;
+    FTblCol := 0;
+  end;
+  D := nil;
+  SetLength(D, 11);
+  FillChar(D[0], Length(D), 0);
+  D[1] := FTblCol;
+  D[2] := 1;
+  D[3] := 1;
+  PutGroup(GrpTableEol, 0, D);
+end;
+
+procedure TWpdWriter.WriteTableOff;
+var
+  D: TBytes;
+begin
+  if not FInTbl then
+    Exit;
+  D := nil;
+  PutGroup(GrpTableEol, 2, D);
+  FInTbl := False;
+end;
+
+{ The table codes at the start of a paragraph, as WordPerfect's. }
+procedure TWpdWriter.TableCodes(P: TParagraph);
+var
+  EI: Integer;
+  NeedCell, NeedRow: Boolean;
+begin
+  NeedCell := False;
+  NeedRow := False;
+  for EI := 0 to P.Count - 1 do
+    case P[EI].Kind of
+      ikTableDef:
+        if TableDefValid(TTableDefElement(P[EI]).Def) then
+        begin
+          WriteTableOff;
+          WriteTableDef(TTableDefElement(P[EI]).Def);
+          NeedRow := True;
+          NeedCell := True;
+        end;
+      ikTableRow:
+        if FInTbl then
+        begin
+          WriteRow;
+          NeedRow := False;
+          NeedCell := True;
+        end;
+      ikTableCell:
+        if FInTbl then
+        begin
+          if NeedRow then
+            WriteRow;
+          NeedRow := False;
+          WriteCell;
+          NeedCell := False;
+        end;
+      ikTableOff:
+        begin
+          WriteTableOff;
+          NeedCell := False;
+          NeedRow := False;
+        end;
+    else
+      ;
+    end;
+  if NeedCell and FInTbl then
+  begin
+    if NeedRow then
+      WriteRow;
+    WriteCell;
+  end;
+end;
+
+function HasTableCode(P: TParagraph): Boolean;
+var
+  I: Integer;
+begin
+  for I := 0 to P.Count - 1 do
+    if IsTableCode(P[I].Kind) then
+      Exit(True);
+  Result := False;
+end;
+
 procedure TWpdWriter.Run;
 var
   Header: TFileHeader;
@@ -528,6 +688,7 @@ begin
     { WordPerfect 5.1 output has no first-line indent: a list item is its
       marker and a tab, with the margin at the marker. }
     Marker := FlattenListItem(Counters, P, Fmt, False, False);
+    TableCodes(P);
     ParagraphFormat(Fmt);
     if Marker <> '' then
     begin
@@ -552,8 +713,13 @@ begin
         ApplyElement(State, E);
       end;
     end;
-    PutByte($0A);
+    { The next cell's code ends a cell: no hard return before it. }
+    if not (FInTbl and (PI < FDoc.ParagraphCount - 1) and
+      HasTableCode(FDoc.Paragraphs[PI + 1])) and
+      not (FInTbl and (PI = FDoc.ParagraphCount - 1)) then
+      PutByte($0A);
   end;
+  WriteTableOff;
 end;
 
 function BuildWpdStream(Doc: TDocument; AStream: TStream): Integer;
@@ -601,6 +767,18 @@ type
     FTempSaved: Boolean;
     FSavedAlign: TParagraphAlign;
     FSavedLeft, FSavedRight: Double;
+    { Tables: codes for the start of the next paragraph (a cell not yet
+      given one when FTblCellPending), the columns, the last column. }
+    FInTbl, FTblCellPending: Boolean;
+    FTblPend: array of TInlineElement;
+    FTblCols, FTblCol: Integer;
+    procedure AddTblPend(ACode: TInlineElement);
+    procedure EndCellText;
+    procedure FlushTblCell;
+    procedure TableDef(ADataStart, ADataLen: Integer);
+    procedure TableRow;
+    procedure TableCell(ACol: Integer);
+    procedure TableOff;
     function U8(AIndex: Integer): Integer;
     function U16(AIndex: Integer): Integer;
     procedure FlushText;
@@ -630,7 +808,11 @@ begin
 end;
 
 destructor TWpdReader.Destroy;
+var
+  I: Integer;
 begin
+  for I := 0 to High(FTblPend) do
+    FTblPend[I].Free;
   FText.Free;
   inherited Destroy;
 end;
@@ -652,6 +834,7 @@ procedure TWpdReader.OpenParagraph;
 var
   D: TDocumentDefaults;
   Tmp: TParagraph;
+  I: Integer;
 begin
   if FParOpen then
     Exit;
@@ -671,6 +854,10 @@ begin
   Tmp := FDoc.Paragraphs[FDoc.ParagraphCount - 1];
   FPar := Tmp;
   FParOpen := True;
+  for I := 0 to High(FTblPend) do
+    FDoc.AppendElement(FPar, FTblPend[I]);
+  FTblPend := nil;
+  FTblCellPending := False;
 
   if not PageSetupEquals(FWant.PageSetup, FState.PageSetup) then
   begin
@@ -1008,6 +1195,100 @@ begin
     FWant.RightIndent := Target;
 end;
 
+{ ---- tables ---- }
+
+procedure TWpdReader.AddTblPend(ACode: TInlineElement);
+begin
+  SetLength(FTblPend, Length(FTblPend) + 1);
+  FTblPend[High(FTblPend)] := ACode;
+end;
+
+{ The text so far ends the cell it is in. }
+procedure TWpdReader.EndCellText;
+begin
+  FlushText;
+  if FParOpen then
+    CloseParagraph;
+end;
+
+{ A cell that no text took gets an empty paragraph. }
+procedure TWpdReader.FlushTblCell;
+begin
+  if FTblCellPending and (Length(FTblPend) > 0) then
+  begin
+    OpenParagraph;
+    CloseParagraph;
+  end;
+  FTblCellPending := False;
+end;
+
+procedure TWpdReader.TableDef(ADataStart, ADataLen: Integer);
+var
+  OldN, N, K, Q: Integer;
+  Ws: array of Double;
+begin
+  OldN := U16(ADataStart + 2);
+  Q := 24 + 5 * OldN;
+  if (OldN > 32) or (Q + 4 > ADataLen) then
+    Exit;
+  N := U16(ADataStart + Q + 2);
+  if (N < 1) or (N > MaxTableColumns) or (Q + 24 + 5 * N > ADataLen) then
+    Exit;
+  Ws := nil;
+  SetLength(Ws, N);
+  for K := 0 to N - 1 do
+    Ws[K] := Max(1.0, WpuToPt(U16(ADataStart + Q + 24 + 2 * K)));
+  TableOff;                      { a new definition ends the table before }
+  AddTblPend(TTableDefElement.Create(MakeTableDef(Ws, AllCellSides)));
+  FInTbl := True;
+  FTblCols := N;
+  FTblCol := -1;
+end;
+
+procedure TWpdReader.TableRow;
+begin
+  if not FInTbl then
+    Exit;
+  EndCellText;
+  FlushTblCell;
+  { (A row code right after [TBL DEF] or another row adds nothing.) }
+  if (Length(FTblPend) = 0) or (FTblPend[High(FTblPend)].Kind <> ikTableRow) then
+    AddTblPend(TTableRowElement.Create);
+  FTblCol := -1;
+end;
+
+{ A cell of column ACol; columns skipped (spanned by the cell before) get
+  empty cells. }
+procedure TWpdReader.TableCell(ACol: Integer);
+begin
+  if not FInTbl then
+    Exit;
+  EndCellText;
+  FlushTblCell;
+  if (ACol >= FTblCols) or (ACol <= FTblCol) then
+    ACol := FTblCol + 1;
+  while FTblCol + 1 < ACol do
+  begin
+    AddTblPend(TTableCellElement.Create(False, []));
+    FTblCellPending := True;
+    FlushTblCell;
+    Inc(FTblCol);
+  end;
+  AddTblPend(TTableCellElement.Create(False, []));
+  FTblCellPending := True;
+  FTblCol := ACol;
+end;
+
+procedure TWpdReader.TableOff;
+begin
+  if not FInTbl then
+    Exit;
+  EndCellText;
+  FlushTblCell;
+  AddTblPend(TTableOffElement.Create);
+  FInTbl := False;
+end;
+
 function TWpdReader.VarGroup(AIndex: Integer; out ADataStart, ADataLen, ANext: Integer): Boolean;
 var
   Size, Sub, Group: Integer;
@@ -1097,7 +1378,24 @@ begin
             begin
               FlushText;
               PageFormat(U8(P + 1), DS, DL);
-            end;
+            end
+            else if (B = GrpDefinition) and (U8(P + 1) = SubDefineTables) then
+            begin
+              EndCellText;
+              FlushTblCell;
+              TableDef(DS, DL);
+            end
+            else if B = GrpTableEol then
+              case U8(P + 1) of
+                0: TableCell(U8(DS + 1));
+                1: TableRow;
+                2: TableOff;
+              end
+            else if B = GrpTableEop then
+              case U8(P + 1) of
+                1, 3: TableRow;
+                2: TableOff;
+              end;
           end
           else
             Next := P + 1;
@@ -1108,7 +1406,12 @@ begin
   FlushText;
   if FParOpen then
     CloseParagraph;
-  if not FStarted then
+  if FInTbl then
+  begin
+    FlushTblCell;
+    FInTbl := False;
+  end;
+  if (not FStarted) or (Length(FTblPend) > 0) then
     OpenParagraph;
   FDoc.Normalize;
 end;

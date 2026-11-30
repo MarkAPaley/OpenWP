@@ -509,11 +509,13 @@ On Windows without the shell scripts, the equivalent for the tests is
   from the table, its style or the cell; a cell spanning columns comes in
   as that cell plus empty cells with no line between them).  WordPerfect 6
   files bring their tables in: column widths, rows, cells, each cell's
-  lines and justification, and indents measured within the cell.  Not yet:
-  joined cells, repeated header rows, shading, cell vertical alignment,
-  tables inside headers, footers and footnotes (their cells come in and go
-  out as plain paragraphs), and WordPerfect 5.1 export (cells are written
-  as plain paragraphs).
+  lines and justification, and indents measured within the cell.
+  WordPerfect 5.1 files carry tables both ways (column widths, rows,
+  cells), but not cell lines: libwpd, the format reference, gives every
+  WordPerfect 5 cell all four lines, so a written table has all lines and
+  a read one too.  Not yet: joined cells, repeated header rows, shading,
+  cell vertical alignment, and tables inside headers, footers and
+  footnotes (their cells come in and go out as plain paragraphs).
 * **Superscript** (Format > Superscript, Ctrl+Shift+=): a code pair like
   bold, `[SUPERSCRIPT ON]` ... `[SUPERSCRIPT OFF]`; the text is set at 60%
   of the size in force and raised, without making the line taller for an
@@ -624,10 +626,10 @@ On Windows without the shell scripts, the equivalent for the tests is
   writes the WordPerfect 5.1 body format, which every later WordPerfect opens.  Carried both ways: text, bold, italic, underline, relative sizes
   (fine to extra large), left/right margins, line spacing, justification, tab
   sets (left, centre, right, decimal, dot leaders, repeating tabs), page size
-  and margins, hard page breaks, and the common accented, typographic, Greek,
+  and margins, hard page breaks, tables (see Tables), and the common accented, typographic, Greek,
   Hebrew and Cyrillic characters.  On import, [Center], flush-right and
   [Indent] codes at the start of a line become alignment and indent codes;
-  footnotes, headers, tables and graphics are skipped.  `tests/wpd_lo_check.sh`
+  footnotes, headers and graphics are skipped.  `tests/wpd_lo_check.sh`
   checks the output against LibreOffice's WordPerfect import.
 * **WordPerfect 6 and later** (opened the same way): carries text, bold,
   italic, underline, relative sizes, font face and point size, line spacing,

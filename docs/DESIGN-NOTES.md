@@ -1128,8 +1128,24 @@ used.  The same engine could drive optional underlining later.
   measures margins and indents in a cell from the page edge, so `InColumn`
   takes the cell's offset off (the BARBRI8 sample's buyer column had a
   3.8" indent before).
-* **Not done**: WordPerfect 5.1 export (libwpd reads WP5 tables, so a
-  writer could be checked); tables inside headers and footnotes are laid
-  out but exported and imported as paragraphs; nested tables are refused
-  by the editor and flattened on import.
+* **WordPerfect 5.1** both ways (libwpd's `WP5DefinitionGroup`,
+  `WP5TableEOLGroup`, `WP5TableEOPGroup`): [Tbl Def] is group 0xD2 sub
+  0x0B, 48 + 10 bytes per column: two bytes, the old column count, 20 + 5
+  per column of old values (kept by WordPerfect, skipped by libwpd; written
+  as zeros), flags (position 0: left margin), a byte, the column count, 4
+  bytes, left and right gutter (written as the 6 pt cell padding), 10
+  bytes, the left offset, then per column width (WPU), attributes (2
+  bytes) and alignment (1 byte).  Group 0xDC: sub 1 row, sub 0 cell (11
+  bytes: flags, column, column span, row span, 4 bytes, attributes,
+  justification), sub 2 table off; 0xDD is the same at a page end.  A
+  cell's code ends the cell before it, so the last paragraph of a cell is
+  written without a hard return.  libwpd draws all four lines of every
+  WordPerfect 5 cell and reads no line settings, so lines are neither
+  written nor read; margins inside a table are not written either (they
+  would be measured from the page).  The reader fills columns a cell skips
+  (spans) with empty cells.  Checked by a round trip and by LibreOffice
+  opening a written file, not in WordPerfect itself.
+* **Not done**: tables inside headers and footnotes are laid out but
+  exported and imported as paragraphs; nested tables are refused by the
+  editor and flattened on import.
 

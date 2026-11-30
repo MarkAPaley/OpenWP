@@ -12,7 +12,7 @@ interface
 uses
   Classes, SysUtils, fpcunit, testregistry, DocumentTokens,
   DocumentModel, Layout, Editor, RevealCodes, Serialization, DocPackage, OdfFormat,
-  DocxFormat, DocxExport, TestHelpers, TestLayout;
+  DocxFormat, DocxExport, WpdFormat, TestHelpers, TestLayout;
 
 type
   TTableLayoutTests = class(TTestCase)
@@ -77,6 +77,7 @@ type
     procedure CodesSurviveTheFile;
     procedure TablesSurviveOpenDocument;
     procedure TablesSurviveWord;
+    procedure TablesSurviveWordPerfect51;
     procedure OpenDocumentSpanningCell;
   end;
 
@@ -694,6 +695,30 @@ begin
   finally
     D2.Free;
     Parts.Free;
+  end;
+end;
+
+procedure TTableEditTests.TablesSurviveWordPerfect51;
+var
+  M: TMemoryStream;
+  D2: TDocument;
+  Expected: UnicodeString;
+begin
+  MakeTwoTables(Ed);
+  M := TMemoryStream.Create;
+  D2 := TDocument.Create;
+  try
+    BuildWpdStream(Doc, M);
+    M.Position := 0;
+    LoadDocumentFromWpdStream(D2, M);
+    { WordPerfect 5 cells come back with all lines (libwpd reads no line
+      settings, so none are written). }
+    Expected := UnicodeString(StringReplace(StringReplace(string(UTF8Encode(Codes)),
+      ', LINES NONE', '', []), ':LINES R B', '', []));
+    AssertU('same structure', Expected, RevealCodesText(D2));
+  finally
+    D2.Free;
+    M.Free;
   end;
 end;
 
