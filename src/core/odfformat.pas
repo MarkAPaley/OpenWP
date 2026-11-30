@@ -160,6 +160,10 @@ type
     FHaveSetup: Boolean;
     FPrevSec: Integer;
     FPendingBreak: Boolean;
+    FPendingColBreak: Boolean;        { a column break before the next paragraph }
+    FCurCols: TColumnDef;             { columns of the open text:section (Count 1: none) }
+    FSectSigs: TStringList;           { section style xml, one per column layout }
+    FSectCount: Integer;
     FParaFmt: TFormattingState;       { paragraph formatting of the one being written }
     FKeepTogether, FKeepNext: Boolean;  { block protect in the one being written }
     FListNo: TListCounters;           { list numbers so far }
@@ -178,8 +182,9 @@ type
     function NoteXml(ANote: TFootnoteElement): UnicodeString;
     function LookXml(const ALook: TPageLook; AFooter: Boolean): UnicodeString;
     procedure MakeMasterContents;
+    procedure SwitchColumns(const ACols: TColumnDef);
     function ParaStyle(const AFmt: TFormattingState; ARTL, ABreak: Boolean;
-      AMaster: Integer): UnicodeString;
+      AMaster: Integer; AColBreak: Boolean = False): UnicodeString;
     function TextStyle(const AState: TFormattingState): UnicodeString;
     function TextXml(const AText: UnicodeString; var APrevSpace: Boolean;
       ATrailing, ASkipFirstObject: Boolean; const AState: TFormattingState): UnicodeString;
@@ -205,6 +210,9 @@ begin
   FTextSigs.CaseSensitive := True;
   FFrameSigs := TStringList.Create;
   FFrameSigs.CaseSensitive := True;
+  FSectSigs := TStringList.Create;
+  FSectSigs.CaseSensitive := True;
+  FCurCols := NoColumns;
   FHParaSigs := TStringList.Create;
   FHParaSigs.CaseSensitive := True;
   FHTextSigs := TStringList.Create;
@@ -218,6 +226,7 @@ begin
   FHParaSigs.Free;
   FHTextSigs.Free;
   FFrameSigs.Free;
+  FSectSigs.Free;
   FTextSigs.Free;
   FParaSigs.Free;
   inherited Destroy;
@@ -311,7 +320,7 @@ begin
 end;
 
 function TOdfExporter.ParaStyle(const AFmt: TFormattingState; ARTL, ABreak: Boolean;
-  AMaster: Integer): UnicodeString;
+  AMaster: Integer; AColBreak: Boolean): UnicodeString;
 var
   Sig, Align, Kind, Props, Stops: UnicodeString;
   I, K: Integer;
@@ -375,7 +384,9 @@ begin
   else
     Props := Props + ' style:writing-mode="lr-tb"';
   if ABreak then
-    Props := Props + ' fo:break-before="page"';
+    Props := Props + ' fo:break-before="page"'
+  else if AColBreak then
+    Props := Props + ' fo:break-before="column"';
   if (AMaster >= 0) and (FRestartAt > 0) then
     Props := Props + ' style:page-number="' + UnicodeString(IntToStr(FRestartAt)) + '"';
   if FKeepTogether then
@@ -631,8 +642,11 @@ var
         FPrevSec := Sec;
       end;
     end;
-    Name := ParaStyle(Fmt, RTL, FPendingBreak, Master);
+    if not (FInHeader or FInNote) then
+      SwitchColumns(Fmt.Columns);
+    Name := ParaStyle(Fmt, RTL, FPendingBreak, Master, FPendingColBreak);
     FPendingBreak := False;
+    FPendingColBreak := False;
     FBody.Append(UnicodeString('<text:p text:style-name="')).Append(Name).
       Append(UnicodeString('">')).Append(Cur.ToString).Append(UnicodeString('</text:p>'));
     Cur.Clear;
@@ -727,6 +741,12 @@ begin
               Flush;
             FPendingBreak := True;
           end;
+        ikColumnBreak:
+          begin
+            if HasContent then
+              Flush;
+            FPendingColBreak := True;
+          end;
         ikFootnote:
           begin
             PendingMark := True;
@@ -751,6 +771,37 @@ begin
   finally
     Cur.Free;
   end;
+end;
+
+{ Columns are a text:section with a section style; a change of columns
+  closes the open one and opens the next.  OpenOffice balances the columns
+  of a section unless told not to. }
+procedure TOdfExporter.SwitchColumns(const ACols: TColumnDef);
+var
+  Sig: UnicodeString;
+  Idx: Integer;
+begin
+  if ColumnDefEquals(FCurCols, ACols) then
+    Exit;
+  if FCurCols.Count > 1 then
+    FBody.Append(UnicodeString('</text:section>'));
+  FCurCols := ACols;
+  if ACols.Count <= 1 then
+    Exit;
+  if ACols.Balanced then
+    Sig := 'false'
+  else
+    Sig := 'true';
+  Sig := '<style:section-properties text:dont-balance-text-columns="' + Sig +
+    '"><style:columns fo:column-count="' +
+    UnicodeString(IntToStr(ACols.Count)) + '" fo:column-gap="' + Pt(ACols.Gap) +
+    '"/></style:section-properties>';
+  Idx := FSectSigs.IndexOf(UTF8Encode(Sig));
+  if Idx < 0 then
+    Idx := FSectSigs.Add(UTF8Encode(Sig));
+  Inc(FSectCount);
+  FBody.Append(UnicodeString('<text:section text:style-name="Sect' + IntToStr(Idx + 1) +
+    '" text:name="Columns' + IntToStr(FSectCount) + '">'));
 end;
 
 { The paragraphs of a header's or footer's own document, with their styles
@@ -1050,6 +1101,10 @@ begin
       SB.Append(UnicodeString('<style:style style:name="T')).Append(UnicodeString(IntToStr(I + 1))).
         Append(UnicodeString('" style:family="text">')).Append(UTF8Decode(FTextSigs[I])).
         Append(UnicodeString('</style:style>'));
+    for I := 0 to FSectSigs.Count - 1 do
+      SB.Append(UnicodeString('<style:style style:name="Sect')).Append(UnicodeString(IntToStr(I + 1))).
+        Append(UnicodeString('" style:family="section">')).Append(UTF8Decode(FSectSigs[I])).
+        Append(UnicodeString('</style:style>'));
     for I := 0 to FFrameSigs.Count - 1 do
       SB.Append(UnicodeString('<style:style style:name="Fr')).Append(UnicodeString(IntToStr(I + 1))).
         Append(UnicodeString('" style:family="graphic">')).Append(UTF8Decode(FFrameSigs[I])).
@@ -1135,6 +1190,7 @@ begin
     FParaIndex := I;
     ExportParagraph(FDoc.Paragraphs[I], State);
   end;
+  SwitchColumns(NoColumns);
   { The first master page is the one the first paragraph uses; a document
     always has at least one. }
   if Length(FMasters) = 0 then
@@ -1198,6 +1254,7 @@ type
   TOdfStyle = class
   public
     Name, Family, Parent, MasterPage: string;
+    Cols: TColumnDef;        { a section style's columns }
     Props: TStringList;      { name=value, own properties only }
     HasTabs: Boolean;
     Tabs: array of TOdfTab;
@@ -1232,6 +1289,7 @@ type
     FFirstMaster: string;
     FCurMaster: string;
     FState: TFormattingState;
+    FWantCols: TColumnDef;           { columns of the text:section being read }
     FFirstParagraph: Boolean;
     FRuns: array of TOdfRun;
     FRunCount: Integer;
@@ -1259,6 +1317,7 @@ type
     procedure ListItemOf;
     procedure ReadProps(El: TDOMElement; AInto: TStringList);
     procedure ReadTabs(El: TDOMElement; AStyle: TOdfStyle);
+    procedure ReadSectionColumns(El: TDOMElement; AStyle: TOdfStyle);
     procedure MergeStyle(const AFamily, AName: string; AInto: TStringList;
       var ATabs: TTabSet; var AHasTabs: Boolean; var AMaster: string; ADepth: Integer);
     function ResolveFont(const AProps: TStringList; const ABase: string): UnicodeString;
@@ -1459,6 +1518,33 @@ begin
   end;
 end;
 
+{ Columns of a section style: their count and gap (columns of their own
+  widths are counted), and whether they are balanced (the default). }
+procedure TOdfImporter.ReadSectionColumns(El: TDOMElement; AStyle: TOdfStyle);
+var
+  C: TDOMNode;
+  CE: TDOMElement;
+  N: Integer;
+  Gap: Double;
+begin
+  C := El.FirstChild;
+  while C <> nil do
+  begin
+    if (C.NodeType = ELEMENT_NODE) and (C.NodeName = 'style:columns') then
+    begin
+      CE := TDOMElement(C);
+      if not TryStrToInt(A8(CE, 'fo:column-count'), N) then
+        N := 1;
+      if N > MaxColumns then
+        N := MaxColumns;
+      if not ParseLength(A8(CE, 'fo:column-gap'), Gap) or (Gap < 0) then
+        Gap := 0;
+      AStyle.Cols := MakeColumnDef(N, Gap, A8(El, 'text:dont-balance-text-columns') <> 'true');
+    end;
+    C := C.NextSibling;
+  end;
+end;
+
 procedure TOdfImporter.ReadStyle(El: TDOMElement);
 var
   S: TOdfStyle;
@@ -1483,7 +1569,9 @@ begin
         ReadProps(CE, S.Props);
         if CE.NodeName = 'style:paragraph-properties' then
           ReadTabs(CE, S);
-      end;
+      end
+      else if CE.NodeName = 'style:section-properties' then
+        ReadSectionColumns(CE, S);
     end;
     C := C.NextSibling;
   end;
@@ -2084,6 +2172,11 @@ begin
       FState.PageSetup := NewSetup;
     end;
   end;
+  if not ColumnDefEquals(FState.Columns, FWantCols) then
+  begin
+    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], TColumnsElement.Create(FWantCols));
+    FState.Columns := FWantCols;
+  end;
 
   S := AProps.Values['fo:text-align'];
   if S = 'center' then Align := paCenter
@@ -2299,7 +2392,7 @@ var
   HasTabs: Boolean;
   Master, StyleName, S: string;
   I, Start, N: Integer;
-  PageBreak: Boolean;
+  PageBreak, ColBreak: Boolean;
   Par: TParagraph;
   Dir: TTextDirection;
   Chunk: Integer;
@@ -2317,7 +2410,9 @@ var
     if FItemStyle in [lsBullet, lsNumber] then
       FItemStyle := lsBody;
     if AFirstChunk and PageBreak then
-      FDoc.AppendElement(Par, TPageBreakElement.Create);
+      FDoc.AppendElement(Par, TPageBreakElement.Create)
+    else if AFirstChunk and ColBreak then
+      FDoc.AppendElement(Par, TColumnBreakElement.Create);
     if Dir <> FState.Direction then
     begin
       FDoc.AppendElement(Par, TDirectionElement.Create(Dir));
@@ -2344,6 +2439,7 @@ begin
     MergeStyle('paragraph', StyleName, Props, Tabs, HasTabs, Master, 0);
     { text:h without its own style uses the heading style by outline level. }
     PageBreak := Props.Values['fo:break-before'] = 'page';
+    ColBreak := Props.Values['fo:break-before'] = 'column';
     S := Props.Values['style:writing-mode'];
     if (S = 'rl-tb') or (S = 'tb-rl') then
       Dir := tdRTL
@@ -2395,6 +2491,8 @@ var
   N, I: Integer;
   Style: string;
   Pic: TOdfPicture;
+  SavedCols: TColumnDef;
+  Sect: TOdfStyle;
 begin
   C := Node.FirstChild;
   while C <> nil do
@@ -2412,6 +2510,18 @@ begin
           SetLength(FPendingPics, Length(FPendingPics) + 1);
           FPendingPics[High(FPendingPics)] := Pic;
         end;
+      end
+      else if Name = 'text:section' then
+      begin
+        { A section's columns hold for the paragraphs inside it. }
+        SavedCols := FWantCols;
+        Sect := FindStyle('section', A8(E, 'text:style-name'));
+        if Sect <> nil then
+          FWantCols := Sect.Cols
+        else
+          FWantCols := NoColumns;
+        WalkBlocks(E);
+        FWantCols := SavedCols;
       end
       else if Name = 'text:list' then
       begin
@@ -2587,6 +2697,7 @@ begin
     ReadStyleElements(Content.DocumentElement);
     SetupDefaults(nil);
     FState := DefaultFormattingState(FDoc.Defaults);
+    FWantCols := NoColumns;
     FFirstParagraph := True;
     Root := Content.DocumentElement;
     Body := Root.FirstChild;

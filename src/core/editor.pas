@@ -73,6 +73,7 @@ type
     procedure DeleteTextRange(AParagraph, AFromCol, ATillCol: Integer);
     procedure Vertical(ADelta: Integer; Extend: Boolean);
     procedure InsertCodeAtInAction(const C: TCaretPos; ACode: TInlineElement);
+    procedure InsertHardBreak(ACode: TInlineElement; const AName: string);
     function RestoringCode(AKind: TInlineKind; AToggle: TToggleKind;
       const AState: TFormattingState): TInlineElement;
     procedure ApplyFormat(ANew: TInlineElement; AToggle: TToggleKind;
@@ -179,6 +180,9 @@ type
     { Inserts a hard page break at the caret and starts a new paragraph, so
       the text after the caret begins on the next page. }
     procedure InsertPageBreak;
+    { Inserts a hard column break at the caret and starts a new paragraph, so
+      the text after the caret begins in the next column. }
+    procedure InsertColumnBreak;
     { Inserts a picture at the caret: a [Graphic] code followed by its object
       character.  AWidth is in points; 0 fits the width of the text area. }
     procedure InsertGraphic(const AImage: IWpImage; const AName: UnicodeString;
@@ -267,6 +271,10 @@ type
       replaces all others; from here on, one code at the start of the
       paragraph begins a new section there. }
     procedure SetPageSetup(const ASetup: TPageSetup; AWholeDocument: Boolean);
+    { Newspaper columns (a count of 1 ends them).  With a selection, for the
+      selected paragraphs, and the columns before them come back after;
+      otherwise from the caret's paragraph on. }
+    procedure SetColumns(const ADef: TColumnDef);
     { Formatting in effect at the end of the caret's paragraph, including its
       own paragraph codes. }
     function ParagraphFormatAtCaret: TFormattingState;
@@ -1715,10 +1723,20 @@ end;
 
 procedure TEditor.InsertPageBreak;
 begin
-  BeginAction('Page break', False);
+  InsertHardBreak(TPageBreakElement.Create, 'Page break');
+end;
+
+procedure TEditor.InsertColumnBreak;
+begin
+  InsertHardBreak(TColumnBreakElement.Create, 'Column break');
+end;
+
+procedure TEditor.InsertHardBreak(ACode: TInlineElement; const AName: string);
+begin
+  BeginAction(AName, False);
   try
     DeleteSelectionInAction;
-    InsertCodeAtInAction(FCaret, TPageBreakElement.Create);
+    InsertCodeAtInAction(FCaret, ACode);
     Inc(FCaret.Slot);
     Exec(TSplitParagraphCommand.Create(FDoc, PosOf(FCaret)));
     Inc(FCaret.Paragraph);
@@ -1963,6 +1981,7 @@ begin
     fpSpacing: Result := ikSpacing;
     fpTabStops: Result := ikTabSet;
     fpList: Result := ikList;
+    fpColumns: Result := ikColumns;
   else
     Result := ikPageSetup;
   end;
@@ -1980,6 +1999,7 @@ begin
     fpTabStops: Result := TTabSetElement.Create(AState.TabStops);
     fpList: Result := TListElement.Create(AState.ListStyle, AState.ListLevel, 0,
       AState.ListScheme);
+    fpColumns: Result := TColumnsElement.Create(AState.Columns);
   else
     Result := TPageSetupElement.Create(AState.PageSetup);
   end;
@@ -2576,6 +2596,15 @@ begin
     raise EDocumentError.Create('The margins leave no room for text on that paper');
   ApplyParagraphCode(TPageSetupElement.Create(ASetup), fpPageSetup, False,
     AWholeDocument, not AWholeDocument);
+end;
+
+procedure TEditor.SetColumns(const ADef: TColumnDef);
+begin
+  if not ColumnDefValid(ADef) then
+    raise EDocumentError.Create('Columns need a count from 1 to ' + IntToStr(MaxColumns) +
+      ' and a gap that is not negative');
+  ApplyParagraphCode(TColumnsElement.Create(MakeColumnDef(ADef.Count, ADef.Gap, ADef.Balanced)),
+    fpColumns, HasSelection, False, not HasSelection);
 end;
 
 { ---- clipboard ---- }

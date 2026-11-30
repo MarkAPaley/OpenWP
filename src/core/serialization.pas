@@ -352,6 +352,17 @@ var
               Append(UnicodeString('"/>'));
           ikPageBreak:
             SB.Append(UnicodeString('<pagebreak/>'));
+          ikColumns:
+            begin
+              SB.Append(UnicodeString('<columns count="' +
+                IntToStr(TColumnsElement(E).Def.Count) + '" gap="')).
+                Append(NumToStr(TColumnsElement(E).Def.Gap)).Append(UnicodeString('"'));
+              if TColumnsElement(E).Def.Balanced then
+                SB.Append(UnicodeString(' balanced="true"'));
+              SB.Append(UnicodeString('/>'));
+            end;
+          ikColumnBreak:
+            SB.Append(UnicodeString('<columnbreak/>'));
           ikImage:
             begin
             SB.Append(UnicodeString('<image media="' +
@@ -462,6 +473,7 @@ var
     PnStyle: TPageNumStyle;
     Stops: TTabSet;
     Setup: TPageSetup;
+    Cols: TColumnDef;
     Img: IWpImage;
     Place: TImagePlacement;
     K: Integer;
@@ -576,6 +588,20 @@ var
                 end
                 else if Name = 'pagebreak' then
                   ADoc.AppendElement(P, TPageBreakElement.Create)
+                else if Name = 'columns' then
+                begin
+                  Cols := NoColumns;
+                  if not TryStrToInt(string(XE.GetAttribute('count')), Cols.Count) or
+                    not StrToNum(XE.GetAttribute('gap'), Cols.Gap) then
+                    raise EDocumentFormatError.Create('Invalid columns code');
+                  Cols.Balanced := XE.GetAttribute('balanced') = 'true';
+                  if not ColumnDefValid(Cols) then
+                    raise EDocumentFormatError.Create('Invalid columns code');
+                  ADoc.AppendElement(P, TColumnsElement.Create(MakeColumnDef(Cols.Count,
+                    Cols.Gap, Cols.Balanced)));
+                end
+                else if Name = 'columnbreak' then
+                  ADoc.AppendElement(P, TColumnBreakElement.Create)
                 else if Name = 'image' then
                 begin
                   Img := nil;

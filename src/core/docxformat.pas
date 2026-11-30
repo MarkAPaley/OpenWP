@@ -98,7 +98,7 @@ type
 
   TDxRunPiece = record
     Text: UnicodeString;
-    IsBreak, IsPageBreak: Boolean;
+    IsBreak, IsPageBreak, IsColBreak: Boolean;
     Run: TDxRun;
     Image: IWpImage;                 { a picture, shown by the object character in Text }
     ImgWidth: Double;
@@ -129,6 +129,8 @@ type
     FItemLevel, FItemNumber: Integer;
     FItemScheme: TNumberScheme;
     FSections: array of TPageSetup;
+    FSectionCols: array of TColumnDef;
+    FSectionCont: array of Boolean;   { the section starts without a new page }
     FSection: Integer;
     FState: TFormattingState;
     FFirstParagraph: Boolean;
@@ -152,11 +154,14 @@ type
     procedure MergePara(var D: TDxPara; const S: TDxPara);
     procedure ApplyStyleChain(const AId: string; AKind: string; var P: TDxPara; var R: TDxRun);
     function SectionSetup(El: TDOMElement): TPageSetup;
+    procedure AddSection(El: TDOMElement);
+    procedure FinishSectionColumns;
     procedure ScanSections(Node: TDOMNode);
     function ListItemOf(ANumId, ALevel: Integer; out ALevelPara: TDxPara): Boolean;
     function SchemeOf(const AAbstractId: string): TNumberScheme;
     function LevelOf(const AAbstractId: string; ALevel: Integer; out ALevelData: TDxLevel): Boolean;
-    procedure AddPiece(const AText: UnicodeString; ABreak, APageBreak: Boolean; const ARun: TDxRun);
+    procedure AddPiece(const AText: UnicodeString; ABreak, APageBreak: Boolean; const ARun: TDxRun;
+      AColBreak: Boolean = False);
     procedure CollectRun(El: TDOMElement; const AParaRun: TDxRun);
     procedure CollectInline(Node: TDOMNode; const AParaRun: TDxRun);
     procedure ImportParagraph(El: TDOMElement);
@@ -956,6 +961,62 @@ begin
   Result := S;
 end;
 
+{ One section: paper, columns and how it starts. }
+procedure TDocxImporter.AddSection(El: TDOMElement);
+var
+  E: TDOMElement;
+  C: TDOMNode;
+  N: Integer;
+  X: Double;
+  Cols: TColumnDef;
+begin
+  SetLength(FSections, Length(FSections) + 1);
+  FSections[High(FSections)] := SectionSetup(El);
+  Cols := NoColumns;
+  if El <> nil then
+  begin
+    E := ChildEl(El, 'w:cols');
+    if E <> nil then
+    begin
+      { Columns of their own widths are given one by one: count them. }
+      if not TryStrToInt(A8(E, 'w:num'), N) then
+      begin
+        N := 0;
+        C := E.FirstChild;
+        while C <> nil do
+        begin
+          if IsEl(C, 'w:col') then
+            Inc(N);
+          C := C.NextSibling;
+        end;
+      end;
+      if not Twips(A8(E, 'w:space'), X) or (X < 0) then
+        X := 36;
+      if N > MaxColumns then
+        N := MaxColumns;
+      Cols := MakeColumnDef(N, X, False);
+    end;
+  end;
+  SetLength(FSectionCols, Length(FSections));
+  FSectionCols[High(FSectionCols)] := Cols;
+  SetLength(FSectionCont, Length(FSections));
+  E := nil;
+  if El <> nil then
+    E := ChildEl(El, 'w:type');
+  FSectionCont[High(FSectionCont)] := (E <> nil) and (A8(E, 'w:val') = 'continuous');
+end;
+
+{ Word evens out the columns of a section that a continuous section break
+  ends: those are balanced columns. }
+procedure TDocxImporter.FinishSectionColumns;
+var
+  I: Integer;
+begin
+  for I := 0 to High(FSectionCols) - 1 do
+    if (FSectionCols[I].Count > 1) and FSectionCont[I + 1] then
+      FSectionCols[I].Balanced := True;
+end;
+
 { Section properties of paragraphs, in document order; the last section's
   properties are a direct child of the body and are added by the caller. }
 procedure TDocxImporter.ScanSections(Node: TDOMNode);
@@ -973,10 +1034,7 @@ begin
         while P <> nil do
         begin
           if IsEl(P, 'w:pPr') and (ChildEl(P, 'w:sectPr') <> nil) then
-          begin
-            SetLength(FSections, Length(FSections) + 1);
-            FSections[High(FSections)] := SectionSetup(ChildEl(P, 'w:sectPr'));
-          end;
+            AddSection(ChildEl(P, 'w:sectPr'));
           P := P.NextSibling;
         end;
       end
@@ -1232,13 +1290,14 @@ begin
 end;
 
 procedure TDocxImporter.AddPiece(const AText: UnicodeString; ABreak, APageBreak: Boolean;
-  const ARun: TDxRun);
+  const ARun: TDxRun; AColBreak: Boolean);
 begin
   if FPieceCount >= Length(FPieces) then
     SetLength(FPieces, FPieceCount + 16);
   FPieces[FPieceCount].Text := AText;
   FPieces[FPieceCount].IsBreak := ABreak;
   FPieces[FPieceCount].IsPageBreak := APageBreak;
+  FPieces[FPieceCount].IsColBreak := AColBreak;
   FPieces[FPieceCount].Run := ARun;
   FPieces[FPieceCount].Image := nil;
   Inc(FPieceCount);
@@ -1327,7 +1386,9 @@ begin
         end;
         if Kind = 'page' then
           AddPiece('', True, True, R)
-        else if Kind <> 'column' then
+        else if Kind = 'column' then
+          AddPiece('', True, False, R, True)
+        else
           AddPiece('', True, False, R);
       end;
     end;
@@ -1387,6 +1448,11 @@ begin
     begin
       FDoc.AppendElement(Par, TPageSetupElement.Create(NewSetup));
       FState.PageSetup := NewSetup;
+    end;
+    if not ColumnDefEquals(FState.Columns, FSectionCols[FSection]) then
+    begin
+      FDoc.AppendElement(Par, TColumnsElement.Create(FSectionCols[FSection]));
+      FState.Columns := FSectionCols[FSection];
     end;
   end;
 
@@ -1574,14 +1640,14 @@ var
   StyleId: string;
   RunBase: TDxRun;
   PPr, SectEl: TDOMElement;
-  HasSect, Brk: Boolean;
+  HasSect, Brk, ColBrk: Boolean;
   Dir: TTextDirection;
   I, Start: Integer;
   Par: TParagraph;
 
   { One paragraph of the document from pieces AFrom..ATo-1; ABreak puts a
     page break code at its start. }
-  procedure EmitChunk(AFrom, ATo: Integer; ABreak: Boolean);
+  procedure EmitChunk(AFrom, ATo: Integer; ABreak: Boolean; AColBreak: Boolean = False);
   var
     K: Integer;
   begin
@@ -1595,7 +1661,9 @@ var
     if FItemStyle in [lsBullet, lsNumber] then
       FItemStyle := lsBody;
     if ABreak then
-      FDoc.AppendElement(Par, TPageBreakElement.Create);
+      FDoc.AppendElement(Par, TPageBreakElement.Create)
+    else if AColBreak then
+      FDoc.AppendElement(Par, TColumnBreakElement.Create);
     if Dir <> FState.Direction then
     begin
       FDoc.AppendElement(Par, TDirectionElement.Create(Dir));
@@ -1646,15 +1714,17 @@ begin
   { Split at line breaks: the model has no soft line break.  The paragraph
     that follows a page break starts with the break code. }
   Brk := (P.PageBreakBefore = 1) and not FFirstParagraph;
+  ColBrk := False;
   Start := 0;
   for I := 0 to FPieceCount - 1 do
     if FPieces[I].IsBreak then
     begin
-      EmitChunk(Start, I, Brk);
+      EmitChunk(Start, I, Brk, ColBrk);
       Brk := FPieces[I].IsPageBreak;
+      ColBrk := FPieces[I].IsColBreak;
       Start := I + 1;
     end;
-  EmitChunk(Start, FPieceCount, Brk);
+  EmitChunk(Start, FPieceCount, Brk, ColBrk);
 
   if HasSect then
     Inc(FSection);
@@ -1787,8 +1857,8 @@ begin
       section whose setup differs gets a page setup code. }
     ScanSections(Body);
     Last := ChildEl(Body, 'w:sectPr');
-    SetLength(FSections, Length(FSections) + 1);
-    FSections[High(FSections)] := SectionSetup(Last);
+    AddSection(Last);
+    FinishSectionColumns;
     SetupDefaults;
     FState := DefaultFormattingState(FDoc.Defaults);
     FFirstParagraph := True;

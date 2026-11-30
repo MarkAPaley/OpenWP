@@ -457,6 +457,26 @@ On Windows without the shell scripts, the equivalent for the tests is
   ODT get "keep lines together" for the paragraphs touched and "keep with
   next" where the block goes on into the next paragraph (their nearest
   equivalent); WordPerfect export leaves it out.
+* **Columns** (Format > Columns...), WordPerfect's newspaper columns: puts
+  `[COL DEF:2, 0.5in]` (the number of columns, the space between them, and
+  `BALANCED` when asked).  Text runs down one column, then the next, then
+  onto the next page.  Columns start below the text before them, and
+  `[COL DEF:OFF]` (1 column) ends them: the text after goes on below the
+  longest column.  Balanced columns are evened out where they end, as in a
+  newsletter.  With a selection the columns are for those paragraphs only;
+  otherwise from the cursor's paragraph on.  Insert > Column break
+  (Ctrl+Shift+Enter) puts `[COLUMN BREAK]`: the text after it starts at the
+  top of the next column (outside columns it acts as a page break).
+  Ctrl+Enter is always a page break.  Headers, footers and footnotes keep
+  the full page width.  Draft view has no pages, so it shows the column-width
+  lines one after another.  Double-click the code in Reveal Codes to change
+  it.  Saved in .owp; written to ODT as sections with columns (balanced or
+  not) and to Word as continuous sections with columns (Word evens out the
+  columns of a section that ends on the same page by itself, so unbalanced
+  columns there come out balanced), with column breaks, and read back from
+  both.  WordPerfect 6 files bring their newspaper and balanced newspaper
+  columns and column breaks in; parallel columns come in as plain
+  paragraphs.  WordPerfect 5.1 export leaves columns out.
 * **Superscript** (Format > Superscript, Ctrl+Shift+=): a code pair like
   bold, `[SUPERSCRIPT ON]` ... `[SUPERSCRIPT OFF]`; the text is set at 60%
   of the size in force and raised, without making the line taller for an
@@ -629,7 +649,7 @@ footnotes; watermarks are skipped); in the samples the running headers and the
 footer matched what LibreOffice shows.  None of the sample files had
 footnotes, so the footnote import was tried only on files built in the tests.
 Not read from WordPerfect 6+ files: comments, graphics and text boxes, label
-definitions, columns, colour, redline/strikeout, super/subscript, header and
+definitions, parallel columns (read as plain paragraphs), colour, redline/strikeout, super/subscript, header and
 footer suppression on single pages, Document Initial Codes kept in the style
 area, and the Tibetan character set.  Deleted text that
 WordPerfect keeps for undo is skipped, as is a tab WordPerfect marks
@@ -643,7 +663,7 @@ formats are converted on insert).  Labels: there is no "fill the sheet with
 this label" command yet, and changing the paper under Format > Page setup
 leaves the sheet form in the file.
 
-There is no ruler: tabs are set only with the [Tab Set] code.  No columns, tables,
+There is no ruler: tabs are set only with the [Tab Set] code.  No parallel columns, tables,
 keep-with-next or direct printing yet (use PDF export and print the PDF).
 Headers, footers and footnotes: they show only in page view (not in draft view
 or on label sheets); a footnote is never split across pages, and one too long
@@ -678,7 +698,7 @@ codes keeps them as unknown elements and writes them back unchanged.
 
 ## Not yet implemented
 
-Tables, text wrapped around graphics, named styles, endnotes, headers, footers, page numbers and footnotes in WordPerfect export,
+Tables, parallel columns, text wrapped around graphics, named styles, endnotes, headers, footers, page numbers, footnotes and columns in WordPerfect export,
 lists as real lists in exported ODT and Word files (they are written as text),
 paragraph numbers in WordPerfect files as `LIST` codes,
 a special-character picker.  Input methods (composing accents, CJK) go through

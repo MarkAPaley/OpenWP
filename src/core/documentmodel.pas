@@ -1115,6 +1115,8 @@ begin
     ikTabSet: Result := TabSetEqual(TTabSetElement(A).Tabs, TTabSetElement(B).Tabs);
     ikPageSetup: Result := PageSetupEquals(TPageSetupElement(A).Setup, TPageSetupElement(B).Setup);
     ikPageBreak: Result := True;
+    ikColumns: Result := ColumnDefEquals(TColumnsElement(A).Def, TColumnsElement(B).Def);
+    ikColumnBreak: Result := True;
     ikImage: Result := SameImage(TImageElement(A).Image, TImageElement(B).Image) and
       (TImageElement(A).Width = TImageElement(B).Width) and
       PlacementEquals(TImageElement(A).Placement, TImageElement(B).Placement);
@@ -1196,7 +1198,7 @@ end;
 
 function IsStructuralCode(AKind: TInlineKind): Boolean;
 begin
-  Result := AKind in [ikUnknown, ikPageBreak, ikHeaderFooter, ikFootnote, ikPageNumber,
+  Result := AKind in [ikUnknown, ikPageBreak, ikColumnBreak, ikHeaderFooter, ikFootnote, ikPageNumber,
     ikPageNumbering];
 end;
 

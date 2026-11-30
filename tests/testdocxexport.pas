@@ -27,6 +27,7 @@ type
     procedure SpacesAndTabsSurvive;
     procedure PageBreaksAtTheStartMiddleAndEnd;
     procedure SectionPropertiesEndEachSection;
+    procedure ColumnsSurviveARoundTrip;
     procedure SizesAreRoundedToTheHalfPoint;
     procedure RightToLeftTabsAreFromTheStartMargin;
     procedure PicturesAreStoredOnceAndDrawn;
@@ -337,6 +338,63 @@ begin
       AssertTrue('break before two', B.Paragraphs[1][0].Kind = ikPageBreak);
       AssertTrue('break before three', B.Paragraphs[2][0].Kind = ikPageBreak);
       AssertTrue('break before four', B.Paragraphs[3][0].Kind = ikPageBreak);
+    finally
+      B.Free;
+    end;
+  finally
+    Parts.Free;
+    A.Free;
+  end;
+end;
+
+{ Columns become continuous Word sections; columns ended by a continuous
+  break are balanced, as Word evens them out. }
+procedure TDocxExportTests.ColumnsSurviveARoundTrip;
+var
+  A, B: TDocument;
+  P: TParagraph;
+  Parts: TPackageParts;
+  X: string;
+  I, Found: Integer;
+  St: TFormattingState;
+begin
+  A := TDocument.Create;
+  Parts := TPackageParts.Create;
+  try
+    A.AppendText(A.Paragraphs[0], 'title');
+    P := A.AppendParagraph;
+    A.AppendElement(P, TColumnsElement.Create(MakeColumnDef(3, 18, True)));
+    A.AppendText(P, 'left');
+    A.AppendElement(P, TColumnBreakElement.Create);
+    A.AppendText(P, 'middle');
+    P := A.AppendParagraph;
+    A.AppendElement(P, TColumnsElement.Create(NoColumns));
+    A.AppendText(P, 'after');
+    BuildDocxParts(A, Parts);
+    X := PartText(Parts, 'word/document.xml');
+    AssertEquals('three sections', 3, CountOf(X, '<w:sectPr>'));
+    AssertEquals('columns', 1, CountOf(X, '<w:cols w:num="3" w:space="360"/>'));
+    AssertEquals('continuous', 2, CountOf(X, '<w:type w:val="continuous"/>'));
+    AssertEquals('column break', 1, CountOf(X, '<w:br w:type="column"/>'));
+    B := TDocument.Create;
+    try
+      LoadDocumentFromDocxParts(B, Parts);
+      Found := 0;
+      for I := 0 to B.ParagraphCount - 1 do
+        if B.Paragraphs[I].PlainText = 'middle' then
+        begin
+          Found := I;
+          AssertTrue('column break first', B.Paragraphs[I][0].Kind = ikColumnBreak);
+        end;
+      AssertTrue('middle found', Found > 0);
+      St := B.GetFormattingAt(B.SlotToPosition(Found, 1));
+      AssertEquals('three columns', 3, St.Columns.Count);
+      AssertEquals('gap', 18.0, St.Columns.Gap, 1e-9);
+      AssertTrue('balanced', St.Columns.Balanced);
+      St := B.GetFormattingAt(B.SlotToPosition(B.ParagraphCount - 1, 1));
+      AssertEquals('no columns after', 1, St.Columns.Count);
+      St := B.GetFormattingAt(B.SlotToPosition(0, 1));
+      AssertEquals('no columns before', 1, St.Columns.Count);
     finally
       B.Free;
     end;

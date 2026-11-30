@@ -25,7 +25,8 @@ uses
 type
   TInlineKind = (ikText, ikToggle, ikFontFamily, ikFontSize, ikLanguage,
     ikDirection, ikAlignment, ikIndent, ikSpacing, ikTabSet, ikPageSetup,
-    ikPageBreak, ikImage, ikHeaderFooter, ikFootnote, ikPageNumber, ikList, ikPageNumbering, ikUnknown);
+    ikPageBreak, ikImage, ikHeaderFooter, ikFootnote, ikPageNumber, ikList, ikPageNumbering,
+    ikColumns, ikColumnBreak, ikUnknown);
 
   TToggleKind = (tgBold, tgItalic, tgUnderline, tgSuperscript, tgBlockProtect);
 
@@ -60,6 +61,15 @@ type
   TPageSetup = record
     Width, Height: Double;
     MarginLeft, MarginRight, MarginTop, MarginBottom: Double;
+  end;
+
+  { Newspaper columns: Count columns (1 for none) with Gap points between
+    them.  Balanced columns end level with each other where the columns end
+    (at a change of columns or at the end of the document). }
+  TColumnDef = record
+    Count: Integer;
+    Gap: Double;
+    Balanced: Boolean;
   end;
 
   TTextDirection = (tdLTR, tdRTL);
@@ -271,6 +281,31 @@ type
     function CodeLabel: UnicodeString; override;
   end;
 
+  { Newspaper columns from the paragraph on, after WordPerfect's [Col Def]:
+    the text runs down the first column, then the next, then onto the next
+    page.  A count of 1 ends columns; the text after them goes on below the
+    longest column (or below all of them, level, when they are balanced). }
+  TColumnsElement = class(TInlineElement)
+  private
+    FDef: TColumnDef;
+  public
+    constructor Create(const ADef: TColumnDef);
+    function Kind: TInlineKind; override;
+    function Clone: TInlineElement; override;
+    function CodeLabel: UnicodeString; override;
+    property Def: TColumnDef read FDef write FDef;
+  end;
+
+  { A hard column break: the text after it starts at the top of the next
+    column (after the last column, on the next page).  Outside columns it
+    acts as a page break. }
+  TColumnBreakElement = class(TInlineElement)
+  public
+    function Kind: TInlineKind; override;
+    function Clone: TInlineElement; override;
+    function CodeLabel: UnicodeString; override;
+  end;
+
   { The current page number, drawn at the object character (U+FFFC) that
     follows it in the text.  Meant for headers and footers; in the body it
     shows "#". }
@@ -398,6 +433,17 @@ function PageSetupEquals(const A, B: TPageSetup): Boolean;
 function PageSetupValid(const S: TPageSetup): Boolean;
 { "Letter portrait", "A4 landscape", or the size in points. }
 function PageSetupLabel(const S: TPageSetup): UnicodeString;
+
+{ Columns. }
+const
+  MaxColumns = 24;
+function NoColumns: TColumnDef;
+function MakeColumnDef(ACount: Integer; AGap: Double; ABalanced: Boolean): TColumnDef;
+function ColumnDefEquals(const A, B: TColumnDef): Boolean;
+{ A count from 1 to MaxColumns and a gap that is not negative. }
+function ColumnDefValid(const D: TColumnDef): Boolean;
+{ "2, 0.5in" or "3, 0.25in, BALANCED" or "OFF". }
+function ColumnDefLabel(const D: TColumnDef): UnicodeString;
 
 function AlignmentName(A: TParagraphAlign): UnicodeString;
 function TryAlignmentFromName(const AName: UnicodeString; out A: TParagraphAlign): Boolean;
@@ -741,7 +787,7 @@ end;
 
 function IsParagraphCode(AKind: TInlineKind): Boolean;
 begin
-  Result := AKind in [ikAlignment, ikIndent, ikSpacing, ikTabSet, ikPageSetup, ikList];
+  Result := AKind in [ikAlignment, ikIndent, ikSpacing, ikTabSet, ikPageSetup, ikList, ikColumns];
 end;
 
 function EmptyTabSet: TTabSet;
@@ -1358,6 +1404,87 @@ end;
 function TPageBreakElement.CodeLabel: UnicodeString;
 begin
   Result := 'PAGE BREAK';
+end;
+
+{ Columns }
+
+function NoColumns: TColumnDef;
+begin
+  Result.Count := 1;
+  Result.Gap := 0;
+  Result.Balanced := False;
+end;
+
+function MakeColumnDef(ACount: Integer; AGap: Double; ABalanced: Boolean): TColumnDef;
+begin
+  Result.Count := ACount;
+  Result.Gap := AGap;
+  Result.Balanced := ABalanced;
+  if ACount <= 1 then
+    Result := NoColumns;
+end;
+
+function ColumnDefEquals(const A, B: TColumnDef): Boolean;
+begin
+  if (A.Count <= 1) and (B.Count <= 1) then
+    Exit(True);
+  Result := (A.Count = B.Count) and (Abs(A.Gap - B.Gap) < 1e-9) and (A.Balanced = B.Balanced);
+end;
+
+function ColumnDefValid(const D: TColumnDef): Boolean;
+begin
+  Result := (D.Count >= 1) and (D.Count <= MaxColumns) and (D.Gap >= 0) and (D.Gap < 1e5);
+end;
+
+function ColumnDefLabel(const D: TColumnDef): UnicodeString;
+begin
+  if D.Count <= 1 then
+    Exit('OFF');
+  Result := UnicodeString(IntToStr(D.Count)) + ', ' + FormatNumber(Round(D.Gap / 72 * 1000) / 1000) + 'in';
+  if D.Balanced then
+    Result := Result + ', BALANCED';
+end;
+
+{ TColumnsElement }
+
+constructor TColumnsElement.Create(const ADef: TColumnDef);
+begin
+  inherited Create;
+  FDef := MakeColumnDef(ADef.Count, ADef.Gap, ADef.Balanced);   { 1 or less: none }
+end;
+
+function TColumnsElement.Kind: TInlineKind;
+begin
+  Result := ikColumns;
+end;
+
+function TColumnsElement.Clone: TInlineElement;
+begin
+  Result := TColumnsElement.Create(FDef);
+  Result.ID := ID;
+end;
+
+function TColumnsElement.CodeLabel: UnicodeString;
+begin
+  Result := 'COL DEF:' + ColumnDefLabel(FDef);
+end;
+
+{ TColumnBreakElement }
+
+function TColumnBreakElement.Kind: TInlineKind;
+begin
+  Result := ikColumnBreak;
+end;
+
+function TColumnBreakElement.Clone: TInlineElement;
+begin
+  Result := TColumnBreakElement.Create;
+  Result.ID := ID;
+end;
+
+function TColumnBreakElement.CodeLabel: UnicodeString;
+begin
+  Result := 'COLUMN BREAK';
 end;
 
 { TImageElement }

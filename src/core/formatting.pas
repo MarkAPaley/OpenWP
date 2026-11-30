@@ -27,7 +27,7 @@ uses
 type
   TFormattingProperty = (fpBold, fpItalic, fpUnderline, fpSuperscript, fpBlockProtect, fpFontFamily,
     fpFontSize, fpLanguage, fpDirection, fpAlignment, fpIndents, fpSpacing,
-    fpTabStops, fpPageSetup, fpImage, fpList);
+    fpTabStops, fpPageSetup, fpImage, fpList, fpColumns);
 
   TPropertyOrigin = (poDefault, poInline);
 
@@ -70,6 +70,7 @@ type
     LineSpacing: Double;
     TabStops: TTabSet;
     PageSetup: TPageSetup;
+    Columns: TColumnDef;
     { List item style and level (1 to MaxListLevel) from the last list code. }
     ListStyle: TListStyle;
     ListLevel: Integer;
@@ -168,6 +169,7 @@ begin
   Result.LineSpacing := D.LineSpacing;
   Result.TabStops := CopyTabSet(D.TabStops);
   Result.PageSetup := D.PageSetup;
+  Result.Columns := NoColumns;
   Result.ListStyle := lsNone;
   Result.ListLevel := 1;
   Result.ListScheme := nsParagraph;
@@ -287,6 +289,12 @@ begin
         Changed := not PageSetupEquals(State.PageSetup, TPageSetupElement(E).Setup);
         State.PageSetup := TPageSetupElement(E).Setup;
       end;
+    ikColumns:
+      begin
+        Prop := fpColumns;
+        Changed := not ColumnDefEquals(State.Columns, TColumnsElement(E).Def);
+        State.Columns := TColumnsElement(E).Def;
+      end;
     ikList:
       begin
         Prop := fpList;
@@ -389,6 +397,7 @@ begin
     fpPageSetup: Result := 'Page';
     fpImage: Result := 'Graphic';
     fpList: Result := 'List';
+    fpColumns: Result := 'Columns';
   end;
 end;
 
@@ -424,6 +433,7 @@ begin
         Result := UnicodeString(IntToStr(State.Image.PixelWidth) + 'x' + IntToStr(State.Image.PixelHeight));
     fpList: Result := UpperCase(ListCodeText(State.ListStyle, State.ListLevel, 0,
       State.ListScheme));
+    fpColumns: Result := ColumnDefLabel(State.Columns);
   end;
 end;
 

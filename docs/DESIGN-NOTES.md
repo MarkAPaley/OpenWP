@@ -1015,3 +1015,55 @@ used.  The same engine could drive optional underlining later.
   (`ContentsEqual`); if not, it starts that note again.  Change all runs over
   the body and every content code in one group, then goes on in the current
   note after the changed word.
+
+# Newspaper columns (2026-11-30)
+
+* **Scope**: newspaper columns only, with a balanced option, after
+  WordPerfect's [Col Def].  Parallel columns were left out (they are really a
+  table, and tables are undecided).  A separate `[COLUMN BREAK]` code
+  (Ctrl+Shift+Enter) keeps Ctrl+Enter a page break everywhere, so each code
+  means one thing.  Outside columns a column break acts as a page break, as
+  WordPerfect's does.
+* **The code** `TColumnsElement` (count, gap in points, balanced) is a
+  paragraph code like page setup: it applies to its whole paragraph and on
+  from there.  A count of 1 is "off"; `ColumnDefEquals` treats every count of
+  1 or less as the same.  Format > Columns uses `ApplyParagraphCode`: with a
+  selection the columns before come back after it, otherwise "from here on".
+* **Layout**: `BuildParagraph` breaks lines at the column width.  Placement
+  keeps the column in the page state (`Cols`, `Col`, `ColTop`, `ColMaxY`);
+  `NextColumn` replaces "new page" wherever a column fills up, and goes to a
+  new page after the last column.  "Has content" became two questions: is
+  there something in this column (space before, orphan/widow and block
+  protect decisions) and on this page (page breaks, header codes, paper
+  changes).  Columns that start low on a page and cannot take even one line
+  move on rather than overflow.
+* **X already includes the column**: `PlaceParagraph` shifts each line's X
+  and marker by the column offset (`SetLineColumn`, by difference, so cached
+  lines can be placed again).  Drawing, printing, PDF, caret, selection and
+  `ColumnAt` therefore needed no change; only `LineAtPoint` takes an X now to
+  pick the column, and Up/Down keep the goal X relative to the column.
+* **Balancing** happens in `Update` when a balanced block ends (a change of
+  columns, or the end of the document): the block's lines on its last page
+  are refilled greedily, raising the column height from total/columns by
+  the smallest overflow until they fit; gaps between paragraphs are kept,
+  dropped at the top of a column.  A column or page break on that page
+  leaves the columns as placed.  Because what follows decides where the
+  block ends, balanced paragraphs are placed again on every update (only
+  documents with balanced columns pay for that); the random-edit test checks
+  the result still equals a fresh layout.
+* **A hard break inside a word** now ends the line (the line breaker used to
+  look for a break only at the start of a word, so `one[PAGE BREAK]two`
+  stayed on one line).  Found while checking columns.
+* **Export**: ODT wraps runs of columns in `text:section` with a section
+  style (`text:dont-balance-text-columns` for unbalanced ones); Word gets a
+  continuous section per change of columns with `w:cols`.  Word balances
+  the columns of a section ended by a continuous break by itself and has no
+  setting against it, so the DOCX importer reads such columns as balanced.
+  WordPerfect 5.1 export leaves columns out: libwpd does not read 5.x column
+  codes, so there was no reference to check a written one against.
+* **WordPerfect 6 import** (libwpd's `WP6ColumnGroup`, subgroup 2): type,
+  count and the first gap; parallel columns are read as plain paragraphs.
+  In columns WordPerfect measures margins, margin adjustments and indent
+  stops across the whole page, so in the second column they include the
+  first column and the gap; `InColumn` takes the remainder.  Without it a
+  sample file had indents wider than a column and grew from 82 to 161 pages.

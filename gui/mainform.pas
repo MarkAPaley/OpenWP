@@ -157,6 +157,9 @@ type
     procedure DoAbout(Sender: TObject);
     procedure ZoomChanged(Sender: TObject);
     procedure DoPageBreak(Sender: TObject);
+    procedure DoColumnBreak(Sender: TObject);
+    procedure DoColumns(Sender: TObject);
+    function AskColumns(var ADef: TColumnDef): Boolean;
     procedure DoAlignLeft(Sender: TObject);
     procedure DoAlignCenter(Sender: TObject);
     procedure DoAlignRight(Sender: TObject);
@@ -531,6 +534,7 @@ begin
   AddItem(M, 'Suppress page number (this page)', @DoSuppressPageNumber);
   AddItem(M, 'Page set&up (whole document)...', @DoPageSetupAll);
   AddItem(M, 'Page setup from &here on...', @DoPageSetupHere);
+  AddItem(M, 'Colu&mns...', @DoColumns);
   AddItem(M, '-', nil);
   AddItem(M, 'Block &Protect (keep on one page)', @DoBlockProtect);
   AddItem(M, 'Make It F&it...', @DoMakeItFit);
@@ -540,6 +544,8 @@ begin
   AddItem(M, '&Header/Footer...', @DoHeaderFooter);
   AddItem(M, '&Footnote...', @DoFootnote, VK_F7, [ssCtrl]);
   AddItem(M, '&Edit footnote...', @DoEditFootnote, VK_F7, [ssCtrl, ssShift]);
+  AddItem(M, '-', nil);
+  AddItem(M, '&Column break', @DoColumnBreak, VK_RETURN, [ssCtrl, ssShift]);
   AddItem(M, '-', nil);
   AddItem(M, '&Date (as text)', @DoInsertDate, VK_D, [ssCtrl]);
   AddItem(M, '-', nil);
@@ -2430,6 +2436,64 @@ begin
   FEditor.InsertPageBreak;
 end;
 
+procedure TMainForm.DoColumnBreak(Sender: TObject);
+begin
+  FEditor.InsertColumnBreak;
+end;
+
+{ Asks for newspaper columns: how many (1 for none), the gap between them
+  and whether they are balanced. }
+function TMainForm.AskColumns(var ADef: TColumnDef): Boolean;
+var
+  Vals: array[0..2] of string;
+  N: Integer;
+  Gap: Double;
+  Bal: string;
+begin
+  Result := False;
+  if ADef.Count > 1 then
+  begin
+    Vals[0] := IntToStr(ADef.Count);
+    Vals[1] := NumText(ADef.Gap / 72);
+  end
+  else
+  begin
+    Vals[0] := '2';
+    Vals[1] := '0.5';
+  end;
+  if ADef.Balanced then Vals[2] := 'yes' else Vals[2] := 'no';
+  if not AskFields('Columns', ['Number of columns (1 ends columns)',
+    'Space between columns (inches)', 'Balanced: even lengths at the end (yes, no)'], Vals) then
+    Exit;
+  if not TryStrToInt(Trim(Vals[0]), N) or (N < 1) or (N > MaxColumns) then
+  begin
+    ShowMessage(Format('Please enter a number of columns from 1 to %d.', [MaxColumns]));
+    Exit;
+  end;
+  if not ParseNum(Vals[1], Gap) or (Gap < 0) then
+  begin
+    ShowMessage('Please enter the space between columns as a number of inches.');
+    Exit;
+  end;
+  Bal := LowerCase(Trim(Vals[2]));
+  if (Bal <> 'yes') and (Bal <> 'no') and (Bal <> 'y') and (Bal <> 'n') then
+  begin
+    ShowMessage('Please enter yes or no for balanced columns.');
+    Exit;
+  end;
+  ADef := MakeColumnDef(N, Gap * 72, (Bal = 'yes') or (Bal = 'y'));
+  Result := True;
+end;
+
+procedure TMainForm.DoColumns(Sender: TObject);
+var
+  D: TColumnDef;
+begin
+  D := FEditor.ParagraphFormatAtCaret.Columns;
+  if AskColumns(D) then
+    FEditor.SetColumns(D);
+end;
+
 procedure TMainForm.ZoomChanged(Sender: TObject);
 begin
   UpdateStatus;
@@ -2642,6 +2706,7 @@ var
   PnPos: TPageNumPosition;
   PnSty: TPageNumStyle;
   PnWhole: Boolean;
+  ColDef: TColumnDef;
   PnNum: Integer;
   LLevel, LStart: Integer;
   LScheme: TNumberScheme;
@@ -2708,6 +2773,12 @@ begin
         if AskGraphic(UTF8Encode(TImageElement(E).Name), DblValue, Place) then
           NewCode := TImageElement.CreatePlaced(TImageElement(E).Image, DblValue,
             TImageElement(E).Name, Place);
+      end;
+    ikColumns:
+      begin
+        ColDef := TColumnsElement(E).Def;
+        if AskColumns(ColDef) then
+          NewCode := TColumnsElement.Create(ColDef);
       end;
     ikIndent, ikSpacing, ikPageSetup:
       ShowMessage('Use the Format menu (Paragraph, Page setup) to change this code, ' +
@@ -2776,6 +2847,8 @@ begin
   else
     if E.Kind = ikPageBreak then
       ShowMessage('A page break has nothing to change. Delete it to remove the break.')
+    else if E.Kind = ikColumnBreak then
+      ShowMessage('A column break has nothing to change. Delete it to remove the break.')
     else
       ShowMessage('This code comes from a newer version and cannot be edited here.');
   end;

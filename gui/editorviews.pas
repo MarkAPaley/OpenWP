@@ -327,7 +327,10 @@ begin
     VK_NEXT: Ed.SetCaret(Ed.Caret.Paragraph + 10, 0, Extend);
     VK_BACK: if Ctrl then Ed.DeleteWordBackward else Ed.DeleteBackward;
     VK_DELETE: if Ctrl then Ed.DeleteWordForward else Ed.DeleteForward;
-    VK_RETURN: if Ctrl then Ed.InsertPageBreak else Ed.InsertParagraphBreak;
+    VK_RETURN:
+      if Ctrl and Extend then Ed.InsertColumnBreak
+      else if Ctrl then Ed.InsertPageBreak
+      else Ed.InsertParagraphBreak;
     VK_TAB:
       { In a list item Tab and Shift+Tab change the level. }
       if Ed.ListLevelKeysApply then
@@ -959,13 +962,14 @@ begin
     Pg := 0;
     LocalY := Doc - MarginY;
   end;
-  FLayout.LineAtPoint(Pg, LocalY, PI, Line);
+  FLayout.LineAtPoint(Pg, X + FScrollX - TextOriginX(Pg), LocalY, PI, Line);
   Pg := FLayout.Paragraphs[PI].Lines[Line].Page;
   Col := FLayout.ColumnAt(PI, Line, X + FScrollX - TextOriginX(Pg));
   FEditor.SetCaretAtTextColumn(PI, Col, Extend);
 end;
 
-{ Up and down move by visual line and keep the horizontal position. }
+{ Up and down move by visual line and keep the horizontal position (within
+  the column, so it carries from one column to the next). }
 procedure TDocumentView.MoveVertical(ADelta: Integer; Extend: Boolean);
 var
   C: TCaretPos;
@@ -975,6 +979,7 @@ begin
   EnsureLayout;
   C := FEditor.Caret;
   X := FLayout.CaretPoint(C.Paragraph, FEditor.TextColumnOf(C), Line);
+  X := X - FLayout.Paragraphs[C.Paragraph].Lines[Line].ColX;
   if FGoalX >= 0 then
     X := FGoalX;
   TargetPara := C.Paragraph;
@@ -999,7 +1004,8 @@ begin
     end;
     TargetLine := 0;
   end;
-  Col := FLayout.ColumnAt(TargetPara, TargetLine, X);
+  Col := FLayout.ColumnAt(TargetPara, TargetLine,
+    X + FLayout.Paragraphs[TargetPara].Lines[TargetLine].ColX);
   FKeepGoal := True;
   try
     FEditor.SetCaretAtTextColumn(TargetPara, Col, Extend);
@@ -1452,8 +1458,8 @@ begin
     ikFontFamily, ikFontSize: Result := RGBToColor(78, 154, 6);
     ikLanguage, ikDirection: Result := RGBToColor(117, 80, 123);
     ikAlignment, ikIndent, ikSpacing, ikTabSet, ikList: Result := RGBToColor(17, 125, 130);
-    ikPageSetup: Result := RGBToColor(143, 89, 2);
-    ikPageBreak: Result := RGBToColor(164, 0, 0);
+    ikPageSetup, ikColumns: Result := RGBToColor(143, 89, 2);
+    ikPageBreak, ikColumnBreak: Result := RGBToColor(164, 0, 0);
     ikImage: Result := RGBToColor(193, 125, 17);
     ikHeaderFooter, ikFootnote, ikPageNumber: Result := RGBToColor(92, 53, 102);
   else

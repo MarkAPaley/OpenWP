@@ -23,6 +23,7 @@ type
     procedure RejectsMalformedAndUnsupportedInput;
     procedure StylesAndMetadataRoundTrip;
     procedure PageBreakRoundTrips;
+    procedure ColumnCodesRoundTrip;
     procedure IdenticalPicturesAreStoredOnce;
   end;
 
@@ -284,6 +285,28 @@ begin
     AssertTrue('equal', DocumentsEqual(A, B));
     AssertTrue('kind', B.Paragraphs[0][1].Kind = ikPageBreak);
     AssertU('shown as a code', 'one[PAGE BREAK][PARA]' + #10 + 'two[PARA]', RevealCodesText(B));
+  finally
+    A.Free;
+    B.Free;
+  end;
+end;
+
+procedure TXmlTests.ColumnCodesRoundTrip;
+var
+  A, B: TDocument;
+begin
+  A := TDocument.Create;
+  B := TDocument.Create;
+  try
+    A.AppendElement(A.Paragraphs[0], TColumnsElement.Create(MakeColumnDef(3, 18, True)));
+    A.AppendText(A.Paragraphs[0], 'one');
+    A.AppendElement(A.Paragraphs[0], TColumnBreakElement.Create);
+    A.AppendElement(A.AppendParagraph, TColumnsElement.Create(NoColumns));
+    LoadFromString(B, ToXml(A));
+    AssertTrue('equal', DocumentsEqual(A, B));
+    AssertTrue('balanced kept', TColumnsElement(B.Paragraphs[0][0]).Def.Balanced);
+    AssertU('shown as codes', '[COL DEF:3, 0.25in, BALANCED]one[COLUMN BREAK][PARA]' + #10 +
+      '[COL DEF:OFF][PARA]', RevealCodesText(B));
   finally
     A.Free;
     B.Free;

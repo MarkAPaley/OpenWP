@@ -10,7 +10,7 @@ interface
 
 uses
   SysUtils, Types, fpcunit, testregistry, DocumentTokens, Formatting,
-  DocumentModel, Bidi, Layout, UnicodeUtils, Editor, TestHelpers;
+  DocumentModel, Bidi, Layout, UnicodeUtils, Editor, RevealCodes, TestHelpers;
 
 type
   TFixedMeasurer = class(TTextMeasurer)
@@ -122,6 +122,42 @@ type
     procedure WidthChangeRelaysEverything;
     procedure DeletedParagraphsLeaveTheCache;
     procedure RandomEditsKeepTheLayoutIdenticalToAFreshOne;
+  end;
+
+  { Newspaper columns: pages 210 wide and 100 high, two columns of 100 with
+    a gap of 10, lines 12 high (eight to a column) and one nine-letter word
+    to a line, as in TPaginationTests. }
+  TColumnTests = class(TTestCase)
+  private
+    Doc: TDocument;
+    M: TFixedMeasurer;
+    L: TDocumentLayout;
+    function Words(K: Integer): UnicodeString;
+    function AddPara(K: Integer): TParagraph;
+    procedure SetCols(P: TParagraph; ACount: Integer; ABalanced: Boolean = False);
+    procedure Make;
+    function MatchesFreshLayout: Boolean;
+  protected
+    procedure SetUp; override;
+    procedure TearDown; override;
+  published
+    procedure LinesAreAsWideAsAColumn;
+    procedure TextFlowsIntoTheSecondColumn;
+    procedure AfterTheLastColumnComesTheNextPage;
+    procedure ColumnsStartBelowTheTextBeforeThem;
+    procedure TextAfterColumnsGoesBelowTheLongest;
+    procedure ColumnBreakAfterAParagraph;
+    procedure ColumnBreakInsideAParagraph;
+    procedure ColumnBreakOutsideColumnsIsAPageBreak;
+    procedure BreakInsideAWordStillBreaks;
+    procedure PageBreakInColumnsStartsANewPage;
+    procedure BalancedColumnsEndLevel;
+    procedure BalancedColumnsAtTheEndOfTheDocument;
+    procedure BalancedColumnsOnTheirLastPageOnly;
+    procedure WithoutPagesColumnsOnlyNarrowTheLines;
+    procedure ClickPicksTheColumn;
+    procedure EditsMatchAFreshLayout;
+    procedure EditorSetsColumnsForASelection;
   end;
 
 implementation
@@ -715,13 +751,13 @@ var
 begin
   AddPara(12);
   Make(100);
-  L.LineAtPoint(1, 5, PI, LI);
+  L.LineAtPoint(1, 0, 5, PI, LI);
   AssertEquals('first line of page 2 is line 8', 8, LI);
-  L.LineAtPoint(0, 1000, PI, LI);
+  L.LineAtPoint(0, 0, 1000, PI, LI);
   AssertEquals('below the text: last line of page 1', 7, LI);
-  L.LineAtPoint(0, -50, PI, LI);
+  L.LineAtPoint(0, 0, -50, PI, LI);
   AssertEquals('above the text: first line', 0, LI);
-  L.LineAtPoint(9, 0, PI, LI);
+  L.LineAtPoint(9, 0, 0, PI, LI);
   AssertEquals('past the last page: clamped', 8, LI);
 end;
 
@@ -997,10 +1033,341 @@ begin
     end;
 end;
 
+{ TColumnTests }
+
+procedure TColumnTests.SetUp;
+begin
+  Doc := TDocument.Create;
+  M := TFixedMeasurer.Create;
+  L := nil;
+end;
+
+procedure TColumnTests.TearDown;
+begin
+  L.Free;
+  M.Free;
+  Doc.Free;
+end;
+
+function TColumnTests.Words(K: Integer): UnicodeString;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 1 to K do
+    if I < K then Result := Result + 'aaaaaaaaa ' else Result := Result + 'aaaaaaaaa';
+end;
+
+function TColumnTests.AddPara(K: Integer): TParagraph;
+begin
+  if (Doc.ParagraphCount = 1) and (Doc.Paragraphs[0].Count = 0) then
+    Result := Doc.Paragraphs[0]
+  else
+    Result := Doc.AppendParagraph;
+  Doc.AppendText(Result, Words(K));
+end;
+
+procedure TColumnTests.SetCols(P: TParagraph; ACount: Integer; ABalanced: Boolean);
+var
+  I: Integer;
+begin
+  for I := 0 to Doc.ParagraphCount - 1 do
+    if Doc.Paragraphs[I] = P then
+      Doc.InsertCode(Doc.SlotToPosition(I, 0),
+        TColumnsElement.Create(MakeColumnDef(ACount, 10, ABalanced)));
+end;
+
+procedure TColumnTests.Make;
+begin
+  L.Free;
+  L := TDocumentLayout.Create(Doc, M, 210, 4);
+  L.PageHeight := 100;
+  L.Build;
+end;
+
+function TColumnTests.MatchesFreshLayout: Boolean;
+var
+  Fresh: TDocumentLayout;
+begin
+  Fresh := TDocumentLayout.Create(Doc, M, L.Width, L.ParagraphGap);
+  try
+    Fresh.PageHeight := L.PageHeight;
+    Fresh.Build;
+    Result := LayoutsEqual(L, Fresh);
+  finally
+    Fresh.Free;
+  end;
+end;
+
+procedure TColumnTests.LinesAreAsWideAsAColumn;
+var
+  P: TParagraph;
+begin
+  P := AddPara(0);
+  Doc.AppendText(P, 'aaaa aaaa aaaa');   { 140 wide: fits the page, not a column }
+  SetCols(P, 2);
+  Make;
+  AssertEquals('column width', 100.0, L.Paragraphs[0].ColW, 1e-9);
+  AssertEquals('wrapped', 2, Length(L.Paragraphs[0].Lines));
+end;
+
+procedure TColumnTests.TextFlowsIntoTheSecondColumn;
+begin
+  SetCols(AddPara(12), 2);
+  Make;
+  AssertEquals('one page', 1, L.PageCount);
+  AssertEquals('line 8 in the first column', 0, L.Paragraphs[0].Lines[7].Col);
+  AssertEquals('line 9 in the second column', 1, L.Paragraphs[0].Lines[8].Col);
+  AssertEquals('at the top', 0.0, L.Paragraphs[0].Lines[8].PageY, 1e-9);
+  AssertEquals('column offset', 110.0, L.Paragraphs[0].Lines[8].ColX, 1e-9);
+  AssertEquals('X includes the offset', 110.0, L.Paragraphs[0].Lines[8].X, 1e-9);
+  AssertEquals('same page', 0, L.Paragraphs[0].Lines[11].Page);
+end;
+
+procedure TColumnTests.AfterTheLastColumnComesTheNextPage;
+begin
+  SetCols(AddPara(20), 2);
+  Make;
+  AssertEquals('two pages', 2, L.PageCount);
+  AssertEquals('line 16 ends column 2', 1, L.Paragraphs[0].Lines[15].Col);
+  AssertEquals('line 17 page', 1, L.Paragraphs[0].Lines[16].Page);
+  AssertEquals('line 17 column', 0, L.Paragraphs[0].Lines[16].Col);
+  AssertEquals('line 17 at the top', 0.0, L.Paragraphs[0].Lines[16].PageY, 1e-9);
+  AssertEquals('back at the left', 0.0, L.Paragraphs[0].Lines[16].X, 1e-9);
+end;
+
+procedure TColumnTests.ColumnsStartBelowTheTextBeforeThem;
+begin
+  AddPara(6);               { two words to a full-width line: 0..36, gap: 40 }
+  SetCols(AddPara(6), 2);   { 60 left: 5 lines, but no lone last line: 4 + 2 }
+  Make;
+  AssertEquals('starts below', 40.0, L.Paragraphs[1].Lines[0].PageY, 1e-9);
+  AssertEquals('four in the first column', 0, L.Paragraphs[1].Lines[3].Col);
+  AssertEquals('fifth in the second', 1, L.Paragraphs[1].Lines[4].Col);
+  AssertEquals('second column starts at the same height', 40.0,
+    L.Paragraphs[1].Lines[4].PageY, 1e-9);
+end;
+
+procedure TColumnTests.TextAfterColumnsGoesBelowTheLongest;
+var
+  P: TParagraph;
+begin
+  AddPara(6);
+  SetCols(AddPara(6), 2);   { first column 40..88, second 40..64 }
+  P := AddPara(1);
+  SetCols(P, 1);
+  Make;
+  AssertEquals('below the longest column', 88.0, L.Paragraphs[2].Lines[0].PageY, 1e-9);
+  AssertEquals('full width again', 0, L.Paragraphs[2].Lines[0].Col);
+  AssertEquals('page width', 210.0, L.Paragraphs[2].ColW, 1e-9);
+end;
+
+procedure TColumnTests.ColumnBreakAfterAParagraph;
+var
+  P: TParagraph;
+begin
+  P := AddPara(1);
+  SetCols(P, 2);
+  Doc.AppendElement(P, TColumnBreakElement.Create);
+  AddPara(1);
+  Make;
+  AssertTrue('flag', L.Paragraphs[0].ColBreakAfter);
+  AssertFalse('not a page break', L.Paragraphs[0].PageBreakAfter);
+  AssertEquals('second column', 1, L.Paragraphs[1].Lines[0].Col);
+  AssertEquals('same page', 0, L.Paragraphs[1].FirstPage);
+  AssertEquals('top', 0.0, L.Paragraphs[1].Lines[0].PageY, 1e-9);
+end;
+
+procedure TColumnTests.ColumnBreakInsideAParagraph;
+var
+  P: TParagraph;
+begin
+  P := AddPara(0);
+  SetCols(P, 2);
+  Doc.AppendText(P, 'aaaaaaaaa ');
+  Doc.AppendElement(P, TColumnBreakElement.Create);
+  Doc.AppendText(P, 'bbbbbbbbb ');
+  Doc.AppendElement(P, TColumnBreakElement.Create);
+  Doc.AppendText(P, 'ccccccccc');
+  Make;
+  AssertEquals('three lines', 3, Length(L.Paragraphs[0].Lines));
+  AssertTrue('break before line 2', L.Paragraphs[0].Lines[1].ColBreakBefore);
+  AssertFalse('not a page break', L.Paragraphs[0].Lines[1].PageBreakBefore);
+  AssertEquals('line 2 column', 1, L.Paragraphs[0].Lines[1].Col);
+  AssertEquals('line 2 page', 0, L.Paragraphs[0].Lines[1].Page);
+  AssertEquals('line 3 page', 1, L.Paragraphs[0].Lines[2].Page);
+  AssertEquals('line 3 column', 0, L.Paragraphs[0].Lines[2].Col);
+end;
+
+procedure TColumnTests.ColumnBreakOutsideColumnsIsAPageBreak;
+var
+  P: TParagraph;
+begin
+  P := AddPara(1);
+  Doc.AppendElement(P, TColumnBreakElement.Create);
+  AddPara(1);
+  Make;
+  AssertEquals('next page', 1, L.Paragraphs[1].FirstPage);
+end;
+
+procedure TColumnTests.BreakInsideAWordStillBreaks;
+var
+  P: TParagraph;
+begin
+  P := AddPara(0);
+  SetCols(P, 2);
+  Doc.AppendText(P, 'left.');
+  Doc.AppendElement(P, TColumnBreakElement.Create);
+  Doc.AppendText(P, 'right.');
+  Doc.AppendElement(P, TPageBreakElement.Create);
+  Doc.AppendText(P, 'next');
+  Make;
+  AssertEquals('three lines', 3, Length(L.Paragraphs[0].Lines));
+  AssertEquals('second column', 1, L.Paragraphs[0].Lines[1].Col);
+  AssertEquals('then the next page', 1, L.Paragraphs[0].Lines[2].Page);
+end;
+
+procedure TColumnTests.PageBreakInColumnsStartsANewPage;
+var
+  P: TParagraph;
+begin
+  P := AddPara(1);
+  SetCols(P, 2);
+  Doc.AppendElement(P, TPageBreakElement.Create);
+  AddPara(1);
+  Make;
+  AssertEquals('next page', 1, L.Paragraphs[1].FirstPage);
+  AssertEquals('first column', 0, L.Paragraphs[1].Lines[0].Col);
+end;
+
+procedure TColumnTests.BalancedColumnsEndLevel;
+var
+  P: TParagraph;
+begin
+  SetCols(AddPara(6), 2, True);
+  P := AddPara(1);
+  SetCols(P, 1);
+  Make;
+  AssertEquals('three in the first column', 0, L.Paragraphs[0].Lines[2].Col);
+  AssertEquals('fourth in the second', 1, L.Paragraphs[0].Lines[3].Col);
+  AssertEquals('at the top', 0.0, L.Paragraphs[0].Lines[3].PageY, 1e-9);
+  AssertEquals('offset', 110.0, L.Paragraphs[0].Lines[3].X, 1e-9);
+  AssertEquals('text after goes below both, with the gap', 40.0,
+    L.Paragraphs[1].Lines[0].PageY, 1e-9);
+  AssertTrue('a second update gives the same', MatchesFreshLayout);
+  L.Update;
+  AssertTrue('and again', MatchesFreshLayout);
+  AssertEquals('still balanced', 1, L.Paragraphs[0].Lines[3].Col);
+end;
+
+procedure TColumnTests.BalancedColumnsAtTheEndOfTheDocument;
+begin
+  SetCols(AddPara(5), 2, True);
+  Make;
+  AssertEquals('three in the first column', 0, L.Paragraphs[0].Lines[2].Col);
+  AssertEquals('two in the second', 1, L.Paragraphs[0].Lines[3].Col);
+  AssertEquals('second column top', 0.0, L.Paragraphs[0].Lines[3].PageY, 1e-9);
+end;
+
+procedure TColumnTests.BalancedColumnsOnTheirLastPageOnly;
+begin
+  SetCols(AddPara(20), 2, True);   { page 1 full; 4 lines left for page 2 }
+  Make;
+  AssertEquals('page 1 second column full', 1, L.Paragraphs[0].Lines[15].Col);
+  AssertEquals('page 1 bottom', 84.0, L.Paragraphs[0].Lines[15].PageY, 1e-9);
+  AssertEquals('page 2: two in the first column', 0, L.Paragraphs[0].Lines[17].Col);
+  AssertEquals('page 2: then the second', 1, L.Paragraphs[0].Lines[18].Col);
+  AssertEquals('page 2', 1, L.Paragraphs[0].Lines[18].Page);
+end;
+
+procedure TColumnTests.WithoutPagesColumnsOnlyNarrowTheLines;
+begin
+  SetCols(AddPara(12), 2);
+  L.Free;
+  L := TDocumentLayout.Create(Doc, M, 210, 4);
+  L.PageHeight := 0;
+  L.Build;
+  AssertEquals('one column of lines', 0, L.Paragraphs[0].Lines[11].Col);
+  AssertEquals('stacked', 132.0, L.Paragraphs[0].Lines[11].PageY, 1e-9);
+  AssertEquals('narrow', 100.0, L.Paragraphs[0].ColW, 1e-9);
+end;
+
+procedure TColumnTests.ClickPicksTheColumn;
+var
+  PI, LI: Integer;
+begin
+  SetCols(AddPara(12), 2);
+  Make;
+  L.LineAtPoint(0, 150, 5, PI, LI);
+  AssertEquals('top of the second column', 8, LI);
+  L.LineAtPoint(0, 20, 5, PI, LI);
+  AssertEquals('top of the first column', 0, LI);
+  L.LineAtPoint(0, 150, 90, PI, LI);
+  AssertEquals('below the end of the second column', 11, LI);
+  L.LineAtPoint(0, 104, 30, PI, LI);
+  AssertEquals('in the gap, nearer the first', 2, LI);
+end;
+
+procedure TColumnTests.EditsMatchAFreshLayout;
+var
+  I: Integer;
+  P: TParagraph;
+begin
+  AddPara(2);
+  SetCols(AddPara(5), 3);
+  for I := 1 to 6 do
+    AddPara(I);
+  P := AddPara(2);
+  SetCols(P, 2, True);
+  AddPara(9);
+  Make;
+  AssertTrue('first build', MatchesFreshLayout);
+  for I := 0 to Doc.ParagraphCount - 1 do
+  begin
+    Doc.AppendText(Doc.Paragraphs[I], ' aaaaaaaaa');
+    L.Update;
+    AssertTrue('after growing paragraph ' + IntToStr(I), MatchesFreshLayout);
+  end;
+  Doc.InsertCode(Doc.SlotToPosition(4, 0), TColumnBreakElement.Create);
+  L.Update;
+  AssertTrue('after a column break', MatchesFreshLayout);
+  Doc.RemoveElement(1, 0);
+  L.Update;
+  AssertTrue('after removing the first columns', MatchesFreshLayout);
+end;
+
+procedure TColumnTests.EditorSetsColumnsForASelection;
+var
+  Ed: TEditor;
+begin
+  AddPara(1);
+  AddPara(1);
+  AddPara(1);
+  Ed := TEditor.Create(Doc);
+  try
+    Ed.SetCaret(1, 0, False);
+    Ed.SetCaret(1, 1, True);
+    Ed.SetColumns(MakeColumnDef(2, 36, False));
+    AssertU('columns for the selection, then back to none',
+      'aaaaaaaaa[PARA]' + #10 + '[COL DEF:2, 0.5in]aaaaaaaaa[PARA]' + #10 +
+      '[COL DEF:OFF]aaaaaaaaa[PARA]', RevealCodesText(Doc));
+    Ed.SetCaret(0, 0, False);
+    Ed.SetColumns(MakeColumnDef(3, 18, True));
+    AssertU('from here on: the first paragraph', '[COL DEF:3, 0.25in, BALANCED]aaaaaaaaa[PARA]',
+      Copy(RevealCodesText(Doc), 1, 44));
+    Ed.SetCaret(0, 0, False);
+    Ed.InsertColumnBreak;
+    AssertEquals('break splits the paragraph', 4, Doc.ParagraphCount);
+  finally
+    Ed.Free;
+  end;
+end;
+
 initialization
   RegisterTest(TBidiTests);
   RegisterTest(TLayoutTests);
   RegisterTest(TPaginationTests);
   RegisterTest(TIncrementalTests);
+  RegisterTest(TColumnTests);
 
 end.

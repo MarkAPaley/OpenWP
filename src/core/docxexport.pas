@@ -144,6 +144,7 @@ type
     PPr: UnicodeString;       { paragraph properties, without section properties }
     Content: UnicodeString;
     Setup: TPageSetup;
+    Cols: TColumnDef;
   end;
 
   TDocxExporter = class
@@ -190,6 +191,7 @@ type
     procedure ExportParagraph(P: TParagraph; var AState: TFormattingState);
     function SectionXml(const ASetup: TPageSetup; ASection: Integer = -1;
       ARestart: Boolean = False; AContinuous: Boolean = False): UnicodeString;
+    function ColumnsXml(const ACols: TColumnDef): UnicodeString;
     function DocumentXml: UnicodeString;
     function StylesXml: UnicodeString;
     function SettingsXml: UnicodeString;
@@ -524,7 +526,7 @@ begin
         SawText := True;
       end;
     end
-    else if E.Kind <> ikPageBreak then
+    else if not (E.Kind in [ikPageBreak, ikColumnBreak]) then
     begin
       ApplyElement(Probe, E);
       if Probe.BlockProtect then
@@ -578,6 +580,11 @@ begin
           end;
         ikPageBreak:
           BreakPending := True;
+        ikColumnBreak:
+          begin
+            Content.Append(UnicodeString('<w:r><w:br w:type="column"/></w:r>'));
+            HasContent := True;
+          end;
         ikFootnote:
           begin
             PendingMark := True;
@@ -605,6 +612,7 @@ begin
   end;
   Para.PPr := ParaPropsXml(Fmt, AState, RTL, BreakHere);
   Para.Setup := Fmt.PageSetup;
+  Para.Cols := Fmt.Columns;
   SetLength(FParas, Length(FParas) + 1);
   FParas[High(FParas)] := Para;
 end;
@@ -669,6 +677,17 @@ begin
     Result := Result + '/>';
   end;
   Result := Result + '</w:sectPr>';
+end;
+
+{ Newspaper columns of a section (Word balances the columns of a section
+  that a continuous section break ends by itself). }
+function TDocxExporter.ColumnsXml(const ACols: TColumnDef): UnicodeString;
+begin
+  if ACols.Count > 1 then
+    Result := '<w:cols w:num="' + UnicodeString(IntToStr(ACols.Count)) + '" w:space="' +
+      Twips(ACols.Gap) + '"/>'
+  else
+    Result := '';
 end;
 
 { The header and footer references of a section (every kind is given, so
@@ -852,17 +871,23 @@ var
   SB: TUnicodeStringBuilder;
   I, K, SecStart: Integer;
   PPr: UnicodeString;
-  NewPaper, NewDesign: Boolean;
+  NewPaper, NewDesign, NewCols, SecContinuous: Boolean;
 
-  { The properties of the Word section of paragraphs AFirst..ALast. }
+  { The properties of the Word section of paragraphs AFirst..ALast; the
+    columns go in before its end. }
   function WordSection(AFirst, ALast: Integer; AContinuous: Boolean): UnicodeString;
   var
     D: Integer;
   begin
     if Length(FSections) = 0 then
-      Exit(SectionXml(FParas[ALast].Setup));
-    D := SectionOfParagraph(FSections, AFirst);
-    Result := SectionXml(FParas[ALast].Setup, D, FSections[D].Paragraph = AFirst, AContinuous);
+      Result := SectionXml(FParas[ALast].Setup, -1, False, AContinuous)
+    else
+    begin
+      D := SectionOfParagraph(FSections, AFirst);
+      Result := SectionXml(FParas[ALast].Setup, D, FSections[D].Paragraph = AFirst, AContinuous);
+    end;
+    Insert(ColumnsXml(FParas[ALast].Cols), Result,
+      Pos(UnicodeString('</w:sectPr>'), Result));
   end;
 
 begin
@@ -873,6 +898,7 @@ begin
     { A Word section ends before a paragraph whose paper differs (a new
       page) or that begins a design section (continuous). }
     SecStart := 0;
+    SecContinuous := False;
     for I := 0 to High(FParas) do
     begin
       PPr := FParas[I].PPr;
@@ -880,15 +906,18 @@ begin
       begin
         NewPaper := not PageSetupEquals(FParas[I].Setup, FParas[I + 1].Setup);
         NewDesign := (Length(FSections) > 0) and StartsSection(FSections, I + 1);
-        if NewPaper or NewDesign then
+        NewCols := not ColumnDefEquals(FParas[I].Cols, FParas[I + 1].Cols);
+        if NewPaper or NewDesign or NewCols then
         begin
-          PPr := PPr + WordSection(SecStart, I, False);
+          PPr := PPr + WordSection(SecStart, I, SecContinuous);
           SecStart := I + 1;
+          { A section that only changes the columns goes on on the same page. }
+          SecContinuous := NewCols and not NewPaper;
         end;
       end;
       { The section break is the page break of a paragraph that begins a
         section. }
-      if (I > 0) and (I = SecStart) then
+      if (I > 0) and (I = SecStart) and not SecContinuous then
       begin
         K := Pos(UnicodeString('<w:pageBreakBefore/>'), PPr);
         if K > 0 then
@@ -897,7 +926,7 @@ begin
       SB.Append(UnicodeString('<w:p><w:pPr>')).Append(PPr).Append(UnicodeString('</w:pPr>')).
         Append(FParas[I].Content).Append(UnicodeString('</w:p>'));
     end;
-    SB.Append(WordSection(SecStart, High(FParas), False));
+    SB.Append(WordSection(SecStart, High(FParas), SecContinuous));
     SB.Append(UnicodeString('</w:body></w:document>'));
     Result := SB.ToString;
   finally

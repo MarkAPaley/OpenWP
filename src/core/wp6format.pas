@@ -22,8 +22,11 @@ unit wp6format;
     * Headers, footers and footnotes are read from their text packets
       (endnotes as footnotes; a page number display in a header or footer
       becomes a page number code).
+    * Newspaper columns (plain and balanced) become column codes, and a
+      hard end of column inside them a column break; parallel columns are
+      read as plain paragraphs.
     * Skipped: comments, graphics and text boxes, watermarks, text that
-      WordPerfect marked as deleted (undo), columns, colour and redline.
+      WordPerfect marked as deleted (undo), colour and redline.
     * Document Initial Codes kept in the style area are not read; codes in the
       body are.  Password-protected files are rejected by WpdFormat.
 
@@ -252,6 +255,7 @@ type
     FBaseAlign: TParagraphAlign;
     FBaseFirst: Double;
     FColLeft, FColRight: Double;     { margin set, relative to the page margins }
+    FNewspaper: Boolean;             { inside newspaper columns }
     FParLeft, FParRight: Double;     { paragraph margin adjustment }
     FTemp: Boolean;
 
@@ -287,6 +291,7 @@ type
     procedure CloseParagraph;
     procedure CloseIfOpen;
     procedure PageBreak;
+    procedure ColumnBreak;
     procedure AddChar(ACode: Cardinal);
     procedure SaveTemp;
     procedure ApplyIndents;
@@ -295,7 +300,9 @@ type
     procedure SetPointSize(APoints: Double);
     procedure EolGroup(ASub, ADataStart, ANonDeletable: Integer);
     procedure PageGroup(ASub, ADataStart: Integer);
-    procedure ColumnGroup(ASub, ADataStart: Integer);
+    procedure ColumnGroup(ASub, ADataStart, ADataEnd: Integer);
+    procedure DefineColumns(ADataStart, ADataEnd: Integer);
+    function InColumn(ARel: Double): Double;
     procedure ParagraphGroup(ASub, ADataStart, ANonDeletable: Integer);
     procedure CharacterGroup(ASub, ADataStart: Integer);
     procedure StyleGroup(ASub, ADataStart: Integer);
@@ -543,6 +550,11 @@ begin
     FDoc.AppendElement(FPar, TPageSetupElement.Create(FWant.PageSetup));
     FState.PageSetup := FWant.PageSetup;
   end;
+  if not ColumnDefEquals(FWant.Columns, FState.Columns) then
+  begin
+    FDoc.AppendElement(FPar, TColumnsElement.Create(FWant.Columns));
+    FState.Columns := FWant.Columns;
+  end;
   if FWant.Alignment <> FState.Alignment then
   begin
     FDoc.AppendElement(FPar, TAlignmentElement.Create(FWant.Alignment));
@@ -756,6 +768,22 @@ begin
   CloseParagraph;
 end;
 
+{ A hard end of column: a column break in newspaper columns; elsewhere (in
+  parallel columns, which are read as plain paragraphs) it ends the
+  paragraph. }
+procedure TWp6Reader.ColumnBreak;
+begin
+  if not FNewspaper then
+  begin
+    CloseIfOpen;
+    Exit;
+  end;
+  FlushText;
+  OpenParagraph;
+  FDoc.AppendElement(FPar, TColumnBreakElement.Create);
+  CloseParagraph;
+end;
+
 procedure TWp6Reader.AddChar(ACode: Cardinal);
 begin
   if (ACode = 0) or TextHidden then
@@ -848,7 +876,7 @@ begin
     $04, $05, $06, $17, $18, $19, $1C:
       CloseParagraph;                                 { hard return }
     $07, $08, $1A, $1B:
-      CloseIfOpen;                                    { column break }
+      ColumnBreak;                                    { hard end of column }
     $09:
       PageBreak;                                      { hard page }
     $0A .. $13:
@@ -915,12 +943,32 @@ end;
 
 { Left/right margin set, in WPU from the page edge.  The first one before any
   text is the page margin, later ones are indents (as in the 5.x reader). }
-procedure TWp6Reader.ColumnGroup(ASub, ADataStart: Integer);
+{ In newspaper columns WordPerfect measures margins, margin adjustments and
+  indent stops across the page, so in a later column they count the columns
+  before it: what is left over is the position inside the column. }
+function TWp6Reader.InColumn(ARel: Double): Double;
+var
+  Pitch, TextW: Double;
+  N: Integer;
+begin
+  Result := ARel;
+  N := FWant.Columns.Count;
+  if not FNewspaper or (N <= 1) then
+    Exit;
+  TextW := FWant.PageSetup.Width - FWant.PageSetup.MarginLeft - FWant.PageSetup.MarginRight;
+  Pitch := (TextW - (N - 1) * FWant.Columns.Gap) / N + FWant.Columns.Gap;
+  if (Pitch > 1) and (Result >= Pitch) then
+    Result := Result - Floor(Result / Pitch) * Pitch;
+end;
+
+procedure TWp6Reader.ColumnGroup(ASub, ADataStart, ADataEnd: Integer);
 var
   M: Double;
 begin
   if (FGroupFlags and FlagIgnore) <> 0 then
     Exit;
+  if ASub = 2 then
+    DefineColumns(ADataStart, ADataEnd);
   if not (ASub in [0, 1]) then
     Exit;
   M := WpuToPt(U16(ADataStart));
@@ -936,11 +984,51 @@ begin
     FColRight := 0;
   end
   else if ASub = 0 then
-    FColLeft := M - FWant.PageSetup.MarginLeft
+    FColLeft := InColumn(M - FWant.PageSetup.MarginLeft)
   else
-    FColRight := M - FWant.PageSetup.MarginRight;
+    FColRight := InColumn(M - FWant.PageSetup.MarginRight);
   if not FTemp then
     ApplyIndents;
+end;
+
+{ Define text columns (after libwpd's WP6ColumnGroup): the type (newspaper,
+  balanced newspaper, parallel, parallel with block protect), a row spacing
+  (16.16), the number of columns, then column and gap widths in turn, each a
+  flag byte and a word: in WPU when the flag's low bit is set, otherwise a
+  fraction (of 0x10000) of the width between the margins.  0 or 1 columns
+  ends them.  The first gap is taken for all. }
+procedure TWp6Reader.DefineColumns(ADataStart, ADataEnd: Integer);
+var
+  Kind, N, Q, Flags: Integer;
+  Gap, TextW: Double;
+begin
+  if ADataStart + 6 > ADataEnd then
+    Exit;
+  Kind := U8(ADataStart) and $03;
+  N := U8(ADataStart + 5);
+  if (N <= 1) or (Kind >= 2) then
+  begin
+    FWant.Columns := NoColumns;
+    FNewspaper := False;
+    Exit;
+  end;
+  Gap := 36;
+  Q := ADataStart + 6 + 3;             { the first gap follows the first column }
+  if Q + 3 <= ADataEnd then
+  begin
+    Flags := U8(Q);
+    if (Flags and $01) <> 0 then
+      Gap := WpuToPt(U16(Q + 1))
+    else
+    begin
+      TextW := FWant.PageSetup.Width - FWant.PageSetup.MarginLeft - FWant.PageSetup.MarginRight;
+      Gap := U16(Q + 1) / 65536 * TextW;
+    end;
+    if (Gap < 0) or (Gap > 1000) then
+      Gap := 36;
+  end;
+  FWant.Columns := MakeColumnDef(Min(N, MaxColumns), Gap, Kind = 1);
+  FNewspaper := True;
 end;
 
 procedure TWp6Reader.ReadTabSet(ADataStart, ADataEnd: Integer);
@@ -1083,9 +1171,9 @@ begin
         if not LineStart then
           CloseParagraph;
         if ASub = $0C then
-          FParLeft := WpuToPt(S16(ADataStart))
+          FParLeft := InColumn(WpuToPt(S16(ADataStart)))
         else
-          FParRight := WpuToPt(S16(ADataStart));
+          FParRight := InColumn(WpuToPt(S16(ADataStart)));
         if not FTemp then
           ApplyIndents;
       end;
@@ -1158,7 +1246,7 @@ begin
   else
     Raw := 0;
   Known := (Raw > 0) and (Raw < $FFFE);
-  Pos := WpuToPt(Raw) - FWant.PageSetup.MarginLeft;
+  Pos := InColumn(WpuToPt(Raw) - FWant.PageSetup.MarginLeft);
 
   if LineStart then
     case Kind of
@@ -1219,7 +1307,7 @@ begin
     $B4, $C7:
       PageBreak;                                     { hard page }
     $B5, $B6, $C8, $C9:
-      CloseIfOpen;                                   { column break }
+      ColumnBreak;                                   { hard end of column }
     $BD .. $BF, $C0 .. $C6:
       CloseIfOpen;                                   { table row, cell, end }
   end;
@@ -1329,7 +1417,7 @@ begin
           case B of
             GrpEol: EolGroup(Sub, DS, ND);
             GrpPage: if not FSub then PageGroup(Sub, DS);
-            GrpColumn: if not FSub then ColumnGroup(Sub, DS);
+            GrpColumn: if not FSub then ColumnGroup(Sub, DS, Next);
             GrpHeaderFooter: if not FSub then HeaderFooterGroup(Sub, DS);
             GrpDisplayNumber: DisplayNumber(Sub);
             GrpParagraph: ParagraphGroup(Sub, DS, ND);

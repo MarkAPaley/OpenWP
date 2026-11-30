@@ -22,6 +22,7 @@ type
     procedure TitleAndDefaultsSurvive;
     procedure SpacesAndTabsSurvive;
     procedure PageBreakInTheMiddleSplitsTheParagraph;
+    procedure ColumnsSurviveARoundTrip;
     procedure EmptyDocumentRoundTrips;
     procedure PicturesAreStoredOnceAndFramed;
     procedure PicturesSurviveARoundTrip;
@@ -299,6 +300,53 @@ begin
     AssertU('first', 'before', B.Paragraphs[0].PlainText);
     AssertU('second', 'after', B.Paragraphs[1].PlainText);
     AssertTrue('break before the second', B.Paragraphs[1][0].Kind = ikPageBreak);
+  finally
+    B.Free;
+    A.Free;
+  end;
+end;
+
+{ Columns are text:sections; unbalanced ones say so; a column break is a
+  break before the paragraph. }
+procedure TOdfRoundTripTests.ColumnsSurviveARoundTrip;
+var
+  A, B: TDocument;
+  P: TParagraph;
+  I, Mid: Integer;
+  St: TFormattingState;
+begin
+  A := TDocument.Create;
+  A.AppendText(A.Paragraphs[0], 'title');
+  P := A.AppendParagraph;
+  A.AppendElement(P, TColumnsElement.Create(MakeColumnDef(2, 36, False)));
+  A.AppendText(P, 'left');
+  A.AppendElement(P, TColumnBreakElement.Create);
+  A.AppendText(P, 'right');
+  P := A.AppendParagraph;
+  A.AppendElement(P, TColumnsElement.Create(MakeColumnDef(3, 18, True)));
+  A.AppendText(P, 'three');
+  P := A.AppendParagraph;
+  A.AppendElement(P, TColumnsElement.Create(NoColumns));
+  A.AppendText(P, 'after');
+  B := Through(A);
+  try
+    Mid := -1;
+    for I := 0 to B.ParagraphCount - 1 do
+      if B.Paragraphs[I].PlainText = 'right' then
+        Mid := I;
+    AssertTrue('right found', Mid > 0);
+    AssertTrue('column break first', B.Paragraphs[Mid][0].Kind = ikColumnBreak);
+    St := B.GetFormattingAt(B.SlotToPosition(Mid, 1));
+    AssertEquals('two columns', 2, St.Columns.Count);
+    AssertEquals('gap', 36.0, St.Columns.Gap, 1e-6);
+    AssertFalse('not balanced', St.Columns.Balanced);
+    St := B.GetFormattingAt(B.SlotToPosition(Mid + 1, 1));
+    AssertEquals('three columns', 3, St.Columns.Count);
+    AssertTrue('balanced', St.Columns.Balanced);
+    St := B.GetFormattingAt(B.SlotToPosition(B.ParagraphCount - 1, 1));
+    AssertEquals('none after', 1, St.Columns.Count);
+    St := B.GetFormattingAt(B.SlotToPosition(0, 1));
+    AssertEquals('none before', 1, St.Columns.Count);
   finally
     B.Free;
     A.Free;

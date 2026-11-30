@@ -14,7 +14,11 @@ unit wpdformat;
       hard page breaks, the common extended characters.
     * Not carried: font faces, paragraph spacing before/after, first-line
       indent, language and text direction, headers/footers, footnotes, tables
-      and graphics (these are skipped on import).
+      and graphics (these are skipped on import).  Columns are not written
+      either (libwpd, the format reference, does not read WordPerfect 5.x
+      column codes, so a written one could not be checked); the text comes
+      out in one column and column breaks are left out.  WordPerfect 6 files
+      bring their newspaper columns in (see Wp6Format).
     * Written files were checked against libwpd (LibreOffice's WordPerfect
       import); they have not been opened in WordPerfect itself. }
 

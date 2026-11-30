@@ -33,6 +33,7 @@ type
     procedure ReadsHandBuiltWp6Document;
     procedure Wp6IndentsTabSetsAndHangingIndent;
     procedure Wp6HeadersAndFootnotes;
+    procedure Wp6NewspaperColumns;
   end;
 
 implementation
@@ -783,6 +784,49 @@ begin
     AssertTrue('adjusted', E <> nil);
     AssertEquals('quarter inch', 18.0, TIndentElement(E).Left, 1e-6);
     AssertEquals('first line', 36.0, TIndentElement(E).First, 1e-6);
+  finally
+    D.Free;
+  end;
+end;
+
+procedure TWpdTests.Wp6NewspaperColumns;
+var
+  Body: TBytes;
+  D: TDocument;
+  E: TInlineElement;
+begin
+  Body := nil;
+  { Define text columns: balanced newspaper, row spacing 0, two columns of
+    half the width each (relative, 0x8000) with a fixed 0.5" (600 WPU) gap. }
+  PutVar(Body, $D2, $02, [], [1, 0, 0, 0, 0, 2,
+    0, $00, $80,
+    1, 600 and $FF, 600 shr 8,
+    0, $00, $80]);
+  PutStr(Body, 'Left');
+  Put(Body, [$C9]);                      { hard end of column }
+  { [Lft Indent] measured from the page edge: 1" margin, a column of 3" and
+    the gap of 0.5", then 0.25" into the second column. }
+  PutVar(Body, $E0, $30, [], [5700 and $FF, 5700 shr 8]);
+  PutStr(Body, 'Right');
+  Put(Body, [$CC]);
+  PutVar(Body, $D2, $02, [], [0, 0, 0, 0, 0, 1]);   { columns off }
+  PutStr(Body, 'After');
+  D := LoadBytes(Wp6File('Times New Roman Regular', 600, Body));
+  try
+    AssertU('text', 'Left'#10'Right'#10'After', Plain(D));
+    E := FindKind(D.Paragraphs[0], ikColumns);
+    AssertTrue('columns', E <> nil);
+    AssertEquals('two', 2, TColumnsElement(E).Def.Count);
+    AssertEquals('gap', 36.0, TColumnsElement(E).Def.Gap, 1e-6);
+    AssertTrue('balanced', TColumnsElement(E).Def.Balanced);
+    AssertTrue('column break ends the first paragraph',
+      FindKind(D.Paragraphs[0], ikColumnBreak) <> nil);
+    E := FindKind(D.Paragraphs[1], ikIndent);
+    AssertTrue('indent', E <> nil);
+    AssertEquals('inside the second column', 18.0, TIndentElement(E).Left, 1e-6);
+    E := FindKind(D.Paragraphs[2], ikColumns);
+    AssertTrue('columns off', E <> nil);
+    AssertEquals('one', 1, TColumnsElement(E).Def.Count);
   finally
     D.Free;
   end;
