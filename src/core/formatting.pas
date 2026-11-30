@@ -27,7 +27,7 @@ uses
 type
   TFormattingProperty = (fpBold, fpItalic, fpUnderline, fpSuperscript, fpBlockProtect, fpFontFamily,
     fpFontSize, fpLanguage, fpDirection, fpAlignment, fpIndents, fpSpacing,
-    fpTabStops, fpPageSetup, fpImage, fpList, fpColumns);
+    fpTabStops, fpPageSetup, fpImage, fpList, fpColumns, fpTable);
 
   TPropertyOrigin = (poDefault, poInline);
 
@@ -71,6 +71,11 @@ type
     TabStops: TTabSet;
     PageSetup: TPageSetup;
     Columns: TColumnDef;
+    { The table the text is in (no widths: none), and the cell's column:
+      -1 after [TBL DEF] or [ROW] before the first [CELL] (the text there
+      is in the first cell). }
+    Table: TTableDef;
+    TblCol: Integer;
     { List item style and level (1 to MaxListLevel) from the last list code. }
     ListStyle: TListStyle;
     ListLevel: Integer;
@@ -114,6 +119,9 @@ function PropertyValueText(const State: TFormattingState;
   P: TFormattingProperty): UnicodeString;
 
 implementation
+
+uses
+  Math;
 
 function StandardDefaults: TDocumentDefaults;
 begin
@@ -170,6 +178,8 @@ begin
   Result.TabStops := CopyTabSet(D.TabStops);
   Result.PageSetup := D.PageSetup;
   Result.Columns := NoColumns;
+  Result.Table := NoTable;
+  Result.TblCol := -1;
   Result.ListStyle := lsNone;
   Result.ListLevel := 1;
   Result.ListScheme := nsParagraph;
@@ -295,6 +305,37 @@ begin
         Changed := not ColumnDefEquals(State.Columns, TColumnsElement(E).Def);
         State.Columns := TColumnsElement(E).Def;
       end;
+    ikTableDef:
+      begin
+        Prop := fpTable;
+        Changed := True;           { structure: never redundant }
+        State.Table := TTableDefElement(E).Def;
+        State.TblCol := -1;
+      end;
+    ikTableRow:
+      begin
+        Prop := fpTable;
+        Changed := True;
+        State.TblCol := -1;
+      end;
+    ikTableCell:
+      begin
+        Prop := fpTable;
+        Changed := True;
+        if InTable(State.Table) then
+        begin
+          Inc(State.TblCol);
+          if State.TblCol >= Length(State.Table.Widths) then
+            State.TblCol := 0;     { past the last column: a new row }
+        end;
+      end;
+    ikTableOff:
+      begin
+        Prop := fpTable;
+        Changed := True;
+        State.Table := NoTable;
+        State.TblCol := -1;
+      end;
     ikList:
       begin
         Prop := fpList;
@@ -398,6 +439,7 @@ begin
     fpImage: Result := 'Graphic';
     fpList: Result := 'List';
     fpColumns: Result := 'Columns';
+    fpTable: Result := 'Table';
   end;
 end;
 
@@ -434,6 +476,12 @@ begin
     fpList: Result := UpperCase(ListCodeText(State.ListStyle, State.ListLevel, 0,
       State.ListScheme));
     fpColumns: Result := ColumnDefLabel(State.Columns);
+    fpTable:
+      if InTable(State.Table) then
+        Result := UnicodeString(IntToStr(Length(State.Table.Widths))) + ' columns, cell ' +
+          UnicodeString(IntToStr(Max(State.TblCol, 0) + 1))
+      else
+        Result := 'OFF';
   end;
 end;
 

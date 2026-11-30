@@ -1117,6 +1117,10 @@ begin
     ikPageBreak: Result := True;
     ikColumns: Result := ColumnDefEquals(TColumnsElement(A).Def, TColumnsElement(B).Def);
     ikColumnBreak: Result := True;
+    ikTableDef: Result := TableDefEquals(TTableDefElement(A).Def, TTableDefElement(B).Def);
+    ikTableRow, ikTableOff: Result := True;
+    ikTableCell: Result := (TTableCellElement(A).OwnLines = TTableCellElement(B).OwnLines) and
+      (TTableCellElement(A).Lines = TTableCellElement(B).Lines);
     ikImage: Result := SameImage(TImageElement(A).Image, TImageElement(B).Image) and
       (TImageElement(A).Width = TImageElement(B).Width) and
       PlacementEquals(TImageElement(A).Placement, TImageElement(B).Placement);
@@ -1199,7 +1203,7 @@ end;
 function IsStructuralCode(AKind: TInlineKind): Boolean;
 begin
   Result := AKind in [ikUnknown, ikPageBreak, ikColumnBreak, ikHeaderFooter, ikFootnote, ikPageNumber,
-    ikPageNumbering];
+    ikPageNumbering, ikTableDef, ikTableRow, ikTableCell, ikTableOff];
 end;
 
 { The first words of a content document, for Reveal Codes. }

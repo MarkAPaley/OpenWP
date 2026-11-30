@@ -418,12 +418,13 @@ begin
       else if Ctrl then Ed.InsertPageBreak
       else Ed.InsertParagraphBreak;
     VK_TAB:
-      { In a list item Tab and Shift+Tab change the level. }
+      { In a list item Tab and Shift+Tab change the level; in a table they
+        go to the next or previous cell (Ctrl+Tab types a tab there). }
       if Ed.ListLevelKeysApply then
       begin
         if Extend then Ed.ChangeListLevel(-1) else Ed.ChangeListLevel(1);
       end
-      else
+      else if Ctrl or not Ed.MoveToCell(1 - 2 * Ord(Extend)) then
         Ed.TypeText(#9);
     VK_A: if Ctrl then Ed.SelectAll else Exit;
     VK_Z: if Ctrl and Extend then Ed.Redo else if Ctrl then Ed.Undo else Exit;
@@ -1086,7 +1087,9 @@ begin
     X := FGoalX;
   TargetPara := C.Paragraph;
   TargetLine := Line + ADelta;
-  if TargetLine < 0 then
+  { In a table, up and down go to the row above or below. }
+  if FLayout.TableVertical(C.Paragraph, Line, ADelta, TargetPara, TargetLine) then
+  else if TargetLine < 0 then
   begin
     Dec(TargetPara);
     if TargetPara < 0 then
@@ -1299,6 +1302,7 @@ var
   Objs: TPageObjectArray;
   PO: Integer;
   Decor: TPageDecor;
+  Rules: TRuleArray;
   BI, BP, BL: Integer;
   BLay: TDocumentLayout;
 
@@ -1430,6 +1434,31 @@ begin
       end;
     end;
 
+  { The ruled lines of tables. }
+  if FPageMode then
+  begin
+    Canvas.Pen.Color := clBlack;
+    Canvas.Pen.Width := Max(1, Round(FZoom));
+    for Pg := FirstPg to LastPg do
+    begin
+      Rules := FLayout.PageRules(Pg);
+      OX := TextOriginX(Pg);
+      for PO := 0 to High(Rules) do
+        Canvas.Line(OX + Round(Rules[PO].X1) - Sx, LineScreenY(Pg, Rules[PO].Y1) - Sy,
+          OX + Round(Rules[PO].X2) - Sx, LineScreenY(Pg, Rules[PO].Y2) - Sy);
+    end;
+    Canvas.Pen.Width := 1;
+  end
+  else
+  begin
+    Canvas.Pen.Color := clBlack;
+    Rules := FLayout.PageRules(0);
+    OX := TextOriginX(0);
+    for PO := 0 to High(Rules) do
+      Canvas.Line(OX + Round(Rules[PO].X1) - Sx, LineScreenY(0, Rules[PO].Y1) - Sy,
+        OX + Round(Rules[PO].X2) - Sx, LineScreenY(0, Rules[PO].Y2) - Sy);
+  end;
+
   { Headers, footers and footnotes. }
   if FPageMode and not FSheet then
   begin
@@ -1507,7 +1536,7 @@ begin
     else if (MarginY + Para.Top + Para.Height - Sy < 0) then
       Continue
     else if MarginY + Para.Top - Sy > ClientHeight then
-      Break;
+      Continue;          { (not Break: table cells stand side by side) }
     for I := 0 to High(Para.Lines) do
     begin
       Ln := Para.Lines[I];

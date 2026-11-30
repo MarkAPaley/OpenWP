@@ -217,8 +217,8 @@ On Windows without the shell scripts, the equivalent for the tests is
   result with the same pagination.  Import resolves the style
   hierarchy (including percent sizes and complex-script fonts), turns master-page
   changes into page setup codes and "break before" into page breaks, turns
-  lists into `LIST` codes (see Bulleted and numbered lists), flattens tables
-  (one paragraph per cell), keeps pictures (see below), and skips text frames, notes and
+  lists into `LIST` codes (see Bulleted and numbered lists), reads tables
+  (see Tables), keeps pictures (see below), and skips text frames, notes and
   tracked changes.
   `tests/odf_lo_check.sh` checks both directions against LibreOffice when it is
   installed.
@@ -480,6 +480,40 @@ On Windows without the shell scripts, the equivalent for the tests is
   both.  WordPerfect 6 files bring their newspaper and balanced newspaper
   columns and column breaks in; parallel columns come in as plain
   paragraphs.  WordPerfect 5.1 export leaves columns out.
+* **Tables** (Table menu; Table > Create table, F12), after WordPerfect's
+  table codes.  The cells are ordinary paragraphs, so typing, formatting,
+  find, spelling and undo work in them as anywhere else; codes at the start
+  of a paragraph say where a cell begins: `[TBL DEF:3.25in 3.25in]` (the
+  column widths, and `LINES NONE` or `LINES R B` when the cells' lines are
+  not all four sides) starts a table, `[ROW]` a row, `[CELL]` the next cell
+  (`[CELL:LINES R B]` when that cell has lines of its own), and `[TBL OFF]`
+  at the start of the text after the table ends it.  A paragraph with none
+  of them goes on in the cell before it, so Enter in a cell adds a paragraph
+  to that cell.  Tab and Shift+Tab move to the next and previous cell (Tab
+  in the last cell adds a row; Ctrl+Tab types a tab in a cell); Up and Down
+  move to the row above or below.  Backspace at the start of a cell, and
+  Delete at the end of the paragraph before one, do nothing, so a cell
+  cannot be joined to its neighbour by accident; delete the codes in Reveal
+  Codes to do that on purpose.  The Table menu inserts rows above or below,
+  columns left or right (the column the cursor is in gives the new one half
+  its width), deletes rows, columns or the whole table, and sets the column
+  widths and the lines around every cell (Column widths and lines) or one
+  cell (Cell lines): "all", "none" or sides such as "R B", which is how a
+  pleading caption gets its line down the middle and under the party names.
+  Double-click `[TBL DEF]` or `[CELL]` in Reveal Codes to change it.  A row
+  is as tall as its tallest cell and is kept whole: a row that does not fit
+  starts on the next page (only a row taller than a page is split).  Page
+  and column breaks inside a cell do nothing.  Saved in .owp; written to
+  ODT and Word as real tables (column widths, cell lines, padding) and read
+  back from both, including tables made by LibreOffice and Word (borders
+  from the table, its style or the cell; a cell spanning columns comes in
+  as that cell plus empty cells with no line between them).  WordPerfect 6
+  files bring their tables in: column widths, rows, cells, each cell's
+  lines and justification, and indents measured within the cell.  Not yet:
+  joined cells, repeated header rows, shading, cell vertical alignment,
+  tables inside headers, footers and footnotes (their cells come in and go
+  out as plain paragraphs), and WordPerfect 5.1 export (cells are written
+  as plain paragraphs).
 * **Superscript** (Format > Superscript, Ctrl+Shift+=): a code pair like
   bold, `[SUPERSCRIPT ON]` ... `[SUPERSCRIPT OFF]`; the text is set at 60%
   of the size in force and raised, without making the line taller for an
@@ -557,7 +591,7 @@ On Windows without the shell scripts, the equivalent for the tests is
   numbering (as `LIST` codes, see Bulleted and numbered lists) and the
   page size and margins of every section; it keeps bold, italic, underline,
   font, size, language, alignment, indents, spacing, tab stops, text direction
-  and page breaks.  Tables are flattened to one paragraph per cell paragraph; a
+  and page breaks.  Tables come in as tables (see Tables); a
   line break starts a new paragraph; pictures are kept (see below); text boxes,
   shapes, headers, footers, footnotes, comments and deleted text are left out; exact and "at least" line
   heights become single spacing; a continuous section break starts a new page.
@@ -603,7 +637,7 @@ On Windows without the shell scripts, the equivalent for the tests is
   margins, hard page breaks, headers, footers (with their page numbers),
   footnotes, and the WordPerfect 6 character sets.  Paragraph
   numbers and bullets come in as text, exactly as WordPerfect last showed them;
-  tables are flattened to one paragraph per cell.  Font names are tidied to
+  tables come in as tables (see Tables).  Font names are tidied to
   family names ("Times New RomanTT" -> "Times New Roman", "Arial-BoldMT" ->
   "Arial").  `tests/wp6_lo_check.sh file.wpd...` compares the words read from
   your own files with LibreOffice's reading.
@@ -623,8 +657,7 @@ the paragraph in the exported file; a tab stop at or before the start indent
 (OpenDocument measures from that indent) and is dropped; import measures stops
 from the margin instead when the file says so (LibreOffice's
 TabsRelativeToIndent, false in documents that came from Word);
-importing turns a soft line break into a new paragraph and puts table cells on
-separate paragraphs; footnotes, headers, footers and the list styles' own
+importing turns a soft line break into a new paragraph; footnotes, headers, footers and the list styles' own
 number formats and bullets are not imported; export writes headers, footers,
 page numbers (master pages) and footnotes (text:note).  In a right-to-left paragraph fo:margin-left is the start margin (on the
 right), as LibreOffice takes it; export and import swap the two margins there.
@@ -666,7 +699,7 @@ formats are converted on insert).  Labels: there is no "fill the sheet with
 this label" command yet, and changing the paper under Format > Page setup
 leaves the sheet form in the file.
 
-There is no ruler: tabs are set only with the [Tab Set] code.  No parallel columns, tables,
+There is no ruler: tabs are set only with the [Tab Set] code.  No parallel columns,
 keep-with-next or direct printing yet (use PDF export and print the PDF).
 Headers, footers and footnotes: they show only in page view (not in draft view
 or on label sheets); a footnote is never split across pages, and one too long

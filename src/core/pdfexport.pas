@@ -375,6 +375,7 @@ var
   S: TFileStream;
   OffX, OffY, PageW, PageH: Double;
   Decor: TPageDecor;
+  Rules: TRuleArray;
   Form: TSheetForm;
   CellsPer, Slot, Cell, LogPages: Integer;
   Objs: TPageObjectArray;
@@ -635,6 +636,29 @@ begin
       if Decor.HasNumber then
         DrawText(Pg, OffX + Geo.MarginLeft + Decor.NumberX,
           OffY + Geo.MarginTop + Decor.NumberBaseline, Decor.NumberFont, Decor.NumberText);
+    end;
+
+    { The ruled lines of tables (half a point, as WordPerfect's single line
+      is close to). }
+    for PageNo := 0 to LogPages - 1 do
+    begin
+      Rules := Layout.PageRules(PageNo);
+      if Rules = nil then
+        Continue;
+      Geo := Layout.PageGeometry(PageNo);
+      OffX := 0;
+      OffY := 0;
+      Slot := PageNo;
+      if Form.Active then
+      begin
+        Slot := PageNo div CellsPer;
+        Cell := PageNo mod CellsPer;
+        OffX := Form.Cells[Cell].X;
+        OffY := Form.Cells[Cell].Y;
+      end;
+      for K := 0 to High(Rules) do
+        Pages[Slot].DrawLine(OffX + Geo.MarginLeft + Rules[K].X1, OffY + Geo.MarginTop + Rules[K].Y1,
+          OffX + Geo.MarginLeft + Rules[K].X2, OffY + Geo.MarginTop + Rules[K].Y2, 0.5);
     end;
 
     for I := 0 to Layout.ParagraphCount - 1 do

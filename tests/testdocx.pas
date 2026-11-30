@@ -39,7 +39,8 @@ type
     procedure ListNumbersAreKept;
     procedure ListSchemeIsTheNearest;
     procedure ListLevelIndentIsTakenOff;
-    procedure TablesAreFlattened;
+    procedure TablesBecomeTableCodes;
+    procedure TableStyleSpansAndCellBorders;
     procedure DeletedTextAndDrawingsAreSkipped;
     procedure RightToLeftParagraph;
     procedure RightToLeftIndentsAreStartAndEnd;
@@ -355,12 +356,34 @@ begin
   AssertEquals('body level', 1, S.ListLevel);
 end;
 
-procedure TDocxTests.TablesAreFlattened;
+procedure TDocxTests.TablesBecomeTableCodes;
 begin
+  { No grid, no borders: one inch columns and no lines; a short row stays
+    short (the layout gives it empty cells). }
   Body('<w:tbl><w:tr><w:tc><w:p><w:r><w:t>A1</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>B1</w:t></w:r></w:p></w:tc></w:tr>' +
     '<w:tr><w:tc><w:p><w:r><w:t>A2</w:t></w:r></w:p></w:tc></w:tr></w:tbl>' +
     '<w:p><w:r><w:t>after</w:t></w:r></w:p>');
   AssertEquals('A1|B1|A2|after', PlainAll);
+  AssertEquals('[TBL DEF:1in 1in, LINES NONE][ROW][CELL]A1[PARA]' + #10 + '[CELL]B1[PARA]' + #10 +
+    '[ROW][CELL]A2[PARA]' + #10 + '[TBL OFF]after[PARA]', Reveal);
+end;
+
+procedure TDocxTests.TableStyleSpansAndCellBorders;
+const
+  Single = ' w:val="single" w:sz="4" w:space="0" w:color="000000"/>';
+begin
+  Body('<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/></w:tblPr>' +
+    '<w:tblGrid><w:gridCol w:w="2880"/><w:gridCol w:w="1440"/></w:tblGrid>' +
+    '<w:tr><w:tc><w:tcPr><w:gridSpan w:val="2"/></w:tcPr><w:p><w:r><w:t>Title</w:t></w:r></w:p></w:tc></w:tr>' +
+    '<w:tr><w:tc><w:p><w:r><w:t>A</w:t></w:r></w:p></w:tc>' +
+    '<w:tc><w:tcPr><w:tcBorders><w:top w:val="nil"/></w:tcBorders></w:tcPr>' +
+    '<w:p><w:r><w:t>B</w:t></w:r></w:p></w:tc></w:tr></w:tbl>',
+    '<w:style w:type="table" w:styleId="TableGrid"><w:tblPr><w:tblBorders>' +
+    '<w:top' + Single + '<w:left' + Single + '<w:bottom' + Single + '<w:right' + Single +
+    '<w:insideH' + Single + '<w:insideV' + Single + '</w:tblBorders></w:tblPr></w:style>');
+  AssertEquals('[TBL DEF:2in 1in][ROW][CELL:LINES L T B]Title[PARA]' + #10 +
+    '[CELL:LINES T R B][PARA]' + #10 + '[ROW][CELL]A[PARA]' + #10 +
+    '[CELL:LINES L R B]B[PARA]' + #10 + '[TBL OFF][PARA]', Reveal);
 end;
 
 procedure TDocxTests.DeletedTextAndDrawingsAreSkipped;

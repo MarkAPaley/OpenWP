@@ -88,6 +88,7 @@ type
     IsDefault: Boolean;
     Para: TDxPara;
     Run: TDxRun;
+    TblBorders: TDOMElement;     { a table style's w:tblBorders (in the styles part) }
   end;
 
   TDxLevel = record
@@ -138,6 +139,11 @@ type
     FPieceCount: Integer;
     FParts: TPackageParts;
     FRels: TStringList;              { relationship id = part name }
+    FPendTbl: array of TInlineElement;   { table codes for the start of the next paragraph }
+    FInTbl: Boolean;
+    procedure ImportTable(El: TDOMElement);
+    procedure AddPending(ACode: TInlineElement);
+    procedure FlushPending;
     procedure ReadRels(Root: TDOMElement);
     function PartImage(const ARelId: string): IWpImage;
     function DrawingPicture(El: TDOMElement; out APic: TDxPicture): Boolean;
@@ -324,6 +330,8 @@ begin
   FStartOverrides.Free;
   FStyles.Free;
   FRels.Free;
+  for I := 0 to High(FPendTbl) do
+    FPendTbl[I].Free;
   inherited Destroy;
 end;
 
@@ -687,7 +695,9 @@ begin
         else if IsEl(S, 'w:pPr') then
           St.Para := ParsePPr(TDOMElement(S), Dummy, Sec)
         else if IsEl(S, 'w:rPr') then
-          St.Run := ParseRPr(TDOMElement(S));
+          St.Run := ParseRPr(TDOMElement(S))
+        else if IsEl(S, 'w:tblPr') then
+          St.TblBorders := ChildEl(S, 'w:tblBorders');
         S := S.NextSibling;
       end;
       if (St.Id <> '') and (FStyles.IndexOf(St.Kind + '|' + St.Id) < 0) then
@@ -1656,6 +1666,9 @@ var
     else
       FDoc.AppendParagraph;
     Par := FDoc.Paragraphs[FDoc.ParagraphCount - 1];
+    for K := 0 to High(FPendTbl) do
+      FDoc.AppendElement(Par, FPendTbl[K]);
+    FPendTbl := nil;
     EmitParagraphCodes(P);
     { What follows a line break in a list item is body text of the item. }
     if FItemStyle in [lsBullet, lsNumber] then
@@ -1743,12 +1756,276 @@ begin
       Name := Nm(C);
       if Name = 'w:p' then
         ImportParagraph(TDOMElement(C))
+      else if (Name = 'w:tbl') and not FInTbl then
+        ImportTable(TDOMElement(C))
       else if (Name = 'w:tbl') or (Name = 'w:tr') or (Name = 'w:tc') or (Name = 'w:sdt') or
         (Name = 'w:sdtContent') or (Name = 'w:customXml') or (Name = 'w:ins') then
         WalkBlocks(C);
     end;
     C := C.NextSibling;
   end;
+end;
+
+procedure TDocxImporter.AddPending(ACode: TInlineElement);
+begin
+  SetLength(FPendTbl, Length(FPendTbl) + 1);
+  FPendTbl[High(FPendTbl)] := ACode;
+end;
+
+{ Pending table codes that no paragraph took: an empty paragraph of their own. }
+procedure TDocxImporter.FlushPending;
+var
+  K: Integer;
+begin
+  if Length(FPendTbl) = 0 then
+    Exit;
+  if FFirstParagraph then
+    FFirstParagraph := False
+  else
+    FDoc.AppendParagraph;
+  for K := 0 to High(FPendTbl) do
+    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], FPendTbl[K]);
+  FPendTbl := nil;
+end;
+
+type
+  { Which of a border set's sides are drawn: top, left, bottom, right,
+    inside horizontal, inside vertical; -1 where it says nothing. }
+  TDxBorders = array[0..5] of Integer;
+
+function ReadBorders(El: TDOMElement; var B: TDxBorders): Boolean;
+const
+  Names: array[0..5, 0..1] of string = (('w:top', 'w:top'), ('w:left', 'w:start'),
+    ('w:bottom', 'w:bottom'), ('w:right', 'w:end'), ('w:insideH', 'w:insideH'),
+    ('w:insideV', 'w:insideV'));
+var
+  K, J: Integer;
+  E: TDOMElement;
+  V: string;
+begin
+  Result := El <> nil;
+  if El = nil then
+    Exit;
+  for K := 0 to 5 do
+    for J := 0 to 1 do
+    begin
+      E := ChildEl(El, Names[K, J]);
+      if E <> nil then
+      begin
+        V := LowerCase(A8(E, 'w:val'));
+        if (V = 'nil') or (V = 'none') or (V = '') then
+          B[K] := 0
+        else
+          B[K] := 1;
+      end;
+    end;
+end;
+
+{ A table: [TBL DEF] with the grid's column widths, [ROW] and [CELL] codes
+  at the start of each cell's first paragraph, [TBL OFF] at the start of
+  the paragraph after it.  A cell's lines come from its own borders, else
+  the table's (outer sides at the edge, inside lines between cells), else
+  the table style's.  A cell spanning columns is followed by empty cells
+  for the columns it covers.  The most common lines become the table's. }
+procedure TDocxImporter.ImportTable(El: TDOMElement);
+type
+  TCellInfo = record
+    El: TDOMElement;
+    Sides: TCellSides;
+  end;
+var
+  Widths: array of Double;
+  Rows: array of array of TCellInfo;
+  TblB, CellB: TDxBorders;
+  Pr, Grid, E, St: TDOMElement;
+  Ch, Cc: TDOMNode;
+  R, C, K, NCols, Span, Best, Idx: Integer;
+  Counts: array[0..15] of Integer;
+  W: Double;
+  Common: TCellSides;
+  Sd: TCellSide;
+  Def: TTableDef;
+  Style: TDxStyle;
+
+  function Twip(const AValue: string): Double;
+  begin
+    Result := StrToIntDef(AValue, 0) / 20;
+  end;
+
+  function SidesOf(ACellPr: TDOMElement; ARow, ACol, ARows, ACols: Integer): TCellSides;
+  var
+    K: Integer;
+  begin
+    CellB := TblB;
+    { The table's inside lines are the cells' inner sides. }
+    if ARow > 0 then CellB[0] := TblB[4];
+    if ACol > 0 then CellB[1] := TblB[5];
+    if ARow < ARows - 1 then CellB[2] := TblB[4];
+    if ACol < ACols - 1 then CellB[3] := TblB[5];
+    if ACellPr <> nil then
+      ReadBorders(ChildEl(ACellPr, 'w:tcBorders'), CellB);
+    Result := [];
+    for K := 0 to 3 do
+      if CellB[K] = 1 then
+        case K of
+          0: Include(Result, csTop);
+          1: Include(Result, csLeft);
+          2: Include(Result, csBottom);
+          3: Include(Result, csRight);
+        end;
+  end;
+
+  function SidesIndex(S: TCellSides): Integer;
+  var
+    Q: TCellSide;
+  begin
+    Result := 0;
+    for Q := Low(TCellSide) to High(TCellSide) do
+      if Q in S then
+        Result := Result or (1 shl Ord(Q));
+  end;
+
+begin
+  Widths := nil;
+  Rows := nil;
+  for K := 0 to 5 do
+    TblB[K] := -1;
+  Pr := ChildEl(El, 'w:tblPr');
+  { The table style's borders, then the table's own. }
+  if Pr <> nil then
+  begin
+    St := ChildEl(Pr, 'w:tblStyle');
+    if St <> nil then
+    begin
+      Idx := FStyles.IndexOf('table|' + A8(St, 'w:val'));
+      K := 0;
+      while (Idx >= 0) and (K < 8) do
+      begin
+        Style := TDxStyle(FStyles.Objects[Idx]);
+        if ReadBorders(Style.TblBorders, TblB) then
+          Break;
+        Idx := FStyles.IndexOf('table|' + Style.BasedOn);
+        Inc(K);
+      end;
+    end;
+    ReadBorders(ChildEl(Pr, 'w:tblBorders'), TblB);
+  end;
+  Grid := ChildEl(El, 'w:tblGrid');
+  if Grid <> nil then
+  begin
+    Ch := Grid.FirstChild;
+    while Ch <> nil do
+    begin
+      if IsEl(Ch, 'w:gridCol') and (Length(Widths) < MaxTableColumns) then
+      begin
+        SetLength(Widths, Length(Widths) + 1);
+        Widths[High(Widths)] := Twip(A8(TDOMElement(Ch), 'w:w'));
+      end;
+      Ch := Ch.NextSibling;
+    end;
+  end;
+  Ch := El.FirstChild;
+  while Ch <> nil do
+  begin
+    if IsEl(Ch, 'w:tr') then
+    begin
+      SetLength(Rows, Length(Rows) + 1);
+      Cc := Ch.FirstChild;
+      while Cc <> nil do
+      begin
+        if IsEl(Cc, 'w:tc') then
+        begin
+          Span := 1;
+          E := ChildEl(Cc, 'w:tcPr');
+          if (E <> nil) and (ChildEl(E, 'w:gridSpan') <> nil) then
+            Span := Max(1, StrToIntDef(A8(ChildEl(E, 'w:gridSpan'), 'w:val'), 1));
+          for K := 1 to Span do
+          begin
+            SetLength(Rows[High(Rows)], Length(Rows[High(Rows)]) + 1);
+            if K = 1 then
+              Rows[High(Rows)][High(Rows[High(Rows)])].El := TDOMElement(Cc)
+            else
+              Rows[High(Rows)][High(Rows[High(Rows)])].El := nil;
+          end;
+        end;
+        Cc := Cc.NextSibling;
+      end;
+    end;
+    Ch := Ch.NextSibling;
+  end;
+  NCols := Length(Widths);
+  for R := 0 to High(Rows) do
+    NCols := Max(NCols, Length(Rows[R]));
+  NCols := Min(NCols, MaxTableColumns);
+  if (NCols = 0) or (Length(Rows) = 0) then
+    Exit;
+  SetLength(Widths, NCols);
+  for C := 0 to NCols - 1 do
+    if Widths[C] < 1 then
+    begin
+      W := 72;
+      { a cell's own width when the grid gives none }
+      for R := 0 to High(Rows) do
+        if (C < Length(Rows[R])) and (Rows[R][C].El <> nil) then
+        begin
+          E := ChildEl(Rows[R][C].El, 'w:tcPr');
+          if (E <> nil) and (ChildEl(E, 'w:tcW') <> nil) and
+            (A8(ChildEl(E, 'w:tcW'), 'w:type') = 'dxa') then
+          begin
+            W := Max(1.0, Twip(A8(ChildEl(E, 'w:tcW'), 'w:w')));
+            Break;
+          end;
+        end;
+      Widths[C] := W;
+    end;
+  for R := 0 to High(Rows) do
+    for C := 0 to High(Rows[R]) do
+    begin
+      E := nil;
+      if Rows[R][C].El <> nil then
+        E := ChildEl(Rows[R][C].El, 'w:tcPr');
+      Rows[R][C].Sides := SidesOf(E, R, C, Length(Rows), NCols);
+    end;
+  { No line between a cell that spans columns and the columns it covers. }
+  for R := 0 to High(Rows) do
+    for C := 1 to High(Rows[R]) do
+      if Rows[R][C].El = nil then
+      begin
+        Exclude(Rows[R][C - 1].Sides, csRight);
+        Exclude(Rows[R][C].Sides, csLeft);
+      end;
+  for K := 0 to 15 do
+    Counts[K] := 0;
+  for R := 0 to High(Rows) do
+    for C := 0 to High(Rows[R]) do
+      Inc(Counts[SidesIndex(Rows[R][C].Sides)]);
+  Best := 15;                    { on a tie, all lines }
+  for K := 0 to 14 do
+    if Counts[K] > Counts[Best] then
+      Best := K;
+  Common := [];
+  for Sd := Low(TCellSide) to High(TCellSide) do
+    if Best and (1 shl Ord(Sd)) <> 0 then
+      Include(Common, Sd);
+  Def := MakeTableDef(Widths, Common);
+  FInTbl := True;
+  try
+    for R := 0 to High(Rows) do
+      for C := 0 to Min(High(Rows[R]), NCols - 1) do
+      begin
+        if (R = 0) and (C = 0) then
+          AddPending(TTableDefElement.Create(Def));
+        if C = 0 then
+          AddPending(TTableRowElement.Create);
+        AddPending(TTableCellElement.Create(Rows[R][C].Sides <> Common, Rows[R][C].Sides));
+        if Rows[R][C].El <> nil then
+          WalkBlocks(Rows[R][C].El);
+        FlushPending;
+      end;
+  finally
+    FInTbl := False;
+  end;
+  AddPending(TTableOffElement.Create);
 end;
 
 procedure TDocxImporter.SetupDefaults;
@@ -1864,6 +2141,7 @@ begin
     FFirstParagraph := True;
     FSection := 0;
     WalkBlocks(Body);
+    FlushPending;
     if Core <> nil then
     begin
       C := Core.DocumentElement.FirstChild;

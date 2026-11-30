@@ -26,7 +26,7 @@ type
   TInlineKind = (ikText, ikToggle, ikFontFamily, ikFontSize, ikLanguage,
     ikDirection, ikAlignment, ikIndent, ikSpacing, ikTabSet, ikPageSetup,
     ikPageBreak, ikImage, ikHeaderFooter, ikFootnote, ikPageNumber, ikList, ikPageNumbering,
-    ikColumns, ikColumnBreak, ikUnknown);
+    ikColumns, ikColumnBreak, ikTableDef, ikTableRow, ikTableCell, ikTableOff, ikUnknown);
 
   TToggleKind = (tgBold, tgItalic, tgUnderline, tgSuperscript, tgBlockProtect);
 
@@ -70,6 +70,19 @@ type
     Count: Integer;
     Gap: Double;
     Balanced: Boolean;
+  end;
+
+  { The ruled lines on the sides of a table cell. }
+  TCellSide = (csLeft, csTop, csRight, csBottom);
+  TCellSides = set of TCellSide;
+
+  { A table's columns, after WordPerfect's [Tbl Def]: the width of each
+    column in points (none: no table), and the lines every cell has unless
+    its [CELL] code says otherwise.  Widths is never changed in place: make
+    a new array (a copy of the record shares it). }
+  TTableDef = record
+    Widths: array of Double;
+    Lines: TCellSides;
   end;
 
   TTextDirection = (tdLTR, tdRTL);
@@ -306,6 +319,59 @@ type
     function CodeLabel: UnicodeString; override;
   end;
 
+  { Tables, after WordPerfect's codes.  The cells are ordinary paragraphs;
+    these codes, at the start of a paragraph, say where a cell begins:
+      [TBL DEF] starts a table (column widths, default lines);
+      [ROW]     starts a row; its paragraph is in the row's first cell;
+      [CELL]    starts the next cell (past the last column, a new row), and
+                may give that cell its own lines;
+      [TBL OFF] ends the table: its paragraph is ordinary text again.
+    A paragraph with none of them goes on in the cell before it.  The usual
+    sequence is [TBL DEF][ROW][CELL]text, then [CELL]text, [ROW][CELL]text
+    ..., and [TBL OFF] at the start of the text after the table. }
+  TTableDefElement = class(TInlineElement)
+  private
+    FDef: TTableDef;
+  public
+    constructor Create(const ADef: TTableDef);
+    function Kind: TInlineKind; override;
+    function Clone: TInlineElement; override;
+    function CodeLabel: UnicodeString; override;
+    { For importers, before the document is in use (no undo record). }
+    procedure SetLines(ALines: TCellSides);
+    property Def: TTableDef read FDef;
+  end;
+
+  TTableRowElement = class(TInlineElement)
+  public
+    function Kind: TInlineKind; override;
+    function Clone: TInlineElement; override;
+    function CodeLabel: UnicodeString; override;
+  end;
+
+  TTableCellElement = class(TInlineElement)
+  private
+    FOwnLines: Boolean;
+    FLines: TCellSides;
+  public
+    { AOwnLines False: the cell has the table's lines. }
+    constructor Create(AOwnLines: Boolean; ALines: TCellSides);
+    function Kind: TInlineKind; override;
+    function Clone: TInlineElement; override;
+    function CodeLabel: UnicodeString; override;
+    { For importers, before the document is in use (no undo record). }
+    procedure SetLines(AOwnLines: Boolean; ALines: TCellSides);
+    property OwnLines: Boolean read FOwnLines;
+    property Lines: TCellSides read FLines;
+  end;
+
+  TTableOffElement = class(TInlineElement)
+  public
+    function Kind: TInlineKind; override;
+    function Clone: TInlineElement; override;
+    function CodeLabel: UnicodeString; override;
+  end;
+
   { The current page number, drawn at the object character (U+FFFC) that
     follows it in the text.  Meant for headers and footers; in the body it
     shows "#". }
@@ -444,6 +510,28 @@ function ColumnDefEquals(const A, B: TColumnDef): Boolean;
 function ColumnDefValid(const D: TColumnDef): Boolean;
 { "2, 0.5in" or "3, 0.25in, BALANCED" or "OFF". }
 function ColumnDefLabel(const D: TColumnDef): UnicodeString;
+
+{ Tables. }
+const
+  MaxTableColumns = 32;
+  AllCellSides = [csLeft, csTop, csRight, csBottom];
+function NoTable: TTableDef;
+function MakeTableDef(const AWidths: array of Double; ALines: TCellSides): TTableDef;
+{ Count columns of equal width filling ATotal points. }
+function EvenTableDef(ACount: Integer; ATotal: Double; ALines: TCellSides): TTableDef;
+function TableDefEquals(const A, B: TTableDef): Boolean;
+{ 1 to MaxTableColumns columns, each at least 1 point wide. }
+function TableDefValid(const D: TTableDef): Boolean;
+function InTable(const D: TTableDef): Boolean;
+{ A copy with its own Widths array. }
+function CopyTableDef(const D: TTableDef): TTableDef;
+{ "ALL", "NONE", or the sides as letters: "L T R B" (Reveal Codes);
+  CellSidesKey gives "LTRB" for files. }
+function CellSidesLabel(S: TCellSides): UnicodeString;
+function CellSidesKey(S: TCellSides): UnicodeString;
+function TryCellSidesFromKey(const AKey: UnicodeString; out S: TCellSides): Boolean;
+{ The table codes ([TBL DEF], [ROW], [CELL], [TBL OFF]). }
+function IsTableCode(AKind: TInlineKind): Boolean;
 
 function AlignmentName(A: TParagraphAlign): UnicodeString;
 function TryAlignmentFromName(const AName: UnicodeString; out A: TParagraphAlign): Boolean;
@@ -1485,6 +1573,247 @@ end;
 function TColumnBreakElement.CodeLabel: UnicodeString;
 begin
   Result := 'COLUMN BREAK';
+end;
+
+{ Tables }
+
+function NoTable: TTableDef;
+begin
+  Result.Widths := nil;
+  Result.Lines := AllCellSides;
+end;
+
+function MakeTableDef(const AWidths: array of Double; ALines: TCellSides): TTableDef;
+var
+  I: Integer;
+begin
+  Result.Widths := nil;
+  SetLength(Result.Widths, Length(AWidths));
+  for I := 0 to High(AWidths) do
+    Result.Widths[I] := AWidths[I];
+  Result.Lines := ALines;
+end;
+
+function EvenTableDef(ACount: Integer; ATotal: Double; ALines: TCellSides): TTableDef;
+var
+  I: Integer;
+begin
+  Result.Widths := nil;
+  if ACount < 1 then
+    ACount := 1;
+  SetLength(Result.Widths, ACount);
+  for I := 0 to ACount - 1 do
+    Result.Widths[I] := Round(ATotal / ACount * 100) / 100;
+  Result.Lines := ALines;
+end;
+
+function TableDefEquals(const A, B: TTableDef): Boolean;
+var
+  I: Integer;
+begin
+  if Length(A.Widths) <> Length(B.Widths) then
+    Exit(False);
+  if Length(A.Widths) = 0 then
+    Exit(True);
+  if A.Lines <> B.Lines then
+    Exit(False);
+  for I := 0 to High(A.Widths) do
+    if Abs(A.Widths[I] - B.Widths[I]) > 1e-9 then
+      Exit(False);
+  Result := True;
+end;
+
+function TableDefValid(const D: TTableDef): Boolean;
+var
+  I: Integer;
+begin
+  Result := (Length(D.Widths) >= 1) and (Length(D.Widths) <= MaxTableColumns);
+  if Result then
+    for I := 0 to High(D.Widths) do
+      if not ((D.Widths[I] >= 1) and (D.Widths[I] < 1e5)) then
+        Exit(False);
+end;
+
+function InTable(const D: TTableDef): Boolean;
+begin
+  Result := Length(D.Widths) > 0;
+end;
+
+function CopyTableDef(const D: TTableDef): TTableDef;
+begin
+  Result := MakeTableDef(D.Widths, D.Lines);
+end;
+
+const
+  SideLetters: array[TCellSide] of WideChar = ('L', 'T', 'R', 'B');
+
+function CellSidesLabel(S: TCellSides): UnicodeString;
+var
+  C: TCellSide;
+begin
+  if S = AllCellSides then
+    Exit('ALL');
+  if S = [] then
+    Exit('NONE');
+  Result := '';
+  for C := Low(TCellSide) to High(TCellSide) do
+    if C in S then
+    begin
+      if Result <> '' then
+        Result := Result + ' ';
+      Result := Result + SideLetters[C];
+    end;
+end;
+
+function CellSidesKey(S: TCellSides): UnicodeString;
+var
+  C: TCellSide;
+begin
+  Result := '';
+  for C := Low(TCellSide) to High(TCellSide) do
+    if C in S then
+      Result := Result + SideLetters[C];
+end;
+
+function TryCellSidesFromKey(const AKey: UnicodeString; out S: TCellSides): Boolean;
+var
+  I: Integer;
+  C: TCellSide;
+  Found: Boolean;
+begin
+  S := [];
+  for I := 1 to Length(AKey) do
+  begin
+    Found := False;
+    for C := Low(TCellSide) to High(TCellSide) do
+      if UpCase(AKey[I]) = SideLetters[C] then
+      begin
+        Include(S, C);
+        Found := True;
+      end;
+    if not Found and (AKey[I] <> ' ') then
+      Exit(False);
+  end;
+  Result := True;
+end;
+
+function IsTableCode(AKind: TInlineKind): Boolean;
+begin
+  Result := AKind in [ikTableDef, ikTableRow, ikTableCell, ikTableOff];
+end;
+
+{ TTableDefElement }
+
+constructor TTableDefElement.Create(const ADef: TTableDef);
+begin
+  inherited Create;
+  FDef := CopyTableDef(ADef);
+end;
+
+function TTableDefElement.Kind: TInlineKind;
+begin
+  Result := ikTableDef;
+end;
+
+function TTableDefElement.Clone: TInlineElement;
+begin
+  Result := TTableDefElement.Create(FDef);
+  Result.ID := ID;
+end;
+
+function TTableDefElement.CodeLabel: UnicodeString;
+var
+  I: Integer;
+begin
+  Result := 'TBL DEF:';
+  for I := 0 to High(FDef.Widths) do
+  begin
+    if I > 0 then
+      Result := Result + ' ';
+    Result := Result + FormatNumber(Round(FDef.Widths[I] / 72 * 1000) / 1000) + 'in';
+  end;
+  if FDef.Lines <> AllCellSides then
+    Result := Result + ', LINES ' + CellSidesLabel(FDef.Lines);
+end;
+
+procedure TTableDefElement.SetLines(ALines: TCellSides);
+begin
+  FDef.Lines := ALines;
+end;
+
+{ TTableRowElement }
+
+function TTableRowElement.Kind: TInlineKind;
+begin
+  Result := ikTableRow;
+end;
+
+function TTableRowElement.Clone: TInlineElement;
+begin
+  Result := TTableRowElement.Create;
+  Result.ID := ID;
+end;
+
+function TTableRowElement.CodeLabel: UnicodeString;
+begin
+  Result := 'ROW';
+end;
+
+{ TTableCellElement }
+
+constructor TTableCellElement.Create(AOwnLines: Boolean; ALines: TCellSides);
+begin
+  inherited Create;
+  FOwnLines := AOwnLines;
+  if AOwnLines then
+    FLines := ALines
+  else
+    FLines := [];
+end;
+
+function TTableCellElement.Kind: TInlineKind;
+begin
+  Result := ikTableCell;
+end;
+
+function TTableCellElement.Clone: TInlineElement;
+begin
+  Result := TTableCellElement.Create(FOwnLines, FLines);
+  Result.ID := ID;
+end;
+
+function TTableCellElement.CodeLabel: UnicodeString;
+begin
+  Result := 'CELL';
+  if FOwnLines then
+    Result := Result + ':LINES ' + CellSidesLabel(FLines);
+end;
+
+procedure TTableCellElement.SetLines(AOwnLines: Boolean; ALines: TCellSides);
+begin
+  FOwnLines := AOwnLines;
+  if AOwnLines then
+    FLines := ALines
+  else
+    FLines := [];
+end;
+
+{ TTableOffElement }
+
+function TTableOffElement.Kind: TInlineKind;
+begin
+  Result := ikTableOff;
+end;
+
+function TTableOffElement.Clone: TInlineElement;
+begin
+  Result := TTableOffElement.Create;
+  Result.ID := ID;
+end;
+
+function TTableOffElement.CodeLabel: UnicodeString;
+begin
+  Result := 'TBL OFF';
 end;
 
 { TImageElement }

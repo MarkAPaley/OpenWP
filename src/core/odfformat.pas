@@ -170,6 +170,23 @@ type
     FPics: array of IWpImage;         { stored pictures, each once }
     FFrameSigs: TStringList;          { graphic style xml }
     FFrameCount: Integer;
+    { Tables: what is open, the tags to write before the next paragraph
+      (closing a table before a change of columns, the rest after it), and
+      the styles of tables, their columns and cells. }
+    FTblOpen, FRowOpen, FCellOpen: Boolean;
+    FTblCols, FRowCells, FTblCount: Integer;
+    FTblDef: TTableDef;
+    FTblClose, FTblTags: UnicodeString;
+    FTblStyleXml: UnicodeString;
+    FCellSigs: TStringList;
+    function CellStyle(ASides: TCellSides): UnicodeString;
+    procedure TableCodes(P: TParagraph);
+    procedure OpenTable(const ADef: TTableDef);
+    procedure StartRow;
+    procedure StartCell(ASides: TCellSides);
+    procedure CloseCell;
+    procedure CloseRow;
+    procedure CloseTable;
     function PicturePath(AIndex: Integer): UnicodeString;
     function PictureIndex(const AImage: IWpImage): Integer;
     function FrameXml(const AState: TFormattingState): UnicodeString;
@@ -212,6 +229,8 @@ begin
   FFrameSigs.CaseSensitive := True;
   FSectSigs := TStringList.Create;
   FSectSigs.CaseSensitive := True;
+  FCellSigs := TStringList.Create;
+  FCellSigs.CaseSensitive := True;
   FCurCols := NoColumns;
   FHParaSigs := TStringList.Create;
   FHParaSigs.CaseSensitive := True;
@@ -227,6 +246,7 @@ begin
   FHTextSigs.Free;
   FFrameSigs.Free;
   FSectSigs.Free;
+  FCellSigs.Free;
   FTextSigs.Free;
   FParaSigs.Free;
   inherited Destroy;
@@ -642,8 +662,23 @@ var
         FPrevSec := Sec;
       end;
     end;
-    if not (FInHeader or FInNote) then
+    if (FTblClose <> '') and not (FInHeader or FInNote) then
+    begin
+      FBody.Append(FTblClose);
+      FTblClose := '';
+    end;
+    if not (FInHeader or FInNote or FTblOpen) then
       SwitchColumns(Fmt.Columns);
+    if (FTblTags <> '') and not (FInHeader or FInNote) then
+    begin
+      FBody.Append(FTblTags);
+      FTblTags := '';
+    end;
+    if FTblOpen and not (FInHeader or FInNote) then
+    begin
+      Master := -1;              { no page styles inside a table }
+      FRestartAt := 0;
+    end;
     Name := ParaStyle(Fmt, RTL, FPendingBreak, Master, FPendingColBreak);
     FPendingBreak := False;
     FPendingColBreak := False;
@@ -696,6 +731,8 @@ begin
   { A list item is written as its marker and a tab, with a hanging indent. }
   Marker := FlattenListItem(FListNo, P, Fmt, RTL, True);
   FParaFmt := Fmt;
+  if not (FInHeader or FInNote) then
+    TableCodes(P);
 
   Cur := TUnicodeStringBuilder.Create;
   try
@@ -771,6 +808,160 @@ begin
   finally
     Cur.Free;
   end;
+end;
+
+{ ---- tables ---- }
+
+function TOdfExporter.CellStyle(ASides: TCellSides): UnicodeString;
+const
+  SideName: array[TCellSide] of UnicodeString = ('left', 'top', 'right', 'bottom');
+var
+  Sig: UnicodeString;
+  C: TCellSide;
+  Idx: Integer;
+begin
+  Sig := '<style:table-cell-properties fo:padding-left="6pt" fo:padding-right="6pt" ' +
+    'fo:padding-top="3pt" fo:padding-bottom="3pt"';
+  for C := Low(TCellSide) to High(TCellSide) do
+    if C in ASides then
+      Sig := Sig + ' fo:border-' + SideName[C] + '="0.5pt solid #000000"'
+    else
+      Sig := Sig + ' fo:border-' + SideName[C] + '="none"';
+  Sig := Sig + '/>';
+  Idx := FCellSigs.IndexOf(UTF8Encode(Sig));
+  if Idx < 0 then
+    Idx := FCellSigs.Add(UTF8Encode(Sig));
+  Result := 'Cell' + UnicodeString(IntToStr(Idx + 1));
+end;
+
+procedure TOdfExporter.OpenTable(const ADef: TTableDef);
+var
+  N: UnicodeString;
+  K: Integer;
+  Total: Double;
+begin
+  CloseTable;
+  Inc(FTblCount);
+  N := 'Tbl' + UnicodeString(IntToStr(FTblCount));
+  FTblDef := ADef;
+  FTblCols := Length(ADef.Widths);
+  Total := 0;
+  for K := 0 to High(ADef.Widths) do
+    Total := Total + ADef.Widths[K];
+  FTblStyleXml := FTblStyleXml + '<style:style style:name="' + N +
+    '" style:family="table"><style:table-properties style:width="' + Pt(Total) +
+    '" table:align="left"/></style:style>';
+  FTblTags := FTblTags + '<table:table table:name="Table' + UnicodeString(IntToStr(FTblCount)) +
+    '" table:style-name="' + N + '">';
+  for K := 0 to High(ADef.Widths) do
+  begin
+    FTblStyleXml := FTblStyleXml + '<style:style style:name="' + N + '.C' +
+      UnicodeString(IntToStr(K + 1)) + '" style:family="table-column">' +
+      '<style:table-column-properties style:column-width="' + Pt(ADef.Widths[K]) +
+      '"/></style:style>';
+    FTblTags := FTblTags + '<table:table-column table:style-name="' + N + '.C' +
+      UnicodeString(IntToStr(K + 1)) + '"/>';
+  end;
+  FTblOpen := True;
+  FRowOpen := False;
+  FCellOpen := False;
+  FRowCells := 0;
+end;
+
+procedure TOdfExporter.CloseCell;
+begin
+  if FCellOpen then
+    FTblTags := FTblTags + '</table:table-cell>';
+  FCellOpen := False;
+end;
+
+{ Ends the open row, with empty cells for the columns it left out. }
+procedure TOdfExporter.CloseRow;
+begin
+  CloseCell;
+  if not FRowOpen then
+    Exit;
+  while FRowCells < FTblCols do
+  begin
+    FTblTags := FTblTags + '<table:table-cell table:style-name="' + CellStyle(FTblDef.Lines) +
+      '" office:value-type="string"><text:p/></table:table-cell>';
+    Inc(FRowCells);
+  end;
+  FTblTags := FTblTags + '</table:table-row>';
+  FRowOpen := False;
+end;
+
+procedure TOdfExporter.StartRow;
+begin
+  CloseRow;
+  FTblTags := FTblTags + '<table:table-row>';
+  FRowOpen := True;
+  FRowCells := 0;
+end;
+
+procedure TOdfExporter.StartCell(ASides: TCellSides);
+begin
+  CloseCell;
+  if not FRowOpen or (FRowCells >= FTblCols) then
+    StartRow;
+  FTblTags := FTblTags + '<table:table-cell table:style-name="' + CellStyle(ASides) +
+    '" office:value-type="string">';
+  FCellOpen := True;
+  Inc(FRowCells);
+end;
+
+procedure TOdfExporter.CloseTable;
+begin
+  if not FTblOpen then
+    Exit;
+  CloseRow;
+  FTblTags := FTblTags + '</table:table>';
+  FTblOpen := False;
+  { Closing goes before a change of columns at the same paragraph. }
+  FTblClose := FTblClose + FTblTags;
+  FTblTags := '';
+end;
+
+{ The table codes of a paragraph, as tags to write before it.  A paragraph
+  without them goes on in the open cell. }
+procedure TOdfExporter.TableCodes(P: TParagraph);
+var
+  EI: Integer;
+  NeedCell: Boolean;
+begin
+  NeedCell := False;
+  for EI := 0 to P.Count - 1 do
+    case P[EI].Kind of
+      ikTableDef:
+        begin
+          OpenTable(TTableDefElement(P[EI]).Def);
+          NeedCell := True;
+        end;
+      ikTableRow:
+        if FTblOpen then
+        begin
+          StartRow;
+          NeedCell := True;
+        end;
+      ikTableCell:
+        if FTblOpen then
+        begin
+          if TTableCellElement(P[EI]).OwnLines then
+            StartCell(TTableCellElement(P[EI]).Lines)
+          else
+            StartCell(FTblDef.Lines);
+          NeedCell := False;
+        end;
+      ikTableOff:
+        begin
+          CloseTable;
+          NeedCell := False;
+        end;
+    else
+      ;
+    end;
+  if NeedCell and FTblOpen then
+    StartCell(FTblDef.Lines);
 end;
 
 { Columns are a text:section with a section style; a change of columns
@@ -1105,6 +1296,11 @@ begin
       SB.Append(UnicodeString('<style:style style:name="Sect')).Append(UnicodeString(IntToStr(I + 1))).
         Append(UnicodeString('" style:family="section">')).Append(UTF8Decode(FSectSigs[I])).
         Append(UnicodeString('</style:style>'));
+    SB.Append(FTblStyleXml);
+    for I := 0 to FCellSigs.Count - 1 do
+      SB.Append(UnicodeString('<style:style style:name="Cell')).Append(UnicodeString(IntToStr(I + 1))).
+        Append(UnicodeString('" style:family="table-cell">')).Append(UTF8Decode(FCellSigs[I])).
+        Append(UnicodeString('</style:style>'));
     for I := 0 to FFrameSigs.Count - 1 do
       SB.Append(UnicodeString('<style:style style:name="Fr')).Append(UnicodeString(IntToStr(I + 1))).
         Append(UnicodeString('" style:family="graphic">')).Append(UTF8Decode(FFrameSigs[I])).
@@ -1190,6 +1386,9 @@ begin
     FParaIndex := I;
     ExportParagraph(FDoc.Paragraphs[I], State);
   end;
+  CloseTable;
+  FBody.Append(FTblClose);
+  FTblClose := '';
   SwitchColumns(NoColumns);
   { The first master page is the one the first paragraph uses; a document
     always has at least one. }
@@ -1307,7 +1506,12 @@ type
     FParts: TPackageParts;
     FPendingPics: array of TOdfPicture;   { page-anchored frames outside paragraphs }
     FTabsFromIndent: Boolean;        { stops measured from the start indent, not the margin }
+    FPendTbl: array of TInlineElement;   { table codes for the start of the next paragraph }
+    FInTbl: Boolean;                 { reading a table (one inside it is read as paragraphs) }
     function Key(const AFamily, AName: string): string;
+    procedure ImportTable(El: TDOMElement);
+    function CellSidesOf(const AStyle: string): TCellSides;
+    procedure AddPending(ACode: TInlineElement);
     function FramePicture(E: TDOMElement; out APic: TOdfPicture): Boolean;
     procedure AddPicture(const APic: TOdfPicture; AProps: TStringList);
     function FindStyle(const AFamily, AName: string): TOdfStyle;
@@ -1430,6 +1634,8 @@ var
 begin
   for I := 0 to High(FRuns) do
     FRuns[I].Props.Free;
+  for I := 0 to High(FPendTbl) do
+    FPendTbl[I].Free;
   FListKinds.Free;
   FMasters.Free;
   FLayouts.Free;
@@ -1564,7 +1770,9 @@ begin
     begin
       CE := TDOMElement(C);
       if (CE.NodeName = 'style:paragraph-properties') or (CE.NodeName = 'style:text-properties') or
-        (CE.NodeName = 'style:graphic-properties') then
+        (CE.NodeName = 'style:graphic-properties') or (CE.NodeName = 'style:table-properties') or
+        (CE.NodeName = 'style:table-column-properties') or
+        (CE.NodeName = 'style:table-cell-properties') then
       begin
         ReadProps(CE, S.Props);
         if CE.NodeName = 'style:paragraph-properties' then
@@ -2406,6 +2614,9 @@ var
     else
       FDoc.AppendParagraph;
     Par := FDoc.Paragraphs[FDoc.ParagraphCount - 1];
+    for K := 0 to High(FPendTbl) do
+      FDoc.AppendElement(Par, FPendTbl[K]);
+    FPendTbl := nil;
     EmitParagraphCodes(Props, Tabs, HasTabs, Master);
     if FItemStyle in [lsBullet, lsNumber] then
       FItemStyle := lsBody;
@@ -2511,6 +2722,8 @@ begin
           FPendingPics[High(FPendingPics)] := Pic;
         end;
       end
+      else if (Name = 'table:table') and not FInTbl then
+        ImportTable(E)
       else if Name = 'text:section' then
       begin
         { A section's columns hold for the paragraphs inside it. }
@@ -2561,6 +2774,230 @@ begin
     end;
     C := C.NextSibling;
   end;
+end;
+
+procedure TOdfImporter.AddPending(ACode: TInlineElement);
+begin
+  SetLength(FPendTbl, Length(FPendTbl) + 1);
+  FPendTbl[High(FPendTbl)] := ACode;
+end;
+
+{ The sides of a table-cell style that have a line. }
+function TOdfImporter.CellSidesOf(const AStyle: string): TCellSides;
+const
+  SideName: array[TCellSide] of string = ('left', 'top', 'right', 'bottom');
+var
+  St: TOdfStyle;
+  C: TCellSide;
+  All, V: string;
+
+  function IsLine(const AValue: string): Boolean;
+  var
+    T: string;
+    W: Double;
+  begin
+    T := LowerCase(Trim(AValue));
+    Result := (T <> '') and (T <> 'none') and (Pos('hidden', T) = 0);
+    if Result and ParseLength(Copy(T, 1, Pos(' ', T + ' ') - 1), W) then
+      Result := W > 0;
+  end;
+
+begin
+  Result := [];
+  St := FindStyle('table-cell', AStyle);
+  if St = nil then
+    Exit;
+  All := St.Props.Values['fo:border'];
+  for C := Low(TCellSide) to High(TCellSide) do
+  begin
+    V := St.Props.Values['fo:border-' + SideName[C]];
+    if V = '' then
+      V := All;
+    if IsLine(V) then
+      Include(Result, C);
+  end;
+end;
+
+{ A table: [TBL DEF] with the column widths, then [ROW] and [CELL] codes at
+  the start of each cell's first paragraph (a cell with no paragraph gets an
+  empty one), and [TBL OFF] at the start of the paragraph after it.  The
+  most common lines become the table's; other cells get their own.  A cell
+  that spans columns is followed by the covered cells, read as empty ones. }
+type
+  TSideCounts = array[0..15] of Integer;
+
+function SidesIndex(S: TCellSides): Integer;
+var
+  C: TCellSide;
+begin
+  Result := 0;
+  for C := Low(TCellSide) to High(TCellSide) do
+    if C in S then
+      Result := Result or (1 shl Ord(C));
+end;
+
+procedure TOdfImporter.ImportTable(El: TDOMElement);
+type
+  TCellInfo = record
+    El: TDOMElement;
+    Sides: TCellSides;
+    Joined: Boolean;         { covered by the cell to its left }
+  end;
+var
+  Widths: array of Double;
+  Rows: array of array of TCellInfo;
+  Counts: TSideCounts;
+  Span: Integer;
+  R, C, K, NCols, Rep, Best: Integer;
+  Sd: TCellSide;
+  W, Total: Double;
+  St: TOdfStyle;
+  Def: TTableDef;
+  Common: TCellSides;
+
+  procedure Collect(Node: TDOMNode);
+  var
+    Ch, Cc: TDOMNode;
+    E: TDOMElement;
+    N: string;
+    J, Q: Integer;
+  begin
+    Ch := Node.FirstChild;
+    while Ch <> nil do
+    begin
+      if Ch.NodeType = ELEMENT_NODE then
+      begin
+        E := TDOMElement(Ch);
+        N := string(UTF8Encode(E.NodeName));
+        if N = 'table:table-column' then
+        begin
+          Rep := StrToIntDef(A8(E, 'table:number-columns-repeated'), 1);
+          St := FindStyle('table-column', A8(E, 'table:style-name'));
+          W := 0;
+          if (St = nil) or not ParseLength(St.Props.Values['style:column-width'], W) then
+            W := 0;
+          for J := 1 to Max(1, Min(Rep, MaxTableColumns)) do
+          begin
+            SetLength(Widths, Length(Widths) + 1);
+            Widths[High(Widths)] := W;
+          end;
+        end
+        else if N = 'table:table-row' then
+        begin
+          Rep := Max(1, Min(StrToIntDef(A8(E, 'table:number-rows-repeated'), 1), 1000));
+          for J := 1 to Rep do
+          begin
+            SetLength(Rows, Length(Rows) + 1);
+            Cc := E.FirstChild;
+            Span := 0;
+            while Cc <> nil do
+            begin
+              if (Cc.NodeType = ELEMENT_NODE) and ((Cc.NodeName = 'table:table-cell') or
+                (Cc.NodeName = 'table:covered-table-cell')) then
+              begin
+                Q := Length(Rows[High(Rows)]);
+                SetLength(Rows[High(Rows)], Q + 1);
+                Rows[High(Rows)][Q].El := TDOMElement(Cc);
+                Rows[High(Rows)][Q].Sides := CellSidesOf(A8(TDOMElement(Cc), 'table:style-name'));
+                { The columns a cell spans: no line between them. }
+                Rows[High(Rows)][Q].Joined := (Cc.NodeName = 'table:covered-table-cell') and (Span > 0);
+                if Cc.NodeName = 'table:table-cell' then
+                  Span := StrToIntDef(A8(TDOMElement(Cc), 'table:number-columns-spanned'), 1) - 1
+                else if Span > 0 then
+                  Dec(Span);
+              end;
+              Cc := Cc.NextSibling;
+            end;
+          end;
+        end
+        else if (N = 'table:table-columns') or (N = 'table:table-header-columns') or
+          (N = 'table:table-column-group') or (N = 'table:table-rows') or
+          (N = 'table:table-header-rows') or (N = 'table:table-row-group') then
+          Collect(E);
+      end;
+      Ch := Ch.NextSibling;
+    end;
+  end;
+
+begin
+  Widths := nil;
+  Rows := nil;
+  Collect(El);
+  NCols := Length(Widths);
+  for R := 0 to High(Rows) do
+    NCols := Max(NCols, Length(Rows[R]));
+  NCols := Min(NCols, MaxTableColumns);
+  if (NCols = 0) or (Length(Rows) = 0) then
+    Exit;
+  { Widths the file does not give share what is left of the page width. }
+  SetLength(Widths, NCols);
+  Total := 0;
+  K := 0;
+  for C := 0 to NCols - 1 do
+    if Widths[C] > 0 then
+      Total := Total + Widths[C]
+    else
+      Inc(K);
+  if K > 0 then
+  begin
+    W := Max(36.0, (FState.PageSetup.Width - FState.PageSetup.MarginLeft -
+      FState.PageSetup.MarginRight - Total) / K);
+    for C := 0 to NCols - 1 do
+      if Widths[C] <= 0 then
+        Widths[C] := W;
+  end;
+  for C := 0 to NCols - 1 do
+    Widths[C] := Max(Widths[C], 1.0);
+  for R := 0 to High(Rows) do
+    for C := 1 to High(Rows[R]) do
+      if Rows[R][C].Joined then
+      begin
+        Rows[R][C].Sides := Rows[R][C - 1].Sides;
+        Exclude(Rows[R][C - 1].Sides, csRight);
+        Exclude(Rows[R][C].Sides, csLeft);
+      end;
+  { The lines most cells have. }
+  Counts := Default(TSideCounts);
+  for R := 0 to High(Rows) do
+    for C := 0 to High(Rows[R]) do
+      Inc(Counts[SidesIndex(Rows[R][C].Sides)]);
+  Best := 15;                    { on a tie, all lines }
+  for K := 0 to 14 do
+    if Counts[K] > Counts[Best] then
+      Best := K;
+  Common := [];
+  for Sd := Low(TCellSide) to High(TCellSide) do
+    if Best and (1 shl Ord(Sd)) <> 0 then
+      Include(Common, Sd);
+  Def := MakeTableDef(Widths, Common);
+  FInTbl := True;
+  try
+    for R := 0 to High(Rows) do
+      for C := 0 to Min(High(Rows[R]), NCols - 1) do
+      begin
+        if (R = 0) and (C = 0) then
+          AddPending(TTableDefElement.Create(Def));
+        if C = 0 then
+          AddPending(TTableRowElement.Create);
+        AddPending(TTableCellElement.Create(Rows[R][C].Sides <> Common, Rows[R][C].Sides));
+        if Rows[R][C].El.NodeName = 'table:table-cell' then
+          WalkBlocks(Rows[R][C].El);
+        if Length(FPendTbl) > 0 then
+        begin
+          { An empty cell still has a paragraph. }
+          if FFirstParagraph then
+            FFirstParagraph := False
+          else
+            FDoc.AppendParagraph;
+          for K := 0 to High(FPendTbl) do
+            FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], FPendTbl[K]);
+          FPendTbl := nil;
+        end;
+      end;
+  finally
+    FInTbl := False;
+  end;
+  AddPending(TTableOffElement.Create);
 end;
 
 procedure TOdfImporter.SetupDefaults(StylesRoot: TDOMElement);
@@ -2627,6 +3064,7 @@ var
   M: TMemoryStream;
   Content, Styles, Meta, Settings: TXMLDocument;
   Root, Body, T: TDOMNode;
+  PI: Integer;
 
   function Parse(const AName: string; ARequired: Boolean): TXMLDocument;
   var
@@ -2711,6 +3149,17 @@ begin
     if T = nil then
       raise EOdfError.Create('This OpenDocument file is not a text document');
     WalkBlocks(T);
+    if Length(FPendTbl) > 0 then
+    begin
+      { A table at the very end: the empty paragraph after it ends it. }
+      if FFirstParagraph then
+        FFirstParagraph := False
+      else
+        FDoc.AppendParagraph;
+      for PI := 0 to High(FPendTbl) do
+        FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], FPendTbl[PI]);
+      FPendTbl := nil;
+    end;
     if Meta <> nil then
     begin
       Root := Meta.DocumentElement;

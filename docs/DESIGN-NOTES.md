@@ -1067,3 +1067,69 @@ used.  The same engine could drive optional underlining later.
   stops across the whole page, so in the second column they include the
   first column and the gap; `InColumn` takes the remainder.  Without it a
   sample file had indents wider than a column and grew from 82 to 161 pages.
+
+# Tables (2026-11-30)
+
+* **Scope** (the user did not answer the scope questions, so the
+  recommended choices were taken): codes in the text after WordPerfect's,
+  lines per cell and per side, rows kept whole, no extras (joined cells,
+  repeated header rows, shading).  The use in mind is the pleading caption.
+* **The codes** `[TBL DEF]` (`TTableDefElement`: widths in points, default
+  `Lines`), `[ROW]`, `[CELL]` (optional own `Lines`) and `[TBL OFF]` are
+  structural codes (never normalized away), not paragraph codes: they do
+  not take part in "restore afterwards" or merging.  A paragraph's cell
+  follows from its table codes in order (`ApplyElement` keeps `Table` and
+  `TblCol` in the formatting state; a `[CELL]` past the last column starts
+  a row), so a paragraph without codes stays in the cell before it.
+  `TableDefEquals` and `TblCol` are part of the layout cache key.
+* **Editing** builds on a table map (`TEditor.TableMapAt`: rows, cells,
+  paragraph ranges, where `[TBL DEF]` is, where the table ends) computed
+  from the codes each time.  Row and column commands insert and delete
+  whole paragraphs and move `[ROW]`/`[TBL DEF]` to the new first cell when
+  they must, in one undo step.  Column 0 of a paragraph (`SlotAtColumn`)
+  is after its leading table codes, and typing or Enter there skips them,
+  so text never lands in front of `[CELL]`.  Joining paragraphs stops at a
+  paragraph holding a table code, in both views.
+* **Layout**: `BuildParagraph` narrows the lines to the cell (padding 6 pt
+  at the sides) and records `InTable`, `TblCol`, cell start, row start,
+  `CellX/W`, `CellSides`.  `Update` gathers a row (from a row start to the
+  next) and `PlaceRow` places it: the paper, forced page and column
+  changes as `PlaceParagraph` does them, the row's height (3 pt padding
+  above and below), a move to the next column or page when it does not
+  fit, then each cell's paragraphs with `PlaceParagraph` from the row top
+  (the cell top counts as a column top, so no space before the first
+  paragraph).  The page helpers became methods (`StateNewPage`,
+  `StateNextColumn`) for this.  Rows are placed again on every update
+  (cheap: no measuring); the random-edit test still matches a fresh
+  layout.  The table's lines are `TRule`s per page; a row taller than a
+  page gets its side lines on every page.  A table is 3 pt clear of the
+  text above and below.  Without pages `Para.Top` comes from the placement
+  so that the draft view finds lines of cells side by side.
+* **Up/Down** use `TableVertical`: in a table the line above or below is
+  in the cell of the same column in the next row.  `LineAtPoint` already
+  picked the column by X, so clicks needed nothing new.
+* **Export**: ODT `table:table` with column styles and cell styles (lines,
+  padding); Word `w:tbl` with a fixed grid, cell margins and `w:tcBorders`.
+  Missing cells at the end of a row are written empty.  No section break
+  is written inside a table.  Tables inside headers, footers and notes are
+  written as paragraphs.
+* **Import**: ODT and Word tables become codes; the most common lines
+  become the table's (all lines on a tie); a cell spanning columns is
+  followed by empty cells and the lines between them are dropped.  Word
+  borders come from `w:tcBorders`, else the table's `w:tblBorders` (outer
+  sides at the edge, `insideH/V` between), else the table style's.
+* **WordPerfect 6** (libwpd's `WP6CharacterGroup` 0x2A..0x2C and
+  `WP6EOLGroup`): `[Tbl Def On]`, a column group per column (width at +1,
+  WPU), `[Tbl Def Off]` starts the table; EOL 0x0A is a cell, 0x0B..0x10 a
+  row and cell, 0x11..0x13 the end (one-byte 0xC6, 0xC0..0xC5, 0xBD..0xBF).
+  Cell data: 0x8B gives "line off" bits (left 1, right 2, top 4, bottom
+  8), 0x84 the cell's own justification, 0x85 the column span.  As libwpd
+  does, a line between two cells shows when both have it.  WordPerfect
+  measures margins and indents in a cell from the page edge, so `InColumn`
+  takes the cell's offset off (the BARBRI8 sample's buyer column had a
+  3.8" indent before).
+* **Not done**: WordPerfect 5.1 export (libwpd reads WP5 tables, so a
+  writer could be checked); tables inside headers and footnotes are laid
+  out but exported and imported as paragraphs; nested tables are refused
+  by the editor and flattened on import.
+

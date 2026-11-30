@@ -33,6 +33,24 @@ type
   TCaretMode = (cmContent, cmCodes);
   TListStyleArray = array of TListStyle;
 
+  { One cell of a table: its column and its paragraphs First..Last. }
+  TTableCellRef = record
+    Col: Integer;
+    First, Last: Integer;
+  end;
+  TTableRowRef = record
+    Cells: array of TTableCellRef;
+  end;
+  { Where the parts of a table are: the paragraph and element index of its
+    [TBL DEF], the rows, and the first paragraph after the table (the one
+    holding [TBL OFF], or ParagraphCount when the table runs to the end). }
+  TTableMap = record
+    DefPara, DefElement: Integer;
+    Def: TTableDef;
+    Rows: array of TTableRowRef;
+    EndPara: Integer;
+  end;
+
   TEditor = class
   private
     FDoc: TDocument;
@@ -88,6 +106,14 @@ type
       const ALevels: TIntegerDynArray; const AName: string);
     procedure AdjustForRemove(AParagraph, ASlot: Integer);
     procedure AdjustForInsert(AParagraph, ASlot: Integer);
+    function LeadingTableSlot(AParagraph: Integer): Integer;
+    procedure SkipTableCodes;
+    function CaretCell(const AMap: TTableMap; out ARow, ACell: Integer): Boolean;
+    function InsertCellParagraphs(AAt, ACount: Integer; const ADef: TTableDef;
+      AWithDef: Boolean): Integer;
+    procedure DeleteParagraphsInAction(AFrom, ATill: Integer);
+    procedure DeleteTableInAction(const AMap: TTableMap);
+    procedure PutCaretInCell(AParagraph: Integer);
     function CloneFragment(AFragment: TDocumentFragment): TDocumentFragment;
     function FragmentItems(AFragment: TDocumentFragment; AParagraph: Integer): Integer;
   public
@@ -275,6 +301,37 @@ type
       selected paragraphs, and the columns before them come back after;
       otherwise from the caret's paragraph on. }
     procedure SetColumns(const ADef: TColumnDef);
+    { ---- tables ---- }
+    { The table paragraph AParagraph is in (False when it is not in one). }
+    function TableMapAt(AParagraph: Integer; out AMap: TTableMap): Boolean;
+    function InTableAtCaret: Boolean;
+    { Puts a table of ACols columns (equal widths across the text width) and
+      ARows rows at the caret, the text after the caret going on after it,
+      and puts the caret in the first cell. }
+    procedure InsertTable(ACols, ARows: Integer; ALines: TCellSides);
+    { Tab and Shift+Tab in a table: to the next (ADelta 1) or previous cell.
+      Tab in the last cell adds a row.  False when the caret is not in a
+      table. }
+    function MoveToCell(ADelta: Integer): Boolean;
+    procedure InsertTableRow(ABelow: Boolean);
+    { Deletes the caret's row and its text (the last row: the table). }
+    procedure DeleteTableRow;
+    { A column to the right or left of the caret's: the caret's column gives
+      it half its width. }
+    procedure InsertTableColumn(ARight: Boolean);
+    { Deletes the caret's column and its text; its width goes to the column
+      beside it.  The last column: the table. }
+    procedure DeleteTableColumn;
+    { Deletes the whole table at the caret, text and all. }
+    procedure DeleteTable;
+    { Changes the caret table's [TBL DEF] (column widths, default lines).
+      The number of columns may not change. }
+    procedure SetTableDef(const ADef: TTableDef);
+    { The lines of the caret's cell: its own (AOwn) or the table's. }
+    procedure SetCellLines(AOwn: Boolean; ALines: TCellSides);
+    { The lines the caret's cell has, and whether they are its own. }
+    function CellLinesAtCaret(out AOwn: Boolean; out ALines: TCellSides): Boolean;
+
     { Formatting in effect at the end of the caret's paragraph, including its
       own paragraph codes. }
     function ParagraphFormatAtCaret: TFormattingState;
@@ -303,6 +360,20 @@ type
   end;
 
 implementation
+
+uses
+  Math;
+
+{ True when the paragraph holds a table code. }
+function HasTableCode(P: TParagraph): Boolean;
+var
+  I: Integer;
+begin
+  for I := 0 to P.Count - 1 do
+    if IsTableCode(P[I].Kind) then
+      Exit(True);
+  Result := False;
+end;
 
 { ---- construction and helpers ---- }
 
@@ -666,7 +737,7 @@ begin
   end;
   Items := FDoc.ItemIsCode(AParagraph);
   if AColumn <= 0 then
-    Exit(0);
+    Exit(LeadingTableSlot(AParagraph));   { a cell's text starts after its codes }
   Chars := 0;
   for I := 0 to High(Items) do
     if not Items[I] then
@@ -1184,6 +1255,7 @@ begin
   BeginAction('Typing', Typing);
   try
     DeleteSelectionInAction;
+    SkipTableCodes;
     for I := 0 to High(Lines) do
     begin
       if I > 0 then
@@ -1228,6 +1300,7 @@ begin
   BeginAction('New paragraph', False);
   try
     DeleteSelectionInAction;
+    SkipTableCodes;
     Exec(TSplitParagraphCommand.Create(FDoc, PosOf(FCaret)));
     FCaret.Paragraph := FCaret.Paragraph + 1;
     FCaret.Slot := 0;
@@ -1370,8 +1443,10 @@ begin
       DeleteRangeCmd(A, B);
       FCaret.Slot := SlotAfterRemoval(FCaret.Slot, A.Slot, B.Slot);
     end
-    else if FCaret.Paragraph > 0 then
+    else if (FCaret.Paragraph > 0) and not HasTableCode(FDoc.Paragraphs[FCaret.Paragraph]) then
     begin
+      { (A paragraph that begins a table cell, or the text after a table, is
+        never joined to the one before: the codes would move.) }
       PrevCount := ItemCount(FCaret.Paragraph - 1);
       MergeKeepingFormat(FCaret.Paragraph - 1);
       Dec(FCaret.Paragraph);
@@ -1424,7 +1499,8 @@ begin
       DeleteRangeCmd(A, B);
       FCaret.Slot := SlotAfterRemoval(FCaret.Slot, A.Slot, B.Slot);
     end
-    else if FCaret.Paragraph < FDoc.ParagraphCount - 1 then
+    else if (FCaret.Paragraph < FDoc.ParagraphCount - 1) and
+      not HasTableCode(FDoc.Paragraphs[FCaret.Paragraph + 1]) then
       MergeKeepingFormat(FCaret.Paragraph);
     FAnchor := FCaret;
     FGoal := -1;
@@ -2605,6 +2681,770 @@ begin
       ' and a gap that is not negative');
   ApplyParagraphCode(TColumnsElement.Create(MakeColumnDef(ADef.Count, ADef.Gap, ADef.Balanced)),
     fpColumns, HasSelection, False, not HasSelection);
+end;
+
+{ ---- tables ---- }
+
+{ Slots up to and including element AIndex of P. }
+function SlotAfterElement(P: TParagraph; AIndex: Integer): Integer;
+var
+  I: Integer;
+begin
+  Result := 0;
+  for I := 0 to AIndex do
+    if P[I].Kind = ikText then
+      Inc(Result, CodePointLength(TTextElement(P[I]).Text))
+    else
+      Inc(Result);
+end;
+
+{ The slot after the last table code among the codes a paragraph starts
+  with (0 when there is none): where the text of a cell begins. }
+function TEditor.LeadingTableSlot(AParagraph: Integer): Integer;
+var
+  P: TParagraph;
+  I: Integer;
+begin
+  Result := 0;
+  if (AParagraph < 0) or (AParagraph >= FDoc.ParagraphCount) then
+    Exit;
+  P := FDoc.Paragraphs[AParagraph];
+  for I := 0 to P.Count - 1 do
+  begin
+    if (P[I].Kind = ikText) and (TTextElement(P[I]).Text <> '') then
+      Break;
+    if IsTableCode(P[I].Kind) then
+      Result := SlotAfterElement(P, I);
+  end;
+end;
+
+{ In the normal view, text typed at the start of a cell goes after the
+  cell's codes, not in front of them. }
+procedure TEditor.SkipTableCodes;
+var
+  T: Integer;
+begin
+  if FMode <> cmContent then
+    Exit;
+  T := LeadingTableSlot(FCaret.Paragraph);
+  if FCaret.Slot < T then
+  begin
+    FCaret.Slot := T;
+    FAnchor := FCaret;
+  end;
+end;
+
+function TEditor.TableMapAt(AParagraph: Integer; out AMap: TTableMap): Boolean;
+var
+  St: TFormattingState;
+  PI, EI, Col, N, R, C, Start: Integer;
+  P: TParagraph;
+  HasCode, RowStarted, Ended: Boolean;
+begin
+  AMap := Default(TTableMap);
+  Result := False;
+  if (AParagraph < 0) or (AParagraph >= FDoc.ParagraphCount) then
+    Exit;
+  St := FDoc.GetFormattingAt(FDoc.SlotToPosition(AParagraph, FDoc.SlotCount(AParagraph)));
+  if not InTable(St.Table) then
+    Exit;
+  { The [TBL DEF] in force: the last one at or before the paragraph. }
+  AMap.DefPara := -1;
+  PI := AParagraph;
+  while (PI >= 0) and (AMap.DefPara < 0) do
+  begin
+    P := FDoc.Paragraphs[PI];
+    for EI := P.Count - 1 downto 0 do
+      if P[EI].Kind = ikTableDef then
+      begin
+        AMap.DefPara := PI;
+        AMap.DefElement := EI;
+        AMap.Def := CopyTableDef(TTableDefElement(P[EI]).Def);
+        Break;
+      end;
+    Dec(PI);
+  end;
+  if AMap.DefPara < 0 then
+    Exit;
+  N := Length(AMap.Def.Widths);
+  Col := -1;
+  AMap.EndPara := FDoc.ParagraphCount;
+  for PI := AMap.DefPara to FDoc.ParagraphCount - 1 do
+  begin
+    P := FDoc.Paragraphs[PI];
+    HasCode := False;
+    RowStarted := False;
+    Ended := False;
+    if PI = AMap.DefPara then
+      Start := AMap.DefElement
+    else
+      Start := 0;
+    for EI := Start to P.Count - 1 do
+      case P[EI].Kind of
+        ikTableDef:
+          if (PI = AMap.DefPara) and (EI = AMap.DefElement) then
+          begin
+            RowStarted := True;
+            Col := -1;
+            HasCode := True;
+          end
+          else
+          begin
+            Ended := True;
+            Break;
+          end;
+        ikTableRow:
+          begin
+            RowStarted := True;
+            Col := -1;
+            HasCode := True;
+          end;
+        ikTableCell:
+          begin
+            Inc(Col);
+            if Col >= N then
+            begin
+              Col := 0;
+              RowStarted := True;
+            end;
+            HasCode := True;
+          end;
+        ikTableOff:
+          begin
+            Ended := True;
+            Break;
+          end;
+      else
+        ;
+      end;
+    if Ended and (PI > AMap.DefPara) then
+    begin
+      AMap.EndPara := PI;
+      Break;
+    end;
+    R := Length(AMap.Rows);
+    if HasCode or (R = 0) then
+    begin
+      if RowStarted or (R = 0) then
+      begin
+        SetLength(AMap.Rows, R + 1);
+        Inc(R);
+      end;
+      C := Length(AMap.Rows[R - 1].Cells);
+      SetLength(AMap.Rows[R - 1].Cells, C + 1);
+      AMap.Rows[R - 1].Cells[C].Col := Max(Col, 0);
+      AMap.Rows[R - 1].Cells[C].First := PI;
+      AMap.Rows[R - 1].Cells[C].Last := PI;
+    end
+    else
+    begin
+      C := High(AMap.Rows[R - 1].Cells);
+      AMap.Rows[R - 1].Cells[C].Last := PI;
+    end;
+    if Ended then
+    begin
+      AMap.EndPara := PI + 1;
+      Break;
+    end;
+  end;
+  Result := (Length(AMap.Rows) > 0) and (AParagraph < AMap.EndPara);
+end;
+
+function TEditor.InTableAtCaret: Boolean;
+var
+  Map: TTableMap;
+begin
+  Result := TableMapAt(FCaret.Paragraph, Map);
+end;
+
+function TEditor.CaretCell(const AMap: TTableMap; out ARow, ACell: Integer): Boolean;
+var
+  R, C: Integer;
+begin
+  for R := 0 to High(AMap.Rows) do
+    for C := 0 to High(AMap.Rows[R].Cells) do
+      if (FCaret.Paragraph >= AMap.Rows[R].Cells[C].First) and
+        (FCaret.Paragraph <= AMap.Rows[R].Cells[C].Last) then
+      begin
+        ARow := R;
+        ACell := C;
+        Exit(True);
+      end;
+  ARow := 0;
+  ACell := 0;
+  Result := False;
+end;
+
+procedure TEditor.PutCaretInCell(AParagraph: Integer);
+begin
+  FCaret.Paragraph := AParagraph;
+  FCaret.Slot := LeadingTableSlot(AParagraph);
+  FCaret := Clamp(FCaret);
+  FAnchor := FCaret;
+  FGoal := -1;
+end;
+
+{ Inserts ACount cell paragraphs in front of paragraph AAt (after the last
+  paragraph when AAt is ParagraphCount): the first starts a row ([ROW][CELL],
+  with [TBL DEF] in front when AWithDef), the others [CELL].  Returns the
+  index of the first. }
+function TEditor.InsertCellParagraphs(AAt, ACount: Integer; const ADef: TTableDef;
+  AWithDef: Boolean): Integer;
+var
+  K, N, Q: Integer;
+  Append: Boolean;
+  C: TCaretPos;
+
+  procedure Put(ACode: TInlineElement);
+  begin
+    C.Paragraph := Q;
+    C.Slot := N;
+    InsertCodeAtInAction(C, ACode);
+    Inc(N);
+  end;
+
+begin
+  Append := AAt >= FDoc.ParagraphCount;
+  if Append then
+  begin
+    Exec(TSplitParagraphCommand.Create(FDoc, FDoc.SlotToPosition(FDoc.ParagraphCount - 1,
+      FDoc.SlotCount(FDoc.ParagraphCount - 1))));
+    AAt := FDoc.ParagraphCount - 1;
+  end;
+  Result := AAt;
+  Q := AAt;
+  for K := 0 to ACount - 1 do
+  begin
+    N := 0;
+    if K = 0 then
+    begin
+      if AWithDef then
+        Put(TTableDefElement.Create(ADef));
+      Put(TTableRowElement.Create);
+    end;
+    Put(TTableCellElement.Create(False, []));
+    if not (Append and (K = ACount - 1)) then
+      Exec(TSplitParagraphCommand.Create(FDoc, FDoc.SlotToPosition(Q, N)));
+    Inc(Q);
+  end;
+end;
+
+{ Removes paragraphs AFrom..ATill-1 with their text. }
+procedure TEditor.DeleteParagraphsInAction(AFrom, ATill: Integer);
+var
+  A, B: TCaretPos;
+begin
+  if ATill <= AFrom then
+    Exit;
+  if ATill < FDoc.ParagraphCount then
+  begin
+    A.Paragraph := AFrom;
+    A.Slot := 0;
+    B.Paragraph := ATill;
+    B.Slot := 0;
+  end
+  else if AFrom > 0 then
+  begin
+    A.Paragraph := AFrom - 1;
+    A.Slot := ItemCount(AFrom - 1);
+    B.Paragraph := ATill - 1;
+    B.Slot := ItemCount(ATill - 1);
+  end
+  else
+  begin
+    A.Paragraph := 0;
+    A.Slot := 0;
+    B.Paragraph := ATill - 1;
+    B.Slot := ItemCount(ATill - 1);
+  end;
+  DeleteRangeCmd(A, B);
+end;
+
+procedure TEditor.DeleteTableInAction(const AMap: TTableMap);
+var
+  P: TParagraph;
+  EI, First: Integer;
+begin
+  if AMap.EndPara < FDoc.ParagraphCount then
+  begin
+    P := FDoc.Paragraphs[AMap.EndPara];
+    for EI := 0 to P.Count - 1 do
+      if P[EI].Kind = ikTableOff then
+      begin
+        Exec(TRemoveElementCommand.Create(FDoc, AMap.EndPara, EI));
+        Break;
+      end;
+  end;
+  First := AMap.Rows[0].Cells[0].First;
+  DeleteParagraphsInAction(First, AMap.EndPara);
+  FCaret.Paragraph := Min(First, FDoc.ParagraphCount - 1);
+  FCaret.Slot := 0;
+  FAnchor := FCaret;
+  FGoal := -1;
+end;
+
+procedure TEditor.InsertTable(ACols, ARows: Integer; ALines: TCellSides);
+var
+  Fmt: TFormattingState;
+  W: Double;
+  Def: TTableDef;
+  C: TCaretPos;
+  First, R: Integer;
+begin
+  if (ACols < 1) or (ACols > MaxTableColumns) or (ARows < 1) or (ARows > 1000) then
+    raise EDocumentError.Create('A table needs 1 to ' + IntToStr(MaxTableColumns) +
+      ' columns and 1 to 1000 rows');
+  if InTableAtCaret then
+    raise EDocumentError.Create('A table cannot go inside another table');
+  Fmt := ParagraphFormatAtCaret;
+  W := Fmt.PageSetup.Width - Fmt.PageSetup.MarginLeft - Fmt.PageSetup.MarginRight;
+  if Fmt.Columns.Count > 1 then
+    W := (W - (Fmt.Columns.Count - 1) * Fmt.Columns.Gap) / Fmt.Columns.Count;
+  W := W - Fmt.LeftIndent - Fmt.RightIndent;
+  if W < ACols * 18 then
+    W := ACols * 18;
+  Def := EvenTableDef(ACols, W, ALines);
+  BeginAction('Create table', False);
+  try
+    DeleteSelectionInAction;
+    C := FCaret;
+    if C.Slot > 0 then
+    begin
+      Exec(TSplitParagraphCommand.Create(FDoc, PosOf(C)));
+      Inc(C.Paragraph);
+      C.Slot := 0;
+    end;
+    First := C.Paragraph;
+    for R := 0 to ARows - 1 do
+      C.Paragraph := InsertCellParagraphs(C.Paragraph, ACols, Def, R = 0) + ACols;
+    C.Slot := 0;
+    InsertCodeAtInAction(C, TTableOffElement.Create);
+    PutCaretInCell(First);
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
+end;
+
+function TEditor.MoveToCell(ADelta: Integer): Boolean;
+var
+  Map: TTableMap;
+  R, C: Integer;
+begin
+  Map := Default(TTableMap);
+  Result := TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C);
+  if not Result then
+    Exit;
+  if ADelta > 0 then
+  begin
+    if C < High(Map.Rows[R].Cells) then
+      Inc(C)
+    else if R < High(Map.Rows) then
+    begin
+      Inc(R);
+      C := 0;
+    end
+    else
+    begin
+      InsertTableRow(True);       { Tab in the last cell adds a row }
+      Exit;
+    end;
+  end
+  else
+  begin
+    if C > 0 then
+      Dec(C)
+    else if R > 0 then
+    begin
+      Dec(R);
+      C := High(Map.Rows[R].Cells);
+    end;
+  end;
+  PutCaretInCell(Map.Rows[R].Cells[C].First);
+  NotifyCaret;
+end;
+
+procedure TEditor.InsertTableRow(ABelow: Boolean);
+var
+  Map: TTableMap;
+  R, C, At, First: Integer;
+begin
+  Map := Default(TTableMap);
+  if not (TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C)) then
+    raise EDocumentError.Create('The caret is not in a table');
+  BeginAction('Insert row', False);
+  try
+    if ABelow then
+    begin
+      At := Map.Rows[R].Cells[High(Map.Rows[R].Cells)].Last + 1;
+      First := InsertCellParagraphs(At, Length(Map.Def.Widths), Map.Def, False);
+    end
+    else
+    begin
+      At := Map.Rows[R].Cells[0].First;
+      if At = Map.DefPara then
+      begin
+        { Above the first row: the new row takes the [TBL DEF]. }
+        First := InsertCellParagraphs(At, Length(Map.Def.Widths), Map.Def, True);
+        Exec(TRemoveElementCommand.Create(FDoc, At + Length(Map.Def.Widths), Map.DefElement));
+      end
+      else
+        First := InsertCellParagraphs(At, Length(Map.Def.Widths), Map.Def, False);
+    end;
+    PutCaretInCell(First);
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
+end;
+
+procedure TEditor.DeleteTableRow;
+var
+  Map: TTableMap;
+  R, C, A, B: Integer;
+begin
+  Map := Default(TTableMap);
+  if not (TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C)) then
+    raise EDocumentError.Create('The caret is not in a table');
+  BeginAction('Delete row', False);
+  try
+    if Length(Map.Rows) = 1 then
+      DeleteTableInAction(Map)
+    else
+    begin
+      A := Map.Rows[R].Cells[0].First;
+      if R < High(Map.Rows) then
+        B := Map.Rows[R + 1].Cells[0].First
+      else
+        B := Map.EndPara;
+      if R = 0 then
+      begin
+        { The next row becomes the first and takes the [TBL DEF]. }
+        FCaret.Paragraph := B;
+        FCaret.Slot := 0;
+        InsertCodeAtInAction(FCaret, TTableDefElement.Create(Map.Def));
+      end;
+      DeleteParagraphsInAction(A, B);
+      if R < High(Map.Rows) then
+        PutCaretInCell(A)
+      else
+        PutCaretInCell(Map.Rows[R - 1].Cells[0].First);
+    end;
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
+end;
+
+procedure TEditor.DeleteTable;
+var
+  Map: TTableMap;
+begin
+  if not TableMapAt(FCaret.Paragraph, Map) then
+    raise EDocumentError.Create('The caret is not in a table');
+  BeginAction('Delete table', False);
+  try
+    DeleteTableInAction(Map);
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
+end;
+
+procedure TEditor.InsertTableColumn(ARight: Boolean);
+var
+  Map: TTableMap;
+  R, C, K, NewCol, J, At, CaretPara, Pos: Integer;
+  NewDef: TTableDef;
+  Ws: array of Double;
+  Half: Double;
+  Q: TCaretPos;
+  P: TParagraph;
+  EI: Integer;
+  FirstCell: Boolean;
+begin
+  Map := Default(TTableMap);
+  if not (TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C)) then
+    raise EDocumentError.Create('The caret is not in a table');
+  if Length(Map.Def.Widths) >= MaxTableColumns then
+    raise EDocumentError.Create('A table can have at most ' + IntToStr(MaxTableColumns) + ' columns');
+  K := Map.Rows[R].Cells[C].Col;
+  if ARight then NewCol := K + 1 else NewCol := K;
+  Ws := nil;
+  SetLength(Ws, Length(Map.Def.Widths) + 1);
+  Half := Map.Def.Widths[K] / 2;
+  Pos := 0;
+  for J := 0 to High(Map.Def.Widths) do
+  begin
+    if J = NewCol then
+    begin
+      Ws[Pos] := Half;
+      Inc(Pos);
+    end;
+    if J = K then Ws[Pos] := Half else Ws[Pos] := Map.Def.Widths[J];
+    Inc(Pos);
+  end;
+  if NewCol = Length(Map.Def.Widths) then
+    Ws[Pos] := Half;
+  NewDef := MakeTableDef(Ws, Map.Def.Lines);
+  CaretPara := 0;
+  BeginAction('Insert column', False);
+  try
+    { Bottom up, so that the rows above keep their paragraph numbers. }
+    for J := High(Map.Rows) downto 0 do
+    begin
+      { The new cell goes after the last cell left of it. }
+      FirstCell := True;
+      At := Map.Rows[J].Cells[0].First;
+      for EI := 0 to High(Map.Rows[J].Cells) do
+        if Map.Rows[J].Cells[EI].Col < NewCol then
+        begin
+          FirstCell := False;
+          At := Map.Rows[J].Cells[EI].Last + 1;
+        end;
+      if FirstCell then
+      begin
+        { A new first cell: it begins the row, and the old first cell gives
+          up its [ROW] (and [TBL DEF]). }
+        InsertCellParagraphs(At, 1, NewDef, J = 0);
+        P := FDoc.Paragraphs[At + 1];
+        for EI := P.Count - 1 downto 0 do
+          if P[EI].Kind in [ikTableRow, ikTableDef] then
+            Exec(TRemoveElementCommand.Create(FDoc, At + 1, EI));
+      end
+      else
+      begin
+        Q.Paragraph := At;
+        if At >= FDoc.ParagraphCount then
+        begin
+          Exec(TSplitParagraphCommand.Create(FDoc, FDoc.SlotToPosition(FDoc.ParagraphCount - 1,
+            FDoc.SlotCount(FDoc.ParagraphCount - 1))));
+          Q.Paragraph := FDoc.ParagraphCount - 1;
+          Q.Slot := 0;
+          InsertCodeAtInAction(Q, TTableCellElement.Create(False, []));
+        end
+        else
+        begin
+          Q.Slot := 0;
+          InsertCodeAtInAction(Q, TTableCellElement.Create(False, []));
+          Exec(TSplitParagraphCommand.Create(FDoc, FDoc.SlotToPosition(At, 1)));
+        end;
+      end;
+      if J = R then
+        CaretPara := At;
+    end;
+    if not (FirstCell and (Map.Rows[0].Cells[0].First = Map.DefPara)) then
+    begin
+      { The [TBL DEF] stayed where it was: give it the new widths. }
+      P := FDoc.Paragraphs[Map.DefPara];
+      for EI := P.Count - 1 downto 0 do
+        if P[EI].Kind = ikTableDef then
+        begin
+          Exec(TRemoveElementCommand.Create(FDoc, Map.DefPara, EI));
+          Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(Map.DefPara,
+            SlotAfterElement(P, EI - 1)), TTableDefElement.Create(NewDef)));
+          Break;
+        end;
+    end;
+    PutCaretInCell(CaretPara + R);
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
+end;
+
+procedure TEditor.DeleteTableColumn;
+var
+  Map: TTableMap;
+  R, C, K, J, X, Pos, A, B, Nb, Ci: Integer;
+  Ws: array of Double;
+  NewDef: TTableDef;
+  P: TParagraph;
+  EI, Slot: Integer;
+  Carry: array of TInlineElement;
+  Q: TCaretPos;
+  DefCarried: Boolean;
+begin
+  Map := Default(TTableMap);
+  if not (TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C)) then
+    raise EDocumentError.Create('The caret is not in a table');
+  if Length(Map.Def.Widths) = 1 then
+  begin
+    DeleteTable;
+    Exit;
+  end;
+  K := Map.Rows[R].Cells[C].Col;
+  Ws := nil;
+  SetLength(Ws, Length(Map.Def.Widths) - 1);
+  Pos := 0;
+  for J := 0 to High(Map.Def.Widths) do
+    if J <> K then
+    begin
+      Ws[Pos] := Map.Def.Widths[J];
+      Inc(Pos);
+    end;
+  { The width goes to the column beside it. }
+  if K > 0 then
+    Ws[K - 1] := Ws[K - 1] + Map.Def.Widths[K]
+  else
+    Ws[0] := Ws[0] + Map.Def.Widths[0];
+  NewDef := MakeTableDef(Ws, Map.Def.Lines);
+  BeginAction('Delete column', False);
+  try
+    { The [TBL DEF] first (paragraph numbers do not change), then the cells
+      bottom up. }
+    P := FDoc.Paragraphs[Map.DefPara];
+    Slot := SlotAfterElement(P, Map.DefElement) - 1;
+    Exec(TRemoveElementCommand.Create(FDoc, Map.DefPara, Map.DefElement));
+    Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(Map.DefPara, Slot),
+      TTableDefElement.Create(NewDef)));
+    for J := High(Map.Rows) downto 0 do
+    begin
+      Ci := -1;
+      for X := 0 to High(Map.Rows[J].Cells) do
+        if (Ci < 0) and (Map.Rows[J].Cells[X].Col = K) then
+          Ci := X;
+      if Ci < 0 then
+        Continue;
+      A := Map.Rows[J].Cells[Ci].First;
+      B := Map.Rows[J].Cells[Ci].Last + 1;
+      if Ci = 0 then
+      begin
+        { The row's first cell holds [ROW] (and maybe [TBL DEF]): the next
+          cell takes them; with no next cell the row goes, and the next row
+          takes the [TBL DEF]. }
+        Carry := nil;
+        P := FDoc.Paragraphs[A];
+        DefCarried := False;
+        for EI := 0 to P.Count - 1 do
+          if (P[EI].Kind = ikTableRow) or (P[EI].Kind = ikTableDef) then
+          begin
+            if P[EI].Kind = ikTableDef then
+              DefCarried := True;
+            SetLength(Carry, Length(Carry) + 1);
+            Carry[High(Carry)] := P[EI].Clone;
+          end;
+        if Length(Map.Rows[J].Cells) = 1 then
+        begin
+          if J < High(Map.Rows) then
+            Nb := B
+          else
+            Nb := -1;
+          SetLength(Carry, 0);
+          if DefCarried and (Nb >= 0) then
+          begin
+            SetLength(Carry, 1);
+            Carry[0] := TTableDefElement.Create(NewDef);
+          end
+          else if DefCarried then
+          begin
+            { The only row left had one cell: the table goes. }
+            DeleteTableInAction(Map);
+            EndAction;
+            Exit;
+          end;
+        end
+        else
+          Nb := B;
+        if Nb >= 0 then
+        begin
+          Q.Paragraph := Nb;
+          Q.Slot := 0;
+          for EI := High(Carry) downto 0 do
+            InsertCodeAtInAction(Q, Carry[EI]);
+        end
+        else
+          for EI := 0 to High(Carry) do
+            Carry[EI].Free;
+      end;
+      DeleteParagraphsInAction(A, B);
+    end;
+    if TableMapAt(Min(FCaret.Paragraph, FDoc.ParagraphCount - 1), Map) and
+      CaretCell(Map, J, X) then
+      PutCaretInCell(Map.Rows[J].Cells[Min(X, High(Map.Rows[J].Cells))].First)
+    else
+      PutCaretInCell(Min(FCaret.Paragraph, FDoc.ParagraphCount - 1));
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
+end;
+
+procedure TEditor.SetTableDef(const ADef: TTableDef);
+var
+  Map: TTableMap;
+begin
+  if not TableMapAt(FCaret.Paragraph, Map) then
+    raise EDocumentError.Create('The caret is not in a table');
+  if not TableDefValid(ADef) or (Length(ADef.Widths) <> Length(Map.Def.Widths)) then
+    raise EDocumentError.Create('The table needs ' + IntToStr(Length(Map.Def.Widths)) +
+      ' column widths of at least 1 point');
+  ReplaceCode(Map.DefPara, Map.DefElement, TTableDefElement.Create(ADef));
+end;
+
+function TEditor.CellLinesAtCaret(out AOwn: Boolean; out ALines: TCellSides): Boolean;
+var
+  Map: TTableMap;
+  R, C, EI: Integer;
+  P: TParagraph;
+begin
+  AOwn := False;
+  ALines := [];
+  Map := Default(TTableMap);
+  Result := TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C);
+  if not Result then
+    Exit;
+  ALines := Map.Def.Lines;
+  P := FDoc.Paragraphs[Map.Rows[R].Cells[C].First];
+  for EI := P.Count - 1 downto 0 do
+    if P[EI].Kind = ikTableCell then
+    begin
+      if TTableCellElement(P[EI]).OwnLines then
+      begin
+        AOwn := True;
+        ALines := TTableCellElement(P[EI]).Lines;
+      end;
+      Break;
+    end;
+end;
+
+procedure TEditor.SetCellLines(AOwn: Boolean; ALines: TCellSides);
+var
+  Map: TTableMap;
+  R, C, EI, First: Integer;
+  P: TParagraph;
+  Q: TCaretPos;
+begin
+  Map := Default(TTableMap);
+  if not (TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C)) then
+    raise EDocumentError.Create('The caret is not in a table');
+  First := Map.Rows[R].Cells[C].First;
+  P := FDoc.Paragraphs[First];
+  for EI := P.Count - 1 downto 0 do
+    if P[EI].Kind = ikTableCell then
+    begin
+      ReplaceCode(First, EI, TTableCellElement.Create(AOwn, ALines));
+      Exit;
+    end;
+  { A cell begun by [ROW] alone: give it a [CELL] after its codes. }
+  BeginAction('Cell lines', False);
+  try
+    Q.Paragraph := First;
+    Q.Slot := LeadingTableSlot(First);
+    InsertCodeAtInAction(Q, TTableCellElement.Create(AOwn, ALines));
+    if FCaret.Paragraph = First then
+      PutCaretInCell(First);
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
 end;
 
 { ---- clipboard ---- }

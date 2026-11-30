@@ -145,6 +145,8 @@ type
     Content: UnicodeString;
     Setup: TPageSetup;
     Cols: TColumnDef;
+    Before: UnicodeString;    { table tags that go before the paragraph }
+    InTbl: Boolean;           { the paragraph is in a table cell }
   end;
 
   TDocxExporter = class
@@ -170,6 +172,19 @@ type
     FFirstIsPage: Boolean;        { the object character to come is a page number }
     FPendingNote: TFootnoteElement;   { ... or this footnote's number }
     FNotes: array of UnicodeString;   { footnote xml, id = index + 1 }
+    { Tables: what is open, and the tags gathered for the next paragraph. }
+    FTblOpen, FRowOpen, FCellOpen: Boolean;
+    FTblCols, FRowCells: Integer;
+    FTblDef: TTableDef;
+    FTblTags: UnicodeString;
+    FTblTail: UnicodeString;      { closes a table that runs to the end }
+    function TableCodes(P: TParagraph): UnicodeString;
+    procedure OpenTable(const ADef: TTableDef);
+    procedure StartRow;
+    procedure StartCell(ASides: TCellSides);
+    procedure CloseCell;
+    procedure CloseRow;
+    procedure CloseTable;
     function FootnotesXml: UnicodeString;
     function NoteRefXml(ANote: TFootnoteElement; const ARPr: UnicodeString): UnicodeString;
     function HeaderPart(const ALook: TPageLook; AFooter: Boolean): Integer;
@@ -503,7 +518,18 @@ var
   Para: TDxOutPara;
   Marker: UnicodeString;
   MarkState: TFormattingState;
+  TblTags: UnicodeString;
+  TblIn: Boolean;
 begin
+  { Table structure first (a footnote's text, written further on, uses this
+    exporter too). }
+  TblTags := '';
+  TblIn := False;
+  if not FInHeader then
+  begin
+    TblTags := TableCodes(P);
+    TblIn := FTblOpen;
+  end;
   { Paragraph formatting: the state at the start with the paragraph-level
     codes anywhere inside applied. }
   Fmt := AState;
@@ -613,8 +639,145 @@ begin
   Para.PPr := ParaPropsXml(Fmt, AState, RTL, BreakHere);
   Para.Setup := Fmt.PageSetup;
   Para.Cols := Fmt.Columns;
+  Para.Before := TblTags;
+  Para.InTbl := TblIn;
   SetLength(FParas, Length(FParas) + 1);
   FParas[High(FParas)] := Para;
+end;
+
+{ ---- tables ---- }
+
+procedure TDocxExporter.OpenTable(const ADef: TTableDef);
+var
+  K: Integer;
+  Total: Double;
+begin
+  CloseTable;
+  FTblDef := ADef;
+  FTblCols := Length(ADef.Widths);
+  Total := 0;
+  for K := 0 to High(ADef.Widths) do
+    Total := Total + ADef.Widths[K];
+  FTblTags := FTblTags + '<w:tbl><w:tblPr><w:tblW w:w="' + Twips(Total) +
+    '" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar>' +
+    '<w:top w:w="60" w:type="dxa"/><w:left w:w="120" w:type="dxa"/>' +
+    '<w:bottom w:w="60" w:type="dxa"/><w:right w:w="120" w:type="dxa"/>' +
+    '</w:tblCellMar></w:tblPr><w:tblGrid>';
+  for K := 0 to High(ADef.Widths) do
+    FTblTags := FTblTags + '<w:gridCol w:w="' + Twips(ADef.Widths[K]) + '"/>';
+  FTblTags := FTblTags + '</w:tblGrid>';
+  FTblOpen := True;
+  FRowOpen := False;
+  FCellOpen := False;
+  FRowCells := 0;
+end;
+
+procedure TDocxExporter.CloseCell;
+begin
+  if FCellOpen then
+    FTblTags := FTblTags + '</w:tc>';
+  FCellOpen := False;
+end;
+
+function CellPrXml(AWidth: Double; ASides: TCellSides): UnicodeString;
+const
+  SideName: array[TCellSide] of UnicodeString = ('left', 'top', 'right', 'bottom');
+var
+  C: TCellSide;
+begin
+  Result := '<w:tcPr><w:tcW w:w="' + Twips(AWidth) + '" w:type="dxa"/><w:tcBorders>';
+  { Word's order: top, left (start), bottom, right (end). }
+  for C in [csTop, csLeft, csBottom, csRight] do
+    if C in ASides then
+      Result := Result + '<w:' + SideName[C] + ' w:val="single" w:sz="4" w:space="0" w:color="000000"/>'
+    else
+      Result := Result + '<w:' + SideName[C] + ' w:val="nil"/>';
+  Result := Result + '</w:tcBorders></w:tcPr>';
+end;
+
+procedure TDocxExporter.CloseRow;
+begin
+  CloseCell;
+  if not FRowOpen then
+    Exit;
+  while FRowCells < FTblCols do
+  begin
+    FTblTags := FTblTags + '<w:tc>' + CellPrXml(FTblDef.Widths[FRowCells], FTblDef.Lines) +
+      '<w:p/></w:tc>';
+    Inc(FRowCells);
+  end;
+  FTblTags := FTblTags + '</w:tr>';
+  FRowOpen := False;
+end;
+
+procedure TDocxExporter.StartRow;
+begin
+  CloseRow;
+  FTblTags := FTblTags + '<w:tr>';
+  FRowOpen := True;
+  FRowCells := 0;
+end;
+
+procedure TDocxExporter.StartCell(ASides: TCellSides);
+begin
+  CloseCell;
+  if not FRowOpen or (FRowCells >= FTblCols) then
+    StartRow;
+  FTblTags := FTblTags + '<w:tc>' + CellPrXml(FTblDef.Widths[FRowCells], ASides);
+  FCellOpen := True;
+  Inc(FRowCells);
+end;
+
+procedure TDocxExporter.CloseTable;
+begin
+  if not FTblOpen then
+    Exit;
+  CloseRow;
+  FTblTags := FTblTags + '</w:tbl>';
+  FTblOpen := False;
+end;
+
+{ The table tags a paragraph's codes call for, to go before it. }
+function TDocxExporter.TableCodes(P: TParagraph): UnicodeString;
+var
+  EI: Integer;
+  NeedCell: Boolean;
+begin
+  NeedCell := False;
+  for EI := 0 to P.Count - 1 do
+    case P[EI].Kind of
+      ikTableDef:
+        begin
+          OpenTable(TTableDefElement(P[EI]).Def);
+          NeedCell := True;
+        end;
+      ikTableRow:
+        if FTblOpen then
+        begin
+          StartRow;
+          NeedCell := True;
+        end;
+      ikTableCell:
+        if FTblOpen then
+        begin
+          if TTableCellElement(P[EI]).OwnLines then
+            StartCell(TTableCellElement(P[EI]).Lines)
+          else
+            StartCell(FTblDef.Lines);
+          NeedCell := False;
+        end;
+      ikTableOff:
+        begin
+          CloseTable;
+          NeedCell := False;
+        end;
+    else
+      ;
+    end;
+  if NeedCell and FTblOpen then
+    StartCell(FTblDef.Lines);
+  Result := FTblTags;
+  FTblTags := '';
 end;
 
 { Word's name of a page number style. }
@@ -902,7 +1065,8 @@ begin
     for I := 0 to High(FParas) do
     begin
       PPr := FParas[I].PPr;
-      if I < High(FParas) then
+      { (No section ends inside a table.) }
+      if (I < High(FParas)) and not FParas[I].InTbl and not FParas[I + 1].InTbl then
       begin
         NewPaper := not PageSetupEquals(FParas[I].Setup, FParas[I + 1].Setup);
         NewDesign := (Length(FSections) > 0) and StartsSection(FSections, I + 1);
@@ -923,9 +1087,11 @@ begin
         if K > 0 then
           Delete(PPr, K, Length('<w:pageBreakBefore/>'));
       end;
+      SB.Append(FParas[I].Before);
       SB.Append(UnicodeString('<w:p><w:pPr>')).Append(PPr).Append(UnicodeString('</w:pPr>')).
         Append(FParas[I].Content).Append(UnicodeString('</w:p>'));
     end;
+    SB.Append(FTblTail);
     SB.Append(WordSection(SecStart, High(FParas), SecContinuous));
     SB.Append(UnicodeString('</w:body></w:document>'));
     Result := SB.ToString;
@@ -1071,6 +1237,9 @@ begin
   FPendingBreak := False;
   for I := 0 to FDoc.ParagraphCount - 1 do
     ExportParagraph(FDoc.Paragraphs[I], State);
+  CloseTable;
+  FTblTail := FTblTags;
+  FTblTags := '';
   { The body first: it makes the header and footer parts it refers to. }
   Doc := DocumentXml;
   PutPart(Parts, 'word/document.xml', Doc);

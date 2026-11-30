@@ -286,7 +286,7 @@ var
   var
     P: TParagraph;
     E: TInlineElement;
-    PI, EI: Integer;
+    PI, EI, K: Integer;
   begin
     for PI := 0 to ADoc.ParagraphCount - 1 do
     begin
@@ -363,6 +363,28 @@ var
             end;
           ikColumnBreak:
             SB.Append(UnicodeString('<columnbreak/>'));
+          ikTableDef:
+            begin
+              SB.Append(UnicodeString('<tabledef widths="'));
+              for K := 0 to High(TTableDefElement(E).Def.Widths) do
+              begin
+                if K > 0 then
+                  SB.Append(UnicodeString(' '));
+                SB.Append(NumToStr(TTableDefElement(E).Def.Widths[K]));
+              end;
+              SB.Append(UnicodeString('" lines="')).
+                Append(CellSidesKey(TTableDefElement(E).Def.Lines)).Append(UnicodeString('"/>'));
+            end;
+          ikTableRow:
+            SB.Append(UnicodeString('<row/>'));
+          ikTableCell:
+            if TTableCellElement(E).OwnLines then
+              SB.Append(UnicodeString('<cell lines="')).
+                Append(CellSidesKey(TTableCellElement(E).Lines)).Append(UnicodeString('"/>'))
+            else
+              SB.Append(UnicodeString('<cell/>'));
+          ikTableOff:
+            SB.Append(UnicodeString('<tableoff/>'));
           ikImage:
             begin
             SB.Append(UnicodeString('<image media="' +
@@ -451,6 +473,28 @@ var
   RawBytes: TBytes;
   RawStr: string;
 
+  function ReadTableDef(XE: TDOMElement): TTableDef;
+  var
+    Parts: TStringArray;
+    I, N: Integer;
+    V: Double;
+  begin
+    Result := NoTable;
+    Parts := string(XE.GetAttribute('widths')).Split([' '], TStringSplitOptions.ExcludeEmpty);
+    N := 0;
+    SetLength(Result.Widths, Length(Parts));
+    for I := 0 to High(Parts) do
+    begin
+      if not StrToNum(UnicodeString(Parts[I]), V) then
+        raise EDocumentFormatError.Create('Invalid table definition');
+      Result.Widths[N] := V;
+      Inc(N);
+    end;
+    if not TryCellSidesFromKey(XE.GetAttribute('lines'), Result.Lines) or
+      not TableDefValid(Result) then
+      raise EDocumentFormatError.Create('Invalid table definition');
+  end;
+
   { The <paragraph> children of AParent into ADoc, which is empty. }
   procedure ReadParagraphs(ADoc: TDocument; AParent: TDOMNode);
   var
@@ -474,6 +518,7 @@ var
     Stops: TTabSet;
     Setup: TPageSetup;
     Cols: TColumnDef;
+    Sides: TCellSides;
     Img: IWpImage;
     Place: TImagePlacement;
     K: Integer;
@@ -602,6 +647,23 @@ var
                 end
                 else if Name = 'columnbreak' then
                   ADoc.AppendElement(P, TColumnBreakElement.Create)
+                else if Name = 'tabledef' then
+                  ADoc.AppendElement(P, TTableDefElement.Create(ReadTableDef(XE)))
+                else if Name = 'row' then
+                  ADoc.AppendElement(P, TTableRowElement.Create)
+                else if Name = 'cell' then
+                begin
+                  if XE.HasAttribute('lines') then
+                  begin
+                    if not TryCellSidesFromKey(XE.GetAttribute('lines'), Sides) then
+                      raise EDocumentFormatError.Create('Invalid cell code');
+                    ADoc.AppendElement(P, TTableCellElement.Create(True, Sides));
+                  end
+                  else
+                    ADoc.AppendElement(P, TTableCellElement.Create(False, []));
+                end
+                else if Name = 'tableoff' then
+                  ADoc.AppendElement(P, TTableOffElement.Create)
                 else if Name = 'image' then
                 begin
                   Img := nil;

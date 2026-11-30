@@ -17,7 +17,12 @@ unit wp6format;
       character sets (Tibetan excepted).
     * Paragraph numbers and bullets come in as plain text in front of the
       paragraph, as WordPerfect last displayed them.
-    * Tables are flattened to one paragraph per cell; a line break inside a
+    * Tables become table codes: column widths, rows, cells and the lines
+      of each cell (from the cells' "line off" flags, as libwpd reads them;
+      a line between two cells shows when both have it).  A cell spanning
+      columns is followed by empty cells for the columns it covers.  In
+      headers, footers and notes tables are flattened to one paragraph per
+      cell.  Formerly, all tables were flattened; a line break inside a
       paragraph style starts a new paragraph.
     * Headers, footers and footnotes are read from their text packets
       (endnotes as footnotes; a page number display in a header or footer
@@ -242,6 +247,20 @@ type
     FHidePageNum: Boolean;
     FSkipSpace: Boolean;
 
+    { Tables: the column widths being defined, the codes waiting for the
+      next paragraph (a cell start not yet given a paragraph when
+      FTblCellPending), and the cells of the table being read. }
+    FTblCollect, FInTbl, FTblCellPending: Boolean;
+    FTblWidths: array of Double;
+    FTblPend: array of TInlineElement;
+    FTblDefEl: TTableDefElement;
+    FTblCells: array of record
+      El: TTableCellElement;
+      Row, Col: Integer;
+      Sides: TCellSides;
+    end;
+    FTblRow, FTblCol, FSpanExtra: Integer;
+
     { Formatting the text should have (FWant) and what has been written (FState). }
     FWant, FState: TFormattingState;
     FDefaultSize, FCurSize: TFontSize;
@@ -302,13 +321,21 @@ type
     procedure PageGroup(ASub, ADataStart: Integer);
     procedure ColumnGroup(ASub, ADataStart, ADataEnd: Integer);
     procedure DefineColumns(ADataStart, ADataEnd: Integer);
-    function InColumn(ARel: Double): Double;
+    function InColumn(ARel: Double; ARight: Boolean = False): Double;
     procedure ParagraphGroup(ASub, ADataStart, ANonDeletable: Integer);
     procedure CharacterGroup(ASub, ADataStart: Integer);
     procedure StyleGroup(ASub, ADataStart: Integer);
     procedure TabGroup(ASub, ADataStart, ASize: Integer);
     procedure ReadTabSet(ADataStart, ADataEnd: Integer);
     procedure SingleByte(B: Integer);
+    procedure AddTblPend(ACode: TInlineElement);
+    procedure FlushTblCell;
+    procedure TableDefOff;
+    procedure TableCell(ANewRow: Boolean; AOffBits, ASpan: Integer; AJust: Integer = -1);
+    procedure TableSpanCells;
+    procedure TableOff;
+    procedure FixTableLines;
+    procedure CellInfo(ADataStart, ANonDeletable: Integer; out AOffBits, ASpan, AJust: Integer);
     function VarGroup(AIndex: Integer; out ASub, ADataStart, ANonDeletable,
       ASize: Integer): Boolean;
   public
@@ -336,6 +363,8 @@ var
 begin
   for I := 0 to High(FPendingCodes) do
     FPendingCodes[I].Free;
+  for I := 0 to High(FTblPend) do
+    FTblPend[I].Free;
   FText.Free;
   inherited Destroy;
 end;
@@ -544,6 +573,11 @@ begin
     FDoc.AppendParagraph;
   FPar := FDoc.Paragraphs[FDoc.ParagraphCount - 1];
   FParOpen := True;
+  { Table codes go first. }
+  for I := 0 to High(FTblPend) do
+    FDoc.AppendElement(FPar, FTblPend[I]);
+  FTblPend := nil;
+  FTblCellPending := False;
 
   if not PageSetupEquals(FWant.PageSetup, FState.PageSetup) then
   begin
@@ -879,8 +913,19 @@ begin
       ColumnBreak;                                    { hard end of column }
     $09:
       PageBreak;                                      { hard page }
-    $0A .. $13:
-      CloseIfOpen;                                    { table cell, row, end }
+    $0A .. $10:
+      if FInTbl and not FSub then
+      begin
+        CellInfo(ADataStart, ANonDeletable, B, Skip, Q);
+        TableCell(ASub <> $0A, B, Skip, Q);           { table cell, or row and cell }
+      end
+      else
+        CloseIfOpen;
+    $11 .. $13:
+      if FInTbl and not FSub then
+        TableOff
+      else
+        CloseIfOpen;                                  { table end }
     $14:
       begin
         { A deletable soft return is a line break inside a paragraph style
@@ -946,12 +991,31 @@ end;
 { In newspaper columns WordPerfect measures margins, margin adjustments and
   indent stops across the page, so in a later column they count the columns
   before it: what is left over is the position inside the column. }
-function TWp6Reader.InColumn(ARel: Double): Double;
+function TWp6Reader.InColumn(ARel: Double; ARight: Boolean): Double;
 var
-  Pitch, TextW: Double;
-  N: Integer;
+  Pitch, TextW, Off: Double;
+  N, K: Integer;
 begin
   Result := ARel;
+  { In a table cell WordPerfect measures from the table's edge too: the
+    cell's left (or right) edge is the margin. }
+  if FInTbl and (FTblCol >= 0) and (FTblCol < Length(FTblWidths)) then
+  begin
+    Off := 0;
+    if ARight then
+    begin
+      TextW := FWant.PageSetup.Width - FWant.PageSetup.MarginLeft - FWant.PageSetup.MarginRight;
+      for K := 0 to FTblCol do
+        Off := Off + FTblWidths[K];
+      Off := Max(0.0, TextW - Off);
+    end
+    else
+      for K := 0 to FTblCol - 1 do
+        Off := Off + FTblWidths[K];
+    if Result >= Off - 0.5 then
+      Result := Max(0.0, Result - Off);
+    Exit;
+  end;
   N := FWant.Columns.Count;
   if not FNewspaper or (N <= 1) then
     Exit;
@@ -986,7 +1050,7 @@ begin
   else if ASub = 0 then
     FColLeft := InColumn(M - FWant.PageSetup.MarginLeft)
   else
-    FColRight := InColumn(M - FWant.PageSetup.MarginRight);
+    FColRight := InColumn(M - FWant.PageSetup.MarginRight, True);
   if not FTemp then
     ApplyIndents;
 end;
@@ -1173,7 +1237,7 @@ begin
         if ASub = $0C then
           FParLeft := InColumn(WpuToPt(S16(ADataStart)))
         else
-          FParRight := InColumn(WpuToPt(S16(ADataStart)));
+          FParRight := InColumn(WpuToPt(S16(ADataStart)), True);
         if not FTemp then
           ApplyIndents;
       end;
@@ -1207,8 +1271,293 @@ begin
           SetPointSize(Size / 50);
       end;
     $2A:
-      CloseIfOpen;                                    { table definition on }
+      begin
+        CloseIfOpen;                                  { table definition on }
+        if not FSub then
+        begin
+          FTblCollect := True;
+          FTblWidths := nil;
+        end;
+      end;
+    $2C:
+      if FTblCollect and (Length(FTblWidths) < MaxTableColumns) then
+      begin
+        { A column: flags, then the width. }
+        SetLength(FTblWidths, Length(FTblWidths) + 1);
+        FTblWidths[High(FTblWidths)] := Max(1.0, WpuToPt(U16(ADataStart + 1)));
+      end;
+    $2B:
+      if FTblCollect then
+        TableDefOff;                                  { definition done: the table starts }
   end;
+end;
+
+{ ---- tables ---- }
+
+procedure TWp6Reader.AddTblPend(ACode: TInlineElement);
+begin
+  SetLength(FTblPend, Length(FTblPend) + 1);
+  FTblPend[High(FTblPend)] := ACode;
+end;
+
+{ A cell start that no text took gets an empty paragraph. }
+procedure TWp6Reader.FlushTblCell;
+begin
+  if FTblCellPending and (Length(FTblPend) > 0) then
+  begin
+    OpenParagraph;
+    CloseParagraph;
+  end;
+  FTblCellPending := False;
+end;
+
+procedure TWp6Reader.TableDefOff;
+begin
+  FTblCollect := False;
+  if Length(FTblWidths) = 0 then
+    Exit;
+  if FInTbl then
+    TableOff;
+  FTblDefEl := TTableDefElement.Create(MakeTableDef(FTblWidths, AllCellSides));
+  AddTblPend(FTblDefEl);
+  FInTbl := True;
+  FTblRow := -1;
+  FTblCol := -1;
+  FSpanExtra := 0;
+  FTblCells := nil;
+end;
+
+{ The cell information in an end-of-line group's non-deletable data: the
+  "line off" flags (left 1, right 2, top 4, bottom 8), the number of
+  columns it spans, and its own justification (-1: none). }
+procedure TWp6Reader.CellInfo(ADataStart, ANonDeletable: Integer; out AOffBits, ASpan, AJust: Integer);
+var
+  Q, Stop, B, Skip: Integer;
+begin
+  AOffBits := 0;
+  ASpan := 1;
+  AJust := -1;
+  if ANonDeletable < 2 then
+    Exit;
+  Q := ADataStart + 2 + U16(ADataStart);
+  Stop := ADataStart + ANonDeletable;
+  while Q < Stop do
+  begin
+    B := U8(Q);
+    case B of
+      $80: Skip := 5;
+      $81, $8E, $8F: Skip := U16(Q + 1);
+      $82, $83: Skip := 4;
+      $84:
+        begin
+          { Cell information: flags (2: the cell's own justification),
+            justification, vertical alignment, attributes. }
+          if U8(Q + 1) and 2 <> 0 then
+            AJust := U8(Q + 2) and 7;
+          Skip := 9;
+        end;
+      $85:
+        begin
+          ASpan := U8(Q + 1);
+          if (ASpan < 1) or (ASpan >= 128) then
+            ASpan := 1;          { (128 and up: covered by the cell above) }
+          Skip := 4;
+        end;
+      $86: Skip := 10;
+      $87, $88: Skip := 6;
+      $89: Skip := 11;
+      $8B:
+        begin
+          AOffBits := U8(Q + 1);
+          Skip := 3;
+        end;
+      $8C: Skip := 3;
+      $8D: Skip := 1;
+    else
+      Skip := 0;
+    end;
+    if Skip <= 0 then
+      Break;
+    Q := Q + Skip;
+  end;
+end;
+
+{ Empty cells for the columns the last cell spans. }
+procedure TWp6Reader.TableSpanCells;
+var
+  K, N: Integer;
+  C: TTableCellElement;
+begin
+  N := FSpanExtra;
+  FSpanExtra := 0;
+  for K := 1 to N do
+  begin
+    FlushTblCell;
+    Inc(FTblCol);
+    C := TTableCellElement.Create(False, []);
+    AddTblPend(C);
+    SetLength(FTblCells, Length(FTblCells) + 1);
+    FTblCells[High(FTblCells)].El := C;
+    FTblCells[High(FTblCells)].Row := FTblRow;
+    FTblCells[High(FTblCells)].Col := FTblCol;
+    FTblCells[High(FTblCells)].Sides := AllCellSides;
+    if Length(FTblCells) > 1 then
+    begin
+      { No line between the spanning cell and the columns it covers. }
+      FTblCells[High(FTblCells)].Sides := FTblCells[High(FTblCells) - 1].Sides + [csRight];
+      Exclude(FTblCells[High(FTblCells) - 1].Sides, csRight);
+    end;
+    Exclude(FTblCells[High(FTblCells)].Sides, csLeft);
+    FTblCellPending := True;
+  end;
+end;
+
+procedure TWp6Reader.TableCell(ANewRow: Boolean; AOffBits, ASpan, AJust: Integer);
+var
+  C: TTableCellElement;
+  Sides: TCellSides;
+begin
+  CloseIfOpen;
+  TableSpanCells;
+  FlushTblCell;
+  { A cell's own justification holds for that cell. }
+  case AJust of
+    -1: FWant.Alignment := FBaseAlign;
+    1, 4, 5: FWant.Alignment := paJustify;
+    2: FWant.Alignment := paCenter;
+    3: FWant.Alignment := paRight;
+  else
+    FWant.Alignment := paStart;
+  end;
+  if ANewRow or (FTblRow < 0) then
+  begin
+    AddTblPend(TTableRowElement.Create);
+    Inc(FTblRow);
+    FTblCol := 0;
+  end
+  else
+    Inc(FTblCol);
+  Sides := AllCellSides;
+  if AOffBits and 1 <> 0 then Exclude(Sides, csLeft);
+  if AOffBits and 2 <> 0 then Exclude(Sides, csRight);
+  if AOffBits and 4 <> 0 then Exclude(Sides, csTop);
+  if AOffBits and 8 <> 0 then Exclude(Sides, csBottom);
+  C := TTableCellElement.Create(False, []);
+  AddTblPend(C);
+  SetLength(FTblCells, Length(FTblCells) + 1);
+  FTblCells[High(FTblCells)].El := C;
+  FTblCells[High(FTblCells)].Row := FTblRow;
+  FTblCells[High(FTblCells)].Col := FTblCol;
+  FTblCells[High(FTblCells)].Sides := Sides;
+  FTblCellPending := True;
+  FSpanExtra := ASpan - 1;
+end;
+
+procedure TWp6Reader.TableOff;
+begin
+  if not FInTbl then
+    Exit;
+  CloseIfOpen;
+  TableSpanCells;
+  FlushTblCell;
+  FixTableLines;
+  FInTbl := False;
+  FWant.Alignment := FBaseAlign;
+  AddTblPend(TTableOffElement.Create);
+end;
+
+{ A line between two cells shows when both have it; then the lines most
+  cells have become the table's, and the others the cells' own. }
+procedure TWp6Reader.FixTableLines;
+var
+  Grid: array of array of Integer;
+  R, C, K, NR, NC, A, B, Best, Idx: Integer;
+  Counts: array[0..15] of Integer;
+  Common: TCellSides;
+  Sd: TCellSide;
+  On: Boolean;
+begin
+  NR := 0;
+  NC := 0;
+  for K := 0 to High(FTblCells) do
+  begin
+    NR := Max(NR, FTblCells[K].Row + 1);
+    NC := Max(NC, FTblCells[K].Col + 1);
+  end;
+  Grid := nil;
+  SetLength(Grid, NR, NC);
+  for R := 0 to NR - 1 do
+    for C := 0 to NC - 1 do
+      Grid[R][C] := -1;
+  for K := 0 to High(FTblCells) do
+    if Grid[FTblCells[K].Row][FTblCells[K].Col] < 0 then
+      Grid[FTblCells[K].Row][FTblCells[K].Col] := K;
+  for R := 0 to NR - 1 do
+    for C := 0 to NC - 1 do
+    begin
+      A := Grid[R][C];
+      if A < 0 then
+        Continue;
+      if C + 1 < NC then
+      begin
+        B := Grid[R][C + 1];
+        if B >= 0 then
+        begin
+          On := (csRight in FTblCells[A].Sides) and (csLeft in FTblCells[B].Sides);
+          if On then
+          begin
+            Include(FTblCells[A].Sides, csRight);
+            Include(FTblCells[B].Sides, csLeft);
+          end
+          else
+          begin
+            Exclude(FTblCells[A].Sides, csRight);
+            Exclude(FTblCells[B].Sides, csLeft);
+          end;
+        end;
+      end;
+      if R + 1 < NR then
+      begin
+        B := Grid[R + 1][C];
+        if B >= 0 then
+        begin
+          On := (csBottom in FTblCells[A].Sides) and (csTop in FTblCells[B].Sides);
+          if On then
+          begin
+            Include(FTblCells[A].Sides, csBottom);
+            Include(FTblCells[B].Sides, csTop);
+          end
+          else
+          begin
+            Exclude(FTblCells[A].Sides, csBottom);
+            Exclude(FTblCells[B].Sides, csTop);
+          end;
+        end;
+      end;
+    end;
+  for K := 0 to 15 do
+    Counts[K] := 0;
+  for K := 0 to High(FTblCells) do
+  begin
+    Idx := 0;
+    for Sd := Low(TCellSide) to High(TCellSide) do
+      if Sd in FTblCells[K].Sides then
+        Idx := Idx or (1 shl Ord(Sd));
+    Inc(Counts[Idx]);
+  end;
+  Best := 15;
+  for K := 0 to 15 do
+    if Counts[K] > Counts[Best] then
+      Best := K;
+  Common := [];
+  for Sd := Low(TCellSide) to High(TCellSide) do
+    if Best and (1 shl Ord(Sd)) <> 0 then
+      Include(Common, Sd);
+  if FTblDefEl <> nil then
+    FTblDefEl.SetLines(Common);
+  for K := 0 to High(FTblCells) do
+    FTblCells[K].El.SetLines(FTblCells[K].Sides <> Common, FTblCells[K].Sides);
+  FTblCells := nil;
 end;
 
 procedure TWp6Reader.StyleGroup(ASub, ADataStart: Integer);
@@ -1308,8 +1657,12 @@ begin
       PageBreak;                                     { hard page }
     $B5, $B6, $C8, $C9:
       ColumnBreak;                                   { hard end of column }
-    $BD .. $BF, $C0 .. $C6:
-      CloseIfOpen;                                   { table row, cell, end }
+    $BD .. $BF:
+      if FInTbl and not FSub then TableOff else CloseIfOpen;     { table end }
+    $C0 .. $C5:
+      if FInTbl and not FSub then TableCell(True, 0, 1) else CloseIfOpen;   { row }
+    $C6:
+      if FInTbl and not FSub then TableCell(False, 0, 1) else CloseIfOpen;  { cell }
   end;
 end;
 
@@ -1461,7 +1814,15 @@ begin
   FlushText;
   if FParOpen then
     CloseParagraph;
-  if (not FStarted) or (Length(FPendingCodes) > 0) then
+  if FInTbl then
+  begin
+    { A table running to the end of the document. }
+    TableSpanCells;
+    FlushTblCell;
+    FixTableLines;
+    FInTbl := False;
+  end;
+  if (not FStarted) or (Length(FPendingCodes) > 0) or (Length(FTblPend) > 0) then
     OpenParagraph;
   FDoc.Normalize;
 end;
