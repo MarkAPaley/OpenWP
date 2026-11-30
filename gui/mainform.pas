@@ -86,6 +86,7 @@ type
     procedure SaveSettings;
     procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     function RunDialog(ADialog: TOpenDialog): Boolean;
+    procedure RememberFolder(const AFileName: string);
     function AddItem(AParent: TMenuItem; const ACaption: string;
       AHandler: TNotifyEvent; AKey: Word = 0; AShift: TShiftState = []): TMenuItem;
     procedure BuildMenus;
@@ -447,7 +448,21 @@ function TMainForm.RunDialog(ADialog: TOpenDialog): Boolean;
 begin
   Result := ADialog.Execute;
   if Result and (ADialog.FileName <> '') then
-    FLastDir := ExtractFilePath(ADialog.FileName);
+    RememberFolder(ADialog.FileName);
+end;
+
+{ Makes the folder of AFileName the one the next file dialog starts in, and
+  writes it to the settings file at once, so that it survives a crash. }
+procedure TMainForm.RememberFolder(const AFileName: string);
+var
+  Dir: string;
+begin
+  Dir := ExtractFilePath(AFileName);
+  if (Dir = '') or (Dir = FLastDir) then
+    Exit;
+  FLastDir := Dir;
+  FSettings.WriteString(SecFiles, 'LastFolder', StorablePath(FLastDir, ProgramFolder, IsPortable));
+  FSettings.Save;
 end;
 
 procedure TMainForm.OpenOnStart(const AFileName: string);
@@ -1651,6 +1666,7 @@ begin
         Save := TSaveDialog.Create(Self);
         try
           Save.Title := 'Print to File';
+          Save.InitialDir := FLastDir;
           Save.Filter := 'PDF file (*.pdf)|*.pdf|PostScript file (*.ps)|*.ps';
           Save.DefaultExt := 'pdf';
           Save.Options := Save.Options + [ofOverwritePrompt];
@@ -1658,7 +1674,7 @@ begin
             Save.FileName := ChangeFileExt(ExtractFileName(FFileName), '.pdf')
           else
             Save.FileName := 'Untitled.pdf';
-          if not Save.Execute then
+          if not RunDialog(Save) then
             Exit;
           Choice.FileName := Save.FileName;
           if (Save.FilterIndex = 2) or SameText(ExtractFileExt(Save.FileName), '.ps') then
@@ -2223,7 +2239,7 @@ begin
     begin
       if not ConfirmDiscard then
         Exit;
-      FLastDir := ExtractFilePath(Doc);
+      RememberFolder(Doc);
       OpenFile(Doc);
       Exit;
     end;
@@ -2236,7 +2252,7 @@ begin
     begin
       if not InsertGraphicFromFile(Pictures[I], InlinePlacement) then
         Break;
-      FLastDir := ExtractFilePath(Pictures[I]);
+      RememberFolder(Pictures[I]);
     end;
     if FView.CanFocus then
       FView.SetFocus;
