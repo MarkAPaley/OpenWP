@@ -45,6 +45,7 @@ type
     procedure UpAndDownMoveByRow;
     procedure WithoutPagesCellsStillStandSideBySide;
     procedure EditsMatchAFreshLayout;
+    procedure JoinedCellTakesTheColumns;
   end;
 
   TTableEditTests = class(TTestCase)
@@ -82,6 +83,13 @@ type
     procedure HeaderAndNoteTablesAreLaidOut;
     procedure HeaderAndNoteTablesGoToOpenDocument;
     procedure HeaderAndNoteTablesGoToWord;
+    procedure JoinCellsKeepsTheirText;
+    procedure JoinTheSelectedCells;
+    procedure JoinAcrossRowsIsRefused;
+    procedure SplitCellGivesTheColumnsBack;
+    procedure ColumnsAroundAJoinedCell;
+    procedure CellLinesKeepTheSpan;
+    procedure JoinedCellsSurviveTheFormats;
   end;
 
 implementation
@@ -370,6 +378,28 @@ begin
   Doc.RemoveElement(5, 0);           { [TBL OFF] }
   L.Update;
   AssertTrue('after removing the table end', MatchesFreshLayout);
+end;
+
+procedure TTableLayoutTests.JoinedCellTakesTheColumns;
+var
+  R: TRuleArray;
+begin
+  { [CELL:SPAN 2] over three columns of 60, then one cell. }
+  Code(Para('ab'), TTableDefElement.Create(MakeTableDef([60, 60, 60], AllCellSides)));
+  Code(Doc.Paragraphs[0], TTableRowElement.Create);
+  Code(Doc.Paragraphs[0], TTableCellElement.Create(False, [], 2));
+  Code(Para('c'), TTableCellElement.Create(False, []));
+  Code(Para('d'), TTableCellElement.Create(False, []));
+  Make;
+  AssertEquals('joined cell width', 108.0, L.Paragraphs[0].Lines[0].ColW, 1e-9);
+  AssertEquals('span', 2, L.Paragraphs[0].TblSpan);
+  AssertEquals('next cell in column 3', 2, L.Paragraphs[1].TblCol);
+  AssertEquals('X of column 3', 126.0, L.Paragraphs[1].Lines[0].X, 1e-9);
+  AssertTrue('then a new row', L.Paragraphs[2].TblRowStart);
+  R := L.PageRules(0);
+  { Row 1: two cells of 4 sides; row 2: three cells of 4. }
+  AssertEquals('no line inside the joined cell', 20, Length(R));
+  AssertEquals('its top runs across both columns', 120.0, R[0].X2, 1e-9);
 end;
 
 { TTableEditTests }
@@ -844,6 +874,148 @@ begin
   end;
 end;
 
+procedure TTableEditTests.JoinCellsKeepsTheirText;
+begin
+  Ed.InsertTable(3, 1, AllCellSides);
+  Ed.TypeText('a');
+  Ed.MoveToCell(1);
+  Ed.TypeText('b');
+  Ed.SetCaret(0, 3, False);
+  Ed.JoinCells;
+  AssertU('codes', '[TBL DEF:2.167in 2.167in 2.167in][ROW][CELL:SPAN 2]a[PARA]' + #10 +
+    'b[PARA]' + #10 + '[CELL][PARA]' + #10 + '[TBL OFF]hello world[PARA]', Codes);
+  Ed.SetCaret(0, 3, False);
+  Ed.JoinCells;
+  AssertU('the empty third cell adds no paragraph',
+    '[TBL DEF:2.167in 2.167in 2.167in][ROW][CELL:SPAN 3]a[PARA]' + #10 +
+    'b[PARA]' + #10 + '[TBL OFF]hello world[PARA]', Codes);
+  Ed.Undo;
+  Ed.Undo;
+  AssertU('undone', '[TBL DEF:2.167in 2.167in 2.167in][ROW][CELL]a[PARA]' + #10 +
+    '[CELL]b[PARA]' + #10 + '[CELL][PARA]' + #10 + '[TBL OFF]hello world[PARA]', Codes);
+end;
+
+procedure TTableEditTests.JoinTheSelectedCells;
+begin
+  Ed.InsertTable(3, 2, AllCellSides);
+  Ed.SetCaret(3, 2, False);
+  Ed.SetCaret(5, 1, True);         { second row, first to third cell }
+  Ed.JoinCells;
+  AssertU('second row joined', '[ROW][CELL:SPAN 3][PARA]',
+    Copy(Codes, Pos(UnicodeString('[ROW][CELL:SPAN'), Codes), 24));
+  AssertEquals('one paragraph fewer each', 5, Doc.ParagraphCount);
+end;
+
+procedure TTableEditTests.JoinAcrossRowsIsRefused;
+begin
+  Ed.InsertTable(2, 2, AllCellSides);
+  Ed.SetCaret(0, 3, False);
+  Ed.SetCaret(2, 2, True);
+  try
+    Ed.JoinCells;
+    Fail('rows');
+  except
+    on EDocumentError do ;
+  end;
+  Ed.SetCaret(1, 1, False);
+  try
+    Ed.JoinCells;
+    Fail('nothing to the right');
+  except
+    on EDocumentError do ;
+  end;
+end;
+
+procedure TTableEditTests.SplitCellGivesTheColumnsBack;
+begin
+  Ed.InsertTable(3, 1, AllCellSides);
+  Ed.TypeText('a');
+  Ed.JoinCells;
+  Ed.JoinCells;
+  Ed.SplitCell;
+  AssertU('codes', '[TBL DEF:2.167in 2.167in 2.167in][ROW][CELL]a[PARA]' + #10 +
+    '[CELL][PARA]' + #10 + '[CELL][PARA]' + #10 + '[TBL OFF]hello world[PARA]', Codes);
+  try
+    Ed.SplitCell;
+    Fail('not joined');
+  except
+    on EDocumentError do ;
+  end;
+end;
+
+procedure TTableEditTests.ColumnsAroundAJoinedCell;
+begin
+  Ed.InsertTable(2, 2, AllCellSides);
+  Ed.JoinCells;                    { first row: one cell over both columns }
+  Ed.SetCaret(1, 2, False);        { second row, first cell }
+  Ed.InsertTableColumn(True);
+  AssertU('the joined cell takes the new column in',
+    '[TBL DEF:1.625in 1.625in 3.25in][ROW][CELL:SPAN 3][PARA]' + #10 +
+    '[ROW][CELL][PARA]' + #10 + '[CELL][PARA]' + #10 + '[CELL][PARA]' + #10 +
+    '[TBL OFF]hello world[PARA]', Codes);
+  Ed.DeleteTableColumn;
+  AssertU('and gives it back', '[TBL DEF:3.25in 3.25in][ROW][CELL:SPAN 2][PARA]' + #10 +
+    '[ROW][CELL][PARA]' + #10 + '[CELL][PARA]' + #10 + '[TBL OFF]hello world[PARA]', Codes);
+end;
+
+procedure TTableEditTests.CellLinesKeepTheSpan;
+begin
+  Ed.InsertTable(2, 1, AllCellSides);
+  Ed.JoinCells;
+  Ed.SetCellLines(True, [csBottom]);
+  AssertU('both', '[TBL DEF:3.25in 3.25in][ROW][CELL:SPAN 2, LINES B][PARA]',
+    Copy(Codes, 1, Length('[TBL DEF:3.25in 3.25in][ROW][CELL:SPAN 2, LINES B][PARA]')));
+end;
+
+procedure TTableEditTests.JoinedCellsSurviveTheFormats;
+var
+  Parts: TPackageParts;
+  M: TMemoryStream;
+  D2: TDocument;
+  S: UnicodeString;
+begin
+  Ed.InsertTable(3, 2, AllCellSides);
+  Ed.TypeText('Title');
+  Ed.JoinCells;
+  Ed.JoinCells;
+  Ed.MoveToCell(1);
+  Ed.TypeText('a');
+  Ed.MoveToCell(1);
+  Ed.JoinCells;
+  Ed.TypeText('bc');
+  S := Codes;
+  AssertTrue('made', Pos(UnicodeString('[CELL:SPAN 3]Title'), S) > 0);
+  AssertTrue('made 2', Pos(UnicodeString('[CELL:SPAN 2]bc'), S) > 0);
+  D2 := TDocument.Create;
+  Parts := TPackageParts.Create;
+  M := TMemoryStream.Create;
+  try
+    SaveDocumentXml(Doc, M);
+    M.Position := 0;
+    LoadDocumentXml(D2, M);
+    AssertU('.owp', S, RevealCodesText(D2));
+    BuildOdtParts(Doc, Parts);
+    LoadDocumentFromOdtParts(D2, Parts);
+    AssertU('ODT', S, RevealCodesText(D2));
+    Parts.Free;
+    Parts := TPackageParts.Create;
+    BuildDocxParts(Doc, Parts);
+    LoadDocumentFromDocxParts(D2, Parts);
+    { (The Word reader states the first paragraph's alignment.) }
+    AssertU('Word', S, UnicodeString(StringReplace(string(UTF8Encode(RevealCodesText(D2))),
+      '[ALIGN:LEFT]', '', [])));
+    M.Clear;
+    BuildWpdStream(Doc, M);
+    M.Position := 0;
+    LoadDocumentFromWpdStream(D2, M);
+    AssertU('WordPerfect 5.1', S, RevealCodesText(D2));
+  finally
+    M.Free;
+    Parts.Free;
+    D2.Free;
+  end;
+end;
+
 procedure TTableEditTests.OpenDocumentSpanningCell;
 var
   Parts: TPackageParts;
@@ -878,8 +1050,8 @@ begin
     M.Position := 0;
     Parts.SetPart('mimetype', M);
     LoadDocumentFromOdtParts(Doc, Parts);
-    AssertU('codes', '[TBL DEF:1in 1in][ROW][CELL:LINES L T B]Title[PARA]' + #10 +
-      '[CELL:LINES T R B][PARA]' + #10 + '[ROW][CELL]a[PARA]' + #10 + '[CELL][PARA]' + #10 +
+    AssertU('codes', '[TBL DEF:1in 1in][ROW][CELL:SPAN 2]Title[PARA]' + #10 +
+      '[ROW][CELL]a[PARA]' + #10 + '[CELL][PARA]' + #10 +
       '[TBL OFF]after[PARA]', Codes);
   finally
     M.Free;

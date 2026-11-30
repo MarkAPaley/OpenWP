@@ -381,8 +381,8 @@ begin
     '<w:style w:type="table" w:styleId="TableGrid"><w:tblPr><w:tblBorders>' +
     '<w:top' + Single + '<w:left' + Single + '<w:bottom' + Single + '<w:right' + Single +
     '<w:insideH' + Single + '<w:insideV' + Single + '</w:tblBorders></w:tblPr></w:style>');
-  AssertEquals('[TBL DEF:2in 1in][ROW][CELL:LINES L T B]Title[PARA]' + #10 +
-    '[CELL:LINES T R B][PARA]' + #10 + '[ROW][CELL]A[PARA]' + #10 +
+  AssertEquals('[TBL DEF:2in 1in][ROW][CELL:SPAN 2]Title[PARA]' + #10 +
+    '[ROW][CELL]A[PARA]' + #10 +
     '[CELL:LINES L R B]B[PARA]' + #10 + '[TBL OFF][PARA]', Reveal);
 end;
 

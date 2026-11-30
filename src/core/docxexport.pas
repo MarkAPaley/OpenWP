@@ -181,7 +181,7 @@ type
     function TableCodes(P: TParagraph): UnicodeString;
     procedure OpenTable(const ADef: TTableDef);
     procedure StartRow;
-    procedure StartCell(ASides: TCellSides);
+    procedure StartCell(ASides: TCellSides; ASpan: Integer = 1);
     procedure CloseCell;
     procedure CloseRow;
     procedure CloseTable;
@@ -674,13 +674,16 @@ begin
   FCellOpen := False;
 end;
 
-function CellPrXml(AWidth: Double; ASides: TCellSides): UnicodeString;
+function CellPrXml(AWidth: Double; ASides: TCellSides; ASpan: Integer = 1): UnicodeString;
 const
   SideName: array[TCellSide] of UnicodeString = ('left', 'top', 'right', 'bottom');
 var
   C: TCellSide;
 begin
-  Result := '<w:tcPr><w:tcW w:w="' + Twips(AWidth) + '" w:type="dxa"/><w:tcBorders>';
+  Result := '<w:tcPr><w:tcW w:w="' + Twips(AWidth) + '" w:type="dxa"/>';
+  if ASpan > 1 then
+    Result := Result + '<w:gridSpan w:val="' + UnicodeString(IntToStr(ASpan)) + '"/>';
+  Result := Result + '<w:tcBorders>';
   { Word's order: top, left (start), bottom, right (end). }
   for C in [csTop, csLeft, csBottom, csRight] do
     if C in ASides then
@@ -713,14 +716,21 @@ begin
   FRowCells := 0;
 end;
 
-procedure TDocxExporter.StartCell(ASides: TCellSides);
+procedure TDocxExporter.StartCell(ASides: TCellSides; ASpan: Integer);
+var
+  K: Integer;
+  W: Double;
 begin
   CloseCell;
   if not FRowOpen or (FRowCells >= FTblCols) then
     StartRow;
-  FTblTags := FTblTags + '<w:tc>' + CellPrXml(FTblDef.Widths[FRowCells], ASides);
+  ASpan := Max(1, Min(ASpan, FTblCols - FRowCells));
+  W := 0;
+  for K := FRowCells to FRowCells + ASpan - 1 do
+    W := W + FTblDef.Widths[K];
+  FTblTags := FTblTags + '<w:tc>' + CellPrXml(W, ASides, ASpan);
   FCellOpen := True;
-  Inc(FRowCells);
+  Inc(FRowCells, ASpan);
 end;
 
 procedure TDocxExporter.CloseTable;
@@ -756,9 +766,9 @@ begin
         if FTblOpen then
         begin
           if TTableCellElement(P[EI]).OwnLines then
-            StartCell(TTableCellElement(P[EI]).Lines)
+            StartCell(TTableCellElement(P[EI]).Lines, TTableCellElement(P[EI]).Span)
           else
-            StartCell(FTblDef.Lines);
+            StartCell(FTblDef.Lines, TTableCellElement(P[EI]).Span);
           NeedCell := False;
         end;
       ikTableOff:

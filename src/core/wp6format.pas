@@ -20,7 +20,7 @@ unit wp6format;
     * Tables become table codes: column widths, rows, cells and the lines
       of each cell (from the cells' "line off" flags, as libwpd reads them;
       a line between two cells shows when both have it).  A cell spanning
-      columns is followed by empty cells for the columns it covers.  Tables
+      columns becomes a joined cell ([CELL:SPAN n]).  Tables
       in headers, footers and notes are read too.  A line break inside a
       paragraph style starts a new paragraph.
     * Headers, footers and footnotes are read from their text packets
@@ -255,7 +255,7 @@ type
     FTblDefEl: TTableDefElement;
     FTblCells: array of record
       El: TTableCellElement;
-      Row, Col: Integer;
+      Row, Col, Span: Integer;
       Sides: TCellSides;
     end;
     FTblRow, FTblCol, FSpanExtra: Integer;
@@ -1378,34 +1378,10 @@ begin
   end;
 end;
 
-{ Empty cells for the columns the last cell spans. }
+{ (Kept for the places that end a cell: a joined cell needs nothing more.) }
 procedure TWp6Reader.TableSpanCells;
-var
-  K, N: Integer;
-  C: TTableCellElement;
 begin
-  N := FSpanExtra;
   FSpanExtra := 0;
-  for K := 1 to N do
-  begin
-    FlushTblCell;
-    Inc(FTblCol);
-    C := TTableCellElement.Create(False, []);
-    AddTblPend(C);
-    SetLength(FTblCells, Length(FTblCells) + 1);
-    FTblCells[High(FTblCells)].El := C;
-    FTblCells[High(FTblCells)].Row := FTblRow;
-    FTblCells[High(FTblCells)].Col := FTblCol;
-    FTblCells[High(FTblCells)].Sides := AllCellSides;
-    if Length(FTblCells) > 1 then
-    begin
-      { No line between the spanning cell and the columns it covers. }
-      FTblCells[High(FTblCells)].Sides := FTblCells[High(FTblCells) - 1].Sides + [csRight];
-      Exclude(FTblCells[High(FTblCells) - 1].Sides, csRight);
-    end;
-    Exclude(FTblCells[High(FTblCells)].Sides, csLeft);
-    FTblCellPending := True;
-  end;
 end;
 
 procedure TWp6Reader.TableCell(ANewRow: Boolean; AOffBits, ASpan, AJust: Integer);
@@ -1438,15 +1414,18 @@ begin
   if AOffBits and 2 <> 0 then Exclude(Sides, csRight);
   if AOffBits and 4 <> 0 then Exclude(Sides, csTop);
   if AOffBits and 8 <> 0 then Exclude(Sides, csBottom);
-  C := TTableCellElement.Create(False, []);
+  if (Length(FTblWidths) > 0) and (FTblCol + ASpan > Length(FTblWidths)) then
+    ASpan := Max(1, Length(FTblWidths) - FTblCol);
+  C := TTableCellElement.Create(False, [], ASpan);
   AddTblPend(C);
   SetLength(FTblCells, Length(FTblCells) + 1);
   FTblCells[High(FTblCells)].El := C;
   FTblCells[High(FTblCells)].Row := FTblRow;
   FTblCells[High(FTblCells)].Col := FTblCol;
+  FTblCells[High(FTblCells)].Span := ASpan;
   FTblCells[High(FTblCells)].Sides := Sides;
   FTblCellPending := True;
-  FSpanExtra := ASpan - 1;
+  FTblCol := FTblCol + ASpan - 1;          { the next cell starts after it }
 end;
 
 procedure TWp6Reader.TableOff;
@@ -1478,16 +1457,18 @@ begin
   for K := 0 to High(FTblCells) do
   begin
     NR := Max(NR, FTblCells[K].Row + 1);
-    NC := Max(NC, FTblCells[K].Col + 1);
+    NC := Max(NC, FTblCells[K].Col + FTblCells[K].Span);
   end;
   Grid := nil;
   SetLength(Grid, NR, NC);
   for R := 0 to NR - 1 do
     for C := 0 to NC - 1 do
       Grid[R][C] := -1;
+  { A joined cell fills every column it takes. }
   for K := 0 to High(FTblCells) do
-    if Grid[FTblCells[K].Row][FTblCells[K].Col] < 0 then
-      Grid[FTblCells[K].Row][FTblCells[K].Col] := K;
+    for C := FTblCells[K].Col to FTblCells[K].Col + FTblCells[K].Span - 1 do
+      if Grid[FTblCells[K].Row][C] < 0 then
+        Grid[FTblCells[K].Row][C] := K;
   for R := 0 to NR - 1 do
     for C := 0 to NC - 1 do
     begin
@@ -1497,7 +1478,7 @@ begin
       if C + 1 < NC then
       begin
         B := Grid[R][C + 1];
-        if B >= 0 then
+        if (B >= 0) and (B <> A) then
         begin
           On := (csRight in FTblCells[A].Sides) and (csLeft in FTblCells[B].Sides);
           if On then
@@ -1515,7 +1496,7 @@ begin
       if R + 1 < NR then
       begin
         B := Grid[R + 1][C];
-        if B >= 0 then
+        if (B >= 0) and (B <> A) then
         begin
           On := (csBottom in FTblCells[A].Sides) and (csTop in FTblCells[B].Sides);
           if On then

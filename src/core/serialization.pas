@@ -378,11 +378,15 @@ var
           ikTableRow:
             SB.Append(UnicodeString('<row/>'));
           ikTableCell:
-            if TTableCellElement(E).OwnLines then
-              SB.Append(UnicodeString('<cell lines="')).
-                Append(CellSidesKey(TTableCellElement(E).Lines)).Append(UnicodeString('"/>'))
-            else
-              SB.Append(UnicodeString('<cell/>'));
+            begin
+              SB.Append(UnicodeString('<cell'));
+              if TTableCellElement(E).Span > 1 then
+                SB.Append(UnicodeString(' span="' + IntToStr(TTableCellElement(E).Span) + '"'));
+              if TTableCellElement(E).OwnLines then
+                SB.Append(UnicodeString(' lines="')).
+                  Append(CellSidesKey(TTableCellElement(E).Lines)).Append(UnicodeString('"'));
+              SB.Append(UnicodeString('/>'));
+            end;
           ikTableOff:
             SB.Append(UnicodeString('<tableoff/>'));
           ikImage:
@@ -519,6 +523,7 @@ var
     Setup: TPageSetup;
     Cols: TColumnDef;
     Sides: TCellSides;
+    CellSpan: Integer;
     Img: IWpImage;
     Place: TImagePlacement;
     K: Integer;
@@ -653,14 +658,18 @@ var
                   ADoc.AppendElement(P, TTableRowElement.Create)
                 else if Name = 'cell' then
                 begin
+                  CellSpan := 1;
+                  if XE.HasAttribute('span') and (not TryStrToInt(string(XE.GetAttribute('span')),
+                    CellSpan) or (CellSpan < 1) or (CellSpan > MaxTableColumns)) then
+                    raise EDocumentFormatError.Create('Invalid cell code');
                   if XE.HasAttribute('lines') then
                   begin
                     if not TryCellSidesFromKey(XE.GetAttribute('lines'), Sides) then
                       raise EDocumentFormatError.Create('Invalid cell code');
-                    ADoc.AppendElement(P, TTableCellElement.Create(True, Sides));
+                    ADoc.AppendElement(P, TTableCellElement.Create(True, Sides, CellSpan));
                   end
                   else
-                    ADoc.AppendElement(P, TTableCellElement.Create(False, []));
+                    ADoc.AppendElement(P, TTableCellElement.Create(False, [], CellSpan));
                 end
                 else if Name = 'tableoff' then
                   ADoc.AppendElement(P, TTableOffElement.Create)

@@ -323,8 +323,10 @@ type
     these codes, at the start of a paragraph, say where a cell begins:
       [TBL DEF] starts a table (column widths, default lines);
       [ROW]     starts a row; its paragraph is in the row's first cell;
-      [CELL]    starts the next cell (past the last column, a new row), and
-                may give that cell its own lines;
+      [CELL]    starts the next cell (past the last column, a new row); it
+                may give that cell its own lines, and may join it with the
+                cells to its right (SPAN 2: the cell is two columns wide,
+                and the next cell starts two columns on);
       [TBL OFF] ends the table: its paragraph is ordinary text again.
     A paragraph with none of them goes on in the cell before it.  The usual
     sequence is [TBL DEF][ROW][CELL]text, then [CELL]text, [ROW][CELL]text
@@ -353,9 +355,11 @@ type
   private
     FOwnLines: Boolean;
     FLines: TCellSides;
+    FSpan: Integer;
   public
-    { AOwnLines False: the cell has the table's lines. }
-    constructor Create(AOwnLines: Boolean; ALines: TCellSides);
+    { AOwnLines False: the cell has the table's lines.  ASpan: how many
+      columns the cell takes (1 or more). }
+    constructor Create(AOwnLines: Boolean; ALines: TCellSides; ASpan: Integer = 1);
     function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
@@ -363,6 +367,7 @@ type
     procedure SetLines(AOwnLines: Boolean; ALines: TCellSides);
     property OwnLines: Boolean read FOwnLines;
     property Lines: TCellSides read FLines;
+    property Span: Integer read FSpan;
   end;
 
   TTableOffElement = class(TInlineElement)
@@ -1761,9 +1766,14 @@ end;
 
 { TTableCellElement }
 
-constructor TTableCellElement.Create(AOwnLines: Boolean; ALines: TCellSides);
+constructor TTableCellElement.Create(AOwnLines: Boolean; ALines: TCellSides; ASpan: Integer);
 begin
   inherited Create;
+  if ASpan < 1 then
+    ASpan := 1;
+  if ASpan > MaxTableColumns then
+    ASpan := MaxTableColumns;
+  FSpan := ASpan;
   FOwnLines := AOwnLines;
   if AOwnLines then
     FLines := ALines
@@ -1778,15 +1788,25 @@ end;
 
 function TTableCellElement.Clone: TInlineElement;
 begin
-  Result := TTableCellElement.Create(FOwnLines, FLines);
+  Result := TTableCellElement.Create(FOwnLines, FLines, FSpan);
   Result.ID := ID;
 end;
 
 function TTableCellElement.CodeLabel: UnicodeString;
 begin
-  Result := 'CELL';
+  Result := '';
+  if FSpan > 1 then
+    Result := 'SPAN ' + UnicodeString(IntToStr(FSpan));
   if FOwnLines then
-    Result := Result + ':LINES ' + CellSidesLabel(FLines);
+  begin
+    if Result <> '' then
+      Result := Result + ', ';
+    Result := Result + 'LINES ' + CellSidesLabel(FLines);
+  end;
+  if Result = '' then
+    Result := 'CELL'
+  else
+    Result := 'CELL:' + Result;
 end;
 
 procedure TTableCellElement.SetLines(AOwnLines: Boolean; ALines: TCellSides);

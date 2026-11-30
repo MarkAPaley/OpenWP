@@ -1159,6 +1159,23 @@ used.  The same engine could drive optional underlining later.
   `w:tbl` in header parts and footnotes, and a `<w:p/>` after a table that
   ends a story.  WordPerfect 6 sub-documents read their tables.
   WordPerfect 5.1 has no headers or notes in OpenWP's writer.
+* **Joined cells** (added the same day, columns only: joining down across
+  rows would tie rows together and undo "rows kept whole"): `[CELL]`
+  carries `Span`.  `ApplyElement` keeps `TblSpan`; the next `[CELL]`
+  starts at `TblCol + TblSpan` (a row ends when that passes the last
+  column), and a span is clamped to the columns left.  The layout makes
+  the cell as wide as its columns, and `PlaceRow` draws its lines around
+  all of them.  `JoinCells` removes the `[CELL]` codes of the joined
+  cells (their text goes on in the first; an empty one-paragraph cell is
+  dropped) and sets the span; `SplitCell` sets it to 1 and adds empty
+  cells.  A column inserted inside a joined cell widens it, a deleted one
+  narrows it.  Files: ODT `number-columns-spanned` plus covered cells,
+  Word `gridSpan` with the summed width, WordPerfect 5.1 the cell code's
+  span byte (libwpd reads it), WordPerfect 6 the cell's span (its line
+  grid now fills every column a cell takes).  The importers used to
+  stand in empty cells for spanned columns and drop the lines between;
+  that is gone.
 * **Not done**: nested tables are refused by the editor and flattened on
-  import; ODT and Word import still skip headers, footers and notes.
+  import; ODT and Word import still skip headers, footers and notes;
+  cells joined across rows.
 

@@ -500,6 +500,15 @@ On Windows without the shell scripts, the equivalent for the tests is
   widths and the lines around every cell (Column widths and lines) or one
   cell (Cell lines): "all", "none" or sides such as "R B", which is how a
   pleading caption gets its line down the middle and under the party names.
+  Table > Join cells joins cells side by side in one row (the selected
+  ones, or the cursor's cell and the one to its right) into one cell over
+  their columns: its code becomes `[CELL:SPAN 2]`, the text of the others
+  goes on in it, and a row with a title across the table needs only one
+  cell.  Split joined cell gives the columns back as empty cells.  Inserting
+  a column inside a joined cell widens it, and deleting one of its columns
+  narrows it.  Joined cells go to and come back from .owp, ODT
+  (`number-columns-spanned`), Word (`gridSpan`) and WordPerfect 5.1, and
+  come in from WordPerfect 6.
   Double-click `[TBL DEF]` or `[CELL]` in Reveal Codes to change it.  A row
   is as tall as its tallest cell and is kept whole: a row that does not fit
   starts on the next page (only a row taller than a page is split).  Page
@@ -517,8 +526,9 @@ On Windows without the shell scripts, the equivalent for the tests is
   Table button in their window): they are drawn, printed and written to
   ODT and Word (a footnote's table goes in a frame in the ODT, as
   LibreOffice writes it, since LibreOffice holds no table directly in a
-  footnote), and WordPerfect 6 files bring theirs in.  Not yet: joined
-  cells, repeated header rows, shading and cell vertical alignment.
+  footnote), and WordPerfect 6 files bring theirs in.  Not yet: cells
+  joined down across rows, repeated header rows, shading and cell vertical
+  alignment.
 * **Superscript** (Format > Superscript, Ctrl+Shift+=): a code pair like
   bold, `[SUPERSCRIPT ON]` ... `[SUPERSCRIPT OFF]`; the text is set at 60%
   of the size in force and raised, without making the line taller for an

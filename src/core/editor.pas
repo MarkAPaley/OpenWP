@@ -33,9 +33,10 @@ type
   TCaretMode = (cmContent, cmCodes);
   TListStyleArray = array of TListStyle;
 
-  { One cell of a table: its column and its paragraphs First..Last. }
+  { One cell of a table: its first column, how many columns it takes, and
+    its paragraphs First..Last. }
   TTableCellRef = record
-    Col: Integer;
+    Col, Span: Integer;
     First, Last: Integer;
   end;
   TTableRowRef = record
@@ -114,6 +115,8 @@ type
     procedure DeleteParagraphsInAction(AFrom, ATill: Integer);
     procedure DeleteTableInAction(const AMap: TTableMap);
     procedure PutCaretInCell(AParagraph: Integer);
+    procedure SetCellSpanInAction(AParagraph, ASpan: Integer);
+    function InsertPlainCellInAction(AAt: Integer): Integer;
     function CloneFragment(AFragment: TDocumentFragment): TDocumentFragment;
     function FragmentItems(AFragment: TDocumentFragment; AParagraph: Integer): Integer;
   public
@@ -332,6 +335,14 @@ type
     procedure SetCellLines(AOwn: Boolean; ALines: TCellSides);
     { The lines the caret's cell has, and whether they are its own. }
     function CellLinesAtCaret(out AOwn: Boolean; out ALines: TCellSides): Boolean;
+    { Joins cells side by side into one (its [CELL] gets SPAN n; the text of
+      the others goes on in it, their empty paragraphs go): the selected
+      cells of one row, or without a selection the caret's cell and the one
+      to its right. }
+    procedure JoinCells;
+    { Splits the caret's joined cell back into single cells: the new ones,
+      empty, follow it. }
+    procedure SplitCell;
 
     { Formatting in effect at the end of the caret's paragraph, including its
       own paragraph codes. }
@@ -2738,11 +2749,12 @@ end;
 function TEditor.TableMapAt(AParagraph: Integer; out AMap: TTableMap): Boolean;
 var
   St: TFormattingState;
-  PI, EI, Col, N, R, C, Start: Integer;
+  PI, EI, Col, N, R, C, Start, Span: Integer;
   P: TParagraph;
   HasCode, RowStarted, Ended: Boolean;
 begin
   AMap := Default(TTableMap);
+  Span := 1;
   Result := False;
   if (AParagraph < 0) or (AParagraph >= FDoc.ParagraphCount) then
     Exit;
@@ -2787,6 +2799,7 @@ begin
           begin
             RowStarted := True;
             Col := -1;
+            Span := 1;
             HasCode := True;
           end
           else
@@ -2798,16 +2811,22 @@ begin
           begin
             RowStarted := True;
             Col := -1;
+            Span := 1;
             HasCode := True;
           end;
         ikTableCell:
           begin
-            Inc(Col);
+            { As ApplyElement counts: after the columns the cell before takes. }
+            if Col < 0 then
+              Col := 0
+            else
+              Col := Col + Span;
             if Col >= N then
             begin
               Col := 0;
               RowStarted := True;
             end;
+            Span := Min(TTableCellElement(P[EI]).Span, N - Col);
             HasCode := True;
           end;
         ikTableOff:
@@ -2834,6 +2853,10 @@ begin
       C := Length(AMap.Rows[R - 1].Cells);
       SetLength(AMap.Rows[R - 1].Cells, C + 1);
       AMap.Rows[R - 1].Cells[C].Col := Max(Col, 0);
+      if Col < 0 then
+        AMap.Rows[R - 1].Cells[C].Span := 1
+      else
+        AMap.Rows[R - 1].Cells[C].Span := Span;
       AMap.Rows[R - 1].Cells[C].First := PI;
       AMap.Rows[R - 1].Cells[C].Last := PI;
     end
@@ -3167,16 +3190,26 @@ var
   Half: Double;
   Q: TCaretPos;
   P: TParagraph;
-  EI: Integer;
+  EI, Joined: Integer;
   FirstCell: Boolean;
+  Added: array of Boolean;
 begin
   Map := Default(TTableMap);
   if not (TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C)) then
     raise EDocumentError.Create('The caret is not in a table');
   if Length(Map.Def.Widths) >= MaxTableColumns then
     raise EDocumentError.Create('A table can have at most ' + IntToStr(MaxTableColumns) + ' columns');
-  K := Map.Rows[R].Cells[C].Col;
-  if ARight then NewCol := K + 1 else NewCol := K;
+  { Beside the caret's cell: right of its last column, or left of its first. }
+  if ARight then
+  begin
+    K := Map.Rows[R].Cells[C].Col + Map.Rows[R].Cells[C].Span - 1;
+    NewCol := K + 1;
+  end
+  else
+  begin
+    K := Map.Rows[R].Cells[C].Col;
+    NewCol := K;
+  end;
   Ws := nil;
   SetLength(Ws, Length(Map.Def.Widths) + 1);
   Half := Map.Def.Widths[K] / 2;
@@ -3195,11 +3228,28 @@ begin
     Ws[Pos] := Half;
   NewDef := MakeTableDef(Ws, Map.Def.Lines);
   CaretPara := 0;
+  Added := nil;
+  SetLength(Added, Length(Map.Rows));
   BeginAction('Insert column', False);
   try
     { Bottom up, so that the rows above keep their paragraph numbers. }
     for J := High(Map.Rows) downto 0 do
     begin
+      { A joined cell across the new column takes it in. }
+      Joined := -1;
+      for EI := 0 to High(Map.Rows[J].Cells) do
+        if (Map.Rows[J].Cells[EI].Col < NewCol) and
+          (Map.Rows[J].Cells[EI].Col + Map.Rows[J].Cells[EI].Span > NewCol) then
+          Joined := EI;
+      if Joined >= 0 then
+      begin
+        SetCellSpanInAction(Map.Rows[J].Cells[Joined].First, Map.Rows[J].Cells[Joined].Span + 1);
+        Added[J] := False;
+        if J = R then
+          CaretPara := Map.Rows[J].Cells[Joined].First;
+        Continue;
+      end;
+      Added[J] := True;
       { The new cell goes after the last cell left of it. }
       FirstCell := True;
       At := Map.Rows[J].Cells[0].First;
@@ -3253,7 +3303,11 @@ begin
           Break;
         end;
     end;
-    PutCaretInCell(CaretPara + R);
+    { Rows above the caret's that got a paragraph moved it down. }
+    for J := 0 to R - 1 do
+      if Added[J] then
+        Inc(CaretPara);
+    PutCaretInCell(CaretPara);
     EndAction;
   except
     AbortAction;
@@ -3310,10 +3364,17 @@ begin
     begin
       Ci := -1;
       for X := 0 to High(Map.Rows[J].Cells) do
-        if (Ci < 0) and (Map.Rows[J].Cells[X].Col = K) then
+        if (Ci < 0) and (Map.Rows[J].Cells[X].Col <= K) and
+          (Map.Rows[J].Cells[X].Col + Map.Rows[J].Cells[X].Span > K) then
           Ci := X;
       if Ci < 0 then
         Continue;
+      if Map.Rows[J].Cells[Ci].Span > 1 then
+      begin
+        { A joined cell loses one column and keeps its text. }
+        SetCellSpanInAction(Map.Rows[J].Cells[Ci].First, Map.Rows[J].Cells[Ci].Span - 1);
+        Continue;
+      end;
       A := Map.Rows[J].Cells[Ci].First;
       B := Map.Rows[J].Cells[Ci].Last + 1;
       if Ci = 0 then
@@ -3432,7 +3493,8 @@ begin
   for EI := P.Count - 1 downto 0 do
     if P[EI].Kind = ikTableCell then
     begin
-      ReplaceCode(First, EI, TTableCellElement.Create(AOwn, ALines));
+      ReplaceCode(First, EI, TTableCellElement.Create(AOwn, ALines,
+        TTableCellElement(P[EI]).Span));
       Exit;
     end;
   { A cell begun by [ROW] alone: give it a [CELL] after its codes. }
@@ -3443,6 +3505,150 @@ begin
     InsertCodeAtInAction(Q, TTableCellElement.Create(AOwn, ALines));
     if FCaret.Paragraph = First then
       PutCaretInCell(First);
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
+end;
+
+{ The [CELL] of the cell starting in paragraph AParagraph gets ASpan; a
+  cell begun by [ROW] alone gets a [CELL] after its codes. }
+procedure TEditor.SetCellSpanInAction(AParagraph, ASpan: Integer);
+var
+  P: TParagraph;
+  EI: Integer;
+  Q: TCaretPos;
+  Old: TTableCellElement;
+begin
+  P := FDoc.Paragraphs[AParagraph];
+  for EI := P.Count - 1 downto 0 do
+    if P[EI].Kind = ikTableCell then
+    begin
+      Old := TTableCellElement(P[EI]);
+      ReplaceCode(AParagraph, EI, TTableCellElement.Create(Old.OwnLines, Old.Lines, ASpan));
+      Exit;
+    end;
+  if ASpan <= 1 then
+    Exit;
+  Q.Paragraph := AParagraph;
+  Q.Slot := LeadingTableSlot(AParagraph);
+  InsertCodeAtInAction(Q, TTableCellElement.Create(False, [], ASpan));
+end;
+
+{ A new empty cell paragraph ([CELL]) in front of paragraph AAt, or after
+  the last one when AAt is ParagraphCount.  Returns its index. }
+function TEditor.InsertPlainCellInAction(AAt: Integer): Integer;
+var
+  Q: TCaretPos;
+begin
+  if AAt >= FDoc.ParagraphCount then
+  begin
+    Exec(TSplitParagraphCommand.Create(FDoc, FDoc.SlotToPosition(FDoc.ParagraphCount - 1,
+      FDoc.SlotCount(FDoc.ParagraphCount - 1))));
+    Q.Paragraph := FDoc.ParagraphCount - 1;
+    Q.Slot := 0;
+    InsertCodeAtInAction(Q, TTableCellElement.Create(False, []));
+  end
+  else
+  begin
+    Q.Paragraph := AAt;
+    Q.Slot := 0;
+    InsertCodeAtInAction(Q, TTableCellElement.Create(False, []));
+    Exec(TSplitParagraphCommand.Create(FDoc, FDoc.SlotToPosition(AAt, 1)));
+  end;
+  Result := Q.Paragraph;
+end;
+
+procedure TEditor.JoinCells;
+var
+  Map: TTableMap;
+  A, B: TCaretPos;
+  R1, C1, R2, C2, K, EI, Span, Para: Integer;
+  P: TParagraph;
+  Saved: TCaretPos;
+begin
+  Map := Default(TTableMap);
+  if not TableMapAt(FCaret.Paragraph, Map) then
+    raise EDocumentError.Create('The caret is not in a table');
+  if HasSelection then
+  begin
+    SelectionBounds(A, B);
+    Saved := FCaret;
+    FCaret := A;
+    if not CaretCell(Map, R1, C1) then
+    begin
+      FCaret := Saved;
+      raise EDocumentError.Create('Select cells inside one table to join them');
+    end;
+    FCaret := B;
+    if not CaretCell(Map, R2, C2) then
+    begin
+      FCaret := Saved;
+      raise EDocumentError.Create('Select cells inside one table to join them');
+    end;
+    FCaret := Saved;
+    if R1 <> R2 then
+      raise EDocumentError.Create('Only cells side by side in one row can be joined');
+    if C1 = C2 then
+    begin
+      if C2 >= High(Map.Rows[R1].Cells) then
+        raise EDocumentError.Create('There is no cell to the right to join with');
+      Inc(C2);
+    end;
+  end
+  else
+  begin
+    CaretCell(Map, R1, C1);
+    if C1 >= High(Map.Rows[R1].Cells) then
+      raise EDocumentError.Create('There is no cell to the right to join with');
+    C2 := C1 + 1;
+  end;
+  Span := Map.Rows[R1].Cells[C2].Col + Map.Rows[R1].Cells[C2].Span - Map.Rows[R1].Cells[C1].Col;
+  BeginAction('Join cells', False);
+  try
+    { Right to left, so that the cells on the left keep their paragraphs. }
+    for K := C2 downto C1 + 1 do
+    begin
+      Para := Map.Rows[R1].Cells[K].First;
+      P := FDoc.Paragraphs[Para];
+      for EI := P.Count - 1 downto 0 do
+        if P[EI].Kind = ikTableCell then
+        begin
+          Exec(TRemoveElementCommand.Create(FDoc, Para, EI));
+          Break;
+        end;
+      { An empty cell adds nothing to the joined one. }
+      if (Map.Rows[R1].Cells[K].Last = Para) and (FDoc.Paragraphs[Para].Count = 0) then
+        DeleteParagraphsInAction(Para, Para + 1);
+    end;
+    SetCellSpanInAction(Map.Rows[R1].Cells[C1].First, Span);
+    PutCaretInCell(Map.Rows[R1].Cells[C1].First);
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
+end;
+
+procedure TEditor.SplitCell;
+var
+  Map: TTableMap;
+  R, C, K, At, Span: Integer;
+begin
+  Map := Default(TTableMap);
+  if not (TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C)) then
+    raise EDocumentError.Create('The caret is not in a table');
+  Span := Map.Rows[R].Cells[C].Span;
+  if Span <= 1 then
+    raise EDocumentError.Create('This cell is not joined');
+  BeginAction('Split cell', False);
+  try
+    At := Map.Rows[R].Cells[C].Last + 1;
+    for K := 2 to Span do
+      At := InsertPlainCellInAction(At) + 1;
+    SetCellSpanInAction(Map.Rows[R].Cells[C].First, 1);
+    FAnchor := FCaret;
     EndAction;
   except
     AbortAction;

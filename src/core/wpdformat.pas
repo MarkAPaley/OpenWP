@@ -12,9 +12,9 @@ unit wpdformat;
       (fine .. extra large), left/right margins, line spacing, justification,
       tab sets (with decimal and dot-leader stops), page size and margins,
       hard page breaks, the common extended characters.
-    * Tables both ways: column widths, rows and cells ([Tbl Def], the
-      table's row, cell and end codes, after libwpd's WP5DefinitionGroup and
-      WP5TableEOLGroup).  libwpd gives every WordPerfect 5 cell all four
+    * Tables both ways: column widths, rows and cells, joined cells too
+      ([Tbl Def], the table's row, cell and end codes, after libwpd's
+      WP5DefinitionGroup and WP5TableEOLGroup).  libwpd gives every WordPerfect 5 cell all four
       lines and reads no line settings, so cell lines are not written (the
       file has the default all lines) and read tables have all lines.
       Indents inside cells are not written.
@@ -134,7 +134,7 @@ type
     procedure PutByte(AValue: Integer);
     procedure WriteTableDef(const ADef: TTableDef);
     procedure WriteRow;
-    procedure WriteCell;
+    procedure WriteCell(ASpan: Integer);
     procedure WriteTableOff;
     procedure TableCodes(P: TParagraph);
     procedure PutU16(AValue: Integer);
@@ -563,23 +563,27 @@ end;
 
 { A cell: flags, column number, columns spanned (1), rows spanned (1), four
   bytes, attributes, justification. }
-procedure TWpdWriter.WriteCell;
+procedure TWpdWriter.WriteCell(ASpan: Integer);
 var
   D: TBytes;
+  Col: Integer;
 begin
-  Inc(FTblCol);
-  if FTblCol >= FTblCols then
+  { FTblCol is the last column the cells so far take. }
+  Col := FTblCol + 1;
+  if Col >= FTblCols then
   begin
     WriteRow;
-    FTblCol := 0;
+    Col := 0;
   end;
+  ASpan := Max(1, Min(ASpan, FTblCols - Col));
   D := nil;
   SetLength(D, 11);
   FillChar(D[0], Length(D), 0);
-  D[1] := FTblCol;
-  D[2] := 1;
+  D[1] := Col;
+  D[2] := ASpan;
   D[3] := 1;
   PutGroup(GrpTableEol, 0, D);
+  FTblCol := Col + ASpan - 1;
 end;
 
 procedure TWpdWriter.WriteTableOff;
@@ -624,7 +628,7 @@ begin
           if NeedRow then
             WriteRow;
           NeedRow := False;
-          WriteCell;
+          WriteCell(TTableCellElement(P[EI]).Span);
           NeedCell := False;
         end;
       ikTableOff:
@@ -640,7 +644,7 @@ begin
   begin
     if NeedRow then
       WriteRow;
-    WriteCell;
+    WriteCell(1);
   end;
 end;
 
@@ -777,7 +781,7 @@ type
     procedure FlushTblCell;
     procedure TableDef(ADataStart, ADataLen: Integer);
     procedure TableRow;
-    procedure TableCell(ACol: Integer);
+    procedure TableCell(ACol, ASpan: Integer);
     procedure TableOff;
     function U8(AIndex: Integer): Integer;
     function U16(AIndex: Integer): Integer;
@@ -1257,9 +1261,9 @@ begin
   FTblCol := -1;
 end;
 
-{ A cell of column ACol; columns skipped (spanned by the cell before) get
+{ A cell of column ACol taking ASpan columns; columns a file skips get
   empty cells. }
-procedure TWpdReader.TableCell(ACol: Integer);
+procedure TWpdReader.TableCell(ACol, ASpan: Integer);
 begin
   if not FInTbl then
     Exit;
@@ -1274,9 +1278,10 @@ begin
     FlushTblCell;
     Inc(FTblCol);
   end;
-  AddTblPend(TTableCellElement.Create(False, []));
+  ASpan := Max(1, Min(ASpan, FTblCols - ACol));
+  AddTblPend(TTableCellElement.Create(False, [], ASpan));
   FTblCellPending := True;
-  FTblCol := ACol;
+  FTblCol := ACol + ASpan - 1;
 end;
 
 procedure TWpdReader.TableOff;
@@ -1387,7 +1392,7 @@ begin
             end
             else if B = GrpTableEol then
               case U8(P + 1) of
-                0: TableCell(U8(DS + 1));
+                0: TableCell(U8(DS + 1), U8(DS + 2) and $7F);
                 1: TableRow;
                 2: TableOff;
               end

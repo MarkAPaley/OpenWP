@@ -1120,7 +1120,8 @@ begin
     ikTableDef: Result := TableDefEquals(TTableDefElement(A).Def, TTableDefElement(B).Def);
     ikTableRow, ikTableOff: Result := True;
     ikTableCell: Result := (TTableCellElement(A).OwnLines = TTableCellElement(B).OwnLines) and
-      (TTableCellElement(A).Lines = TTableCellElement(B).Lines);
+      (TTableCellElement(A).Lines = TTableCellElement(B).Lines) and
+      (TTableCellElement(A).Span = TTableCellElement(B).Span);
     ikImage: Result := SameImage(TImageElement(A).Image, TImageElement(B).Image) and
       (TImageElement(A).Width = TImageElement(B).Width) and
       PlacementEquals(TImageElement(A).Placement, TImageElement(B).Placement);

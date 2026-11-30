@@ -177,6 +177,7 @@ type
     FTblFramed: Boolean;              { the open table is in a frame (in a note) }
     FTblFrameUsed: Boolean;           { such a frame was written: its styles are needed }
     FTblCols, FRowCells, FTblCount: Integer;
+    FCellSpan: Integer;               { columns the open cell takes }
     FTblDef: TTableDef;
     FTblClose, FTblTags: UnicodeString;
     FTblStyleXml: UnicodeString;
@@ -187,7 +188,7 @@ type
     procedure TableCodes(P: TParagraph);
     procedure OpenTable(const ADef: TTableDef);
     procedure StartRow;
-    procedure StartCell(ASides: TCellSides);
+    procedure StartCell(ASides: TCellSides; ASpan: Integer = 1);
     procedure CloseCell;
     procedure CloseRow;
     procedure CloseTable;
@@ -905,10 +906,18 @@ begin
 end;
 
 procedure TOdfExporter.CloseCell;
+var
+  K: Integer;
 begin
   if FCellOpen then
+  begin
     FTblTags := FTblTags + '</table:table-cell>';
+    { The columns a joined cell takes are covered cells. }
+    for K := 2 to FCellSpan do
+      FTblTags := FTblTags + '<table:covered-table-cell/>';
+  end;
   FCellOpen := False;
+  FCellSpan := 1;
 end;
 
 { Ends the open row, with empty cells for the columns it left out. }
@@ -935,15 +944,19 @@ begin
   FRowCells := 0;
 end;
 
-procedure TOdfExporter.StartCell(ASides: TCellSides);
+procedure TOdfExporter.StartCell(ASides: TCellSides; ASpan: Integer);
 begin
   CloseCell;
   if not FRowOpen or (FRowCells >= FTblCols) then
     StartRow;
-  FTblTags := FTblTags + '<table:table-cell table:style-name="' + CellStyle(ASides) +
-    '" office:value-type="string">';
+  ASpan := Max(1, Min(ASpan, FTblCols - FRowCells));
+  FTblTags := FTblTags + '<table:table-cell table:style-name="' + CellStyle(ASides) + '"';
+  if ASpan > 1 then
+    FTblTags := FTblTags + ' table:number-columns-spanned="' + UnicodeString(IntToStr(ASpan)) + '"';
+  FTblTags := FTblTags + ' office:value-type="string">';
   FCellOpen := True;
-  Inc(FRowCells);
+  FCellSpan := ASpan;
+  Inc(FRowCells, ASpan);
 end;
 
 procedure TOdfExporter.CloseTable;
@@ -986,9 +999,9 @@ begin
         if FTblOpen then
         begin
           if TTableCellElement(P[EI]).OwnLines then
-            StartCell(TTableCellElement(P[EI]).Lines)
+            StartCell(TTableCellElement(P[EI]).Lines, TTableCellElement(P[EI]).Span)
           else
-            StartCell(FTblDef.Lines);
+            StartCell(FTblDef.Lines, TTableCellElement(P[EI]).Span);
           NeedCell := False;
         end;
       ikTableOff:
@@ -3033,19 +3046,12 @@ begin
   end;
   for C := 0 to NCols - 1 do
     Widths[C] := Max(Widths[C], 1.0);
-  for R := 0 to High(Rows) do
-    for C := 1 to High(Rows[R]) do
-      if Rows[R][C].Joined then
-      begin
-        Rows[R][C].Sides := Rows[R][C - 1].Sides;
-        Exclude(Rows[R][C - 1].Sides, csRight);
-        Exclude(Rows[R][C].Sides, csLeft);
-      end;
-  { The lines most cells have. }
+  { The lines most cells have (a joined cell's covered cells are part of it). }
   Counts := Default(TSideCounts);
   for R := 0 to High(Rows) do
     for C := 0 to High(Rows[R]) do
-      Inc(Counts[SidesIndex(Rows[R][C].Sides)]);
+      if not Rows[R][C].Joined then
+        Inc(Counts[SidesIndex(Rows[R][C].Sides)]);
   Best := 15;                    { on a tie, all lines }
   for K := 0 to 14 do
     if Counts[K] > Counts[Best] then
@@ -3060,11 +3066,16 @@ begin
     for R := 0 to High(Rows) do
       for C := 0 to Min(High(Rows[R]), NCols - 1) do
       begin
+        if Rows[R][C].Joined then
+          Continue;              { part of the cell to its left }
+        Span := 1;
+        while (C + Span <= High(Rows[R])) and Rows[R][C + Span].Joined do
+          Inc(Span);
         if (R = 0) and (C = 0) then
           AddPending(TTableDefElement.Create(Def));
         if C = 0 then
           AddPending(TTableRowElement.Create);
-        AddPending(TTableCellElement.Create(Rows[R][C].Sides <> Common, Rows[R][C].Sides));
+        AddPending(TTableCellElement.Create(Rows[R][C].Sides <> Common, Rows[R][C].Sides, Span));
         if Rows[R][C].El.NodeName = 'table:table-cell' then
           WalkBlocks(Rows[R][C].El);
         if Length(FPendTbl) > 0 then

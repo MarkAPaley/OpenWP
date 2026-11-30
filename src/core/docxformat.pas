@@ -1986,19 +1986,12 @@ begin
         E := ChildEl(Rows[R][C].El, 'w:tcPr');
       Rows[R][C].Sides := SidesOf(E, R, C, Length(Rows), NCols);
     end;
-  { No line between a cell that spans columns and the columns it covers. }
-  for R := 0 to High(Rows) do
-    for C := 1 to High(Rows[R]) do
-      if Rows[R][C].El = nil then
-      begin
-        Exclude(Rows[R][C - 1].Sides, csRight);
-        Exclude(Rows[R][C].Sides, csLeft);
-      end;
   for K := 0 to 15 do
     Counts[K] := 0;
   for R := 0 to High(Rows) do
     for C := 0 to High(Rows[R]) do
-      Inc(Counts[SidesIndex(Rows[R][C].Sides)]);
+      if Rows[R][C].El <> nil then       { (columns a cell spans are part of it) }
+        Inc(Counts[SidesIndex(Rows[R][C].Sides)]);
   Best := 15;                    { on a tie, all lines }
   for K := 0 to 14 do
     if Counts[K] > Counts[Best] then
@@ -2013,13 +2006,17 @@ begin
     for R := 0 to High(Rows) do
       for C := 0 to Min(High(Rows[R]), NCols - 1) do
       begin
+        if Rows[R][C].El = nil then
+          Continue;              { a column the cell to its left spans }
+        Span := 1;
+        while (C + Span <= High(Rows[R])) and (Rows[R][C + Span].El = nil) do
+          Inc(Span);
         if (R = 0) and (C = 0) then
           AddPending(TTableDefElement.Create(Def));
         if C = 0 then
           AddPending(TTableRowElement.Create);
-        AddPending(TTableCellElement.Create(Rows[R][C].Sides <> Common, Rows[R][C].Sides));
-        if Rows[R][C].El <> nil then
-          WalkBlocks(Rows[R][C].El);
+        AddPending(TTableCellElement.Create(Rows[R][C].Sides <> Common, Rows[R][C].Sides, Span));
+        WalkBlocks(Rows[R][C].El);
         FlushPending;
       end;
   finally

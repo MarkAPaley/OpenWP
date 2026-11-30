@@ -76,6 +76,7 @@ type
       is in the first cell). }
     Table: TTableDef;
     TblCol: Integer;
+    TblSpan: Integer;          { columns the cell at TblCol takes }
     { List item style and level (1 to MaxListLevel) from the last list code. }
     ListStyle: TListStyle;
     ListLevel: Integer;
@@ -180,6 +181,7 @@ begin
   Result.Columns := NoColumns;
   Result.Table := NoTable;
   Result.TblCol := -1;
+  Result.TblSpan := 1;
   Result.ListStyle := lsNone;
   Result.ListLevel := 1;
   Result.ListScheme := nsParagraph;
@@ -311,12 +313,14 @@ begin
         Changed := True;           { structure: never redundant }
         State.Table := TTableDefElement(E).Def;
         State.TblCol := -1;
+        State.TblSpan := 1;
       end;
     ikTableRow:
       begin
         Prop := fpTable;
         Changed := True;
         State.TblCol := -1;
+        State.TblSpan := 1;
       end;
     ikTableCell:
       begin
@@ -324,9 +328,15 @@ begin
         Changed := True;
         if InTable(State.Table) then
         begin
-          Inc(State.TblCol);
+          { The next cell starts after the columns the one before takes. }
+          if State.TblCol < 0 then
+            State.TblCol := 0
+          else
+            State.TblCol := State.TblCol + State.TblSpan;
           if State.TblCol >= Length(State.Table.Widths) then
             State.TblCol := 0;     { past the last column: a new row }
+          State.TblSpan := Min(TTableCellElement(E).Span,
+            Length(State.Table.Widths) - State.TblCol);
         end;
       end;
     ikTableOff:
@@ -335,6 +345,7 @@ begin
         Changed := True;
         State.Table := NoTable;
         State.TblCol := -1;
+        State.TblSpan := 1;
       end;
     ikList:
       begin

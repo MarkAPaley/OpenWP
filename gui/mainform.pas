@@ -173,6 +173,8 @@ type
     procedure DoColumnRight(Sender: TObject);
     procedure DoColumnLeft(Sender: TObject);
     procedure DoDeleteColumn(Sender: TObject);
+    procedure DoJoinCells(Sender: TObject);
+    procedure DoSplitCell(Sender: TObject);
     procedure DoTableFormat(Sender: TObject);
     procedure DoCellLines(Sender: TObject);
     procedure DoDeleteTable(Sender: TObject);
@@ -632,6 +634,9 @@ begin
   AddItem(M, 'Insert column &right', @DoColumnRight);
   AddItem(M, 'Insert column &left', @DoColumnLeft);
   AddItem(M, 'Delete colu&mn', @DoDeleteColumn);
+  AddItem(M, '-', nil);
+  AddItem(M, '&Join cells (selected, or with the cell to the right)', @DoJoinCells);
+  AddItem(M, '&Split joined cell', @DoSplitCell);
   AddItem(M, '-', nil);
   AddItem(M, 'Column &widths and lines...', @DoTableFormat);
   AddItem(M, 'C&ell lines...', @DoCellLines);
@@ -2620,6 +2625,30 @@ procedure TMainForm.DoDeleteColumn(Sender: TObject);
 begin
   if NeedTable then
     FEditor.DeleteTableColumn;
+end;
+
+procedure TMainForm.DoJoinCells(Sender: TObject);
+begin
+  if not NeedTable then
+    Exit;
+  try
+    FEditor.JoinCells;
+  except
+    on E: EDocumentError do
+      ShowMessage(E.Message + '.');
+  end;
+end;
+
+procedure TMainForm.DoSplitCell(Sender: TObject);
+begin
+  if not NeedTable then
+    Exit;
+  try
+    FEditor.SplitCell;
+  except
+    on E: EDocumentError do
+      ShowMessage(E.Message + '.');
+  end;
 end;
 
 procedure TMainForm.DoTableFormat(Sender: TObject);

@@ -278,7 +278,7 @@ type
       lines (meaningful where the cell starts).  TblRow numbers the rows of
       the document, set when the paragraph is placed. }
     InTable: Boolean;
-    TblCol: Integer;
+    TblCol, TblSpan: Integer;      { first column of the cell, and how many it takes }
     TblCellStart, TblRowStart, TblNew: Boolean;
     Table: TTableDef;
     CellX, CellW, CellPad: Double;
@@ -587,7 +587,7 @@ begin
     (Abs(A.SpaceBefore - B.SpaceBefore) < 1e-9) and (Abs(A.SpaceAfter - B.SpaceAfter) < 1e-9) and
     (Abs(A.LineSpacing - B.LineSpacing) < 1e-9) and TabSetEqual(A.TabStops, B.TabStops) and
     PageSetupEquals(A.PageSetup, B.PageSetup) and ColumnDefEquals(A.Columns, B.Columns) and
-    TableDefEquals(A.Table, B.Table) and (A.TblCol = B.TblCol) and
+    TableDefEquals(A.Table, B.Table) and (A.TblCol = B.TblCol) and (A.TblSpan = B.TblSpan) and
     (A.Image = B.Image) and
     (A.ListStyle = B.ListStyle) and (A.ListLevel = B.ListLevel) and
     (A.ListScheme = B.ListScheme) and
@@ -1875,7 +1875,7 @@ var
   PH, U, PadT, RowH, H, RowTop, EndY, BestBottom, CellBottom, NoteAdd, ColOff: Double;
   SegTop, SegBottom, X1, X2: Double;
   Start, Cell, Best: TPageState;
-  I, K, C, NCells, Pg: Integer;
+  I, K, C, NCells, Pg, Span: Integer;
   First, E: TLayoutEntry;
   CellFrom, CellTo: array of Integer;
   NewCols: TColumnDef;
@@ -2034,17 +2034,24 @@ begin
     else
       SegBottom := PH - Start.Bottom;
     X1 := ColOff;
-    for K := 0 to High(Def.Widths) do
+    K := 0;
+    while K <= High(Def.Widths) do
     begin
-      X2 := X1 + Def.Widths[K] * U;
+      { The cell starting in column K (a joined cell takes several), or an
+        empty one with the table's lines. }
       Sides := Def.Lines;
+      Span := 1;
       Found := False;
       for C := 0 to NCells - 1 do
         if not Found and (AOrder[CellFrom[C]].Para.TblCol = K) then
         begin
           Sides := AOrder[CellFrom[C]].Para.CellSides;
+          Span := AOrder[CellFrom[C]].Para.TblSpan;
           Found := True;
         end;
+      X2 := X1;
+      for C := K to Min(K + Span, Length(Def.Widths)) - 1 do
+        X2 := X2 + Def.Widths[C] * U;
       if (csTop in Sides) and (Pg = Start.Page) then
         AddRule(Pg, X1, SegTop, X2, SegTop);
       if (csBottom in Sides) and (Pg = S.Page) then
@@ -2054,6 +2061,7 @@ begin
       if csRight in Sides then
         AddRule(Pg, X2, SegTop, X2, SegBottom);
       X1 := X2;
+      Inc(K, Span);
     end;
   end;
 
@@ -2951,6 +2959,7 @@ begin
   Lay.TblRowStart := False;
   Lay.TblNew := False;
   Lay.TblCol := 0;
+  Lay.TblSpan := 1;
   Lay.TblRow := 0;
   Lay.Table := NoTable;
   Lay.CellX := 0;
@@ -2975,7 +2984,8 @@ begin
           Lay.TblRowStart := InTable(Fmt.Table);
         ikTableCell:
           begin
-            if InTable(Fmt.Table) and (TblColNow + 1 >= Length(Fmt.Table.Widths)) then
+            if InTable(Fmt.Table) and (TblColNow >= 0) and
+              (TblColNow + Fmt.TblSpan >= Length(Fmt.Table.Widths)) then
               Lay.TblRowStart := True;
             OwnLines := TTableCellElement(P[EI]).OwnLines;
             CellLines := TTableCellElement(P[EI]).Lines;
@@ -3010,9 +3020,11 @@ begin
     Lay.InTable := True;
     Lay.Table := Fmt.Table;
     Lay.TblCol := Max(Fmt.TblCol, 0);
+    Lay.TblSpan := Max(1, Min(Fmt.TblSpan, Length(Fmt.Table.Widths) - Lay.TblCol));
     for I := 0 to Lay.TblCol - 1 do
       Lay.CellX := Lay.CellX + Fmt.Table.Widths[I] * U;
-    Lay.CellW := Fmt.Table.Widths[Lay.TblCol] * U;
+    for I := Lay.TblCol to Lay.TblCol + Lay.TblSpan - 1 do
+      Lay.CellW := Lay.CellW + Fmt.Table.Widths[I] * U;
     Lay.CellPad := CellPadPt * U;
     if OwnLines then
       Lay.CellSides := CellLines
