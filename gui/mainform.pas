@@ -2831,7 +2831,8 @@ begin
   Heap := GetFPCHeapStatus;
   MessageDlg('About ' + AppName,
     AppName + ' ' + AppVersion + BuildTag + LineEnding +
-    AppTagline + LineEnding + LineEnding +
+    AppTagline + LineEnding +
+    'Copyright (C) 2026 Mark A Paley' + LineEnding + LineEnding +
     'Inspired by WordPerfect: the formatting instructions are part of the document, ' +
     'and Reveal Codes shows them.' + LineEnding + LineEnding +
     'Built with Free Pascal ' + {$I %FPCVERSION%} + ' for ' + {$I %FPCTARGETCPU%} + '-' +
