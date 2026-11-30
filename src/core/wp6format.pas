@@ -20,9 +20,8 @@ unit wp6format;
     * Tables become table codes: column widths, rows, cells and the lines
       of each cell (from the cells' "line off" flags, as libwpd reads them;
       a line between two cells shows when both have it).  A cell spanning
-      columns is followed by empty cells for the columns it covers.  In
-      headers, footers and notes tables are flattened to one paragraph per
-      cell.  Formerly, all tables were flattened; a line break inside a
+      columns is followed by empty cells for the columns it covers.  Tables
+      in headers, footers and notes are read too.  A line break inside a
       paragraph style starts a new paragraph.
     * Headers, footers and footnotes are read from their text packets
       (endnotes as footnotes; a page number display in a header or footer
@@ -914,7 +913,7 @@ begin
     $09:
       PageBreak;                                      { hard page }
     $0A .. $10:
-      if FInTbl and not FSub then
+      if FInTbl then
       begin
         CellInfo(ADataStart, ANonDeletable, B, Skip, Q);
         TableCell(ASub <> $0A, B, Skip, Q);           { table cell, or row and cell }
@@ -922,7 +921,7 @@ begin
       else
         CloseIfOpen;
     $11 .. $13:
-      if FInTbl and not FSub then
+      if FInTbl then
         TableOff
       else
         CloseIfOpen;                                  { table end }
@@ -1273,11 +1272,8 @@ begin
     $2A:
       begin
         CloseIfOpen;                                  { table definition on }
-        if not FSub then
-        begin
-          FTblCollect := True;
-          FTblWidths := nil;
-        end;
+        FTblCollect := True;
+        FTblWidths := nil;
       end;
     $2C:
       if FTblCollect and (Length(FTblWidths) < MaxTableColumns) then
@@ -1658,11 +1654,11 @@ begin
     $B5, $B6, $C8, $C9:
       ColumnBreak;                                   { hard end of column }
     $BD .. $BF:
-      if FInTbl and not FSub then TableOff else CloseIfOpen;     { table end }
+      if FInTbl then TableOff else CloseIfOpen;     { table end }
     $C0 .. $C5:
-      if FInTbl and not FSub then TableCell(True, 0, 1) else CloseIfOpen;   { row }
+      if FInTbl then TableCell(True, 0, 1) else CloseIfOpen;   { row }
     $C6:
-      if FInTbl and not FSub then TableCell(False, 0, 1) else CloseIfOpen;  { cell }
+      if FInTbl then TableCell(False, 0, 1) else CloseIfOpen;  { cell }
   end;
 end;
 

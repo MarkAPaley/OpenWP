@@ -11,7 +11,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, Graphics, Dialogs,
-  DocumentTokens, DocumentModel, Editor, EditorViews;
+  DocumentTokens, DocumentModel, Editor, EditorViews, TableDialogs;
 
 type
   TContentKind = (ckHeaderFooter, ckFootnote);
@@ -31,6 +31,7 @@ type
     FEditor: TEditor;
     FView: TDocumentView;
     FOcc: TComboBox;
+    FKind: TContentKind;
     procedure DocChanged(Sender: TObject);
     procedure CaretMoved(Sender: TObject);
     procedure DoBold(Sender: TObject);
@@ -40,6 +41,7 @@ type
     procedure DoCentre(Sender: TObject);
     procedure DoRight(Sender: TObject);
     procedure DoLeft(Sender: TObject);
+    procedure DoTable(Sender: TObject);
     function AddButton(AParent: TWinControl; const ACaption: string;
       AHandler: TNotifyEvent; var AX: Integer): TButton;
   public
@@ -77,7 +79,7 @@ begin
   inherited CreateNew(nil);
   Caption := ACaption;
   Position := poScreenCenter;
-  Width := 680;
+  Width := 780;                  { room for the buttons and "Print on" }
   Height := 340;
   FDoc := CopyDocument(AContent);
   FEditor := TEditor.Create(FDoc);
@@ -94,6 +96,8 @@ begin
   AddButton(Bar, 'Left', @DoLeft, X);
   AddButton(Bar, 'Centre', @DoCentre, X);
   AddButton(Bar, 'Right', @DoRight, X);
+  AddButton(Bar, 'Table', @DoTable, X);
+  FKind := AKind;
   if AKind = ckHeaderFooter then
   begin
     AddButton(Bar, 'Page number', @DoPageNumber, X);
@@ -206,6 +210,30 @@ end;
 procedure TContentForm.DoRight(Sender: TObject);
 begin
   FEditor.SetAlignment(paRight);
+  FView.SetFocus;
+end;
+
+{ A table across the width of a header or footer, or of a note's text
+  (which starts 14 points in, after the note's number). }
+procedure TContentForm.DoTable(Sender: TObject);
+var
+  NC, NR: Integer;
+  Sides: TCellSides;
+  Setup: TPageSetup;
+  W: Double;
+begin
+  if FEditor.InTableAtCaret then
+  begin
+    ShowMessage('The caret is in a table already; a table cannot go inside another.');
+    Exit;
+  end;
+  if not AskNewTable(NC, NR, Sides) then
+    Exit;
+  Setup := FDoc.Defaults.PageSetup;
+  W := Setup.Width - Setup.MarginLeft - Setup.MarginRight;
+  if FKind = ckFootnote then
+    W := W - 14;
+  FEditor.InsertTable(NC, NR, Sides, W);
   FView.SetFocus;
 end;
 

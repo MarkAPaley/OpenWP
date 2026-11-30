@@ -11,7 +11,7 @@ uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, Menus, ComCtrls,
   ExtCtrls, StdCtrls, LCLType, Clipbrd, DocumentTokens, Formatting, DocumentModel,
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
-  FieldsDialog, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
+  FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
   PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog;
 
@@ -165,8 +165,6 @@ type
     procedure DoColumnBreak(Sender: TObject);
     procedure DoColumns(Sender: TObject);
     function AskColumns(var ADef: TColumnDef): Boolean;
-    function AskTableDef(var ADef: TTableDef): Boolean;
-    function AskCellLines(var AOwn: Boolean; var ALines: TCellSides): Boolean;
     function NeedTable: Boolean;
     procedure DoCreateTable(Sender: TObject);
     procedure DoRowBelow(Sender: TObject);
@@ -2567,106 +2565,6 @@ end;
 
 { ---- tables ---- }
 
-{ "all", "none", or side letters such as "R B" or "lrtb". }
-function ParseSides(const S: string; out ASides: TCellSides): Boolean;
-var
-  T: string;
-begin
-  T := LowerCase(Trim(S));
-  if T = 'all' then
-  begin
-    ASides := AllCellSides;
-    Exit(True);
-  end;
-  if (T = 'none') or (T = '') then
-  begin
-    ASides := [];
-    Exit(True);
-  end;
-  Result := TryCellSidesFromKey(UTF8Decode(T), ASides);
-end;
-
-const
-  SidesHelp = '"all", "none", or the sides as letters: L left, T top, R right, B bottom';
-
-{ Asks for a table's column widths (inches) and the lines every cell has.
-  The number of columns stays as it is. }
-function TMainForm.AskTableDef(var ADef: TTableDef): Boolean;
-var
-  Vals: array[0..1] of string;
-  Parts: TStringArray;
-  Ws: array of Double;
-  I: Integer;
-  Sides: TCellSides;
-begin
-  Result := False;
-  Vals[0] := '';
-  for I := 0 to High(ADef.Widths) do
-  begin
-    if I > 0 then
-      Vals[0] := Vals[0] + ' ';
-    Vals[0] := Vals[0] + NumText(Round(ADef.Widths[I] / 72 * 1000) / 1000);
-  end;
-  Vals[1] := LowerCase(U8(CellSidesLabel(ADef.Lines)));
-  if not AskFields('Table', [Format('Widths of the %d columns (inches, separated by spaces)',
-    [Length(ADef.Widths)]), 'Lines around every cell: ' + SidesHelp], Vals) then
-    Exit;
-  Parts := Trim(Vals[0]).Split([' ', ','], TStringSplitOptions.ExcludeEmpty);
-  if Length(Parts) <> Length(ADef.Widths) then
-  begin
-    ShowMessage(Format('Please enter %d widths. To add or remove a column, use ' +
-      'Table > Insert column or Delete column.', [Length(ADef.Widths)]));
-    Exit;
-  end;
-  Ws := nil;
-  SetLength(Ws, Length(Parts));
-  for I := 0 to High(Parts) do
-    if not ParseNum(Parts[I], Ws[I]) or (Ws[I] < 0.02) or (Ws[I] > 100) then
-    begin
-      ShowMessage('Please enter each width as a number of inches, such as 1.5.');
-      Exit;
-    end
-    else
-      Ws[I] := Ws[I] * 72;
-  if not ParseSides(Vals[1], Sides) then
-  begin
-    ShowMessage('Please enter the lines as ' + SidesHelp + '.');
-    Exit;
-  end;
-  ADef := MakeTableDef(Ws, Sides);
-  Result := True;
-end;
-
-{ Asks for the lines of one cell: its own, or the table's ("table"). }
-function TMainForm.AskCellLines(var AOwn: Boolean; var ALines: TCellSides): Boolean;
-var
-  Vals: array[0..0] of string;
-  Sides: TCellSides;
-begin
-  Result := False;
-  if AOwn then
-    Vals[0] := LowerCase(U8(CellSidesLabel(ALines)))
-  else
-    Vals[0] := 'table';
-  if not AskFields('Cell lines', ['Lines of this cell: "table" (as the table says), ' +
-    SidesHelp], Vals) then
-    Exit;
-  if LowerCase(Trim(Vals[0])) = 'table' then
-  begin
-    AOwn := False;
-    ALines := [];
-    Exit(True);
-  end;
-  if not ParseSides(Vals[0], Sides) then
-  begin
-    ShowMessage('Please enter "table" or ' + SidesHelp + '.');
-    Exit;
-  end;
-  AOwn := True;
-  ALines := Sides;
-  Result := True;
-end;
-
 function TMainForm.NeedTable: Boolean;
 begin
   Result := FEditor.InTableAtCaret;
@@ -2676,7 +2574,6 @@ end;
 
 procedure TMainForm.DoCreateTable(Sender: TObject);
 var
-  Vals: array[0..2] of string;
   NC, NR: Integer;
   Sides: TCellSides;
 begin
@@ -2685,28 +2582,8 @@ begin
     ShowMessage('The caret is in a table already; a table cannot go inside another.');
     Exit;
   end;
-  Vals[0] := '2';
-  Vals[1] := '2';
-  Vals[2] := 'all';
-  if not AskFields('Create table', [Format('Columns (1 to %d)', [MaxTableColumns]),
-    'Rows', 'Lines around every cell: ' + SidesHelp], Vals) then
-    Exit;
-  if not TryStrToInt(Trim(Vals[0]), NC) or (NC < 1) or (NC > MaxTableColumns) then
-  begin
-    ShowMessage(Format('Please enter a number of columns from 1 to %d.', [MaxTableColumns]));
-    Exit;
-  end;
-  if not TryStrToInt(Trim(Vals[1]), NR) or (NR < 1) or (NR > 1000) then
-  begin
-    ShowMessage('Please enter a number of rows from 1 to 1000.');
-    Exit;
-  end;
-  if not ParseSides(Vals[2], Sides) then
-  begin
-    ShowMessage('Please enter the lines as ' + SidesHelp + '.');
-    Exit;
-  end;
-  FEditor.InsertTable(NC, NR, Sides);
+  if AskNewTable(NC, NR, Sides) then
+    FEditor.InsertTable(NC, NR, Sides);
 end;
 
 procedure TMainForm.DoRowBelow(Sender: TObject);

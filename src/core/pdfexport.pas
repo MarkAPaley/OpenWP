@@ -511,7 +511,13 @@ var
   var
     PI, LI: Integer;
     BP: TLayoutParagraph;
+    BR: TRuleArray;
   begin
+    { A header's, footer's or note's own tables: one long page. }
+    BR := ALayout.PageRules(0);
+    for LI := 0 to High(BR) do
+      APg.DrawLine(ABaseX + BR[LI].X1, ABaseY + BR[LI].Y1, ABaseX + BR[LI].X2,
+        ABaseY + BR[LI].Y2, 0.5);
     for PI := 0 to ALayout.ParagraphCount - 1 do
     begin
       BP := ALayout.Paragraphs[PI];

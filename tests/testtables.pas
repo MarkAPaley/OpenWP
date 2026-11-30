@@ -79,6 +79,9 @@ type
     procedure TablesSurviveWord;
     procedure TablesSurviveWordPerfect51;
     procedure OpenDocumentSpanningCell;
+    procedure HeaderAndNoteTablesAreLaidOut;
+    procedure HeaderAndNoteTablesGoToOpenDocument;
+    procedure HeaderAndNoteTablesGoToWord;
   end;
 
 implementation
@@ -719,6 +722,125 @@ begin
   finally
     D2.Free;
     M.Free;
+  end;
+end;
+
+{ A header holding a letterhead table and a footnote holding a 2 x 2 table. }
+procedure MakeHeaderAndNoteTables(Doc: TDocument; Ed: TEditor);
+var
+  H, N: TDocument;
+  E: TEditor;
+begin
+  H := NewContentDocument(Doc.Defaults);
+  E := TEditor.Create(H);
+  try
+    E.InsertTable(2, 1, [csBottom]);
+    E.TypeText('LAW OFFICE');
+    E.MoveToCell(1);
+    E.TypeText('Main Street');
+  finally
+    E.Free;
+  end;
+  Ed.SetCaret(0, 0, False);
+  Ed.InsertCode(THeaderFooterElement.Create(hfHeaderA, hoEveryPage, H));
+  N := NewContentDocument(Doc.Defaults);
+  E := TEditor.Create(N);
+  try
+    E.TypeText('See:');
+    E.InsertParagraphBreak;
+    E.InsertTable(2, 2, AllCellSides, 454);
+    E.TypeText('Year');
+  finally
+    E.Free;
+  end;
+  Ed.MoveDocumentEnd(False);
+  Ed.InsertFootnote(N);
+end;
+
+function PartText(Parts: TPackageParts; const AName: string): string;
+var
+  M: TMemoryStream;
+begin
+  M := Parts.OpenPart(AName);
+  try
+    Result := '';
+    SetLength(Result, M.Size);
+    if M.Size > 0 then
+      M.ReadBuffer(Result[1], M.Size);
+  finally
+    M.Free;
+  end;
+end;
+
+procedure TTableEditTests.HeaderAndNoteTablesAreLaidOut;
+var
+  M: TFixedMeasurer;
+  L: TDocumentLayout;
+  Decor: TPageDecor;
+  K, WithRules: Integer;
+begin
+  MakeHeaderAndNoteTables(Doc, Ed);
+  M := TFixedMeasurer.Create;
+  L := TDocumentLayout.Create(Doc, M, 0, 4);
+  try
+    L.UsePageSetup := True;
+    L.Build;
+    Decor := L.PageDecor(0);
+    WithRules := 0;
+    for K := 0 to High(Decor.Blocks) do
+      if Length(Decor.Blocks[K].Layout.PageRules(0)) > 0 then
+        Inc(WithRules);
+    AssertEquals('header and note each have their lines', 2, WithRules);
+  finally
+    L.Free;
+    M.Free;
+  end;
+end;
+
+procedure TTableEditTests.HeaderAndNoteTablesGoToOpenDocument;
+var
+  Parts: TPackageParts;
+  Styles, Content, Note: string;
+begin
+  MakeHeaderAndNoteTables(Doc, Ed);
+  Parts := TPackageParts.Create;
+  try
+    BuildOdtParts(Doc, Parts);
+    Styles := PartText(Parts, 'styles.xml');
+    Content := PartText(Parts, 'content.xml');
+    AssertTrue('header table in styles.xml', Pos('<style:header><table:table', Styles) > 0);
+    AssertTrue('its styles there too', Pos('style:name="HCell1"', Styles) > 0);
+    Note := Copy(Content, Pos('<text:note-body>', Content), MaxInt);
+    Note := Copy(Note, 1, Pos('</text:note-body>', Note));
+    AssertTrue('note table, in a frame for LibreOffice',
+      Pos('<draw:text-box fo:min-height="0pt"><table:table', Note) > 0);
+    AssertTrue('the frame style', Pos('style:name="TblFrame"', Content) > 0);
+    AssertTrue('its parent', Pos('style:name="Frame"', Styles) > 0);
+  finally
+    Parts.Free;
+  end;
+end;
+
+procedure TTableEditTests.HeaderAndNoteTablesGoToWord;
+var
+  Parts: TPackageParts;
+  I: Integer;
+  Header: string;
+begin
+  MakeHeaderAndNoteTables(Doc, Ed);
+  Parts := TPackageParts.Create;
+  try
+    BuildDocxParts(Doc, Parts);
+    Header := '';
+    for I := 0 to Parts.Count - 1 do
+      if Pos('word/header', Parts.Names[I]) = 1 then
+        Header := Header + PartText(Parts, Parts.Names[I]);
+    AssertTrue('header table', Pos('<w:tbl>', Header) > 0);
+    AssertTrue('note table', Pos('<w:tbl>', PartText(Parts, 'word/footnotes.xml')) > 0);
+    AssertEquals('no table in the body', 0,
+      Pos('<w:tbl>', PartText(Parts, 'word/document.xml')));
+  finally
+    Parts.Free;
   end;
 end;
 

@@ -1145,7 +1145,20 @@ used.  The same engine could drive optional underlining later.
   would be measured from the page).  The reader fills columns a cell skips
   (spans) with empty cells.  Checked by a round trip and by LibreOffice
   opening a written file, not in WordPerfect itself.
-* **Not done**: tables inside headers and footnotes are laid out but
-  exported and imported as paragraphs; nested tables are refused by the
-  editor and flattened on import.
+* **Headers, footers and footnotes**: their layouts are unpaged, so a
+  block's lines are its layout's `PageRules(0)`, drawn at the block's
+  place (screen and PDF).  The content window has a Table button (a
+  note's table is 14 pt narrower: `InsertTable` takes a total width).  The
+  exporters keep table state per content (`ContentParasXml` saves and
+  restores it, since a note is written in the middle of its paragraph).
+  ODT: a header's table styles go to styles.xml as `HTbl`/`HCell`; a
+  note's table is wrapped in an as-char `draw:frame`/`draw:text-box`, as
+  LibreOffice writes it, because Writer holds no table directly in a note
+  (a bare one is dropped); the frame's style must have a parent "Frame"
+  style (the file defines one) or LibreOffice shows an empty box.  Word:
+  `w:tbl` in header parts and footnotes, and a `<w:p/>` after a table that
+  ends a story.  WordPerfect 6 sub-documents read their tables.
+  WordPerfect 5.1 has no headers or notes in OpenWP's writer.
+* **Not done**: nested tables are refused by the editor and flattened on
+  import; ODT and Word import still skip headers, footers and notes.
 

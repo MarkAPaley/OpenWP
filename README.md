@@ -513,9 +513,12 @@ On Windows without the shell scripts, the equivalent for the tests is
   WordPerfect 5.1 files carry tables both ways (column widths, rows,
   cells), but not cell lines: libwpd, the format reference, gives every
   WordPerfect 5 cell all four lines, so a written table has all lines and
-  a read one too.  Not yet: joined cells, repeated header rows, shading,
-  cell vertical alignment, and tables inside headers, footers and
-  footnotes (their cells come in and go out as plain paragraphs).
+  a read one too.  Headers, footers and footnotes can hold tables too (the
+  Table button in their window): they are drawn, printed and written to
+  ODT and Word (a footnote's table goes in a frame in the ODT, as
+  LibreOffice writes it, since LibreOffice holds no table directly in a
+  footnote), and WordPerfect 6 files bring theirs in.  Not yet: joined
+  cells, repeated header rows, shading and cell vertical alignment.
 * **Superscript** (Format > Superscript, Ctrl+Shift+=): a code pair like
   bold, `[SUPERSCRIPT ON]` ... `[SUPERSCRIPT OFF]`; the text is set at 60%
   of the size in force and raised, without making the line taller for an

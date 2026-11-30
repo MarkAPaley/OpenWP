@@ -601,6 +601,10 @@
         <UnitName Value="TextWindow"/>
       </Unit>
       <Unit>
+        <Filename Value="tabledialogs.pas"/>
+        <UnitName Value="TableDialogs"/>
+      </Unit>
+      <Unit>
         <Filename Value="finddialog.pas"/>
         <UnitName Value="FindDialog"/>
       </Unit>

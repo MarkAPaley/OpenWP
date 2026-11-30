@@ -307,8 +307,9 @@ type
     function InTableAtCaret: Boolean;
     { Puts a table of ACols columns (equal widths across the text width) and
       ARows rows at the caret, the text after the caret going on after it,
-      and puts the caret in the first cell. }
-    procedure InsertTable(ACols, ARows: Integer; ALines: TCellSides);
+      and puts the caret in the first cell.  ATotalWidth (points) is the
+      width to share; 0 takes the text width at the caret. }
+    procedure InsertTable(ACols, ARows: Integer; ALines: TCellSides; ATotalWidth: Double = 0);
     { Tab and Shift+Tab in a table: to the next (ADelta 1) or previous cell.
       Tab in the last cell adds a row.  False when the caret is not in a
       table. }
@@ -2983,7 +2984,7 @@ begin
   FGoal := -1;
 end;
 
-procedure TEditor.InsertTable(ACols, ARows: Integer; ALines: TCellSides);
+procedure TEditor.InsertTable(ACols, ARows: Integer; ALines: TCellSides; ATotalWidth: Double);
 var
   Fmt: TFormattingState;
   W: Double;
@@ -3001,6 +3002,8 @@ begin
   if Fmt.Columns.Count > 1 then
     W := (W - (Fmt.Columns.Count - 1) * Fmt.Columns.Gap) / Fmt.Columns.Count;
   W := W - Fmt.LeftIndent - Fmt.RightIndent;
+  if ATotalWidth > 0 then
+    W := ATotalWidth;
   if W < ACols * 18 then
     W := ACols * 18;
   Def := EvenTableDef(ACols, W, ALines);

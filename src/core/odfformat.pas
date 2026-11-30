@@ -174,11 +174,15 @@ type
       (closing a table before a change of columns, the rest after it), and
       the styles of tables, their columns and cells. }
     FTblOpen, FRowOpen, FCellOpen: Boolean;
+    FTblFramed: Boolean;              { the open table is in a frame (in a note) }
+    FTblFrameUsed: Boolean;           { such a frame was written: its styles are needed }
     FTblCols, FRowCells, FTblCount: Integer;
     FTblDef: TTableDef;
     FTblClose, FTblTags: UnicodeString;
     FTblStyleXml: UnicodeString;
     FCellSigs: TStringList;
+    FHTblStyleXml: UnicodeString;     { ... of tables in headers and footers, for styles.xml }
+    FHCellSigs: TStringList;
     function CellStyle(ASides: TCellSides): UnicodeString;
     procedure TableCodes(P: TParagraph);
     procedure OpenTable(const ADef: TTableDef);
@@ -231,6 +235,8 @@ begin
   FSectSigs.CaseSensitive := True;
   FCellSigs := TStringList.Create;
   FCellSigs.CaseSensitive := True;
+  FHCellSigs := TStringList.Create;
+  FHCellSigs.CaseSensitive := True;
   FCurCols := NoColumns;
   FHParaSigs := TStringList.Create;
   FHParaSigs.CaseSensitive := True;
@@ -247,6 +253,7 @@ begin
   FFrameSigs.Free;
   FSectSigs.Free;
   FCellSigs.Free;
+  FHCellSigs.Free;
   FTextSigs.Free;
   FParaSigs.Free;
   inherited Destroy;
@@ -662,19 +669,19 @@ var
         FPrevSec := Sec;
       end;
     end;
-    if (FTblClose <> '') and not (FInHeader or FInNote) then
+    if FTblClose <> '' then
     begin
       FBody.Append(FTblClose);
       FTblClose := '';
     end;
     if not (FInHeader or FInNote or FTblOpen) then
       SwitchColumns(Fmt.Columns);
-    if (FTblTags <> '') and not (FInHeader or FInNote) then
+    if FTblTags <> '' then
     begin
       FBody.Append(FTblTags);
       FTblTags := '';
     end;
-    if FTblOpen and not (FInHeader or FInNote) then
+    if FTblOpen then
     begin
       Master := -1;              { no page styles inside a table }
       FRestartAt := 0;
@@ -731,8 +738,7 @@ begin
   { A list item is written as its marker and a tab, with a hanging indent. }
   Marker := FlattenListItem(FListNo, P, Fmt, RTL, True);
   FParaFmt := Fmt;
-  if not (FInHeader or FInNote) then
-    TableCodes(P);
+  TableCodes(P);
 
   Cur := TUnicodeStringBuilder.Create;
   try
@@ -828,6 +834,14 @@ begin
     else
       Sig := Sig + ' fo:border-' + SideName[C] + '="none"';
   Sig := Sig + '/>';
+  if FInHeader then
+  begin
+    { A header's or footer's styles go to styles.xml, named apart. }
+    Idx := FHCellSigs.IndexOf(UTF8Encode(Sig));
+    if Idx < 0 then
+      Idx := FHCellSigs.Add(UTF8Encode(Sig));
+    Exit('HCell' + UnicodeString(IntToStr(Idx + 1)));
+  end;
   Idx := FCellSigs.IndexOf(UTF8Encode(Sig));
   if Idx < 0 then
     Idx := FCellSigs.Add(UTF8Encode(Sig));
@@ -836,32 +850,54 @@ end;
 
 procedure TOdfExporter.OpenTable(const ADef: TTableDef);
 var
-  N: UnicodeString;
+  N, Styles: UnicodeString;
   K: Integer;
   Total: Double;
 begin
   CloseTable;
   Inc(FTblCount);
-  N := 'Tbl' + UnicodeString(IntToStr(FTblCount));
+  if FInHeader then
+    N := 'HTbl' + UnicodeString(IntToStr(FTblCount))
+  else
+    N := 'Tbl' + UnicodeString(IntToStr(FTblCount));
+  Styles := '';
   FTblDef := ADef;
   FTblCols := Length(ADef.Widths);
   Total := 0;
   for K := 0 to High(ADef.Widths) do
     Total := Total + ADef.Widths[K];
-  FTblStyleXml := FTblStyleXml + '<style:style style:name="' + N +
+  Styles := Styles + '<style:style style:name="' + N +
     '" style:family="table"><style:table-properties style:width="' + Pt(Total) +
     '" table:align="left"/></style:style>';
+  { LibreOffice holds no table directly in a footnote: like its own files,
+    a note's table goes in a frame in line with the text. }
+  FTblFramed := FInNote;
+  if FTblFramed then
+  begin
+    { (The frame's style must be based on a "Frame" style, or LibreOffice
+      shows an empty box.) }
+    FTblFrameUsed := True;
+    Inc(FFrameCount);
+    FTblTags := FTblTags + '<text:p text:style-name="Standard"><draw:frame draw:style-name="' +
+      'TblFrame" draw:name="TableFrame' +
+      UnicodeString(IntToStr(FFrameCount)) + '" text:anchor-type="as-char" svg:width="' +
+      Pt(Total) + '" draw:z-index="0"><draw:text-box fo:min-height="0pt">';
+  end;
   FTblTags := FTblTags + '<table:table table:name="Table' + UnicodeString(IntToStr(FTblCount)) +
     '" table:style-name="' + N + '">';
   for K := 0 to High(ADef.Widths) do
   begin
-    FTblStyleXml := FTblStyleXml + '<style:style style:name="' + N + '.C' +
+    Styles := Styles + '<style:style style:name="' + N + '.C' +
       UnicodeString(IntToStr(K + 1)) + '" style:family="table-column">' +
       '<style:table-column-properties style:column-width="' + Pt(ADef.Widths[K]) +
       '"/></style:style>';
     FTblTags := FTblTags + '<table:table-column table:style-name="' + N + '.C' +
       UnicodeString(IntToStr(K + 1)) + '"/>';
   end;
+  if FInHeader then
+    FHTblStyleXml := FHTblStyleXml + Styles
+  else
+    FTblStyleXml := FTblStyleXml + Styles;
   FTblOpen := True;
   FRowOpen := False;
   FCellOpen := False;
@@ -916,6 +952,9 @@ begin
     Exit;
   CloseRow;
   FTblTags := FTblTags + '</table:table>';
+  if FTblFramed then
+    FTblTags := FTblTags + '</draw:text-box></draw:frame></text:p>';
+  FTblFramed := False;
   FTblOpen := False;
   { Closing goes before a change of columns at the same paragraph. }
   FTblClose := FTblClose + FTblTags;
@@ -1005,7 +1044,27 @@ var
   SavedList: TListCounters;
   SavedFmt, State: TFormattingState;
   I: Integer;
+  SavedTblOpen, SavedRowOpen, SavedCellOpen, SavedTblFramed: Boolean;
+  SavedTblCols, SavedRowCells: Integer;
+  SavedTblDef: TTableDef;
+  SavedTblClose, SavedTblTags: UnicodeString;
 begin
+  { The text being written (a footnote is written while its paragraph is)
+    keeps its table state; the content has its own. }
+  SavedTblOpen := FTblOpen;
+  SavedTblFramed := FTblFramed;
+  SavedRowOpen := FRowOpen;
+  SavedCellOpen := FCellOpen;
+  SavedTblCols := FTblCols;
+  SavedRowCells := FRowCells;
+  SavedTblDef := FTblDef;
+  SavedTblClose := FTblClose;
+  SavedTblTags := FTblTags;
+  FTblOpen := False;
+  FRowOpen := False;
+  FCellOpen := False;
+  FTblClose := '';
+  FTblTags := '';
   SavedBody := FBody;
   SavedBreak := FPendingBreak;
   SavedIn := FInHeader;
@@ -1028,8 +1087,19 @@ begin
     State := DefaultFormattingState(ADoc.Defaults);
     for I := 0 to ADoc.ParagraphCount - 1 do
       ExportParagraph(ADoc.Paragraphs[I], State);
+    CloseTable;
+    FBody.Append(FTblClose);
     Result := FBody.ToString;
   finally
+    FTblOpen := SavedTblOpen;
+    FTblFramed := SavedTblFramed;
+    FRowOpen := SavedRowOpen;
+    FCellOpen := SavedCellOpen;
+    FTblCols := SavedTblCols;
+    FRowCells := SavedRowCells;
+    FTblDef := SavedTblDef;
+    FTblClose := SavedTblClose;
+    FTblTags := SavedTblTags;
     FBody.Free;
     FBody := SavedBody;
     FPendingBreak := SavedBreak;
@@ -1182,12 +1252,21 @@ begin
       FDef.Language));
     SB.Append(UnicodeString('</style:default-style>'));
     SB.Append(UnicodeString('<style:style style:name="Standard" style:family="paragraph" ' +
-      'style:class="text"/></office:styles>'));
+      'style:class="text"/>'));
+    { The parent of the frames that hold a footnote's tables. }
+    SB.Append(UnicodeString('<style:style style:name="Frame" style:family="graphic">' +
+      '<style:graphic-properties draw:fill="none" fo:border="none" fo:padding="0pt"/>' +
+      '</style:style></office:styles>'));
     SB.Append(UnicodeString('<office:automatic-styles>'));
     { The styles of header and footer text, and of the page number. }
     for I := 0 to FHTextSigs.Count - 1 do
       SB.Append(UnicodeString('<style:style style:name="HT')).Append(UnicodeString(IntToStr(I + 1))).
         Append(UnicodeString('" style:family="text">')).Append(UTF8Decode(FHTextSigs[I])).
+        Append(UnicodeString('</style:style>'));
+    SB.Append(FHTblStyleXml);
+    for I := 0 to FHCellSigs.Count - 1 do
+      SB.Append(UnicodeString('<style:style style:name="HCell')).Append(UnicodeString(IntToStr(I + 1))).
+        Append(UnicodeString('" style:family="table-cell">')).Append(UTF8Decode(FHCellSigs[I])).
         Append(UnicodeString('</style:style>'));
     for I := 0 to FHParaSigs.Count - 1 do
       SB.Append(UnicodeString('<style:style style:name="HP')).Append(UnicodeString(IntToStr(I + 1))).
@@ -1297,6 +1376,12 @@ begin
         Append(UnicodeString('" style:family="section">')).Append(UTF8Decode(FSectSigs[I])).
         Append(UnicodeString('</style:style>'));
     SB.Append(FTblStyleXml);
+    if FTblFrameUsed then
+      SB.Append(UnicodeString('<style:style style:name="TblFrame" style:family="graphic" ' +
+        'style:parent-style-name="Frame"><style:graphic-properties style:wrap="none" ' +
+        'style:vertical-pos="top" style:vertical-rel="baseline" fo:margin-left="0pt" ' +
+        'fo:margin-right="0pt" fo:margin-top="0pt" fo:margin-bottom="0pt" fo:padding="0pt" ' +
+        'fo:border="none" draw:fill="none"/></style:style>'));
     for I := 0 to FCellSigs.Count - 1 do
       SB.Append(UnicodeString('<style:style style:name="Cell')).Append(UnicodeString(IntToStr(I + 1))).
         Append(UnicodeString('" style:family="table-cell">')).Append(UTF8Decode(FCellSigs[I])).

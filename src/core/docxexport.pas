@@ -522,14 +522,9 @@ var
   TblIn: Boolean;
 begin
   { Table structure first (a footnote's text, written further on, uses this
-    exporter too). }
-  TblTags := '';
-  TblIn := False;
-  if not FInHeader then
-  begin
-    TblTags := TableCodes(P);
-    TblIn := FTblOpen;
-  end;
+    exporter too, with table state of its own: see ContentParasXml). }
+  TblTags := TableCodes(P);
+  TblIn := FTblOpen;
   { Paragraph formatting: the state at the start with the paragraph-level
     codes anywhere inside applied. }
   Fmt := AState;
@@ -914,7 +909,24 @@ var
   SavedFmt: TFormattingState;
   State: TFormattingState;
   I: Integer;
+  SavedTblOpen, SavedRowOpen, SavedCellOpen: Boolean;
+  SavedTblCols, SavedRowCells: Integer;
+  SavedTblDef: TTableDef;
+  SavedTblTags: UnicodeString;
 begin
+  { The content's tables are its own: the text being written (a footnote is
+    written while its paragraph is) keeps its table state. }
+  SavedTblOpen := FTblOpen;
+  SavedRowOpen := FRowOpen;
+  SavedCellOpen := FCellOpen;
+  SavedTblCols := FTblCols;
+  SavedRowCells := FRowCells;
+  SavedTblDef := FTblDef;
+  SavedTblTags := FTblTags;
+  FTblOpen := False;
+  FRowOpen := False;
+  FCellOpen := False;
+  FTblTags := '';
   SavedParas := FParas;
   SavedBreak := FPendingBreak;
   SavedIn := FInHeader;
@@ -937,11 +949,26 @@ begin
     Result := '';
     for I := 0 to High(FParas) do
       if I = 0 then
-        Result := Result + '<w:p><w:pPr>' + FParas[I].PPr + '</w:pPr>' + AFirstRun +
-          FParas[I].Content + '</w:p>'
+        Result := Result + FParas[I].Before + '<w:p><w:pPr>' + FParas[I].PPr + '</w:pPr>' +
+          AFirstRun + FParas[I].Content + '</w:p>'
       else
-        Result := Result + '<w:p><w:pPr>' + FParas[I].PPr + '</w:pPr>' + FParas[I].Content + '</w:p>';
+        Result := Result + FParas[I].Before + '<w:p><w:pPr>' + FParas[I].PPr + '</w:pPr>' +
+          FParas[I].Content + '</w:p>';
+    { A table at the end: Word wants a paragraph after it. }
+    if FTblOpen then
+    begin
+      CloseTable;
+      Result := Result + FTblTags + '<w:p/>';
+      FTblTags := '';
+    end;
   finally
+    FTblOpen := SavedTblOpen;
+    FRowOpen := SavedRowOpen;
+    FCellOpen := SavedCellOpen;
+    FTblCols := SavedTblCols;
+    FRowCells := SavedRowCells;
+    FTblDef := SavedTblDef;
+    FTblTags := SavedTblTags;
     FParas := SavedParas;
     FPendingBreak := SavedBreak;
     FInHeader := SavedIn;
@@ -1091,7 +1118,8 @@ begin
       SB.Append(UnicodeString('<w:p><w:pPr>')).Append(PPr).Append(UnicodeString('</w:pPr>')).
         Append(FParas[I].Content).Append(UnicodeString('</w:p>'));
     end;
-    SB.Append(FTblTail);
+    if FTblTail <> '' then
+      SB.Append(FTblTail).Append(UnicodeString('<w:p/>'));   { Word wants a paragraph after a table }
     SB.Append(WordSection(SecStart, High(FParas), SecContinuous));
     SB.Append(UnicodeString('</w:body></w:document>'));
     Result := SB.ToString;

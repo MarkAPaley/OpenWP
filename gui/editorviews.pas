@@ -1477,6 +1477,16 @@ begin
       for BI := 0 to High(Decor.Blocks) do
       begin
         BLay := Decor.Blocks[BI].Layout;
+        { Its own tables' lines. }
+        Rules := BLay.PageRules(0);
+        Canvas.Pen.Color := clBlack;
+        Canvas.Pen.Width := Max(1, Round(FZoom));
+        for PO := 0 to High(Rules) do
+          Canvas.Line(OX + Round(Decor.Blocks[BI].X + Rules[PO].X1) - Sx,
+            LineScreenY(Pg, Decor.Blocks[BI].Y + Rules[PO].Y1) - Sy,
+            OX + Round(Decor.Blocks[BI].X + Rules[PO].X2) - Sx,
+            LineScreenY(Pg, Decor.Blocks[BI].Y + Rules[PO].Y2) - Sy);
+        Canvas.Pen.Width := 1;
         for BP := 0 to BLay.ParagraphCount - 1 do
           for BL := 0 to High(BLay.Paragraphs[BP].Lines) do
             DrawLn(BLay.Paragraphs[BP].Lines[BL], OX + Round(Decor.Blocks[BI].X),
