@@ -187,7 +187,10 @@ On Windows without the shell scripts, the equivalent for the tests is
   margins and page numbers, or wrap to the window) with formatted text, caret and selection that behave in wrapped and
   right-to-left text (arrow keys move on screen, Up/Down by visual line,
   Home/End by line, Page Up/Down) and zoom from 25% to 500% (Ctrl+mouse wheel,
-  Ctrl+NumPad plus and minus, Ctrl+0 for actual size, also in the View menu); a
+  Ctrl+NumPad plus and minus, Ctrl+0 for actual size, also in the View menu);
+  scroll bars beside and under the pages appear whenever the document is
+  taller or wider than the window (Shift+mouse wheel or a sideways swipe
+  scrolls sideways too); a
   Reveal Codes pane with coloured code chips; both edit
   the same document and update each other; double-click a chip to change a
   code; File, Edit, Format, View and Help menus (Help > About); a status bar with the page,

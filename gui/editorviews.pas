@@ -18,7 +18,7 @@ unit EditorViews;
 interface
 
 uses
-  Classes, SysUtils, Types, Graphics, Controls, ExtCtrls, LCLType, Clipbrd,
+  Classes, SysUtils, Types, Math, Graphics, Controls, Forms, ExtCtrls, StdCtrls, LCLType, Clipbrd,
   DocumentTokens, DocumentModel, EditCommands, Editor,
   RevealCodes, UnicodeUtils, Layout, SheetForms, WpImage, FPImage, IntfGraphics, BuiltinFonts;
 
@@ -33,7 +33,12 @@ type
     FTimer: TTimer;
     FCaretOn: Boolean;
     FDragging: Boolean;
+    FHorzBar, FVertBar: TScrollBar;
+    FSyncingBar: Boolean;
     procedure TimerTick(Sender: TObject);
+    procedure SetHorzBar(AValue: TScrollBar);
+    procedure SetVertBar(AValue: TScrollBar);
+    procedure ScrollBarChange(Sender: TObject);
   protected
     FScrollX: Integer;
     FScrollY: Integer;
@@ -46,6 +51,11 @@ type
     procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
     function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer;
       MousePos: TPoint): Boolean; override;
+    function DoMouseWheelHorz(Shift: TShiftState; WheelDelta: Integer;
+      MousePos: TPoint): Boolean; override;
+    { Shows each scroll bar when the content is wider (taller) than the
+      control, and sets its range and position. }
+    procedure SyncScrollBars;
     { Moves the editor's caret to the point; Extend keeps the anchor. }
     procedure PlaceCaretAt(X, Y: Integer; Extend: Boolean); virtual; abstract;
     function ContentHeight: Integer; virtual; abstract;
@@ -65,6 +75,11 @@ type
       outside the control. }
     function PlaceCaretAtScreen(const AScreenPt: TPoint): Boolean;
     property Editor: TEditor read FEditor;
+    { Scroll bars placed by the owner (below and beside the control) that the
+      control drives: each shown only while the content is wider or taller
+      than the control. }
+    property HorzScrollBar: TScrollBar read FHorzBar write SetHorzBar;
+    property VertScrollBar: TScrollBar read FVertBar write SetVertBar;
   end;
 
   { ---- normal view ---- }
@@ -255,6 +270,76 @@ end;
 procedure TEditorControl.DocumentChanged;
 begin
   Invalidate;
+  SyncScrollBars;             { the paper may have changed width }
+end;
+
+procedure TEditorControl.SetHorzBar(AValue: TScrollBar);
+begin
+  FHorzBar := AValue;
+  if FHorzBar <> nil then
+  begin
+    FHorzBar.Kind := sbHorizontal;
+    FHorzBar.Visible := False;
+    FHorzBar.TabStop := False;
+    FHorzBar.OnChange := @ScrollBarChange;
+  end;
+end;
+
+procedure TEditorControl.SetVertBar(AValue: TScrollBar);
+begin
+  FVertBar := AValue;
+  if FVertBar <> nil then
+  begin
+    FVertBar.Kind := sbVertical;
+    FVertBar.Visible := False;
+    FVertBar.TabStop := False;
+    FVertBar.OnChange := @ScrollBarChange;
+  end;
+end;
+
+procedure TEditorControl.ScrollBarChange(Sender: TObject);
+begin
+  if FSyncingBar then
+    Exit;
+  if Sender = FHorzBar then
+    FScrollX := FHorzBar.Position
+  else if Sender = FVertBar then
+    FScrollY := FVertBar.Position;
+  ClampScroll;
+  Invalidate;
+end;
+
+procedure TEditorControl.SyncScrollBars;
+
+  { With a page size the last position is Max - PageSize + 1, which is the
+    furthest scroll ClampScroll allows. }
+  procedure Sync(ABar: TScrollBar; AContent, AView, APos, AStep: Integer);
+  var
+    Need: Boolean;
+  begin
+    if ABar = nil then
+      Exit;
+    Need := (AView > 0) and (AContent > AView);
+    if Need then
+    begin
+      ABar.SetParams(APos, 0, AContent - 1, AView);
+      ABar.SmallChange := AStep;
+      ABar.LargeChange := Max(AStep, AView - 40);
+    end;
+    if ABar.Visible <> Need then
+      ABar.Visible := Need;
+  end;
+
+begin
+  if ((FHorzBar = nil) and (FVertBar = nil)) or not HandleAllocated then
+    Exit;
+  FSyncingBar := True;
+  try
+    Sync(FHorzBar, ContentWidth, ClientWidth, FScrollX, 20);
+    Sync(FVertBar, ContentHeight, ClientHeight, FScrollY, 40);
+  finally
+    FSyncingBar := False;
+  end;
 end;
 
 procedure TEditorControl.ClampScroll;
@@ -274,6 +359,7 @@ begin
       MaxY := 0;
     if FScrollX > MaxY then FScrollX := MaxY;
   end;
+  SyncScrollBars;
 end;
 
 function TEditorControl.ContentWidth: Integer;
@@ -431,10 +517,24 @@ begin
   FDragging := False;
 end;
 
+{ The wheel scrolls up and down; with Shift, sideways. }
 function TEditorControl.DoMouseWheel(Shift: TShiftState; WheelDelta: Integer;
   MousePos: TPoint): Boolean;
 begin
-  Dec(FScrollY, WheelDelta div 2);
+  if ssShift in Shift then
+    Dec(FScrollX, WheelDelta div 2)
+  else
+    Dec(FScrollY, WheelDelta div 2);
+  ClampScroll;
+  Invalidate;
+  Result := True;
+end;
+
+{ A sideways wheel or touchpad swipe. }
+function TEditorControl.DoMouseWheelHorz(Shift: TShiftState; WheelDelta: Integer;
+  MousePos: TPoint): Boolean;
+begin
+  Inc(FScrollX, WheelDelta div 2);
   ClampScroll;
   Invalidate;
   Result := True;
@@ -564,6 +664,7 @@ begin
   inherited Resize;
   FDirty := True;          { the layout only works again if the width changed }
   Invalidate;
+  ClampScroll;             { a wider window may need less scrolling, or none }
 end;
 
 procedure TDocumentView.SetPageMode(AValue: Boolean);
@@ -575,6 +676,7 @@ begin
   FScrollX := 0;
   FScrollY := 0;
   Invalidate;
+  SyncScrollBars;
 end;
 
 function TDocumentView.WindowTextWidth: Integer;

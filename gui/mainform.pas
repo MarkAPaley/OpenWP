@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, Menus, ComCtrls,
-  ExtCtrls, LCLType, Clipbrd, DocumentTokens, Formatting, DocumentModel,
+  ExtCtrls, StdCtrls, LCLType, Clipbrd, DocumentTokens, Formatting, DocumentModel,
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
@@ -23,6 +23,8 @@ type
     FView: TDocumentView;
     FCodes: TRevealView;
     FSplitter: TSplitter;
+    FHBar, FVBar: TScrollBar;
+    FViewPanel: TPanel;
     FStatus: TStatusBar;
     FMenuEdit: TMenuItem;
     FFindForm: TFindForm;
@@ -241,10 +243,29 @@ begin
   FSplitter.Align := alBottom;
   FSplitter.Height := 6;
 
+  { The page view with its scroll bars, which the view shows when the pages
+  are wider or taller than it: the vertical one beside the pages only, the
+  horizontal one under them. }
+  FViewPanel := TPanel.Create(Self);
+  FViewPanel.Parent := Self;
+  FViewPanel.Align := alClient;
+  FViewPanel.BevelOuter := bvNone;
+  FViewPanel.Caption := '';
+
+  FHBar := TScrollBar.Create(Self);
+  FHBar.Parent := FViewPanel;
+  FHBar.Align := alBottom;
+
+  FVBar := TScrollBar.Create(Self);
+  FVBar.Parent := FViewPanel;
+  FVBar.Align := alRight;
+
   FView := TDocumentView.Create(Self, FEditor);
-  FView.Parent := Self;
+  FView.Parent := FViewPanel;
   FView.Align := alClient;
   FView.OnZoomChanged := @ZoomChanged;
+  FView.HorzScrollBar := FHBar;
+  FView.VertScrollBar := FVBar;
 
   { Stack the bottom-aligned controls explicitly: splitter above the codes
     pane above the status bar. }
