@@ -219,6 +219,12 @@ begin
   S := LetterPage;
   S.Height := 0;
   AssertFalse('no height', PageSetupValid(S));
+  AssertTrue('a4 by name', PaperPage(' A4 ', S));
+  AssertU('a4 named', 'A4 portrait', PageSetupLabel(S));
+  AssertTrue('legal by name', PaperPage('legal', S));
+  AssertU('legal named', 'Legal portrait', PageSetupLabel(S));
+  AssertFalse('unknown paper', PaperPage('foolscap', S));
+  AssertU('unknown gives letter', 'Letter portrait', PageSetupLabel(S));
 end;
 
 procedure TParagraphTokenTests.CloneKeepsValuesAndId;

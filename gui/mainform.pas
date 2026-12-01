@@ -54,6 +54,7 @@ type
     FDateFormat: string;            { Insert > Date; FormatDateTime's format }
     FDateCapitals: Boolean;         { Insert > Date in capitals ([Insert] DateCapitals) }
     FAddressFont: string;           { [Fonts] AddressFont as written; '' = built-in }
+    FPaper: string;                 { new documents' paper: letter, a4 or legal }
     { Spelling: the dictionary is loaded at the first check and kept. }
     FSpellForm: TSpellForm;
     FSpeller: THunspellSpeller;
@@ -208,6 +209,7 @@ type
     procedure DoPageSetupHere(Sender: TObject);
     procedure PageSetupDialog(AWholeDocument: Boolean);
     procedure ApplyAppDefaults;
+    function DefaultPage: TPageSetup;
     procedure EditCodeRequested(Sender: TObject; AParagraph, AElement: Integer);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     function SaveTo(const AFileName: string): Boolean;
@@ -306,6 +308,10 @@ begin
   FSettings := TAppSettings.Create(SettingsFileName);
   LoadWindowPlace;
   LoadSettings;
+  { The welcome document was made before the settings were read. }
+  ApplyAppDefaults;
+  FView.DocumentChanged;
+  FCodes.DocumentChanged;
   FModified := False;
   UpdateCaption;
   UpdateStatus;
@@ -369,6 +375,7 @@ end;
 procedure TMainForm.LoadSettings;
 var
   Z, CH: Integer;
+  PS: TPageSetup;
 begin
   { A portable copy keeps the folder relative to the program (see Settings). }
   FLastDir := RestoredPath(FSettings.ReadString(SecFiles, 'LastFolder', ''), PortableFolder);
@@ -382,6 +389,9 @@ begin
   FSpellLanguage := FSettings.ReadString(SecSpelling, 'Dictionary', '');
   FSkipCapitals := FSettings.ReadBool(SecSpelling, 'SkipCapitals', True);
   FAddressFont := Trim(FSettings.ReadString(SecFonts, 'AddressFont', ''));
+  FPaper := LowerCase(Trim(FSettings.ReadString(SecPage, 'DefaultPaper', 'letter')));
+  if not PaperPage(FPaper, PS) then
+    FPaper := 'letter';
   ApplyAddressFont;
   { Make It Fit's minimums are kept, so that rules such as a court's double
     spacing hold every time; the rest of its choices are per session. }
@@ -506,6 +516,7 @@ begin
   FSettings.WriteString(SecInsert, 'DateFormat', FDateFormat);
   FSettings.WriteBool(SecInsert, 'DateCapitals', FDateCapitals);
   FSettings.WriteString(SecFonts, 'AddressFont', FAddressFont);
+  FSettings.WriteString(SecPage, 'DefaultPaper', FPaper);
   if FSpellLanguage <> '' then
     FSettings.WriteString(SecSpelling, 'Dictionary', FSpellLanguage);
   FSettings.WriteBool(SecSpelling, 'SkipCapitals', FSkipCapitals);
@@ -769,7 +780,14 @@ var
 begin
   D := FDoc.Defaults;
   D.SpaceAfter := 6;
+  D.PageSetup := DefaultPage;
   FDoc.Defaults := D;
+end;
+
+{ The paper new documents start on ([Page] DefaultPaper), with 1" margins. }
+function TMainForm.DefaultPage: TPageSetup;
+begin
+  PaperPage(FPaper, Result);
 end;
 
 procedure TMainForm.BuildSampleDocument;
@@ -896,6 +914,7 @@ end;
 procedure TMainForm.OpenFile(const AFileName: string);
 var
   Report: TLoadReport;
+  D: TDocumentDefaults;
 begin
   Report.Outcome := loNormal;
   Report.Detail := '';
@@ -905,7 +924,13 @@ begin
     else if LowerCase(ExtractFileExt(AFileName)) = WpdExtension then
       LoadDocumentFromWpd(FDoc, AFileName)
     else if LowerCase(ExtractFileExt(AFileName)) = TextExtension then
-      LoadDocumentFromText(FDoc, AFileName)
+    begin
+      LoadDocumentFromText(FDoc, AFileName);
+      { Plain text names no paper: it gets the one new documents get. }
+      D := FDoc.Defaults;
+      D.PageSetup := DefaultPage;
+      FDoc.Defaults := D;
+    end
     else if LowerCase(ExtractFileExt(AFileName)) = DocxExtension then
       LoadDocumentFromDocx(FDoc, AFileName)
     else
@@ -2243,7 +2268,7 @@ end;
 procedure TMainForm.DoNormalPages(Sender: TObject);
 begin
   FDoc.Sheet := NoSheet;
-  FEditor.SetPageSetup(LetterPage, True);
+  FEditor.SetPageSetup(DefaultPage, True);
   EditorDocumentChanged(nil);
   UpdateStatus;
 end;
@@ -2595,7 +2620,7 @@ begin
   if Pos('letter', Paper) = 1 then Paper := 'letter'
   else if Pos('a4', Paper) = 1 then Paper := 'a4'
   else if Pos('legal', Paper) = 1 then Paper := 'legal'
-  else Paper := 'letter';
+  else Paper := FPaper;
   Vals[0] := Paper;
   Vals[1] := Orient;
   Vals[2] := NumText(S.MarginLeft / 72);
@@ -2606,11 +2631,7 @@ begin
     'Left margin (inches)', 'Right margin (inches)', 'Top margin (inches)',
     'Bottom margin (inches)'], Vals) then
     Exit;
-  Paper := LowerCase(Trim(Vals[0]));
-  if Paper = 'a4' then S := A4Page
-  else if Paper = 'legal' then S := LegalPage
-  else if Paper = 'letter' then S := LetterPage
-  else
+  if not PaperPage(Vals[0], S) then
   begin
     ShowMessage('Paper must be letter, a4 or legal.');
     Exit;

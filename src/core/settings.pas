@@ -49,6 +49,7 @@ const
   SecMakeItFit = 'MakeItFit';
   SecShortcut = 'Shortcut';
   SecFonts = 'Fonts';
+  SecPage = 'Page';
 
 type
   TAppSettings = class

@@ -499,6 +499,9 @@ function FontSizeToStr(const S: TFontSize): UnicodeString;
 function LetterPage: TPageSetup;
 function A4Page: TPageSetup;
 function LegalPage: TPageSetup;
+{ The portrait page for a paper name ("letter", "a4" or "legal", in any case);
+  False for any other name. }
+function PaperPage(const AName: string; out ASetup: TPageSetup): Boolean;
 function PageSetupEquals(const A, B: TPageSetup): Boolean;
 { True when the paper has a size and the margins leave room for text. }
 function PageSetupValid(const S: TPageSetup): Boolean;
@@ -690,6 +693,22 @@ function LegalPage: TPageSetup;
 begin
   Result := LetterPage;
   Result.Height := 1008;
+end;
+
+function PaperPage(const AName: string; out ASetup: TPageSetup): Boolean;
+var
+  N: string;
+begin
+  N := LowerCase(Trim(AName));
+  Result := True;
+  if N = 'letter' then ASetup := LetterPage
+  else if N = 'a4' then ASetup := A4Page
+  else if N = 'legal' then ASetup := LegalPage
+  else
+  begin
+    ASetup := LetterPage;
+    Result := False;
+  end;
 end;
 
 function PageSetupEquals(const A, B: TPageSetup): Boolean;
