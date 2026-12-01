@@ -2612,6 +2612,16 @@ var
   Vals: array[0..5] of string;
   Paper, Orient: string;
   W, H, ML, MR, MT, MB: Double;
+
+  { A4 pages show their margins in centimetres, other paper in inches. }
+  function MarginText(APoints: Double): string;
+  begin
+    if Paper = 'a4' then
+      Result := NumText(Round(APoints / 72 * 2.54 * 100) / 100) + 'cm'
+    else
+      Result := NumText(APoints / 72);
+  end;
+
 begin
   St := FEditor.ParagraphFormatAtCaret;
   S := St.PageSetup;
@@ -2623,13 +2633,13 @@ begin
   else Paper := FPaper;
   Vals[0] := Paper;
   Vals[1] := Orient;
-  Vals[2] := NumText(S.MarginLeft / 72);
-  Vals[3] := NumText(S.MarginRight / 72);
-  Vals[4] := NumText(S.MarginTop / 72);
-  Vals[5] := NumText(S.MarginBottom / 72);
+  Vals[2] := MarginText(S.MarginLeft);
+  Vals[3] := MarginText(S.MarginRight);
+  Vals[4] := MarginText(S.MarginTop);
+  Vals[5] := MarginText(S.MarginBottom);
   if not AskFields('Page setup', ['Paper (letter, a4, legal)', 'Orientation (portrait, landscape)',
-    'Left margin (inches)', 'Right margin (inches)', 'Top margin (inches)',
-    'Bottom margin (inches)'], Vals) then
+    'Left margin (inches, or with cm or mm)', 'Right margin', 'Top margin',
+    'Bottom margin'], Vals) then
     Exit;
   if not PaperPage(Vals[0], S) then
   begin
@@ -2648,16 +2658,16 @@ begin
     ShowMessage('Orientation must be portrait or landscape.');
     Exit;
   end;
-  if not (ParseNum(Vals[2], ML) and ParseNum(Vals[3], MR) and ParseNum(Vals[4], MT) and
-    ParseNum(Vals[5], MB)) then
+  if not (TryParseLength(UTF8Decode(Vals[2]), ML) and TryParseLength(UTF8Decode(Vals[3]), MR) and
+    TryParseLength(UTF8Decode(Vals[4]), MT) and TryParseLength(UTF8Decode(Vals[5]), MB)) then
   begin
-    ShowMessage('Please enter the margins as numbers of inches.');
+    ShowMessage('Please enter each margin in inches (1), or with a unit: 2.5cm, 25mm, 72pt.');
     Exit;
   end;
-  S.MarginLeft := ML * 72;
-  S.MarginRight := MR * 72;
-  S.MarginTop := MT * 72;
-  S.MarginBottom := MB * 72;
+  S.MarginLeft := ML;
+  S.MarginRight := MR;
+  S.MarginTop := MT;
+  S.MarginBottom := MB;
   if not PageSetupValid(S) then
   begin
     ShowMessage('The margins leave no room for text on that paper.');

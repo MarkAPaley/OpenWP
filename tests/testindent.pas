@@ -196,6 +196,8 @@ begin
   AssertTrue(TryParseLength('25.4MM', V));   AssertEquals(72.0, V, 0.0001);
   AssertTrue(TryParseLength('-0.25', V));    AssertEquals(-18.0, V, 0.0001);
   AssertTrue(TryParseLength('0', V));        AssertEquals(0.0, V, 0.0001);
+  AssertTrue(TryParseLength('2,54cm', V));   AssertEquals(72.0, V, 0.0001);
+  AssertTrue(TryParseLength('25,4 mm', V));  AssertEquals(72.0, V, 0.0001);
 end;
 
 procedure TFirstLineIndentTests.BadLengthsAreRefused;

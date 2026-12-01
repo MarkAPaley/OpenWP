@@ -592,7 +592,9 @@ function TryParseFontSize(const AText: UnicodeString; out S: TFontSize): Boolean
 
 { Parses a length such as 0.5, 0.5", 0.5in, 36pt, 1.27cm or 12.7mm and
   returns it in points.  A number without a unit is in inches; negative values
-  are accepted (for hanging indents).  False for anything else. }
+  are accepted (for hanging indents).  A decimal comma is read as a point
+  ("2,5cm"), since a length never has thousands separators.  False for
+  anything else. }
 function TryParseLength(const AText: UnicodeString; out APoints: Double): Boolean;
 
 { Name helpers shared by Reveal Codes and serialization. }
@@ -648,6 +650,8 @@ begin
   Result := False;
   APoints := 0;
   T := Trim(AnsiString(AText));
+  if Pos('.', T) = 0 then
+    T := StringReplace(T, ',', '.', []);
   Unit_ := '';
   { Peel a unit off the end. }
   N := Length(T);
