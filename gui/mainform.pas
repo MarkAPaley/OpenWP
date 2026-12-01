@@ -569,10 +569,10 @@ begin
   AddItem(M, '&Open...', @DoOpen, VK_O, [ssCtrl]);
   AddItem(M, '&Save', @DoSave, VK_S, [ssCtrl]);
   AddItem(M, 'Save &As...', @DoSaveAs);
-  AddItem(M, 'Export as &ODT...', @DoExportOdt);
+  AddItem(M, 'Export as OD&T...', @DoExportOdt);
   AddItem(M, 'Export as Wor&d (.docx)...', @DoExportDocx);
   AddItem(M, 'Export as &WordPerfect...', @DoExportWpd);
-  AddItem(M, 'Export as plain &text...', @DoExportText);
+  AddItem(M, 'Export as p&lain text...', @DoExportText);
   AddItem(M, 'E&xport as PDF...', @DoExportPdf);
   AddItem(M, '&Print...', @DoPrint, VK_P, [ssCtrl]);
   AddItem(M, '-', nil);
@@ -593,7 +593,7 @@ begin
   AddItem(FMenuEdit, '&Paste', @DoPaste, VK_V, [ssCtrl]);
   AddItem(FMenuEdit, '-', nil);
   AddItem(FMenuEdit, '&Find and replace...', @DoFind, VK_F, [ssCtrl]);
-  AddItem(FMenuEdit, '&Replace...', @DoFind, VK_H, [ssCtrl]);
+  AddItem(FMenuEdit, 'R&eplace...', @DoFind, VK_H, [ssCtrl]);
   AddItem(FMenuEdit, 'Find &next', @DoFindNext, VK_F3);
   AddItem(FMenuEdit, 'Find pre&vious', @DoFindPrevious, VK_F3, [ssShift]);
   AddItem(FMenuEdit, '-', nil);
@@ -605,17 +605,16 @@ begin
   AddItem(M, '&Bold', @DoBold, VK_B, [ssCtrl]);
   AddItem(M, '&Italic', @DoItalic, VK_I, [ssCtrl]);
   AddItem(M, '&Underline', @DoUnderline, VK_U, [ssCtrl]);
-  AddItem(M, 'Su&perscript', @DoSuperscript, VK_OEM_PLUS, [ssCtrl, ssShift]);
+  AddItem(M, '&Superscript', @DoSuperscript, VK_OEM_PLUS, [ssCtrl, ssShift]);
   AddItem(M, '-', nil);
   AddItem(M, '&Font...', @DoFont, VK_F9);
-  AddItem(M, '&Language...', @DoLanguage);
-  AddItem(M, 'Direction: left to right', @DoLtr);
-  AddItem(M, 'Direction: right to left', @DoRtl);
-  AddItem(M, '-', nil);
+  AddItem(M, 'Lan&guage...', @DoLanguage);
+  AddItem(M, '&Direction: left to right', @DoLtr);
+  AddItem(M, 'Direction: rig&ht to left', @DoRtl);
   AddItem(M, '-', nil);
   AddItem(M, 'Align &left', @DoAlignLeft, VK_L, [ssCtrl]);
   AddItem(M, 'Align &centre', @DoAlignCenter, VK_E, [ssCtrl]);
-  AddItem(M, 'Align r&ight', @DoAlignRight, VK_R, [ssCtrl]);
+  AddItem(M, 'Align &right', @DoAlignRight, VK_R, [ssCtrl]);
   AddItem(M, '&Justify', @DoAlignJustify, VK_J, [ssCtrl]);
   AddItem(M, 'Indent &more', @DoIndentMore, VK_M, [ssCtrl]);
   AddItem(M, 'Indent l&ess', @DoIndentLess, VK_M, [ssCtrl, ssShift]);
@@ -623,24 +622,29 @@ begin
   AddItem(M, '&Paragraph...', @DoParagraph);
   AddItem(M, '&Tab Set...', @DoTabStops);
   AddItem(M, '-', nil);
+  AddItem(M, 'Remove redund&ant codes', @DoNormalize);
+
+  M := Top('Li&sts');
   AddItem(M, '&Bulleted list', @DoBulletList, VK_L, [ssCtrl, ssShift]);
   AddItem(M, '&Numbered list', @DoNumberList, VK_N, [ssCtrl, ssShift]);
-  AddItem(M, 'List level in (Tab at start of item)', @DoListLevelIn);
-  AddItem(M, 'List level out (Shift+Tab)', @DoListLevelOut);
-  AddItem(M, 'Start numbering at...', @DoListStart);
-  AddItem(M, 'B&ody text in a list or outline', @DoListBody, VK_B, [ssCtrl, ssShift]);
+  AddItem(M, 'List level &in (Tab at start of item)', @DoListLevelIn);
+  AddItem(M, 'List level &out (Shift+Tab)', @DoListLevelOut);
+  AddItem(M, '&Start numbering at...', @DoListStart);
+  AddItem(M, 'Body &text in a list or outline', @DoListBody, VK_B, [ssCtrl, ssShift]);
   AddItem(M, 'O&utline style...', @DoListScheme);
+
+  M := Top('&Page');
+  AddItem(M, 'Insert &page break', @DoPageBreak, VK_RETURN, [ssCtrl]);
   AddItem(M, '-', nil);
   AddItem(M, 'Page nu&mbering...', @DoPageNumbering);
-  AddItem(M, 'New page number...', @DoNewPageNumber);
-  AddItem(M, 'Suppress page number (this page)', @DoSuppressPageNumber);
+  AddItem(M, '&New page number...', @DoNewPageNumber);
+  AddItem(M, '&Suppress page number (this page)', @DoSuppressPageNumber);
   AddItem(M, 'Page set&up (whole document)...', @DoPageSetupAll);
   AddItem(M, 'Page setup from &here on...', @DoPageSetupHere);
-  AddItem(M, 'Colu&mns...', @DoColumns);
+  AddItem(M, '&Columns...', @DoColumns);
   AddItem(M, '-', nil);
-  AddItem(M, 'Block &Protect (keep on one page)', @DoBlockProtect);
+  AddItem(M, 'Block P&rotect (keep on one page)', @DoBlockProtect);
   AddItem(M, 'Make It F&it...', @DoMakeItFit);
-  AddItem(M, '&Remove redundant codes', @DoNormalize);
 
   M := Top('&Insert');
   AddItem(M, '&Header/Footer...', @DoHeaderFooter);
@@ -665,7 +669,7 @@ begin
   AddItem(M, '-', nil);
   AddItem(M, '&Normal pages (no labels)', @DoNormalPages);
   AddItem(M, '-', nil);
-  AddItem(M, 'Next label (page break)', @DoPageBreak);
+  AddItem(M, 'Ne&xt label (page break)', @DoPageBreak);
   AddItem(M, '-', nil);
   AddItem(M, 'Insert &PostNet barcode...', @DoPostNet, VK_P, [ssCtrl, ssShift]);
   AddItem(M, '&Use address font (Liberation Sans)', @DoPostalFont);
@@ -673,7 +677,7 @@ begin
   M := Top('&Graphics');
   AddItem(M, '&Insert graphic...', @DoInsertGraphic, VK_G, [ssCtrl]);
   AddItem(M, 'Insert &page graphic...', @DoInsertPageGraphic, VK_G, [ssCtrl, ssShift]);
-  AddItem(M, 'Graphic &properties...', @DoGraphicProperties);
+  AddItem(M, 'Graphic p&roperties...', @DoGraphicProperties);
 
   M := Top('&Table');
   AddItem(M, '&Create table...', @DoCreateTable, VK_F12);
@@ -695,8 +699,6 @@ begin
   AddItem(M, 'Delete &table', @DoDeleteTable);
 
   M := Top('&View');
-  AddItem(M, 'Insert &page break', @DoPageBreak, VK_RETURN, [ssCtrl]);
-  AddItem(M, '-', nil);
   FMiShowCodes := AddItem(M, 'Reveal &Codes', @DoToggleCodes, VK_F11);
   FMiShowCodes.Checked := True;
   FMiPage := AddItem(M, '&Page view', @DoTogglePage, VK_F10);
@@ -2136,7 +2138,7 @@ begin
   end;
   if not FEditor.SetListScheme(Scheme) then
     ShowMessage('Put the cursor in a numbered list or outline first ' +
-      '(Format > Numbered list starts one).');
+      '(Lists > Numbered list starts one).');
 end;
 
 procedure TMainForm.DoFirstLineIndent(Sender: TObject);

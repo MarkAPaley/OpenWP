@@ -1,6 +1,6 @@
 unit PageNumDialog;
 
-{ Format > Page numbering: where the page number is printed and in what
+{ Page > Page numbering: where the page number is printed and in what
   style, and whether the code goes at the caret (from this page on) or at the
   start of the document.  Built in code, so it needs no form resource. }
 

@@ -386,7 +386,7 @@ On Windows without the shell scripts, the equivalent for the tests is
   Indent more) is brought along, while one with a first-line value of its own is
   left alone.  Setting the indent again replaces the code instead of adding
   another, and the whole change is one undo step.
-* **Bulleted and numbered lists** (Format > Bulleted list, Ctrl+Shift+L;
+* **Bulleted and numbered lists** (Lists > Bulleted list, Ctrl+Shift+L;
   Numbered list, Ctrl+Shift+N): a `LIST` code, like the other paragraph codes,
   makes its paragraph and the ones after it list items until another list code.
   The bullet or number is not text: the layout draws it in front of each item,
@@ -395,24 +395,24 @@ On Windows without the shell scripts, the equivalent for the tests is
   it.  Bullets are a dot, a ring and a square.  A numbered item counts up the
   number of its level and starts the levels under it again; a paragraph that is
   no list item ends the list, so the next list starts at 1.
-  **Outline styles** (Format > Outline style...), after WordPerfect's:
+  **Outline styles** (Lists > Outline style...), after WordPerfect's:
   Paragraph `1. a. i. (1) (a) (i) 1) a) i)` (the default), Outline
   `I. A. 1. a. (1) (a) i) a) 1)` and Legal `1 1.1 1.1.1 ...` (Legal numbers
   start at the level's position rather than 0.25" in, since they are wider; a
   number wider than its room pushes the first line along).  The style is
   changed for the whole list the cursor is in, as one undo step, and new
-  numbered items take the style in force.  **Body text** (Format > Body text in
+  numbered items take the style in force.  **Body text** (Lists > Body text in
   a list or outline, Ctrl+Shift+B, toggles) is a paragraph inside a list
   without a number: it is indented like the text of its level (Tab and
   Shift+Tab change that too), keeps its first-line indent, and the numbering
   carries on after it.  Enter after body text starts more body text, and
-  Enter and Backspace in it work as in ordinary paragraphs.  Format > Start numbering at...
+  Enter and Backspace in it work as in ordinary paragraphs.  Lists > Start numbering at...
   makes an item any number (the following ones count on from it).  Applied to a
   selection, the command makes every paragraph an item (keeping each level),
   or, when they all are items of that kind already, ends the list for them;
   the paragraphs after the selection keep what they had.  In an item, Tab at
   the start of the text moves it a level in and Shift+Tab a level out (also in
-  the Format menu, and for a selection of several paragraphs); Enter in an
+  the Lists menu, and for a selection of several paragraphs); Enter in an
   empty item moves it out a level or ends the list; Backspace at the start of
   an item removes its bullet or number first.  In Reveal Codes the code reads
   `LIST:BULLET 1`, `LIST:NUMBER 2 LEGAL START 5`, `LIST:BODY 2` or `LIST:NONE`;
@@ -431,7 +431,7 @@ On Windows without the shell scripts, the equivalent for the tests is
   not kept, since OpenWP draws each level its own way; an item's later
   paragraphs, and the part after a line break, become body text.  Paragraph
   numbers in WordPerfect files still come in as text.
-* **Page numbering** (Format menu), after WordPerfect's codes:
+* **Page numbering** (Page menu), after WordPerfect's codes:
   * Page numbering... puts `[PAGE NUMBERING: BOTTOM CENTER, ARABIC]`: the
     number printed in the top or bottom margin, left, centre, right or on
     the outside corner (right on odd pages, left on even), as 1 2 3, i ii
@@ -451,7 +451,7 @@ On Windows without the shell scripts, the equivalent for the tests is
   roman numbers, restarts, odd/even pages); WordPerfect export leaves them
   out.  Footnotes go to Word and ODT too.  Pictures inside headers, footers
   and footnotes are not exported.
-* **Block Protect** (Format > Block Protect), after WordPerfect: puts
+* **Block Protect** (Page > Block Protect), after WordPerfect: puts
   `[BLOCK PROTECT ON]` ... `[BLOCK PROTECT OFF]` around the selection (or the
   caret's paragraph), and the lines from the one with ON to the one with OFF
   are kept on one page: if they do not fit in what is left of a page, they
@@ -462,7 +462,7 @@ On Windows without the shell scripts, the equivalent for the tests is
   ODT get "keep lines together" for the paragraphs touched and "keep with
   next" where the block goes on into the next paragraph (their nearest
   equivalent); WordPerfect export leaves it out.
-* **Columns** (Format > Columns...), WordPerfect's newspaper columns: puts
+* **Columns** (Page > Columns...), WordPerfect's newspaper columns: puts
   `[COL DEF:2, 0.5in]` (the number of columns, the space between them, and
   `BALANCED` when asked).  Text runs down one column, then the next, then
   onto the next page.  Columns start below the text before them, and
@@ -567,7 +567,7 @@ On Windows without the shell scripts, the equivalent for the tests is
   count, so a page limit is not something to meet by shrinking the text.  The
   setting is saved in the `.owp` file only; other formats have no place for
   it.  Changing either is one undo step.
-* **Make It Fit** (Format > Make It Fit), after WordPerfect: you say how many
+* **Make It Fit** (Page > Make It Fit), after WordPerfect: you say how many
   pages the document should take and which of four things may be adjusted (font
   size, line spacing, left and right margins, top and bottom margins).  It
   finds the smallest change that gets there, measuring with the same layout the
@@ -743,7 +743,7 @@ a picture cannot be moved by cut and paste reliably (delete it and insert it
 again); a picture is always in line with the text, there are no floating
 boxes, captions or borders; only PNG and JPEG are read by the PDF export (other
 formats are converted on insert).  Labels: there is no "fill the sheet with
-this label" command yet, and changing the paper under Format > Page setup
+this label" command yet, and changing the paper under Page > Page setup
 leaves the sheet form in the file.
 
 There is no ruler: tabs are set only with the [Tab Set] code.  No parallel columns,
