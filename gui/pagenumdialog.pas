@@ -19,6 +19,9 @@ function AskPageNumbering(var APosition: TPageNumPosition; var AStyle: TPageNumS
 
 implementation
 
+uses
+  DialogFit;
+
 function AskPageNumbering(var APosition: TPageNumPosition; var AStyle: TPageNumStyle;
   var AWholeDocument: Boolean; AAskScope: Boolean): Boolean;
 var
@@ -104,6 +107,7 @@ begin
     F.ClientHeight := Y + 42;
     F.ActiveControl := PosBox;
 
+    FitWrappedLabels(F);
     if F.ShowModal = mrOk then
     begin
       APosition := TPageNumPosition(PosBox.ItemIndex);

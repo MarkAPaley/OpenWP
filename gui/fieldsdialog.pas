@@ -24,6 +24,9 @@ function AskChoice(const ACaption, APrompt: string; AItems: TStrings;
 
 implementation
 
+uses
+  DialogFit;
+
 { How many lines AText takes when wrapped at spaces to AWidth pixels. }
 function WrappedLines(ACanvas: TCanvas; const AText: string; AWidth: Integer): Integer;
 var
@@ -111,6 +114,7 @@ begin
     F.ClientHeight := Y + 40;
     if High(Edits) >= 0 then
       F.ActiveControl := Edits[0];
+    FitWrappedLabels(F);
     if F.ShowModal = mrOk then
     begin
       for I := 0 to High(Edits) do
@@ -165,6 +169,7 @@ begin
     Cancel.SetBounds(F.ClientWidth - 92, 100, 80, 28);
     F.ClientHeight := 140;
     F.ActiveControl := Box;
+    FitWrappedLabels(F);
     if F.ShowModal = mrOk then
     begin
       AValue := Box.Text;

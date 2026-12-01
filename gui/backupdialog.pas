@@ -20,6 +20,9 @@ function AskBackupSettings(var AMinutes, AVersions: Integer; var ACopyFolder: st
 
 implementation
 
+uses
+  DialogFit;
+
 type
   { Handlers for the folder buttons (event methods need an object). }
   TCopyFolderButtons = class
@@ -148,6 +151,7 @@ begin
     F.ClientHeight := 384;
     F.ActiveControl := Minutes;
 
+    FitWrappedLabels(F);
     if F.ShowModal = mrOk then
     begin
       AMinutes := Minutes.Value;

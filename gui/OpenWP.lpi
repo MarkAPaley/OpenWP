@@ -621,6 +621,10 @@
         <UnitName Value="BackupDialog"/>
       </Unit>
       <Unit>
+        <Filename Value="dialogfit.pas"/>
+        <UnitName Value="DialogFit"/>
+      </Unit>
+      <Unit>
         <Filename Value="pagenumdialog.pas"/>
         <UnitName Value="PageNumDialog"/>
       </Unit>

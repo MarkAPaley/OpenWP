@@ -24,6 +24,9 @@ function AskPrint(APrinters: TStrings; const ADefault: string;
 
 implementation
 
+uses
+  DialogFit;
+
 const
   PrintToFileItem = 'Print to file (PDF or PostScript)...';
 
@@ -111,6 +114,7 @@ begin
     F.ClientHeight := Y + 40;
     F.ActiveControl := Box;
 
+    FitWrappedLabels(F);
     if F.ShowModal = mrOk then
     begin
       if Box.ItemIndex = Box.Items.Count - 1 then

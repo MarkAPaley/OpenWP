@@ -19,6 +19,9 @@ function AskGraphic(const AName: string; var AWidth: Double;
 
 implementation
 
+uses
+  DialogFit;
+
 type
   TGraphicForm = class(TForm)
   private
@@ -135,6 +138,7 @@ begin
     F.ActiveControl := Width;
     Width.SelectAll;
 
+    FitWrappedLabels(F);
     repeat
       Ok.ModalResult := mrOk;
       if F.ShowModal <> mrOk then

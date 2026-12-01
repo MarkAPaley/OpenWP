@@ -19,6 +19,9 @@ function AskFirstLineIndent(var APoints: Double; var AFromHere: Boolean): Boolea
 
 implementation
 
+uses
+  DialogFit;
+
 function AskFirstLineIndent(var APoints: Double; var AFromHere: Boolean): Boolean;
 var
   F: TForm;
@@ -74,6 +77,7 @@ begin
     F.ActiveControl := Amount;
     Amount.SelectAll;
 
+    FitWrappedLabels(F);
     repeat
       Ok.ModalResult := mrOk;
       if F.ShowModal <> mrOk then

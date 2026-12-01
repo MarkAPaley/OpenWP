@@ -17,6 +17,9 @@ function AskDocumentSettings(var ATitle: UnicodeString; var ALegalFiling: Boolea
 
 implementation
 
+uses
+  DialogFit;
+
 function AskDocumentSettings(var ATitle: UnicodeString; var ALegalFiling: Boolean): Boolean;
 var
   F: TForm;
@@ -76,6 +79,7 @@ begin
     F.ClientHeight := Y + 42;
     F.ActiveControl := EdTitle;
 
+    FitWrappedLabels(F);
     if F.ShowModal = mrOk then
     begin
       ATitle := UTF8Decode(Trim(EdTitle.Text));
