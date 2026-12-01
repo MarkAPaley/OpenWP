@@ -447,10 +447,15 @@ end;
 procedure TMainForm.ApplyAddressFont;
 var
   Before: UnicodeString;
+  I: Integer;
 begin
   Before := AddressFont;
-  if (FAddressFont <> '') and (Screen.Fonts.IndexOf(FAddressFont) >= 0) then
-    SetAddressFont(UTF8Decode(FAddressFont))
+  { The font's own spelling ("Postal Address"), however the file writes it. }
+  I := -1;
+  if FAddressFont <> '' then
+    I := Screen.Fonts.IndexOf(FAddressFont);
+  if I >= 0 then
+    SetAddressFont(UTF8Decode(Screen.Fonts[I]))
   else
     SetAddressFont('');
   FMiAddressFont.Caption := '&Use address font (' + UTF8Encode(AddressFont) + ')';
