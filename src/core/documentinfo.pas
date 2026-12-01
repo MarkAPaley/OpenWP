@@ -42,8 +42,10 @@ function CountText(const AText: UnicodeString): TTextCounts;
 function CountDocument(Doc: TDocument): TDocumentCounts;
 
 { ADate as text in AFormat (FormatDateTime's format: 'mmmm d, yyyy' gives
-  "November 29, 2026"); the default format when AFormat is empty. }
-function DateText(ADate: TDateTime; const AFormat: string = ''): UnicodeString;
+  "November 29, 2026"); the default format when AFormat is empty.  ACapitals
+  gives it all in capitals, as in the military "29 NOV 26". }
+function DateText(ADate: TDateTime; const AFormat: string = '';
+  ACapitals: Boolean = False): UnicodeString;
 
 const
   DefaultDateFormat = 'mmmm d, yyyy';
@@ -145,7 +147,8 @@ begin
   CountInto(Doc, Result.Body, Result.Notes, Result.NoteCount, False);
 end;
 
-function DateText(ADate: TDateTime; const AFormat: string): UnicodeString;
+function DateText(ADate: TDateTime; const AFormat: string;
+  ACapitals: Boolean): UnicodeString;
 var
   F: string;
 begin
@@ -153,6 +156,8 @@ begin
   if Trim(F) = '' then
     F := DefaultDateFormat;
   Result := UTF8Decode(FormatDateTime(F, ADate));
+  if ACapitals then
+    Result := WideUpperCase(Result);
 end;
 
 end.

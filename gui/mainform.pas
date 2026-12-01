@@ -52,6 +52,7 @@ type
     FCopyFolder: string;            { a copy of every save goes here; '' = none }
     FCopyFailed: Boolean;           { the copy failed already this session }
     FDateFormat: string;            { Insert > Date; FormatDateTime's format }
+    FDateCapitals: Boolean;         { Insert > Date in capitals ([Insert] DateCapitals) }
     FAddressFont: string;           { [Fonts] AddressFont as written; '' = built-in }
     { Spelling: the dictionary is loaded at the first check and kept. }
     FSpellForm: TSpellForm;
@@ -377,6 +378,7 @@ begin
   FCopyFolder := RestoredPath(FSettings.ReadString(SecBackup, 'CopyFolder', ''), PortableFolder);
   FVersions := FSettings.ReadInt(SecBackup, 'PreviousVersions', 2);
   FDateFormat := FSettings.ReadString(SecInsert, 'DateFormat', DefaultDateFormat);
+  FDateCapitals := FSettings.ReadBool(SecInsert, 'DateCapitals', False);
   FSpellLanguage := FSettings.ReadString(SecSpelling, 'Dictionary', '');
   FSkipCapitals := FSettings.ReadBool(SecSpelling, 'SkipCapitals', True);
   FAddressFont := Trim(FSettings.ReadString(SecFonts, 'AddressFont', ''));
@@ -502,6 +504,7 @@ begin
   FSettings.WriteInt(SecBackup, 'TimedMinutes', FBackupMinutes);
   FSettings.WriteInt(SecBackup, 'PreviousVersions', FVersions);
   FSettings.WriteString(SecInsert, 'DateFormat', FDateFormat);
+  FSettings.WriteBool(SecInsert, 'DateCapitals', FDateCapitals);
   FSettings.WriteString(SecFonts, 'AddressFont', FAddressFont);
   if FSpellLanguage <> '' then
     FSettings.WriteString(SecSpelling, 'Dictionary', FSpellLanguage);
@@ -1443,7 +1446,7 @@ end;
 
 procedure TMainForm.DoInsertDate(Sender: TObject);
 begin
-  FEditor.TypeText(DateText(Now, FDateFormat));
+  FEditor.TypeText(DateText(Now, FDateFormat, FDateCapitals));
 end;
 
 procedure TMainForm.DoDocumentInfo(Sender: TObject);

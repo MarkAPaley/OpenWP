@@ -271,6 +271,9 @@ begin
   AssertU('default', 'November 29, 2026', DateText(EncodeDate(2026, 11, 29)));
   AssertU('iso', '2026-11-29', DateText(EncodeDate(2026, 11, 29), 'yyyy-mm-dd'));
   AssertU('day first', '29 November 2026', DateText(EncodeDate(2026, 11, 29), 'd mmmm yyyy'));
+  AssertU('military', '01 DEC 26', DateText(EncodeDate(2026, 12, 1), 'dd mmm yy', True));
+  AssertU('capitals, default format', 'NOVEMBER 29, 2026',
+    DateText(EncodeDate(2026, 11, 29), '', True));
 end;
 
 procedure TStapleTests.PlainTextExport;
