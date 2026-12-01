@@ -1295,7 +1295,6 @@ var
   Rects: TRectDArray;
   CR, PageR: TRect;
   FA, FD: Double;
-  Num: string;
   G: TPageGeometry;
   Sheets, FirstSheet, LastSheet: Integer;
   Pic: TGraphic;
@@ -1397,19 +1396,6 @@ begin
       Canvas.FillRect(Rect(PageR.Left + 3, PageR.Top + 3, PageR.Right + 3, PageR.Bottom + 3));
       Canvas.Brush.Color := clWhite;
       Canvas.FillRect(PageR);
-      { Page number, centred in the bottom margin (a view decoration), unless
-        the page prints a footer or a page number of its own. }
-      if FLayout.PageDecor(Pg).HasFooter or FLayout.PageDecor(Pg).HasNumber then
-        Continue;
-      Canvas.Font.Name := 'Sans';
-      Canvas.Font.Size := 9;
-      Canvas.Font.Style := [];
-      Canvas.Font.Color := RGBToColor(140, 140, 145);
-      Canvas.Brush.Style := bsClear;
-      Num := IntToStr(Pg + 1);
-      Canvas.TextOut((PageR.Left + PageR.Right - Canvas.TextWidth(Num)) div 2,
-        PageR.Bottom - Round(G.MarginBottom) div 2 - 6, Num);
-      Canvas.Brush.Style := bsSolid;
     end;
   end
   else

@@ -898,8 +898,10 @@ wants such codes at the top of the page).  `PageDecor` carries the number
 document's default font); the screen and the PDF draw it.  `PageNumberLabel`
 is what a `[PAGE NUMBER]` code in a header or footer shows, so headers follow
 restarts and roman numbers too.  Outside corner uses the physical page
-(index 0 is page 1, odd: right).  The view's grey page number in the margin
-is not drawn on pages that print a number of their own.
+(index 0 is page 1, odd: right).  Pages carry no number unless a code
+asks for one.  The page view draws no grey page number of its own (removed
+2026-12-01): it looked like a printed number that `[PAGE NUMBERING: NONE]`
+could not remove.  The status bar shows the page.
 
 `TEditor.InsertPageNumbering` never deletes a selection (unlike `InsertCode`);
 "whole document" puts the code at slot 0 of the first paragraph, replacing a
