@@ -683,6 +683,10 @@ begin
   AssertU(AWhat + ': its name', 'My Style', StyleOfParagraph(B, 2).Name);
   AssertFalse(AWhat + ': not built in', StyleOfParagraph(B, 2).Builtin);
   AssertTrue(AWhat + ': italic', StateAtText(B, 2, 0).Italic);
+  { The style holds the italic, so the paragraph needs no code of its own. }
+  AssertEquals(AWhat + ': style codes', 1, StyleOfParagraph(B, 2).CodeCount);
+  AssertTrue(AWhat + ': the italic', StyleOfParagraph(B, 2).Codes[0].Kind = ikToggle);
+  AssertEquals(AWhat + ': style code and text only', 2, B.Paragraphs[2].Count);
 end;
 
 procedure TStyleTests.WordKeepsTheStyles;

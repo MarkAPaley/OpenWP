@@ -151,6 +151,7 @@ type
     FStyledFrom: Integer;
     FBeforeStyle: TFormattingState;
     function ImportedStyle(const AId: string): IParagraphStyle;
+    procedure GiveStyleCodes(const AStyle: IParagraphStyle; const AId: string);
     procedure StartStyled(APar: TParagraph);
     procedure FinishStyled;
     procedure ImportTable(El: TDOMElement);
@@ -1769,8 +1770,8 @@ end;
 
 { The OpenWP style for a Word paragraph style: a built-in one for Word's
   Title, heading 1 to 3 and Quote; for a style the user made (customStyle),
-  the document's style of that name, made (with no codes: the paragraphs
-  keep their formatting as codes) when there is none.  nil for Word's other
+  the document's style of that name, made (with the codes for what the Word
+  style sets, see GiveStyleCodes) when there is none.  nil for Word's other
   styles ("Body Text", "List Paragraph"...). }
 function TDocxImporter.ImportedStyle(const AId: string): IParagraphStyle;
 var
@@ -1793,7 +1794,74 @@ begin
   if Result = nil then
   begin
     Result := TParagraphStyle.Create(FDoc.NewStyleId, N, False);
+    GiveStyleCodes(Result, AId);
     FDoc.AddStyle(Result);
+  end;
+end;
+
+{ Gives AStyle the codes for what the Word style AId (with the styles it is
+  based on) sets on body text: the codes this importer writes for a
+  paragraph with that style and a run of its text, written into a scratch
+  document starting from the document defaults.  Codes a style cannot hold
+  (page setup, columns, lists) are left out. }
+procedure TDocxImporter.GiveStyleCodes(const AStyle: IParagraphStyle; const AId: string);
+var
+  P: TDxPara;
+  R: TDxRun;
+  Piece: TDxRunPiece;
+  Scratch, SavedDoc: TDocument;
+  SavedState: TFormattingState;
+  SavedSection, SavedLevel, SavedNumber: Integer;
+  SavedItem: TListStyle;
+  SavedScheme: TNumberScheme;
+  SavedList: TListCounters;
+  Par: TParagraph;
+  Codes: array of TInlineElement;
+  I: Integer;
+begin
+  P := FDocPara;
+  R := FDocRun;
+  ApplyStyleChain(AId, 'paragraph', P, R);
+  P.NumId := Unset;
+  SavedDoc := FDoc;
+  SavedState := FState;
+  SavedSection := FSection;
+  SavedItem := FItemStyle;
+  SavedLevel := FItemLevel;
+  SavedNumber := FItemNumber;
+  SavedScheme := FItemScheme;
+  SavedList := FListNo;
+  Codes := nil;
+  Scratch := TDocument.Create;
+  try
+    Scratch.Defaults := SavedDoc.Defaults;
+    FDoc := Scratch;
+    FState := DefaultFormattingState(Scratch.Defaults);
+    FSection := -1;
+    FItemStyle := lsNone;
+    EmitParagraphCodes(P);
+    Piece := Default(TDxRunPiece);
+    Piece.Text := 'x';
+    Piece.Run := R;
+    EmitRun(Piece);
+    Par := Scratch.Paragraphs[0];
+    for I := 0 to Par.Count - 1 do
+      if IsStyleCode(Par[I]) and (Par[I].Kind <> ikList) then
+      begin
+        SetLength(Codes, Length(Codes) + 1);
+        Codes[High(Codes)] := Par[I];
+      end;
+    AStyle.SetCodes(Codes);
+  finally
+    FDoc := SavedDoc;
+    FState := SavedState;
+    FSection := SavedSection;
+    FItemStyle := SavedItem;
+    FItemLevel := SavedLevel;
+    FItemNumber := SavedNumber;
+    FItemScheme := SavedScheme;
+    FListNo := SavedList;
+    Scratch.Free;
   end;
 end;
 

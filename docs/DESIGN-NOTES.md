@@ -1283,8 +1283,14 @@ code (`TStyleElement`, `ikStyle`) instead of a pile of formatting codes.
   style's would show through.
 * **Import**: Title, Heading 1-3 and Quote come back as the built-in
   styles; a user style (Word: `customStyle`; ODT: a named style that is not
-  one LibreOffice comes with, `IsStockOdfStyle`) is matched by name or made,
-  with no codes: its paragraphs keep their formatting as codes.  The
+  one LibreOffice comes with, `IsStockOdfStyle`) is matched by name or made.
+  A style it makes gets codes for what the source style sets
+  (`GiveStyleCodes`): the importer's own paragraph and run code writers run
+  on the style's resolved properties into a scratch document that starts
+  from the document defaults, and the codes a style can hold are kept (not
+  lists, page setup or columns).  The same writers as for real paragraphs,
+  so the style's codes and the paragraphs' agree, and a paragraph with
+  nothing of its own is just `[STYLE]` and its text.  The
   importer puts the `[STYLE]` code first and applies it to its own state,
   so the codes it writes are those that differ from the style; after the
   paragraph it works the state out again from the codes (`FinishStyled`),

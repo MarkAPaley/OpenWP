@@ -43,8 +43,9 @@ unit OdfFormat;
   and writes formatting codes only where the value differs from what is
   already in force, as a person typing the document would have.  A
   paragraph whose style is (or comes from) Title, Heading 1 to 3 or
-  Quotations, or a named style LibreOffice does not come with, gets a
-  [STYLE] code first, and its codes are those that differ from the style. }
+  Quotations, or a named style LibreOffice does not come with (made into a
+  style with the codes for what it sets), gets a [STYLE] code first, and its
+  codes are those that differ from the style. }
 
 {$I defines.inc}
 
@@ -1754,6 +1755,7 @@ type
     FBeforeStyle: TFormattingState;
     FInTbl: Boolean;                 { reading a table (one inside it is read as paragraphs) }
     function ImportedStyle(const AName: string; AOutline: Integer): IParagraphStyle;
+    procedure GiveStyleCodes(const AStyle: IParagraphStyle; const AName: string);
     procedure StartStyled(APar: TParagraph);
     procedure FinishStyled;
     function Key(const AFamily, AName: string): string;
@@ -2996,6 +2998,7 @@ begin
         if Result = nil then
         begin
           Result := TParagraphStyle.Create(FDoc.NewStyleId, Disp, False);
+          GiveStyleCodes(Result, N);
           FDoc.AddStyle(Result);
         end;
         Exit;
@@ -3008,6 +3011,78 @@ begin
     1: Result := FDoc.FindStyle(StyleHeading1);
     2: Result := FDoc.FindStyle(StyleHeading2);
     3: Result := FDoc.FindStyle(StyleHeading3);
+  end;
+end;
+
+{ Gives AStyle the codes for what the paragraph style AName (with its
+  parents) sets on body text: the codes this importer writes for a
+  paragraph with that style and a run of its text, written into a scratch
+  document starting from the document defaults.  Codes a style cannot hold
+  (page setup, columns, lists) are left out. }
+procedure TOdfImporter.GiveStyleCodes(const AStyle: IParagraphStyle; const AName: string);
+var
+  Props: TStringList;
+  Tabs: TTabSet;
+  HasTabs: Boolean;
+  Master: string;
+  Run: TOdfRun;
+  Scratch, SavedDoc: TDocument;
+  SavedState: TFormattingState;
+  SavedMaster: string;
+  SavedLevel, SavedNumber: Integer;
+  SavedItem: TListStyle;
+  SavedScheme: TNumberScheme;
+  SavedList: TListCounters;
+  Par: TParagraph;
+  Codes: array of TInlineElement;
+  I: Integer;
+begin
+  SavedDoc := FDoc;
+  SavedState := FState;
+  SavedMaster := FCurMaster;
+  SavedItem := FItemStyle;
+  SavedLevel := FItemLevel;
+  SavedNumber := FItemNumber;
+  SavedScheme := FItemScheme;
+  SavedList := FListNo;
+  Codes := nil;
+  Props := TStringList.Create;
+  Scratch := TDocument.Create;
+  try
+    Props.CaseSensitive := True;
+    Props.Assign(FDefaultProps);
+    Tabs := EmptyTabSet;
+    HasTabs := False;
+    Master := '';
+    MergeStyle('paragraph', AName, Props, Tabs, HasTabs, Master, 0);
+    Scratch.Defaults := SavedDoc.Defaults;
+    FDoc := Scratch;
+    FState := DefaultFormattingState(Scratch.Defaults);
+    FItemStyle := lsNone;
+    EmitParagraphCodes(Props, Tabs, HasTabs, '');
+    Run := Default(TOdfRun);
+    Run.Text := 'x';
+    Run.Props := Props;
+    EmitRun(Run);
+    Par := Scratch.Paragraphs[0];
+    for I := 0 to Par.Count - 1 do
+      if IsStyleCode(Par[I]) and (Par[I].Kind <> ikList) then
+      begin
+        SetLength(Codes, Length(Codes) + 1);
+        Codes[High(Codes)] := Par[I];
+      end;
+    AStyle.SetCodes(Codes);
+  finally
+    FDoc := SavedDoc;
+    FState := SavedState;
+    FCurMaster := SavedMaster;
+    FItemStyle := SavedItem;
+    FItemLevel := SavedLevel;
+    FItemNumber := SavedNumber;
+    FItemScheme := SavedScheme;
+    FListNo := SavedList;
+    Scratch.Free;
+    Props.Free;
   end;
 end;
 
