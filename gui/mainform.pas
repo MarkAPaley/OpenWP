@@ -262,7 +262,6 @@ begin
   FDoc := TDocument.Create;
   ApplyAppDefaults;
   FEditor := TEditor.Create(FDoc);
-  BuildSampleDocument;
 
   FStatus := TStatusBar.Create(Self);
   FStatus.Parent := Self;
@@ -320,8 +319,10 @@ begin
   FSettings := TAppSettings.Create(SettingsFileName);
   LoadWindowPlace;
   LoadSettings;
-  { The welcome document was made before the settings were read. }
+  { The welcome document, on the defaults the settings give (its language
+  among them). }
   ApplyAppDefaults;
+  BuildSampleDocument;
   FView.DocumentChanged;
   FCodes.DocumentChanged;
   FModified := False;
@@ -837,12 +838,21 @@ begin
   PaperPage(FPaper, Result);
 end;
 
+{ The welcome text is English; the document's language is the computer's
+  (see ApplyAppDefaults).  When they differ, the text is marked English and
+  the document's language follows it, for what the user types after it. }
 procedure TMainForm.BuildSampleDocument;
+const
+  SampleLanguage = 'en-US';
 var
   P: TParagraph;
+  Mark: Boolean;
 begin
   FDoc.Title := 'Welcome';
+  Mark := not SameText(string(FDoc.Defaults.Language), SampleLanguage);
   P := FDoc.Paragraphs[0];
+  if Mark then
+    FDoc.AppendElement(P, TLanguageElement.Create(SampleLanguage));
   FDoc.AppendElement(P, TFontSizeElement.Create(RelativeSize(150)));
   FDoc.AppendElement(P, TToggleElement.Create(tgBold, True));
   FDoc.AppendText(P, 'Welcome to OpenWP');
@@ -857,6 +867,8 @@ begin
   FDoc.AppendText(P, 'or double-click a code to change it.');
   P := FDoc.AppendParagraph;
   FDoc.AppendText(P, 'Ctrl+B, Ctrl+I, Ctrl+U format a selection. Ctrl+Z undoes. F11 hides the codes.');
+  if Mark then
+    FDoc.AppendElement(P, TLanguageElement.Create(FDoc.Defaults.Language));
 end;
 
 procedure TMainForm.EditorDocumentChanged(Sender: TObject);
