@@ -65,6 +65,11 @@ type
     property FileName: string read FFileName;
   end;
 
+{ Writes ALines to AFileName (creating its folder) through a temporary file
+  that is then renamed, so that a crash or a full disk cannot leave a
+  half-written file behind.  False when that is impossible; never raises. }
+function WriteTextFileSafely(const AFileName: string; ALines: TStrings): Boolean;
+
 { The settings file to use: next to the program when one is there, else in
   the per-user configuration folder. }
 function SettingsFileName: string;
@@ -241,20 +246,56 @@ begin
   Result.Bottom := Result.Top + H;
 end;
 
+function WriteTextFileSafely(const AFileName: string; ALines: TStrings): Boolean;
+var
+  Dir, Temp: string;
+begin
+  Result := False;
+  if AFileName = '' then
+    Exit;
+  try
+    Dir := ExtractFilePath(AFileName);
+    if (Dir <> '') and not ForceDirectories(Dir) then
+      Exit;
+    Temp := AFileName + '.tmp';
+    ALines.SaveToFile(Temp);
+    if FileExists(AFileName) and not DeleteFile(AFileName) then
+    begin
+      DeleteFile(Temp);
+      Exit;
+    end;
+    Result := RenameFile(Temp, AFileName);
+  except
+    Result := False;
+  end;
+end;
+
 { ---- TAppSettings ---- }
 
 constructor TAppSettings.Create(const AFileName: string);
+var
+  Lines: TStringList;
 begin
   inherited Create;
   FFileName := AFileName;
+  { The INI object is given no file name, so that only Save writes the file:
+    a TMemIniFile with a name writes itself back when it is freed after any
+    change, which would undo an edit made to the file in the meantime
+    (Help > Edit settings file) and would skip Save's safe replacement. }
+  FIni := TMemIniFile.Create('');
+  if not FileExists(AFileName) then
+    Exit;
+  Lines := TStringList.Create;
   try
-    if FileExists(AFileName) then
-      FIni := TMemIniFile.Create(AFileName)
-    else
-      FIni := TMemIniFile.Create('');
-  except
-    { An unreadable or damaged file: start with the defaults. }
-    FIni := TMemIniFile.Create('');
+    try
+      Lines.LoadFromFile(AFileName);
+      FIni.SetStrings(Lines);
+    except
+      { An unreadable or damaged file: start with the defaults. }
+      FIni.Clear;
+    end;
+  finally
+    Lines.Free;
   end;
 end;
 
@@ -307,35 +348,17 @@ end;
 
 function TAppSettings.Save: Boolean;
 var
-  Dir: string;
   Lines: TStringList;
-  Temp: string;
 begin
   Result := False;
   if FFileName = '' then
     Exit;
+  Lines := TStringList.Create;
   try
-    Dir := ExtractFilePath(FFileName);
-    if (Dir <> '') and not ForceDirectories(Dir) then
-      Exit;
-    { Write a temporary file and rename it, so that a crash or a full disk
-      cannot leave a half-written settings file behind. }
-    Temp := FFileName + '.tmp';
-    Lines := TStringList.Create;
-    try
-      FIni.GetStrings(Lines);
-      Lines.SaveToFile(Temp);
-    finally
-      Lines.Free;
-    end;
-    if FileExists(FFileName) and not DeleteFile(FFileName) then
-    begin
-      DeleteFile(Temp);
-      Exit;
-    end;
-    Result := RenameFile(Temp, FFileName);
-  except
-    Result := False;
+    FIni.GetStrings(Lines);
+    Result := WriteTextFileSafely(FFileName, Lines);
+  finally
+    Lines.Free;
   end;
 end;
 

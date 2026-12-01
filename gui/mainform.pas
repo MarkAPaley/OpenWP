@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor;
 
 type
   TMainForm = class(TForm)
@@ -86,6 +86,7 @@ type
     function ScreenFactor: Double;
     function CurrentFactor: Double;
     procedure LoadSettings;
+    procedure LoadWindowPlace;
     function SettingNumber(const ASection, AKey: string; ADefault: Double): Double;
     procedure SaveSettings;
     procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
@@ -164,6 +165,7 @@ type
     procedure DoAbout(Sender: TObject);
     procedure DoLicense(Sender: TObject);
     procedure DoPrivacy(Sender: TObject);
+    procedure DoEditSettings(Sender: TObject);
     procedure ZoomChanged(Sender: TObject);
     procedure DoPageBreak(Sender: TObject);
     procedure DoColumnBreak(Sender: TObject);
@@ -298,6 +300,7 @@ begin
   BuildMenus;
   ActiveControl := FView;     { safe before the window is shown }
   FSettings := TAppSettings.Create(SettingsFileName);
+  LoadWindowPlace;
   LoadSettings;
   FModified := False;
   UpdateCaption;
@@ -361,9 +364,7 @@ end;
 
 procedure TMainForm.LoadSettings;
 var
-  W, H, L, T, Z, CH: Integer;
-  F: Double;
-  Desktop, R: TRect;
+  Z, CH: Integer;
 begin
   { A portable copy keeps the folder relative to the program (see Settings). }
   FLastDir := RestoredPath(FSettings.ReadString(SecFiles, 'LastFolder', ''), ProgramFolder);
@@ -401,6 +402,30 @@ begin
   FLastFamily := FSettings.ReadString(SecFontDialog, 'Family', '');
   FLastSize := FSettings.ReadString(SecFontDialog, 'Size', '');
 
+  Z := FSettings.ReadInt(SecView, 'ZoomPercent', 100);
+  FView.SetZoomPercent(Z);
+  CH := FSettings.ReadInt(SecView, 'CodesHeight', FCodes.Height);
+  { Kept in design pixels: scaled together with the window at start, by
+    hand when the file is read again later (Help > Edit settings file). }
+  if (CH >= 60) and (CH <= 2000) then
+    if Showing then
+      FCodes.Height := Round(CH * CurrentFactor)
+    else
+      FCodes.Height := CH;
+  FMiShowCodes.Checked := FSettings.ReadBool(SecView, 'RevealCodes', True);
+  FCodes.Visible := FMiShowCodes.Checked;
+  FSplitter.Visible := FMiShowCodes.Checked;
+  FMiPage.Checked := FSettings.ReadBool(SecView, 'PageView', True);
+  FView.PageMode := FMiPage.Checked;
+end;
+
+{ Only at start: later the running window is the truth (see DoEditSettings). }
+procedure TMainForm.LoadWindowPlace;
+var
+  W, H, L, T: Integer;
+  F: Double;
+  Desktop, R: TRect;
+begin
   { Window: the saved rectangle is the restored (not maximized) one. }
   W := FSettings.ReadInt(SecWindow, 'Width', 0);
   H := FSettings.ReadInt(SecWindow, 'Height', 0);
@@ -420,17 +445,6 @@ begin
     if FSettings.ReadBool(SecWindow, 'Maximized', False) then
       WindowState := wsMaximized;
   end;
-
-  Z := FSettings.ReadInt(SecView, 'ZoomPercent', 100);
-  FView.SetZoomPercent(Z);
-  CH := FSettings.ReadInt(SecView, 'CodesHeight', FCodes.Height);
-  if (CH >= 60) and (CH <= 2000) then
-    FCodes.Height := CH;   { scaled together with the window }
-  FMiShowCodes.Checked := FSettings.ReadBool(SecView, 'RevealCodes', True);
-  FCodes.Visible := FMiShowCodes.Checked;
-  FSplitter.Visible := FMiShowCodes.Checked;
-  FMiPage.Checked := FSettings.ReadBool(SecView, 'PageView', True);
-  FView.PageMode := FMiPage.Checked;
 end;
 
 procedure TMainForm.SaveSettings;
@@ -695,6 +709,8 @@ begin
   M := Top('&Help');
   AddItem(M, '&License...', @DoLicense);
   AddItem(M, '&Privacy Policy...', @DoPrivacy);
+  AddItem(M, '-', nil);
+  AddItem(M, 'Edit &settings file (' + SettingsFileBaseName + ')...', @DoEditSettings);
   AddItem(M, '-', nil);
   AddItem(M, '&About ' + AppName + '...', @DoAbout);
 end;
@@ -2840,6 +2856,27 @@ end;
 procedure TMainForm.DoPrivacy(Sender: TObject);
 begin
   ShowTextWindow(AppName + ' Privacy Policy', PrivacyText);
+end;
+
+{ Help > Edit settings file.  The settings in memory are written first, so
+  that the file shows them; after a save the file is read back and applied
+  (the window's place is left alone: it is written again on closing). }
+procedure TMainForm.DoEditSettings(Sender: TObject);
+begin
+  SaveSettings;
+  if not FileExists(FSettings.FileName) then
+  begin
+    MessageDlg('Settings file', 'The settings file could not be created:' +
+      LineEnding + FSettings.FileName, mtError, [mbOK], 0);
+    Exit;
+  end;
+  if not EditSettingsFile(FSettings.FileName) then
+    Exit;
+  FSettings.Free;
+  FSettings := TAppSettings.Create(SettingsFileName);
+  LoadSettings;
+  FView.Invalidate;
+  UpdateStatus;
 end;
 
 procedure TMainForm.DoAbout(Sender: TObject);

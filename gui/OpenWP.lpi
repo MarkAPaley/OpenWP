@@ -625,6 +625,10 @@
         <UnitName Value="DialogFit"/>
       </Unit>
       <Unit>
+        <Filename Value="settingseditor.pas"/>
+        <UnitName Value="SettingsEditor"/>
+      </Unit>
+      <Unit>
         <Filename Value="pagenumdialog.pas"/>
         <UnitName Value="PageNumDialog"/>
       </Unit>

@@ -23,6 +23,7 @@ type
     procedure BadNumbersGiveDefaults;
     procedure BooleanSpellings;
     procedure UnknownKeysAreKept;
+    procedure FreeingDoesNotWriteTheFile;
     procedure FolderIsCreated;
     procedure UnwritablePlaceIsNotAnException;
     procedure DamagedFileIsHarmless;
@@ -189,6 +190,37 @@ begin
   try
     AssertEquals('kept', S.ReadString('Future', 'Thing', ''));
     AssertEquals(150, S.ReadInt(SecView, 'ZoomPercent', 0));
+  finally
+    S.Free;
+  end;
+end;
+
+{ Help > Edit settings file saves the file while the program's settings
+  object holds changes; freeing that object must not write them back. }
+procedure TSettingsTests.FreeingDoesNotWriteTheFile;
+var
+  S: TAppSettings;
+  Lines: TStringList;
+begin
+  S := TAppSettings.Create(FFile);
+  try
+    S.WriteInt(SecView, 'ZoomPercent', 150);
+    AssertTrue(S.Save);
+    S.WriteInt(SecView, 'ZoomPercent', 175);
+    Lines := TStringList.Create;
+    try
+      Lines.Add('[View]');
+      Lines.Add('ZoomPercent=60');
+      AssertTrue(WriteTextFileSafely(FFile, Lines));
+    finally
+      Lines.Free;
+    end;
+  finally
+    S.Free;
+  end;
+  S := TAppSettings.Create(FFile);
+  try
+    AssertEquals(60, S.ReadInt(SecView, 'ZoomPercent', 0));
   finally
     S.Free;
   end;
