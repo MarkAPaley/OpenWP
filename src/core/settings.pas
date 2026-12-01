@@ -48,6 +48,7 @@ const
   SecSpelling = 'Spelling';
   SecMakeItFit = 'MakeItFit';
   SecShortcut = 'Shortcut';
+  SecFonts = 'Fonts';
 
 type
   TAppSettings = class

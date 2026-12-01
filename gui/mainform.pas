@@ -30,6 +30,7 @@ type
     FFindForm: TFindForm;
     FMiUndo, FMiRedo: TMenuItem;
     FMiShowCodes, FMiPage: TMenuItem;
+    FMiAddressFont: TMenuItem;      { Labels > Use address font; names the font }
     FFileName: string;
     FModified: Boolean;
     FSettings: TAppSettings;
@@ -51,6 +52,7 @@ type
     FCopyFolder: string;            { a copy of every save goes here; '' = none }
     FCopyFailed: Boolean;           { the copy failed already this session }
     FDateFormat: string;            { Insert > Date; FormatDateTime's format }
+    FAddressFont: string;           { [Fonts] AddressFont as written; '' = built-in }
     { Spelling: the dictionary is loaded at the first check and kept. }
     FSpellForm: TSpellForm;
     FSpeller: THunspellSpeller;
@@ -86,6 +88,7 @@ type
     function ScreenFactor: Double;
     function CurrentFactor: Double;
     procedure LoadSettings;
+    procedure ApplyAddressFont;
     procedure LoadWindowPlace;
     function SettingNumber(const ASection, AKey: string; ADefault: Double): Double;
     procedure SaveSettings;
@@ -376,6 +379,8 @@ begin
   FDateFormat := FSettings.ReadString(SecInsert, 'DateFormat', DefaultDateFormat);
   FSpellLanguage := FSettings.ReadString(SecSpelling, 'Dictionary', '');
   FSkipCapitals := FSettings.ReadBool(SecSpelling, 'SkipCapitals', True);
+  FAddressFont := Trim(FSettings.ReadString(SecFonts, 'AddressFont', ''));
+  ApplyAddressFont;
   { Make It Fit's minimums are kept, so that rules such as a court's double
     spacing hold every time; the rest of its choices are per session. }
   FFit := DefaultFitOptions(1);
@@ -417,6 +422,26 @@ begin
   FSplitter.Visible := FMiShowCodes.Checked;
   FMiPage.Checked := FSettings.ReadBool(SecView, 'PageView', True);
   FView.PageMode := FMiPage.Checked;
+end;
+
+{ Uses the address font the settings name when it is installed, otherwise the
+  built-in Liberation Sans; the menu item shows which.  The document is laid
+  out again when the font changed (after Help > Edit settings file). }
+procedure TMainForm.ApplyAddressFont;
+var
+  Before: UnicodeString;
+begin
+  Before := AddressFont;
+  if (FAddressFont <> '') and (Screen.Fonts.IndexOf(FAddressFont) >= 0) then
+    SetAddressFont(UTF8Decode(FAddressFont))
+  else
+    SetAddressFont('');
+  FMiAddressFont.Caption := '&Use address font (' + UTF8Encode(AddressFont) + ')';
+  if AddressFont <> Before then
+  begin
+    FView.DocumentChanged;
+    FCodes.DocumentChanged;
+  end;
 end;
 
 { Only at start: later the running window is the truth (see DoEditSettings). }
@@ -477,6 +502,7 @@ begin
   FSettings.WriteInt(SecBackup, 'TimedMinutes', FBackupMinutes);
   FSettings.WriteInt(SecBackup, 'PreviousVersions', FVersions);
   FSettings.WriteString(SecInsert, 'DateFormat', FDateFormat);
+  FSettings.WriteString(SecFonts, 'AddressFont', FAddressFont);
   if FSpellLanguage <> '' then
     FSettings.WriteString(SecSpelling, 'Dictionary', FSpellLanguage);
   FSettings.WriteBool(SecSpelling, 'SkipCapitals', FSkipCapitals);
@@ -672,7 +698,7 @@ begin
   AddItem(M, 'Ne&xt label (page break)', @DoPageBreak);
   AddItem(M, '-', nil);
   AddItem(M, 'Insert &PostNet barcode...', @DoPostNet, VK_P, [ssCtrl, ssShift]);
-  AddItem(M, '&Use address font (Liberation Sans)', @DoPostalFont);
+  FMiAddressFont := AddItem(M, '&Use address font', @DoPostalFont);
 
   M := Top('&Graphics');
   AddItem(M, '&Insert graphic...', @DoInsertGraphic, VK_G, [ssCtrl]);
@@ -2479,7 +2505,7 @@ end;
 
 procedure TMainForm.DoPostalFont(Sender: TObject);
 begin
-  FEditor.SetFontFamily(UnicodeString(AddressFontFamily));
+  FEditor.SetFontFamily(AddressFont);
 end;
 
 procedure TMainForm.DoGraphicProperties(Sender: TObject);

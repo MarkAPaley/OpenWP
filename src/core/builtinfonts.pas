@@ -9,6 +9,10 @@ unit BuiltinFonts;
   font (POSTAL.TTF, which cannot be redistributed) are shown and printed in
   Liberation Sans instead.
 
+  The settings file can name another installed font as the address font
+  ([Fonts] AddressFont, see SetAddressFont), for instance the real
+  "Postal Address" when the user has POSTAL.TTF installed.
+
   BuiltinFontFolder writes the fonts to a per-user folder the first time it is
   needed and returns the folder, which the PDF export adds to its font search
   path and the editor registers with the system's font library. }
@@ -34,8 +38,15 @@ function BuiltinFontFileSize(AIndex: Integer): Integer;
   with a trailing separator, or '' when no writable folder could be found. }
 function BuiltinFontFolder: string;
 
+{ Chooses the address font; '' means the built-in Liberation Sans.  The
+  caller makes sure the font is installed. }
+procedure SetAddressFont(const AFamily: UnicodeString);
+{ The address font in use: the chosen one, or Liberation Sans. }
+function AddressFont: UnicodeString;
+
 { The family to really use for a name in a document: "Postal Address" becomes
-  Liberation Sans, any other name is returned unchanged. }
+  the address font (Liberation Sans unless another was chosen), any other
+  name is returned unchanged. }
 function ResolveFontFamily(const AFamily: UnicodeString): UnicodeString;
 
 implementation
@@ -51,6 +62,7 @@ const
 var
   Folder: string = '';
   Done: Boolean = False;
+  ChosenAddress: UnicodeString = '';
 
 function BuiltinFontFileName(AIndex: Integer): string;
 begin
@@ -155,10 +167,23 @@ begin
   Result := Folder;
 end;
 
+procedure SetAddressFont(const AFamily: UnicodeString);
+begin
+  ChosenAddress := UTF8Decode(Trim(UTF8Encode(AFamily)));
+end;
+
+function AddressFont: UnicodeString;
+begin
+  if ChosenAddress <> '' then
+    Result := ChosenAddress
+  else
+    Result := UnicodeString(AddressFontFamily);
+end;
+
 function ResolveFontFamily(const AFamily: UnicodeString): UnicodeString;
 begin
   if LowerCase(UTF8Encode(AFamily)) = LowerCase(LegacyPostalFamily) then
-    Result := UnicodeString(AddressFontFamily)
+    Result := AddressFont
   else
     Result := AFamily;
 end;

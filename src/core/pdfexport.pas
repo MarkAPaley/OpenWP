@@ -72,7 +72,7 @@ var
   Dirs: array[0..2] of string = ('/usr/share/fonts/', '/usr/local/share/fonts/',
     '/Library/Fonts/');
   I: Integer;
-  Home: string;
+  Home, Data: string;
 begin
   if FontCacheReady then
     Exit;
@@ -83,11 +83,21 @@ begin
   for I := 0 to High(Dirs) do
     if DirectoryExists(Dirs[I]) then
       gTTFontCache.SearchPath.Add(Dirs[I]);
+  { Fonts installed for one user only: ~/.fonts (old), the XDG data folder
+    (~/.local/share/fonts), and on Windows 10 and later the per-user folder. }
   Home := SysUtils.GetEnvironmentVariable('HOME');
   if (Home <> '') and DirectoryExists(CombinePath(Home, '.fonts')) then
     gTTFontCache.SearchPath.Add(CombinePath(Home, '.fonts'));
+  Data := SysUtils.GetEnvironmentVariable('XDG_DATA_HOME');
+  if (Data = '') and (Home <> '') then
+    Data := CombinePath(Home, '.local/share');
+  if (Data <> '') and DirectoryExists(CombinePath(Data, 'fonts')) then
+    gTTFontCache.SearchPath.Add(CombinePath(Data, 'fonts'));
   {$IFDEF MSWINDOWS}
   gTTFontCache.SearchPath.Add(SysUtils.GetEnvironmentVariable('windir') + '\Fonts\');
+  Data := SysUtils.GetEnvironmentVariable('LOCALAPPDATA');
+  if (Data <> '') and DirectoryExists(Data + '\Microsoft\Windows\Fonts') then
+    gTTFontCache.SearchPath.Add(Data + '\Microsoft\Windows\Fonts\');
   {$ENDIF}
   gTTFontCache.BuildFontCache;
   FontCacheReady := True;
@@ -167,6 +177,10 @@ var
 begin
   Name := UTF8Encode(ResolveFontFamily(AFont.Family));
   Result := gTTFontCache.Find(Name, AFont.Bold, AFont.Italic);
+  { The chosen address font may be installed where the PDF export does not
+    look; the built-in one is always found. }
+  if (Result = nil) and (Name = UTF8Encode(AddressFont)) then
+    Result := gTTFontCache.Find(AddressFontFamily, AFont.Bold, AFont.Italic);
   if Result = nil then
   begin
     Name := Substitute(AFont.Family);

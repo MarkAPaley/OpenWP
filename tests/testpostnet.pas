@@ -25,6 +25,8 @@ type
     procedure FilesAreWrittenIntact;
     procedure PostalAddressMapsToLiberationSans;
     procedure PdfFindsTheAddressFont;
+    procedure ChosenAddressFont;
+    procedure PdfFallsBackFromAMissingAddressFont;
   end;
 
 implementation
@@ -155,6 +157,45 @@ begin
       end;
   finally
     Provider.Free;
+  end;
+end;
+
+procedure TBuiltinFontTests.ChosenAddressFont;
+begin
+  try
+    SetAddressFont('Postal Address');
+    AssertU('real postal', 'Postal Address', ResolveFontFamily('POSTAL ADDRESS'));
+    AssertU('in use', 'Postal Address', AddressFont);
+    SetAddressFont(' OCR-B ');
+    AssertU('other font', 'OCR-B', ResolveFontFamily('Postal Address'));
+    AssertU('unrelated', 'Arial', ResolveFontFamily('Arial'));
+    SetAddressFont('');
+    AssertU('built-in', 'Liberation Sans', AddressFont);
+    AssertU('back', 'Liberation Sans', ResolveFontFamily('Postal Address'));
+  finally
+    SetAddressFont('');
+  end;
+end;
+
+{ A chosen address font the PDF export cannot find still prints in the
+  built-in one, not in the serif fallback. }
+procedure TBuiltinFontTests.PdfFallsBackFromAMissingAddressFont;
+var
+  Provider: TPdfFontProvider;
+  Spec: TFontSpec;
+begin
+  SetAddressFont('No Such Address Font 9x');
+  Provider := TPdfFontProvider.Create;
+  try
+    Spec.Family := 'Postal Address';
+    Spec.Size := 12;
+    Spec.Bold := True;
+    Spec.Italic := False;
+    Spec.Underline := False;
+    AssertEquals('Liberation Sans', Provider.Item(Spec).FamilyName);
+  finally
+    Provider.Free;
+    SetAddressFont('');
   end;
 end;
 
