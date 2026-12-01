@@ -7,7 +7,7 @@ unit TestSettings;
 interface
 
 uses
-  SysUtils, Classes, Types, fpcunit, testregistry, Settings, Printing;
+  SysUtils, Classes, Types, fpcunit, testregistry, Settings, Printing, SystemPaper;
 
 type
   TSettingsTests = class(TTestCase)
@@ -560,6 +560,47 @@ begin
   AssertEquals('', J.Command);
 end;
 
+{ ---- the computer's paper ---- }
+
+type
+  TSystemPaperTests = class(TTestCase)
+  published
+    procedure LocaleCountryChoosesThePaper;
+    procedure LocaleWithoutCountryTellsNothing;
+    procedure PaperNames;
+  end;
+
+procedure TSystemPaperTests.LocaleCountryChoosesThePaper;
+begin
+  AssertEquals('us', 'letter', PaperForLocale('en_US.UTF-8'));
+  AssertEquals('canada, french', 'letter', PaperForLocale('fr_CA.UTF-8'));
+  AssertEquals('mexico', 'letter', PaperForLocale('es_MX'));
+  AssertEquals('philippines', 'letter', PaperForLocale('fil_PH'));
+  AssertEquals('britain', 'a4', PaperForLocale('en_GB.UTF-8'));
+  AssertEquals('germany, modifier', 'a4', PaperForLocale('de_DE@euro'));
+  AssertEquals('spain', 'a4', PaperForLocale('es_ES.ISO-8859-1'));
+  AssertEquals('india', 'a4', PaperForLocale('en_IN'));
+  AssertEquals('lower case country', 'letter', PaperForLocale('en_us.utf8'));
+end;
+
+procedure TSystemPaperTests.LocaleWithoutCountryTellsNothing;
+begin
+  AssertEquals('', PaperForLocale(''));
+  AssertEquals('', PaperForLocale('C'));
+  AssertEquals('', PaperForLocale('C.UTF-8'));
+  AssertEquals('', PaperForLocale('POSIX'));
+  AssertEquals('', PaperForLocale('en'));
+end;
+
+procedure TSystemPaperTests.PaperNames;
+begin
+  AssertEquals('a4', KnownPaperName(' A4 '));
+  AssertEquals('letter', KnownPaperName('Letter'));
+  AssertEquals('legal', KnownPaperName('legal'));
+  AssertEquals('', KnownPaperName('a5'));
+  AssertEquals('', KnownPaperName(''));
+end;
+
 initialization
-  RegisterTests([TSettingsTests, TPrinterListTests]);
+  RegisterTests([TSettingsTests, TPrinterListTests, TSystemPaperTests]);
 end.

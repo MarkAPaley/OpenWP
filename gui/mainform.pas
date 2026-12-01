@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, SystemPaper;
 
 type
   TMainForm = class(TForm)
@@ -54,6 +54,7 @@ type
     FDateFormat: string;            { Insert > Date; FormatDateTime's format }
     FDateCapitals: Boolean;         { Insert > Date in capitals ([Insert] DateCapitals) }
     FAddressFont: string;           { [Fonts] AddressFont as written; '' = built-in }
+    FPaperSetting: string;          { [Page] DefaultPaper as written; auto = the system's }
     FPaper: string;                 { new documents' paper: letter, a4 or legal }
     { Spelling: the dictionary is loaded at the first check and kept. }
     FSpellForm: TSpellForm;
@@ -389,7 +390,11 @@ begin
   FSpellLanguage := FSettings.ReadString(SecSpelling, 'Dictionary', '');
   FSkipCapitals := FSettings.ReadBool(SecSpelling, 'SkipCapitals', True);
   FAddressFont := Trim(FSettings.ReadString(SecFonts, 'AddressFont', ''));
-  FPaper := LowerCase(Trim(FSettings.ReadString(SecPage, 'DefaultPaper', 'letter')));
+  { A paper named in the file wins; otherwise the computer's (SystemPaper). }
+  FPaperSetting := Trim(FSettings.ReadString(SecPage, 'DefaultPaper', 'auto'));
+  FPaper := LowerCase(FPaperSetting);
+  if not PaperPage(FPaper, PS) then
+    FPaper := SystemPaperName;
   if not PaperPage(FPaper, PS) then
     FPaper := 'letter';
   ApplyAddressFont;
@@ -516,7 +521,7 @@ begin
   FSettings.WriteString(SecInsert, 'DateFormat', FDateFormat);
   FSettings.WriteBool(SecInsert, 'DateCapitals', FDateCapitals);
   FSettings.WriteString(SecFonts, 'AddressFont', FAddressFont);
-  FSettings.WriteString(SecPage, 'DefaultPaper', FPaper);
+  FSettings.WriteString(SecPage, 'DefaultPaper', FPaperSetting);
   if FSpellLanguage <> '' then
     FSettings.WriteString(SecSpelling, 'Dictionary', FSpellLanguage);
   FSettings.WriteBool(SecSpelling, 'SkipCapitals', FSkipCapitals);
