@@ -1244,7 +1244,30 @@ code (`TStyleElement`, `ikStyle`) instead of a pile of formatting codes.
   styles.xml is read first; a missing style is kept as an empty one of
   that name, and missing built-in styles are added (they cannot be
   deleted).
-* **Next**: a Styles window (create from the current paragraph, edit with
-  the existing dialogs, rename, delete with its codes turned into body
-  text, undo for style edits); then real named styles in Word and ODT
-  export, and style names kept on import.
+* **Styles window** (`StylesDialog`, Format > Paragraph style > Edit
+  styles): apply, new from paragraph, update to match paragraph, rename,
+  reset (built-in only), delete (not built-in).  Each is one undo step
+  through the editor: `TSetStyleCommand` (name and codes, both directions
+  kept as copies) and `TStyleListCommand` (add or remove, back at the same
+  place).  The main form rebuilds its style menu whenever `StylesRevision`
+  moves, so undo updates the menu too.
+* **Editing by example** instead of a style editor with its own dialogs:
+  format a paragraph with the ordinary commands, then "New from paragraph"
+  or "Update to match paragraph" (Word's "Update to match selection").  The
+  style's codes are the codes of the paragraph's current style with the
+  codes at its start (before its first text) on top; a code replaces an
+  earlier one that sets the same property.  The paragraph then gets the
+  style, and its leading codes the style now holds are removed, except one
+  whose value carries on into the text of the next paragraph (its property
+  in the state after the next paragraph's leading codes still comes from
+  that code): removing it would change the following text.  So a
+  `[CENTER]` that centres three lines stays; the usual pair of a code in
+  the heading and a restoring code in the next paragraph goes into the
+  style.
+* **Delete** removes the style's codes from the document and from inside
+  headers, footers and footnotes (those codes are replaced by a copy
+  without them), then removes the style from the list.  New user styles
+  get Ids "User1", "User2"... (`NewStyleId`); a rename changes only the
+  name.  New headers, footers and footnotes share the document's styles.
+* **Next**: real named styles in Word and ODT export, and style names kept
+  on import.

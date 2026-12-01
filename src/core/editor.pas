@@ -118,6 +118,9 @@ type
     procedure SetCellSpanInAction(AParagraph, ASpan: Integer);
     function InsertPlainCellInAction(AAt: Integer): Integer;
     function CloneFragment(AFragment: TDocumentFragment): TDocumentFragment;
+    function ParagraphStyleCodes(AParagraph: Integer): TInlineElementArray;
+    procedure PutStyleOnParagraphInAction(const AStyle: IParagraphStyle);
+    procedure ReplaceElementInAction(AParagraph, AElement: Integer; ANew: TInlineElement);
     function FragmentItems(AFragment: TDocumentFragment; AParagraph: Integer): Integer;
   public
     constructor Create(ADocument: TDocument);
@@ -271,6 +274,21 @@ type
     procedure SetParagraphStyle(const AStyle: IParagraphStyle);
     { The style of the caret's paragraph, or nil for body text. }
     function ParagraphStyleAtCaret: IParagraphStyle;
+    { A new paragraph style named AName that formats like the caret's
+      paragraph: the codes of its style, if it has one, with the codes at its
+      start (before its text) on top.  The paragraph is given the new style,
+      and its codes the style now holds are removed where their effect ends
+      with the paragraph.  One undo step. }
+    function NewStyleFromParagraph(const AName: UnicodeString): IParagraphStyle;
+    { The same for an existing style: AStyle takes the caret paragraph's
+      formatting, and every paragraph with that style changes. }
+    procedure UpdateStyleFromParagraph(const AStyle: IParagraphStyle);
+    procedure RenameStyle(const AStyle: IParagraphStyle; const AName: UnicodeString);
+    { A built-in style back to how it comes: name and codes. }
+    procedure ResetStyle(const AStyle: IParagraphStyle);
+    { Removes a style that is not built in: its paragraphs, in headers,
+      footers and footnotes too, become body text. }
+    procedure DeleteStyle(const AStyle: IParagraphStyle);
     procedure SetIndents(ALeft, ARight, AFirst: Double);
     { Moves the left indent of the paragraphs by ADelta points (not below 0). }
     procedure ChangeLeftIndent(ADelta: Double);
@@ -383,7 +401,7 @@ type
 implementation
 
 uses
-  Math;
+  Math, ParagraphStyles;
 
 { True when the paragraph holds a table code. }
 function HasTableCode(P: TParagraph): Boolean;
@@ -2487,6 +2505,319 @@ begin
   for EI := 0 to P.Count - 1 do
     if P[EI].Kind = ikStyle then
       Result := TStyleElement(P[EI]).Style;
+end;
+
+{ ---- editing paragraph styles ---- }
+
+{ Codes that set the same property replace each other in a style. }
+function StyleCodeKey(E: TInlineElement): Integer;
+begin
+  Result := Ord(E.Kind) * 16;
+  if E.Kind = ikToggle then
+    Inc(Result, Ord(TToggleElement(E).Toggle));
+end;
+
+{ The property a code a style can hold sets. }
+function StyleCodeProperty(E: TInlineElement): TFormattingProperty;
+begin
+  case E.Kind of
+    ikToggle:
+      case TToggleElement(E).Toggle of
+        tgBold: Result := fpBold;
+        tgItalic: Result := fpItalic;
+        tgSuperscript: Result := fpSuperscript;
+        tgBlockProtect: Result := fpBlockProtect;
+      else
+        Result := fpUnderline;
+      end;
+    ikFontFamily: Result := fpFontFamily;
+    ikFontSize: Result := fpFontSize;
+    ikLanguage: Result := fpLanguage;
+    ikDirection: Result := fpDirection;
+    ikAlignment: Result := fpAlignment;
+    ikIndent: Result := fpIndents;
+    ikSpacing: Result := fpSpacing;
+    ikTabSet: Result := fpTabStops;
+    ikList: Result := fpList;
+  else
+    Result := fpPageSetup;
+  end;
+end;
+
+{ True for a code at the start of P (before its first text) that a style
+  can hold; the [STYLE] code itself is not one. }
+function IsLeadingStyleCode(P: TParagraph; AElement: Integer): Boolean;
+var
+  I: Integer;
+begin
+  for I := 0 to AElement do
+    if not P[I].IsCode then
+      Exit(False);
+  Result := (P[AElement].Kind <> ikStyle) and IsStyleCode(P[AElement]);
+end;
+
+function TEditor.ParagraphStyleCodes(AParagraph: Integer): TInlineElementArray;
+var
+  P: TParagraph;
+  St: IParagraphStyle;
+  I, J: Integer;
+  C: TInlineElement;
+begin
+  Result := nil;
+  P := FDoc.Paragraphs[AParagraph];
+  St := nil;
+  for I := 0 to P.Count - 1 do
+    if not P[I].IsCode then
+      Break
+    else if P[I].Kind = ikStyle then
+      St := TStyleElement(P[I]).Style;
+  if St <> nil then
+  begin
+    SetLength(Result, St.CodeCount);
+    for I := 0 to St.CodeCount - 1 do
+      Result[I] := St.Codes[I].Clone;
+  end;
+  for I := 0 to P.Count - 1 do
+    if IsLeadingStyleCode(P, I) then
+    begin
+      C := P[I].Clone;
+      J := 0;
+      while (J <= High(Result)) and (StyleCodeKey(Result[J]) <> StyleCodeKey(C)) do
+        Inc(J);
+      if J > High(Result) then
+        SetLength(Result, J + 1)
+      else
+        Result[J].Free;
+      Result[J] := C;
+    end;
+end;
+
+{ Gives the caret's paragraph the style AStyle (in place of any other) and
+  removes the codes at its start that the style now holds, unless what such a
+  code sets carries on into the text of the next paragraph (removing it would
+  change that text). }
+procedure TEditor.PutStyleOnParagraphInAction(const AStyle: IParagraphStyle);
+var
+  PI, EI: Integer;
+  P, Q: TParagraph;
+  S: TFormattingState;
+  Drop: array of Boolean;
+begin
+  PI := FCaret.Paragraph;
+  P := FDoc.Paragraphs[PI];
+  { The state where the next paragraph's text starts, as it is now. }
+  S := FDoc.GetFormattingAt(FDoc.SlotToPosition(PI, 0));
+  for EI := 0 to P.Count - 1 do
+    ApplyElement(S, P[EI]);
+  EndParagraph(S);
+  if PI + 1 < FDoc.ParagraphCount then
+  begin
+    Q := FDoc.Paragraphs[PI + 1];
+    for EI := 0 to Q.Count - 1 do
+      if Q[EI].IsCode then
+        ApplyElement(S, Q[EI])
+      else
+        Break;
+  end;
+  Drop := nil;
+  SetLength(Drop, P.Count);
+  for EI := 0 to P.Count - 1 do
+    Drop[EI] := (P[EI].Kind = ikStyle) or (IsLeadingStyleCode(P, EI) and
+      ((PI + 1 >= FDoc.ParagraphCount) or
+       (S.Sources[StyleCodeProperty(P[EI])].ElementID <> P[EI].ID)));
+  for EI := P.Count - 1 downto 0 do
+    if Drop[EI] then
+    begin
+      AdjustForRemove(PI, ElementSlotOf(P, EI));
+      Exec(TRemoveElementCommand.Create(FDoc, PI, EI));
+    end;
+  Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(PI, 0),
+    TStyleElement.Create(AStyle)));
+  AdjustForInsert(PI, 0);
+  FGoal := -1;
+end;
+
+function TEditor.NewStyleFromParagraph(const AName: UnicodeString): IParagraphStyle;
+var
+  Codes: TInlineElementArray;
+  I: Integer;
+begin
+  Codes := ParagraphStyleCodes(FCaret.Paragraph);
+  try
+    Result := TParagraphStyle.Create(FDoc.NewStyleId, AName, False);
+    Result.SetCodes(Codes);
+  finally
+    for I := 0 to High(Codes) do
+      Codes[I].Free;
+  end;
+  BeginAction('New style', False);
+  try
+    Exec(TStyleListCommand.Create(FDoc, Result, False));
+    PutStyleOnParagraphInAction(Result);
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
+end;
+
+procedure TEditor.UpdateStyleFromParagraph(const AStyle: IParagraphStyle);
+var
+  Codes: TInlineElementArray;
+  I: Integer;
+begin
+  Codes := ParagraphStyleCodes(FCaret.Paragraph);
+  try
+    BeginAction('Update style', False);
+    try
+      Exec(TSetStyleCommand.Create(FDoc, AStyle, AStyle.Name, Codes));
+      PutStyleOnParagraphInAction(AStyle);
+      EndAction;
+    except
+      AbortAction;
+      raise;
+    end;
+  finally
+    for I := 0 to High(Codes) do
+      Codes[I].Free;
+  end;
+end;
+
+{ The codes of a style, not copied. }
+function StyleCodes(const AStyle: IParagraphStyle): TInlineElementArray;
+var
+  I: Integer;
+begin
+  Result := nil;
+  SetLength(Result, AStyle.CodeCount);
+  for I := 0 to AStyle.CodeCount - 1 do
+    Result[I] := AStyle.Codes[I];
+end;
+
+procedure TEditor.RenameStyle(const AStyle: IParagraphStyle; const AName: UnicodeString);
+begin
+  if AName = AStyle.Name then
+    Exit;
+  BeginAction('Rename style', False);
+  try
+    Exec(TSetStyleCommand.Create(FDoc, AStyle, AName, StyleCodes(AStyle)));
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
+end;
+
+procedure TEditor.ResetStyle(const AStyle: IParagraphStyle);
+var
+  Orig: IParagraphStyle;
+begin
+  Orig := NewBuiltinStyle(AStyle.Id);
+  if Orig = nil then
+    Exit;
+  BeginAction('Reset style', False);
+  try
+    Exec(TSetStyleCommand.Create(FDoc, AStyle, Orig.Name, StyleCodes(Orig)));
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
+end;
+
+procedure TEditor.ReplaceElementInAction(AParagraph, AElement: Integer; ANew: TInlineElement);
+var
+  Slot: Integer;
+begin
+  Slot := ElementSlotOf(FDoc.Paragraphs[AParagraph], AElement);
+  Exec(TRemoveElementCommand.Create(FDoc, AParagraph, AElement));
+  Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(AParagraph, Slot), ANew));
+end;
+
+{ The content document of a header, footer or footnote code, or nil. }
+function ContentOf(E: TInlineElement): TDocument;
+begin
+  if E.Kind = ikHeaderFooter then
+    Result := THeaderFooterElement(E).Content
+  else if E.Kind = ikFootnote then
+    Result := TFootnoteElement(E).Content
+  else
+    Result := nil;
+end;
+
+{ Removes AStyle's codes from ADoc; True when there were any. }
+function StripStyle(ADoc: TDocument; const AStyle: IParagraphStyle): Boolean;
+var
+  PI, EI: Integer;
+  P: TParagraph;
+begin
+  Result := False;
+  if ADoc = nil then
+    Exit;
+  for PI := 0 to ADoc.ParagraphCount - 1 do
+  begin
+    P := ADoc.Paragraphs[PI];
+    for EI := P.Count - 1 downto 0 do
+      if (P[EI].Kind = ikStyle) and (TStyleElement(P[EI]).Style = AStyle) then
+      begin
+        ADoc.RemoveElement(PI, EI);
+        Result := True;
+      end;
+  end;
+end;
+
+function UsesStyle(ADoc: TDocument; const AStyle: IParagraphStyle): Boolean;
+var
+  PI, EI: Integer;
+  P: TParagraph;
+begin
+  if ADoc <> nil then
+    for PI := 0 to ADoc.ParagraphCount - 1 do
+    begin
+      P := ADoc.Paragraphs[PI];
+      for EI := 0 to P.Count - 1 do
+        if (P[EI].Kind = ikStyle) and (TStyleElement(P[EI]).Style = AStyle) then
+          Exit(True);
+    end;
+  Result := False;
+end;
+
+procedure TEditor.DeleteStyle(const AStyle: IParagraphStyle);
+var
+  PI, EI: Integer;
+  P: TParagraph;
+  E, NewE: TInlineElement;
+begin
+  if AStyle.Builtin then
+    raise EDocumentError.Create('A built-in style cannot be deleted');
+  BeginAction('Delete style', False);
+  try
+    for PI := FDoc.ParagraphCount - 1 downto 0 do
+    begin
+      P := FDoc.Paragraphs[PI];
+      for EI := P.Count - 1 downto 0 do
+      begin
+        E := P[EI];
+        if (E.Kind = ikStyle) and (TStyleElement(E).Style = AStyle) then
+        begin
+          AdjustForRemove(PI, ElementSlotOf(P, EI));
+          Exec(TRemoveElementCommand.Create(FDoc, PI, EI));
+        end
+        else if UsesStyle(ContentOf(E), AStyle) then
+        begin
+          NewE := E.Clone;
+          StripStyle(ContentOf(NewE), AStyle);
+          ReplaceElementInAction(PI, EI, NewE);
+        end;
+      end;
+    end;
+    Exec(TStyleListCommand.Create(FDoc, AStyle, True));
+    FGoal := -1;
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
 end;
 
 { The list style and level of each paragraph A..B, in one pass. }

@@ -40,6 +40,11 @@ type
     procedure MergedParagraphKeepsTheFirstStyle;
     procedure UndoRemovesTheStyle;
     procedure PlainTextIgnoresStyles;
+    procedure NewStyleTakesTheLeadingCodes;
+    procedure LeadingCodeThatCarriesOnStays;
+    procedure UpdateStyleChangesEveryUse;
+    procedure RenameAndResetAreUndoable;
+    procedure DeleteStyleMakesBodyTextEverywhere;
   end;
 
 implementation
@@ -390,6 +395,180 @@ begin
   Doc.AppendText(Doc.Paragraphs[0], 'Heading');
   Doc.AppendText(Doc.AppendParagraph, 'Body');
   AssertU('text', 'Heading' + #10 + 'Body' + #10, DocumentToText(Doc, #10));
+end;
+
+procedure TStyleTests.NewStyleTakesTheLeadingCodes;
+var
+  Ed: TEditor;
+  St: IParagraphStyle;
+  N: Integer;
+begin
+  Doc.AppendElement(Doc.Paragraphs[0], TAlignmentElement.Create(paCenter));
+  Doc.AppendElement(Doc.Paragraphs[0], TToggleElement.Create(tgBold, True));
+  Doc.AppendText(Doc.Paragraphs[0], 'Chapter');
+  Doc.AppendElement(Doc.Paragraphs[0], TToggleElement.Create(tgBold, False));
+  Doc.AppendElement(Doc.AppendParagraph, TAlignmentElement.Create(paStart));
+  Doc.AppendText(Doc.Paragraphs[1], 'body');
+  N := Doc.StyleCount;
+  Ed := TEditor.Create(Doc);
+  try
+    Ed.SetCaret(0, 3, False);
+    St := Ed.NewStyleFromParagraph('Chapter heading');
+    AssertEquals('listed', N + 1, Doc.StyleCount);
+    AssertU('id', 'User1', St.Id);
+    AssertEquals('two codes', 2, St.CodeCount);
+    AssertTrue('style first', TStyleElement(Doc.Paragraphs[0][0]).Style = St);
+    AssertTrue('then the text', Doc.Paragraphs[0][1].Kind = ikText);
+    AssertTrue('bold', TextState(0).Bold);
+    AssertTrue('centred', TextState(0).Alignment = paCenter);
+    AssertFalse('body not bold', TextState(1).Bold);
+    AssertTrue('body not centred', TextState(1).Alignment = paStart);
+    AssertTrue('at caret', Ed.ParagraphStyleAtCaret = St);
+    Ed.Undo;
+    AssertEquals('unlisted', N, Doc.StyleCount);
+    AssertTrue('codes back', Doc.Paragraphs[0][0].Kind = ikAlignment);
+    AssertEquals('all of them', 4, Doc.Paragraphs[0].Count);
+  finally
+    Ed.Free;
+  end;
+end;
+
+procedure TStyleTests.LeadingCodeThatCarriesOnStays;
+var
+  Ed: TEditor;
+begin
+  Doc.AppendElement(Doc.Paragraphs[0], TAlignmentElement.Create(paCenter));
+  Doc.AppendText(Doc.Paragraphs[0], 'one');
+  Doc.AppendText(Doc.AppendParagraph, 'two');
+  Ed := TEditor.Create(Doc);
+  try
+    Ed.SetCaret(0, 2, False);
+    Ed.NewStyleFromParagraph('Centred');
+    AssertEquals('style and code', 3, Doc.Paragraphs[0].Count);
+    AssertTrue('the code stays', Doc.Paragraphs[0][1].Kind = ikAlignment);
+    AssertTrue('two still centred', TextState(1).Alignment = paCenter);
+  finally
+    Ed.Free;
+  end;
+end;
+
+procedure TStyleTests.UpdateStyleChangesEveryUse;
+var
+  Ed: TEditor;
+  H1: IParagraphStyle;
+  I: Integer;
+  Relative: Boolean;
+begin
+  H1 := Doc.FindStyle(StyleHeading1);
+  Doc.AppendElement(Doc.Paragraphs[0], TStyleElement.Create(H1));
+  Doc.AppendText(Doc.Paragraphs[0], 'One');
+  Doc.AppendText(Doc.AppendParagraph, 'body');
+  Doc.AppendElement(Doc.AppendParagraph, TStyleElement.Create(H1));
+  Doc.AppendText(Doc.Paragraphs[2], 'Two');
+  Ed := TEditor.Create(Doc);
+  try
+    Ed.SetCaret(0, 2, False);
+    Ed.SetSpacing(12, 6, 1);
+    AssertEquals('spacing code added', 3, Doc.Paragraphs[0].Count);
+    Ed.UpdateStyleFromParagraph(H1);
+    AssertEquals('style has spacing', 3, H1.CodeCount);
+    Relative := False;
+    for I := 0 to H1.CodeCount - 1 do
+      if H1.Codes[I].Kind = ikFontSize then
+        Relative := TFontSizeElement(H1.Codes[I]).Size.Mode = fsmRelative;
+    AssertTrue('size still relative', Relative);
+    AssertEquals('code moved into the style', 2, Doc.Paragraphs[0].Count);
+    AssertEquals('one spaced', 12, TextState(0).SpaceBefore, 1e-9);
+    AssertEquals('body not', 0, TextState(1).SpaceBefore, 1e-9);
+    AssertEquals('two spaced too', 12, TextState(2).SpaceBefore, 1e-9);
+    Ed.Undo;
+    AssertEquals('style back', 2, H1.CodeCount);
+    AssertEquals('code back', 3, Doc.Paragraphs[0].Count);
+    AssertEquals('two not spaced', 0, TextState(2).SpaceBefore, 1e-9);
+  finally
+    Ed.Free;
+  end;
+end;
+
+procedure TStyleTests.RenameAndResetAreUndoable;
+var
+  Ed: TEditor;
+  H2: IParagraphStyle;
+begin
+  H2 := Doc.FindStyle(StyleHeading2);
+  Doc.AppendText(Doc.Paragraphs[0], 'x');
+  Ed := TEditor.Create(Doc);
+  try
+    Ed.RenameStyle(H2, 'Section');
+    AssertU('renamed', 'Section', H2.Name);
+    AssertTrue('found by name', Doc.FindStyleByName('SECTION') = H2);
+    Ed.Undo;
+    AssertU('name back', 'Heading 2', H2.Name);
+    Ed.Redo;
+    Ed.UpdateStyleFromParagraph(H2);
+    AssertEquals('emptied: x has no codes', 0, H2.CodeCount);
+    Ed.ResetStyle(H2);
+    AssertU('reset name', 'Heading 2', H2.Name);
+    AssertEquals('reset codes', 2, H2.CodeCount);
+    Ed.Undo;
+    AssertU('reset undone', 'Section', H2.Name);
+  finally
+    Ed.Free;
+  end;
+end;
+
+procedure TStyleTests.DeleteStyleMakesBodyTextEverywhere;
+var
+  Ed: TEditor;
+  St: IParagraphStyle;
+  Content: TDocument;
+  N: Integer;
+
+  function HeaderContent: TDocument;
+  var
+    EI: Integer;
+  begin
+    Result := nil;
+    for EI := 0 to Doc.Paragraphs[1].Count - 1 do
+      if Doc.Paragraphs[1][EI].Kind = ikHeaderFooter then
+        Result := THeaderFooterElement(Doc.Paragraphs[1][EI]).Content;
+    AssertNotNull('header', Result);
+  end;
+
+begin
+  Doc.AppendElement(Doc.Paragraphs[0], TToggleElement.Create(tgItalic, True));
+  Doc.AppendText(Doc.Paragraphs[0], 'mine');
+  Doc.AppendText(Doc.AppendParagraph, 'body');
+  N := Doc.StyleCount;
+  Ed := TEditor.Create(Doc);
+  try
+    Ed.SetCaret(0, 1, False);
+    St := Ed.NewStyleFromParagraph('Mine');
+    Content := NewContentDocument(Doc.Defaults);
+    Content.ShareStyles(Doc);
+    Content.AppendElement(Content.Paragraphs[0], TStyleElement.Create(St));
+    Content.AppendText(Content.Paragraphs[0], 'head');
+    Ed.SetCaret(1, 0, False);
+    Ed.InsertCode(THeaderFooterElement.Create(hfHeaderA, hoEveryPage, Content));
+    try
+      Ed.DeleteStyle(Doc.FindStyle(StyleHeading1));
+      Fail('a built-in style was deleted');
+    except
+      on EDocumentError do ;
+    end;
+    Ed.DeleteStyle(St);
+    AssertEquals('unlisted', N, Doc.StyleCount);
+    { The italic code carries on into "body", so it stayed. }
+    AssertTrue('body text', Doc.Paragraphs[0][0].Kind = ikToggle);
+    AssertEquals('no style code', 2, Doc.Paragraphs[0].Count);
+    AssertEquals('header too', 1, HeaderContent.Paragraphs[0].Count);
+    Ed.Undo;
+    AssertEquals('listed again', N + 1, Doc.StyleCount);
+    AssertTrue('style back', TStyleElement(Doc.Paragraphs[0][0]).Style = St);
+    AssertTrue('in the header too', TStyleElement(HeaderContent.Paragraphs[0][0]).Style = St);
+  finally
+    Ed.Free;
+  end;
 end;
 
 initialization

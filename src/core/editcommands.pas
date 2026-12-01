@@ -106,6 +106,38 @@ type
     procedure Undo; override;
   end;
 
+  TInlineElementArray = array of TInlineElement;
+
+  { Gives a paragraph style a new name and new codes (the codes are copied). }
+  TSetStyleCommand = class(TEditCommand)
+  private
+    FStyle: IParagraphStyle;
+    FOldName, FNewName: UnicodeString;
+    FOldCodes, FNewCodes: TInlineElementArray;
+    procedure Put(const AName: UnicodeString; const ACodes: array of TInlineElement);
+  public
+    constructor Create(ADoc: TDocument; const AStyle: IParagraphStyle;
+      const AName: UnicodeString; const ACodes: array of TInlineElement);
+    destructor Destroy; override;
+    procedure Redo; override;
+    procedure Undo; override;
+  end;
+
+  { Adds a paragraph style to the document's list, or (ARemove) takes it out;
+    the opposite puts it back where it was. }
+  TStyleListCommand = class(TEditCommand)
+  private
+    FStyle: IParagraphStyle;
+    FRemove: Boolean;
+    FIndex: Integer;
+    procedure DoAdd;
+    procedure DoRemove;
+  public
+    constructor Create(ADoc: TDocument; const AStyle: IParagraphStyle; ARemove: Boolean);
+    procedure Redo; override;
+    procedure Undo; override;
+  end;
+
   TSplitParagraphCommand = class(TEditCommand)
   private
     FPos: TDocumentPosition;
@@ -350,6 +382,103 @@ procedure TSetDocumentSettingsCommand.Undo;
 begin
   FDoc.Title := FOldTitle;
   FDoc.LegalFiling := FOldLegal;
+end;
+
+{ TSetStyleCommand }
+
+function CopyCodes(const ACodes: array of TInlineElement): TInlineElementArray;
+var
+  I: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(ACodes));
+  for I := 0 to High(ACodes) do
+    Result[I] := ACodes[I].Clone;
+end;
+
+constructor TSetStyleCommand.Create(ADoc: TDocument; const AStyle: IParagraphStyle;
+  const AName: UnicodeString; const ACodes: array of TInlineElement);
+var
+  I: Integer;
+begin
+  inherited Create(ADoc);
+  FStyle := AStyle;
+  FNewName := AName;
+  FNewCodes := CopyCodes(ACodes);
+  FOldName := AStyle.Name;
+  SetLength(FOldCodes, AStyle.CodeCount);
+  for I := 0 to AStyle.CodeCount - 1 do
+    FOldCodes[I] := AStyle.Codes[I].Clone;
+end;
+
+destructor TSetStyleCommand.Destroy;
+var
+  I: Integer;
+begin
+  for I := 0 to High(FOldCodes) do
+    FOldCodes[I].Free;
+  for I := 0 to High(FNewCodes) do
+    FNewCodes[I].Free;
+  inherited Destroy;
+end;
+
+procedure TSetStyleCommand.Put(const AName: UnicodeString;
+  const ACodes: array of TInlineElement);
+begin
+  FStyle.Name := AName;
+  FStyle.SetCodes(ACodes);
+  FDoc.StylesChanged;
+end;
+
+procedure TSetStyleCommand.Redo;
+begin
+  Put(FNewName, FNewCodes);
+end;
+
+procedure TSetStyleCommand.Undo;
+begin
+  Put(FOldName, FOldCodes);
+end;
+
+{ TStyleListCommand }
+
+constructor TStyleListCommand.Create(ADoc: TDocument; const AStyle: IParagraphStyle;
+  ARemove: Boolean);
+begin
+  inherited Create(ADoc);
+  FStyle := AStyle;
+  FRemove := ARemove;
+  FIndex := ADoc.StyleCount;
+end;
+
+procedure TStyleListCommand.DoAdd;
+begin
+  FDoc.InsertStyle(FIndex, FStyle);
+end;
+
+procedure TStyleListCommand.DoRemove;
+begin
+  FIndex := FDoc.IndexOfStyle(FStyle.Id);
+  if FIndex >= 0 then
+    FDoc.RemoveStyle(FStyle.Id)
+  else
+    FIndex := FDoc.StyleCount;
+end;
+
+procedure TStyleListCommand.Redo;
+begin
+  if FRemove then
+    DoRemove
+  else
+    DoAdd;
+end;
+
+procedure TStyleListCommand.Undo;
+begin
+  if FRemove then
+    DoAdd
+  else
+    DoRemove;
 end;
 
 { TSplitParagraphCommand }

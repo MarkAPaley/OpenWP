@@ -144,6 +144,14 @@ type
     procedure AddStyle(const AStyle: IParagraphStyle);
     { Removes the style with this Id (codes that use it keep it alive). }
     procedure RemoveStyle(const AId: UnicodeString);
+    { The position of the style with this Id in the list, or -1. }
+    function IndexOfStyle(const AId: UnicodeString): Integer;
+    { Puts a style at a position in the list (undo of a removal). }
+    procedure InsertStyle(AIndex: Integer; const AStyle: IParagraphStyle);
+    { The style with this name, ignoring case, or nil. }
+    function FindStyleByName(const AName: UnicodeString): IParagraphStyle;
+    { An Id no style has yet, for a style the user makes: "User1", "User2"... }
+    function NewStyleId: UnicodeString;
     { Replaces the whole list (loaders). }
     procedure SetStyles(const AStyles: TParagraphStyleArray);
     { Uses the same style objects as ASource (a header, footer or footnote
@@ -514,6 +522,51 @@ begin
       StylesChanged;
       Exit;
     end;
+end;
+
+function TDocument.IndexOfStyle(const AId: UnicodeString): Integer;
+begin
+  for Result := 0 to High(FStyles) do
+    if FStyles[Result].Id = AId then
+      Exit;
+  Result := -1;
+end;
+
+procedure TDocument.InsertStyle(AIndex: Integer; const AStyle: IParagraphStyle);
+var
+  J: Integer;
+begin
+  if AIndex < 0 then
+    AIndex := 0;
+  if AIndex > Length(FStyles) then
+    AIndex := Length(FStyles);
+  SetLength(FStyles, Length(FStyles) + 1);
+  for J := High(FStyles) downto AIndex + 1 do
+    FStyles[J] := FStyles[J - 1];
+  FStyles[AIndex] := AStyle;
+  StylesChanged;
+end;
+
+function TDocument.FindStyleByName(const AName: UnicodeString): IParagraphStyle;
+var
+  I: Integer;
+  N: UnicodeString;
+begin
+  N := WideLowerCase(Trim(AName));
+  for I := 0 to High(FStyles) do
+    if WideLowerCase(FStyles[I].Name) = N then
+      Exit(FStyles[I]);
+  Result := nil;
+end;
+
+function TDocument.NewStyleId: UnicodeString;
+var
+  N: Integer;
+begin
+  N := 1;
+  while FindStyle('User' + UnicodeString(IntToStr(N))) <> nil do
+    Inc(N);
+  Result := 'User' + UnicodeString(IntToStr(N));
 end;
 
 procedure TDocument.SetStyles(const AStyles: TParagraphStyleArray);

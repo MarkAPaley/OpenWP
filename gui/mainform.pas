@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, SystemPaper, SystemLocale, ParagraphStyles;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog;
 
 type
   TMainForm = class(TForm)
@@ -32,6 +32,7 @@ type
     FMiShowCodes, FMiPage: TMenuItem;
     FMiAddressFont: TMenuItem;      { Labels > Use address font; names the font }
     FMiStyle: TMenuItem;            { Format > Paragraph style, one item per style }
+    FStyleMenuRevision: Integer;    { FDoc.StylesRevision when FMiStyle was built }
     FFileName: string;
     FModified: Boolean;
     FSettings: TAppSettings;
@@ -81,6 +82,7 @@ type
     procedure DocumentReplaced;
     procedure RebuildStyleMenu;
     procedure DoStyleItem(Sender: TObject);
+    procedure DoEditStyles(Sender: TObject);
     procedure CheckBackupsOnStart(Data: PtrInt);
     procedure DoBackupSettings(Sender: TObject);
     procedure OfferShortcut;
@@ -867,6 +869,9 @@ begin
   end;
   FView.DocumentChanged;
   FCodes.DocumentChanged;
+  { Undo can bring back, rename or take away a style. }
+  if FDoc.StylesRevision <> FStyleMenuRevision then
+    RebuildStyleMenu;
   UpdateCaption;
 end;
 
@@ -1321,6 +1326,21 @@ var
   St: IParagraphStyle;
   Item: TMenuItem;
 
+  { The name with & before ALetter if it has one, otherwise "(&X)" after it. }
+  function Lettered(const ASt: IParagraphStyle; ALetter: Char): string;
+  var
+    K: Integer;
+  begin
+    Result := StringReplace(UTF8Encode(ASt.Name), '&', '&&', [rfReplaceAll]);
+    for K := 1 to Length(Result) do
+      if UpCase(Result[K]) = ALetter then
+      begin
+        Insert('&', Result, K);
+        Exit;
+      end;
+    Result := Result + ' (&' + ALetter + ')';
+  end;
+
   function WithLetter(const AName: string): string;
   var
     K: Integer;
@@ -1341,26 +1361,30 @@ var
 
 begin
   FMiStyle.Clear;
-  Used := ['B', 'T', '1', '2', '3', 'Q'];
+  FStyleMenuRevision := FDoc.StylesRevision;
+  Used := ['B', 'T', '1', '2', '3', 'Q', 'E'];
   Item := AddItem(FMiStyle, '&Body text (no style)', @DoStyleItem);
   Item.Tag := -1;
   for I := 0 to FDoc.StyleCount - 1 do
   begin
     St := FDoc.Styles[I];
+    { The built-in styles keep their letters and keys under any name. }
     if St.Id = StyleTitle then
-      Item := AddItem(FMiStyle, '&Title', @DoStyleItem)
+      Item := AddItem(FMiStyle, Lettered(St, 'T'), @DoStyleItem)
     else if St.Id = StyleHeading1 then
-      Item := AddItem(FMiStyle, 'Heading &1', @DoStyleItem, VK_1, [ssCtrl])
+      Item := AddItem(FMiStyle, Lettered(St, '1'), @DoStyleItem, VK_1, [ssCtrl])
     else if St.Id = StyleHeading2 then
-      Item := AddItem(FMiStyle, 'Heading &2', @DoStyleItem, VK_2, [ssCtrl])
+      Item := AddItem(FMiStyle, Lettered(St, '2'), @DoStyleItem, VK_2, [ssCtrl])
     else if St.Id = StyleHeading3 then
-      Item := AddItem(FMiStyle, 'Heading &3', @DoStyleItem, VK_3, [ssCtrl])
+      Item := AddItem(FMiStyle, Lettered(St, '3'), @DoStyleItem, VK_3, [ssCtrl])
     else if St.Id = StyleQuote then
-      Item := AddItem(FMiStyle, '&Quote', @DoStyleItem)
+      Item := AddItem(FMiStyle, Lettered(St, 'Q'), @DoStyleItem)
     else
       Item := AddItem(FMiStyle, WithLetter(UTF8Encode(St.Name)), @DoStyleItem);
     Item.Tag := I;
   end;
+  AddItem(FMiStyle, '-', nil);
+  AddItem(FMiStyle, '&Edit styles...', @DoEditStyles);
 end;
 
 procedure TMainForm.DoStyleItem(Sender: TObject);
@@ -1372,6 +1396,15 @@ begin
     FEditor.SetParagraphStyle(FDoc.Styles[I])
   else
     FEditor.SetParagraphStyle(nil);
+end;
+
+procedure TMainForm.DoEditStyles(Sender: TObject);
+begin
+  ShowStylesWindow(FEditor, FDoc);
+  if FDoc.StylesRevision <> FStyleMenuRevision then
+    RebuildStyleMenu;
+  if FView.CanFocus then
+    FView.SetFocus;
 end;
 
 procedure TMainForm.DocumentReplaced;
@@ -3166,6 +3199,7 @@ begin
     mrNo:
       begin
         Src := NewContentDocument(FDoc.Defaults);
+  Src.ShareStyles(FDoc);
         try
           Occ := hoEveryPage;
           if EditContent(HFNames[Which], ckHeaderFooter, Src, Occ, NewDoc) then
@@ -3187,6 +3221,7 @@ var
   Occ: THFOccurrence;
 begin
   Src := NewContentDocument(FDoc.Defaults);
+        Src.ShareStyles(FDoc);
   try
     Occ := hoEveryPage;
     if EditContent('Footnote', ckFootnote, Src, Occ, NewDoc) then
