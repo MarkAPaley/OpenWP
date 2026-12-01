@@ -8,9 +8,9 @@ unit MakeFit;
   chosen things change together by one amount T:
 
       T = 0     the document as it is
-      T = 1     the most it will shrink: font size x 0.70, line spacing x 0.90
-                (never below 0.9), margins x 0.60 (never below half an inch
-                unless they already were)
+      T = 1     the most it will shrink: font size x 0.70, line spacing x 0.90,
+                margins x 0.60, each never below its chosen minimum (by
+                default 4 points, 0.9 and half an inch) unless it already was
       T = -1    the most it will grow (only when enlarging is allowed): font
                 size x 1.30, line spacing x 1.10, margins x 1.40
 
@@ -21,6 +21,11 @@ unit MakeFit;
   size, line spacing and page setup code already in the text, are replaced.
   Relative sizes (150%) follow the base size.  Values are rounded to a tenth of
   a point, a hundredth of a line and a hundredth of an inch.
+
+  The minimums are there for documents with rules to keep, such as court
+  filings that must be double-spaced in 12 point type with inch margins.  The
+  report lists every value that changed, old and new, so the result can be
+  checked against such rules.
 
   Not touched: pictures, paragraph spacing, indents and tab stops. }
 
@@ -39,6 +44,10 @@ type
     SideMargins: Boolean;       { left and right }
     TopBottomMargins: Boolean;
     AllowEnlarge: Boolean;      { grow the text to fill the pages when it is short }
+    { Shrinking never goes below these, unless a value already was lower. }
+    MinFontSize: Double;        { points, at least MinFontPoints }
+    MinLineSpacing: Double;     { lines, above zero }
+    MinMargin: Double;          { points, not negative }
   end;
 
   TFitOutcome = (
@@ -46,17 +55,28 @@ type
     foAlreadyFits,     { nothing to do }
     foCannotFit,       { even the limits do not give that many pages }
     foNothingChosen,   { no adjustment was selected }
-    foNotAvailable     { labels and envelopes }
+    foNotAvailable,    { labels and envelopes }
+    foBadMinimums      { a minimum is out of range, see CheckFitMinimums }
   );
 
   TFitReport = record
     Outcome: TFitOutcome;
     PagesBefore, PagesAfter: Integer;
     Amount: Double;              { T, see above }
-    Message: string;
+    Message: string;             { includes Changes when fitted }
+    Changes: string;             { one line per kind: "Font size: 12 -> 11.2 pt" }
   end;
 
+const
+  MinFontPoints = 4.0;           { the smallest minimum font size allowed }
+  DefaultMinFontSize = 4.0;
+  DefaultMinLineSpacing = 0.9;
+  DefaultMinMargin = 36.0;       { half an inch }
+
 function DefaultFitOptions(APages: Integer): TFitOptions;
+
+{ An empty string when the minimums are usable, else what is wrong. }
+function CheckFitMinimums(const AOptions: TFitOptions): string;
 
 { Pages the document takes when measured with AMeasurer (as the PDF does). }
 function PageCountOf(ADoc: TDocument; AMeasurer: TTextMeasurer): Integer;
@@ -78,10 +98,8 @@ const
   MaxShrinkFont = 0.30;        { font x 0.70 at T = 1, x 1.30 at T = -1 }
   MaxShrinkSpacing = 0.10;
   MaxShrinkMargin = 0.40;
-  MinLineSpacing = 0.9;
-  MinMargin = 36.0;            { half an inch }
-  MinFontPoints = 4.0;
   BisectionSteps = 16;
+  MaxListed = 4;               { distinct changes listed per kind }
 
 type
   TItemKind = (fkSize, fkLine, fkPaper);
@@ -115,6 +133,8 @@ type
     function NewLine(const AItem: TFitItem; T: Double): Double;
     function NewSetup(const ASetup: TPageSetup; T: Double): TPageSetup;
     function Changes: Boolean;
+    { What amount T changes, one line per chosen kind (see TFitReport). }
+    function Describe(T: Double): string;
   end;
 
 function DefaultFitOptions(APages: Integer): TFitOptions;
@@ -125,6 +145,33 @@ begin
   Result.SideMargins := True;
   Result.TopBottomMargins := True;
   Result.AllowEnlarge := False;
+  Result.MinFontSize := DefaultMinFontSize;
+  Result.MinLineSpacing := DefaultMinLineSpacing;
+  Result.MinMargin := DefaultMinMargin;
+end;
+
+function CheckFitMinimums(const AOptions: TFitOptions): string;
+begin
+  Result := '';
+  if (AOptions.MinFontSize < MinFontPoints) or (AOptions.MinFontSize > 200) then
+    Result := 'The smallest font size must be between 4 and 200 points.'
+  else if (AOptions.MinLineSpacing <= 0) or (AOptions.MinLineSpacing > 10) then
+    Result := 'The smallest line spacing must be above 0 and at most 10.'
+  else if (AOptions.MinMargin < 0) or (AOptions.MinMargin > 6 * 72) then
+    Result := 'The smallest margin must be between 0 and 6 inches.';
+end;
+
+{ The floor for a value when shrinking: the minimum, or the value itself when
+  it already was lower.  Shrinking never makes anything larger. }
+function Floored(AScaled, AOriginal, AMinimum: Double): Double;
+begin
+  Result := AScaled;
+  if AOriginal < AMinimum then
+    AMinimum := AOriginal;
+  if Result < AMinimum then
+    Result := AMinimum;
+  if Result > AOriginal then
+    Result := AOriginal;
 end;
 
 function FontFactor(T: Double): Double;
@@ -232,36 +279,36 @@ begin
   end;
 end;
 
+function ScaleFont(V, T, AMinimum: Double): Double;
+begin
+  Result := Round1(V * FontFactor(T));
+  if T > 0 then
+    Result := Floored(Result, V, AMinimum);
+end;
+
+function ScaleLine(V, T, AMinimum: Double): Double;
+begin
+  Result := Round2(V * SpacingFactor(T));
+  if T > 0 then
+    Result := Floored(Result, V, AMinimum);
+end;
+
+function ScaleMargin(M, T, AMinimum: Double): Double;
+begin
+  Result := Round(M * MarginFactor(T) / 72 * 100) / 100 * 72;   { hundredths of an inch }
+  if T > 0 then
+    Result := Floored(Result, M, AMinimum);
+end;
+
 function TFitState.NewSize(const AItem: TFitItem; T: Double): TFontSize;
 begin
   Result := AItem.Size;
-  Result.Value := Round1(AItem.Size.Value * FontFactor(T));
-  if Result.Value < MinFontPoints then
-    Result.Value := MinFontPoints;
+  Result.Value := ScaleFont(AItem.Size.Value, T, FOptions.MinFontSize);
 end;
 
 function TFitState.NewLine(const AItem: TFitItem; T: Double): Double;
 begin
-  Result := Round2(AItem.Line * SpacingFactor(T));
-  { Shrinking never goes below the minimum, unless it was lower already. }
-  if (T > 0) and (Result < MinLineSpacing) then
-    Result := Round2(MinLineSpacing);
-  if (T > 0) and (Result > AItem.Line) then
-    Result := AItem.Line;
-end;
-
-function ScaleMargin(M, T: Double): Double;
-begin
-  Result := M * MarginFactor(T);
-  if T > 0 then
-  begin
-    { Never below half an inch, unless the margin already was smaller. }
-    if Result < MinMargin then
-      Result := MinMargin;
-    if Result > M then
-      Result := M;
-  end;
-  Result := Round(Result / 72 * 100) / 100 * 72;     { hundredths of an inch }
+  Result := ScaleLine(AItem.Line, T, FOptions.MinLineSpacing);
 end;
 
 function TFitState.NewSetup(const ASetup: TPageSetup; T: Double): TPageSetup;
@@ -269,13 +316,13 @@ begin
   Result := ASetup;
   if FOptions.SideMargins then
   begin
-    Result.MarginLeft := ScaleMargin(ASetup.MarginLeft, T);
-    Result.MarginRight := ScaleMargin(ASetup.MarginRight, T);
+    Result.MarginLeft := ScaleMargin(ASetup.MarginLeft, T, FOptions.MinMargin);
+    Result.MarginRight := ScaleMargin(ASetup.MarginRight, T, FOptions.MinMargin);
   end;
   if FOptions.TopBottomMargins then
   begin
-    Result.MarginTop := ScaleMargin(ASetup.MarginTop, T);
-    Result.MarginBottom := ScaleMargin(ASetup.MarginBottom, T);
+    Result.MarginTop := ScaleMargin(ASetup.MarginTop, T, FOptions.MinMargin);
+    Result.MarginBottom := ScaleMargin(ASetup.MarginBottom, T, FOptions.MinMargin);
   end;
   { Enlarging could leave no room for text: keep the original then. }
   if not PageSetupValid(Result) then
@@ -286,19 +333,9 @@ function TFitState.NewDefaults(T: Double): TDocumentDefaults;
 begin
   Result := FDefaults;
   if FOptions.FontSize then
-  begin
-    Result.BaseFontSize := Round1(FDefaults.BaseFontSize * FontFactor(T));
-    if Result.BaseFontSize < MinFontPoints then
-      Result.BaseFontSize := MinFontPoints;
-  end;
+    Result.BaseFontSize := ScaleFont(FDefaults.BaseFontSize, T, FOptions.MinFontSize);
   if FOptions.LineSpacing then
-  begin
-    Result.LineSpacing := Round2(FDefaults.LineSpacing * SpacingFactor(T));
-    if (T > 0) and (Result.LineSpacing < MinLineSpacing) then
-      Result.LineSpacing := Round2(MinLineSpacing);
-    if (T > 0) and (Result.LineSpacing > FDefaults.LineSpacing) then
-      Result.LineSpacing := FDefaults.LineSpacing;
-  end;
+    Result.LineSpacing := ScaleLine(FDefaults.LineSpacing, T, FOptions.MinLineSpacing);
   if FOptions.SideMargins or FOptions.TopBottomMargins then
     Result.PageSetup := NewSetup(FDefaults.PageSetup, T);
 end;
@@ -343,6 +380,135 @@ begin
     FOptions.TopBottomMargins;
 end;
 
+{ ---- the report ---- }
+
+type
+  { The distinct old -> new pairs of one kind of value, in order of first
+    appearance. }
+  TPairList = record
+    Old, New: array of Double;
+    Count: Integer;
+  end;
+
+procedure AddPair(var AList: TPairList; AOld, ANew: Double);
+var
+  I: Integer;
+begin
+  for I := 0 to AList.Count - 1 do
+    if (Abs(AList.Old[I] - AOld) < 1e-6) and (Abs(AList.New[I] - ANew) < 1e-6) then
+      Exit;
+  if AList.Count = Length(AList.Old) then
+  begin
+    SetLength(AList.Old, AList.Count * 2 + 4);
+    SetLength(AList.New, AList.Count * 2 + 4);
+  end;
+  AList.Old[AList.Count] := AOld;
+  AList.New[AList.Count] := ANew;
+  Inc(AList.Count);
+end;
+
+const
+  Arrow: UnicodeString = ' → ';
+
+type
+  TValueText = function(V: Double): string;
+
+function PointsText(V: Double): string;
+begin
+  Result := string(FormatNumber(Round1(V))) + ' pt';
+end;
+
+function LinesText(V: Double): string;
+begin
+  Result := string(FormatNumber(Round2(V)));
+end;
+
+function InchesText(V: Double): string;
+begin
+  Result := string(FormatNumber(Round2(V / 72))) + '"';
+end;
+
+{ "Font size: 12 pt → 11.2 pt, 18 pt → 16.8 pt"; values that stay the same
+  are shown once, with "(unchanged)" when nothing of that kind changed. }
+function PairLine(const ACaption: string; const AList: TPairList;
+  AText: TValueText): string;
+var
+  I: Integer;
+  Any: Boolean;
+begin
+  Result := '';
+  if AList.Count = 0 then
+    Exit;
+  Any := False;
+  for I := 0 to AList.Count - 1 do
+    if Abs(AList.Old[I] - AList.New[I]) >= 1e-6 then
+      Any := True;
+  Result := ACaption + ': ';
+  for I := 0 to AList.Count - 1 do
+  begin
+    if I = MaxListed then
+    begin
+      Result := Result + ', and others';
+      Break;
+    end;
+    if I > 0 then
+      Result := Result + ', ';
+    if Abs(AList.Old[I] - AList.New[I]) < 1e-6 then
+      Result := Result + AText(AList.Old[I])
+    else
+      Result := Result + AText(AList.Old[I]) + string(UTF8Encode(Arrow)) +
+        AText(AList.New[I]);
+  end;
+  if not Any then
+    Result := Result + ' (unchanged)';
+  Result := Result + LineEnding;
+end;
+
+function TFitState.Describe(T: Double): string;
+var
+  Fonts, Lines, Sides, Ends: TPairList;
+  D: TDocumentDefaults;
+  I: Integer;
+
+  procedure AddSetup(const AOld, ANew: TPageSetup);
+  begin
+    if FOptions.SideMargins then
+    begin
+      AddPair(Sides, AOld.MarginLeft, ANew.MarginLeft);
+      AddPair(Sides, AOld.MarginRight, ANew.MarginRight);
+    end;
+    if FOptions.TopBottomMargins then
+    begin
+      AddPair(Ends, AOld.MarginTop, ANew.MarginTop);
+      AddPair(Ends, AOld.MarginBottom, ANew.MarginBottom);
+    end;
+  end;
+
+begin
+  Fonts := Default(TPairList);
+  Lines := Default(TPairList);
+  Sides := Default(TPairList);
+  Ends := Default(TPairList);
+  D := NewDefaults(T);
+  if FOptions.FontSize then
+    AddPair(Fonts, FDefaults.BaseFontSize, D.BaseFontSize);
+  if FOptions.LineSpacing then
+    AddPair(Lines, FDefaults.LineSpacing, D.LineSpacing);
+  if FOptions.SideMargins or FOptions.TopBottomMargins then
+    AddSetup(FDefaults.PageSetup, D.PageSetup);
+  for I := 0 to FCount - 1 do
+    case FItems[I].Kind of
+      fkSize: AddPair(Fonts, FItems[I].Size.Value, NewSize(FItems[I], T).Value);
+      fkLine: AddPair(Lines, FItems[I].Line, NewLine(FItems[I], T));
+      fkPaper: AddSetup(FItems[I].Setup, NewSetup(FItems[I].Setup, T));
+    end;
+  Result := PairLine('Font size', Fonts, @PointsText) +
+    PairLine('Line spacing', Lines, @LinesText) +
+    PairLine('Left and right margins', Sides, @InchesText) +
+    PairLine('Top and bottom margins', Ends, @InchesText);
+  Result := TrimRight(Result);
+end;
+
 { ---- the search ---- }
 
 function PagesAt(AState: TFitState; ADoc: TDocument; AMeasurer: TTextMeasurer;
@@ -379,6 +545,7 @@ begin
   Result.Outcome := foAlreadyFits;
   Result.Amount := 0;
   Result.Message := '';
+  Result.Changes := '';
   Result.PagesBefore := 0;
   Result.PagesAfter := 0;
 
@@ -386,6 +553,12 @@ begin
   begin
     Result.Outcome := foNotAvailable;
     Result.Message := 'Make It Fit is not available for labels and envelopes.';
+    Exit;
+  end;
+  Result.Message := CheckFitMinimums(AOptions);
+  if Result.Message <> '' then
+  begin
+    Result.Outcome := foBadMinimums;
     Exit;
   end;
   State := TFitState.Create(Doc, AOptions);
@@ -417,8 +590,9 @@ begin
       Result.Outcome := foCannotFit;
       Result.Amount := 1;
       Result.PagesAfter := Result.PagesBefore;
-      Result.Message := 'Even with every chosen adjustment at its limit the document ' +
-        'still needs ' + Plural(Pages) + ', not ' + Plural(AOptions.Pages) + '.';
+      Result.Message := 'Even with every chosen adjustment at its limit (or its ' +
+        'minimum) the document still needs ' + Plural(Pages) + ', not ' +
+        Plural(AOptions.Pages) + '.';
       Exit;
     end;
 
@@ -491,6 +665,7 @@ begin
     end;
     Result.Outcome := foFitted;
     Result.Amount := T;
+    Result.Changes := State.Describe(T);
     Result.PagesAfter := PageCountOf(Doc, AMeasurer);
     if T > 0 then
       Result.Message := 'The document now takes ' + Plural(Result.PagesAfter) +
@@ -498,6 +673,8 @@ begin
     else
       Result.Message := 'The text was enlarged: the document now takes ' +
         Plural(Result.PagesAfter) + ' (was ' + Plural(Result.PagesBefore) + ').';
+    if Result.Changes <> '' then
+      Result.Message := Result.Message + LineEnding + LineEnding + Result.Changes;
   finally
     State.Free;
   end;

@@ -36,6 +36,11 @@ type
     procedure MarginsKeepAHalfInch;
     procedure LineSpacingNeverBelowMinimum;
     procedure FactorsAtTheLimits;
+    procedure CourtMinimumsHold;
+    procedure ValueBelowMinimumIsKept;
+    procedure MinimumsCanStopTheFit;
+    procedure ReportListsTheChanges;
+    procedure BadMinimumsAreRefused;
   end;
 
 implementation
@@ -280,6 +285,114 @@ begin
   AssertEquals(0.9, SpacingFactor(1), 0.0001);
   AssertEquals(0.6, MarginFactor(1), 0.0001);
   AssertEquals(1.4, MarginFactor(-1), 0.0001);
+end;
+
+{ A double-spaced filing in 14 point with 1.25" margins, shrunk with a court's
+  minimums of 12 point, double spacing and inch margins. }
+procedure TMakeItFitTests.CourtMinimumsHold;
+var
+  D: TDocumentDefaults;
+  O: TFitOptions;
+  R: TFitReport;
+begin
+  D := Doc.Defaults;
+  D.BaseFontSize := 14;
+  D.LineSpacing := 2;
+  D.PageSetup.MarginLeft := 90;
+  D.PageSetup.MarginRight := 90;
+  D.PageSetup.MarginTop := 90;
+  D.PageSetup.MarginBottom := 90;
+  Doc.Defaults := D;
+  Fill(60);
+  O := Opt(PageCountOf(Doc, M) - 1);
+  O.MinFontSize := 12;
+  O.MinLineSpacing := 2;
+  O.MinMargin := 72;
+  R := MakeItFit(Ed, M, O);
+  AssertTrue('fitted', R.Outcome = foFitted);
+  AssertTrue('font not below 12', Doc.Defaults.BaseFontSize >= 12 - 0.0001);
+  AssertEquals('still double-spaced', 2.0, Doc.Defaults.LineSpacing, 0.0001);
+  AssertTrue('left not below an inch', Doc.Defaults.PageSetup.MarginLeft >= 72 - 0.0001);
+  AssertTrue('top not below an inch', Doc.Defaults.PageSetup.MarginTop >= 72 - 0.0001);
+end;
+
+procedure TMakeItFitTests.ValueBelowMinimumIsKept;
+var
+  O: TFitOptions;
+  R: TFitReport;
+  I: Integer;
+  Code: TFontSizeElement;
+begin
+  Fill(60);
+  Doc.InsertCode(Doc.SlotToPosition(1, 0), TFontSizeElement.Create(AbsoluteSize(10)));
+  O := Opt(PageCountOf(Doc, M) - 1);
+  O.MinFontSize := 11;
+  R := MakeItFit(Ed, M, O);
+  AssertTrue('fitted', R.Outcome = foFitted);
+  Code := nil;
+  for I := 0 to Doc.Paragraphs[1].Count - 1 do
+    if Doc.Paragraphs[1][I].Kind = ikFontSize then
+      Code := TFontSizeElement(Doc.Paragraphs[1][I]);
+  AssertTrue(Assigned(Code));
+  AssertEquals('10 point stays, not raised to 11', 10.0, Code.Size.Value, 0.0001);
+  AssertTrue('base not below 11', Doc.Defaults.BaseFontSize >= 11 - 0.0001);
+end;
+
+procedure TMakeItFitTests.MinimumsCanStopTheFit;
+var
+  O: TFitOptions;
+  R: TFitReport;
+begin
+  Fill(60);
+  O := Opt(PageCountOf(Doc, M) - 1);
+  O.MinFontSize := 12;
+  O.MinLineSpacing := 1;
+  O.MinMargin := 72;
+  R := MakeItFit(Ed, M, O);
+  AssertTrue('nothing may shrink', R.Outcome = foCannotFit);
+  AssertEquals('font unchanged', 12.0, Doc.Defaults.BaseFontSize, 0.0001);
+  AssertFalse('no undo step', Ed.CanUndo);
+end;
+
+procedure TMakeItFitTests.ReportListsTheChanges;
+var
+  D: TDocumentDefaults;
+  O: TFitOptions;
+  R: TFitReport;
+begin
+  D := Doc.Defaults;
+  D.LineSpacing := 2;
+  Doc.Defaults := D;
+  Fill(60);
+  O := Opt(PageCountOf(Doc, M) - 1);
+  O.MinLineSpacing := 2;
+  O.TopBottomMargins := False;
+  R := MakeItFit(Ed, M, O);
+  AssertTrue('fitted', R.Outcome = foFitted);
+  AssertTrue('font change listed: ' + R.Changes,
+    Pos('Font size: 12 pt → ' + string(FormatNumber(Doc.Defaults.BaseFontSize)) + ' pt',
+    R.Changes) > 0);
+  AssertTrue('spacing unchanged: ' + R.Changes, Pos('Line spacing: 2 (unchanged)', R.Changes) > 0);
+  AssertTrue('side margins listed', Pos('Left and right margins: 1"', R.Changes) > 0);
+  AssertEquals('top and bottom not chosen, not listed', 0, Pos('Top and bottom', R.Changes));
+  AssertTrue('in the message', Pos(R.Changes, R.Message) > 0);
+end;
+
+procedure TMakeItFitTests.BadMinimumsAreRefused;
+var
+  O: TFitOptions;
+begin
+  Fill(60);
+  O := Opt(1);
+  O.MinFontSize := 2;
+  AssertTrue('font', MakeItFit(Ed, M, O).Outcome = foBadMinimums);
+  O := Opt(1);
+  O.MinLineSpacing := 0;
+  AssertTrue('line', MakeItFit(Ed, M, O).Outcome = foBadMinimums);
+  O := Opt(1);
+  O.MinMargin := -1;
+  AssertTrue('margin', MakeItFit(Ed, M, O).Outcome = foBadMinimums);
+  AssertEquals('defaults are fine', '', CheckFitMinimums(Opt(1)));
 end;
 
 initialization

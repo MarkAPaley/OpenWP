@@ -43,6 +43,7 @@ const
   SecBackup = 'Backup';
   SecInsert = 'Insert';
   SecSpelling = 'Spelling';
+  SecMakeItFit = 'MakeItFit';
 
 type
   TAppSettings = class

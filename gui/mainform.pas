@@ -83,6 +83,7 @@ type
     function ScreenFactor: Double;
     function CurrentFactor: Double;
     procedure LoadSettings;
+    function SettingNumber(const ASection, AKey: string; ADefault: Double): Double;
     procedure SaveSettings;
     procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     function RunDialog(ADialog: TOpenDialog): Boolean;
@@ -339,6 +340,22 @@ begin
     Result := PixelsPerInch / DesignTimePPI;
 end;
 
+function NumText(V: Double): string;
+begin
+  Result := string(UTF8Encode(FormatNumber(V)));
+end;
+
+function ParseNum(const S: string; out V: Double): Boolean;
+begin
+  Result := TryParseNumber(UTF8Decode(S), V);
+end;
+
+function TMainForm.SettingNumber(const ASection, AKey: string; ADefault: Double): Double;
+begin
+  if not ParseNum(FSettings.ReadString(ASection, AKey, ''), Result) then
+    Result := ADefault;
+end;
+
 procedure TMainForm.LoadSettings;
 var
   W, H, L, T, Z, CH: Integer;
@@ -355,6 +372,14 @@ begin
   FDateFormat := FSettings.ReadString(SecInsert, 'DateFormat', DefaultDateFormat);
   FSpellLanguage := FSettings.ReadString(SecSpelling, 'Dictionary', '');
   FSkipCapitals := FSettings.ReadBool(SecSpelling, 'SkipCapitals', True);
+  { Make It Fit's minimums are kept, so that rules such as a court's double
+    spacing hold every time; the rest of its choices are per session. }
+  FFit := DefaultFitOptions(1);
+  FFit.MinFontSize := SettingNumber(SecMakeItFit, 'MinFontSize', DefaultMinFontSize);
+  FFit.MinLineSpacing := SettingNumber(SecMakeItFit, 'MinLineSpacing', DefaultMinLineSpacing);
+  FFit.MinMargin := SettingNumber(SecMakeItFit, 'MinMarginInches', DefaultMinMargin / 72) * 72;
+  if CheckFitMinimums(FFit) <> '' then
+    FFit := DefaultFitOptions(1);
   if (FVersions < 0) or (FVersions > 9) then
     FVersions := 2;
   if (FLastDir <> '') and not DirectoryExists(FLastDir) then
@@ -438,6 +463,9 @@ begin
   if FSpellLanguage <> '' then
     FSettings.WriteString(SecSpelling, 'Dictionary', FSpellLanguage);
   FSettings.WriteBool(SecSpelling, 'SkipCapitals', FSkipCapitals);
+  FSettings.WriteString(SecMakeItFit, 'MinFontSize', NumText(FFit.MinFontSize));
+  FSettings.WriteString(SecMakeItFit, 'MinLineSpacing', NumText(FFit.MinLineSpacing));
+  FSettings.WriteString(SecMakeItFit, 'MinMarginInches', NumText(FFit.MinMargin / 72));
   FSettings.WriteString(SecBackup, 'CopyFolder', StorablePath(FCopyFolder, ProgramFolder, IsPortable));
   if FFontPlace.Valid then
   begin
@@ -1854,9 +1882,7 @@ begin
   try
     try
       Current := PageCountOf(FDoc, Measurer);
-      if FFit.Pages < 1 then
-        FFit := DefaultFitOptions(Current)
-      else if not FFitAsked then
+      if not FFitAsked then
         FFit.Pages := Current;
       if not AskMakeItFit(Current, FFit) then
         Exit;
@@ -2025,16 +2051,6 @@ begin
     on E: Exception do
       ReportError('Cannot set the indent', E);
   end;
-end;
-
-function NumText(V: Double): string;
-begin
-  Result := string(UTF8Encode(FormatNumber(V)));
-end;
-
-function ParseNum(const S: string; out V: Double): Boolean;
-begin
-  Result := TryParseNumber(UTF8Decode(S), V);
 end;
 
 { ---- labels, envelopes and graphics ---- }
