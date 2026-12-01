@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, SystemPaper;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, SystemPaper, SystemLocale;
 
 type
   TMainForm = class(TForm)
@@ -51,7 +51,11 @@ type
     FSuggestedName: string;         { for Save As, when there is no file name }
     FCopyFolder: string;            { a copy of every save goes here; '' = none }
     FCopyFailed: Boolean;           { the copy failed already this session }
+    FDateFormatSetting: string;     { [Insert] DateFormat as written; auto = the region's }
     FDateFormat: string;            { Insert > Date; FormatDateTime's format }
+    FDateSettings: TFormatSettings; { the region's month and day names }
+    FLanguageSetting: string;       { [Document] Language as written; auto = the region's }
+    FLanguage: string;              { new documents' language tag (en-GB) }
     FDateCapitals: Boolean;         { Insert > Date in capitals ([Insert] DateCapitals) }
     FAddressFont: string;           { [Fonts] AddressFont as written; '' = built-in }
     FPaperSetting: string;          { [Page] DefaultPaper as written; auto = the system's }
@@ -61,7 +65,8 @@ type
     FSpeller: THunspellSpeller;
     FSpellSession: TSpellSession;
     FSpellSkipped: TStringList;     { Skip all, until the program closes }
-    FSpellLanguage: string;
+    FSpellLanguage: string;         { the dictionary in use }
+    FSpellChoice: string;           { the one chosen in the Spelling window; '' = the region's }
     FSkipCapitals: Boolean;
     function PersonalDictionaryFile: string;
     function LoadSpeller(const AName: string): Boolean;
@@ -367,6 +372,12 @@ begin
   Result := TryParseNumber(UTF8Decode(S), V);
 end;
 
+{ "auto" or nothing: the computer decides. }
+function IsAuto(const S: string): Boolean;
+begin
+  Result := (Trim(S) = '') or SameText(Trim(S), 'auto');
+end;
+
 function TMainForm.SettingNumber(const ASection, AKey: string; ADefault: Double): Double;
 begin
   if not ParseNum(FSettings.ReadString(ASection, AKey, ''), Result) then
@@ -385,9 +396,24 @@ begin
     FBackupMinutes := 5;
   FCopyFolder := RestoredPath(FSettings.ReadString(SecBackup, 'CopyFolder', ''), PortableFolder);
   FVersions := FSettings.ReadInt(SecBackup, 'PreviousVersions', 2);
-  FDateFormat := FSettings.ReadString(SecInsert, 'DateFormat', DefaultDateFormat);
+  { "auto" (or nothing) takes the format, the language and the dictionary
+    from the computer's region (SystemLocale). }
+  FDateFormatSetting := FSettings.ReadString(SecInsert, 'DateFormat', 'auto');
+  FDateFormat := FDateFormatSetting;
+  if IsAuto(FDateFormat) then
+    FDateFormat := SystemDateFormat;
+  if Trim(FDateFormat) = '' then
+    FDateFormat := DefaultDateFormat;
+  FDateSettings := RegionFormatSettings;
+  FLanguageSetting := Trim(FSettings.ReadString(SecDocument, 'Language', 'auto'));
+  FLanguage := FLanguageSetting;
+  if IsAuto(FLanguage) then
+    FLanguage := SystemLanguageTag;
+  if FLanguage = '' then
+    FLanguage := string(UTF8Encode(StandardDefaults.Language));
   FDateCapitals := FSettings.ReadBool(SecInsert, 'DateCapitals', False);
-  FSpellLanguage := FSettings.ReadString(SecSpelling, 'Dictionary', '');
+  FSpellChoice := Trim(FSettings.ReadString(SecSpelling, 'Dictionary', ''));
+  FSpellLanguage := FSpellChoice;
   FSkipCapitals := FSettings.ReadBool(SecSpelling, 'SkipCapitals', True);
   FAddressFont := Trim(FSettings.ReadString(SecFonts, 'AddressFont', ''));
   { A paper named in the file wins; otherwise the computer's (SystemPaper). }
@@ -523,12 +549,13 @@ begin
   FSettings.WriteInt(SecPrint, 'Copies', FCopies);
   FSettings.WriteInt(SecBackup, 'TimedMinutes', FBackupMinutes);
   FSettings.WriteInt(SecBackup, 'PreviousVersions', FVersions);
-  FSettings.WriteString(SecInsert, 'DateFormat', FDateFormat);
+  FSettings.WriteString(SecInsert, 'DateFormat', FDateFormatSetting);
+  FSettings.WriteString(SecDocument, 'Language', FLanguageSetting);
   FSettings.WriteBool(SecInsert, 'DateCapitals', FDateCapitals);
   FSettings.WriteString(SecFonts, 'AddressFont', FAddressFont);
   FSettings.WriteString(SecPage, 'DefaultPaper', FPaperSetting);
-  if FSpellLanguage <> '' then
-    FSettings.WriteString(SecSpelling, 'Dictionary', FSpellLanguage);
+  if FSpellChoice <> '' then
+    FSettings.WriteString(SecSpelling, 'Dictionary', FSpellChoice);
   FSettings.WriteBool(SecSpelling, 'SkipCapitals', FSkipCapitals);
   FSettings.WriteString(SecMakeItFit, 'MinFontSize', NumText(FFit.MinFontSize));
   FSettings.WriteString(SecMakeItFit, 'MinLineSpacing', NumText(FFit.MinLineSpacing));
@@ -791,6 +818,8 @@ begin
   D := FDoc.Defaults;
   D.SpaceAfter := 6;
   D.PageSetup := DefaultPage;
+  if FLanguage <> '' then
+    D.Language := UTF8Decode(FLanguage);
   FDoc.Defaults := D;
 end;
 
@@ -939,6 +968,7 @@ begin
       { Plain text names no paper: it gets the one new documents get. }
       D := FDoc.Defaults;
       D.PageSetup := DefaultPage;
+      D.Language := UTF8Decode(FLanguage);
       FDoc.Defaults := D;
     end
     else if LowerCase(ExtractFileExt(AFileName)) = DocxExtension then
@@ -1481,7 +1511,7 @@ end;
 
 procedure TMainForm.DoInsertDate(Sender: TObject);
 begin
-  FEditor.TypeText(DateText(Now, FDateFormat, FDateCapitals));
+  FEditor.TypeText(DateText(Now, FDateFormat, FDateCapitals, FDateSettings));
 end;
 
 procedure TMainForm.DoDocumentInfo(Sender: TObject);
@@ -1662,8 +1692,10 @@ begin
   Result.SkipAllCaps := FSkipCapitals;
 end;
 
-{ Loads a dictionary by name (en_US ...), or the remembered one, en_US or the
-  first found when AName is ''.  The personal dictionary is added to it. }
+{ Loads a dictionary by name (en_US ...), chosen in the Spelling window and
+  then remembered; when AName is '': the remembered one, else the one for the
+  region's language, en_US or the first found (not remembered, so that the
+  region still decides next time).  The personal dictionary is added to it. }
 function TMainForm.LoadSpeller(const AName: string): Boolean;
 var
   Names: TStringList;
@@ -1690,7 +1722,9 @@ begin
     end;
     Dict := AName;
     if Dict = '' then
-      Dict := FSpellLanguage;
+      Dict := FSpellChoice;
+    if Names.IndexOfName(Dict) < 0 then
+      Dict := DictionaryForTag(FLanguage, Names);
     if Names.IndexOfName(Dict) < 0 then
       Dict := 'en_US';
     if Names.IndexOfName(Dict) < 0 then
@@ -1719,6 +1753,8 @@ begin
     FSpeller.Free;
     FSpeller := NewSpeller;
     FSpellLanguage := Dict;
+    if AName <> '' then
+      FSpellChoice := Dict;
     if FSpellForm <> nil then
       FSpellForm.SetLanguages(Names, Dict);
     Result := True;

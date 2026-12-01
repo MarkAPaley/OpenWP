@@ -7,7 +7,7 @@ unit TestSettings;
 interface
 
 uses
-  SysUtils, Classes, Types, fpcunit, testregistry, Settings, Printing, SystemPaper;
+  SysUtils, Classes, Types, fpcunit, testregistry, Settings, Printing, SystemPaper, SystemLocale, DocumentInfo;
 
 type
   TSettingsTests = class(TTestCase)
@@ -601,6 +601,92 @@ begin
   AssertEquals('', KnownPaperName(''));
 end;
 
+{ ---- the region's language and date ---- }
+
+type
+  TSystemLocaleTests = class(TTestCase)
+  published
+    procedure LanguageTags;
+    procedure DictionaryForTheLanguage;
+    procedure WeekdayIsDropped;
+    procedure DatePatterns;
+    procedure DatesInRegionalFormats;
+  end;
+
+procedure TSystemLocaleTests.LanguageTags;
+begin
+  AssertEquals('en-GB', LocaleLanguageTag('en_GB.UTF-8'));
+  AssertEquals('sr-RS', LocaleLanguageTag('sr_RS@latin'));
+  AssertEquals('de', LocaleLanguageTag('de'));
+  AssertEquals('', LocaleLanguageTag('C'));
+  AssertEquals('', LocaleLanguageTag('C.UTF-8'));
+  AssertEquals('', LocaleLanguageTag('POSIX'));
+  AssertEquals('', LocaleLanguageTag(''));
+end;
+
+procedure TSystemLocaleTests.DictionaryForTheLanguage;
+var
+  L: TStringList;
+begin
+  L := TStringList.Create;
+  try
+    L.Add('de_AT=/d/de_AT');
+    L.Add('de_DE=/d/de_DE');
+    L.Add('en_GB=/d/en_GB');
+    L.Add('en_US=/d/en_US');
+    AssertEquals('exact', 'en_GB', DictionaryForTag('en-GB', L));
+    AssertEquals('english falls to en_US', 'en_US', DictionaryForTag('en-AU', L));
+    AssertEquals('same language', 'de_AT', DictionaryForTag('de-CH', L));
+    AssertEquals('exact german', 'de_DE', DictionaryForTag('de-DE', L));
+    AssertEquals('no french', '', DictionaryForTag('fr-FR', L));
+    AssertEquals('no tag', '', DictionaryForTag('', L));
+  finally
+    L.Free;
+  end;
+end;
+
+procedure TSystemLocaleTests.WeekdayIsDropped;
+begin
+  AssertEquals('us', 'MMMM d, yyyy', WithoutWeekday('dddd, MMMM d, yyyy'));
+  AssertEquals('german', 'd. MMMM yyyy', WithoutWeekday('dddd, d. MMMM yyyy'));
+  AssertEquals('french', 'd MMMM yyyy', WithoutWeekday('dddd d MMMM yyyy'));
+  AssertEquals('at the end', 'yyyy''년'' M''월'' d''일''',
+    WithoutWeekday('yyyy''년'' M''월'' d''일'' dddd'));
+  AssertEquals('none', 'dd MMMM yyyy', WithoutWeekday('dd MMMM yyyy'));
+  AssertEquals('quoted d kept', 'd ''de'' MMMM ''de'' yyyy',
+    WithoutWeekday('dddd, d ''de'' MMMM ''de'' yyyy'));
+end;
+
+procedure TSystemLocaleTests.DatePatterns;
+begin
+  AssertEquals('us', 'mmmm d, yyyy', DatePatternForLocale('en_US.UTF-8'));
+  AssertEquals('britain', 'd mmmm yyyy', DatePatternForLocale('en_GB.UTF-8'));
+  AssertEquals('germany', 'd. mmmm yyyy', DatePatternForLocale('de_DE.UTF-8'));
+  AssertEquals('mexico', 'd "de" mmmm "de" yyyy', DatePatternForLocale('es_MX'));
+  AssertEquals('france', 'd mmmm yyyy', DatePatternForLocale('fr_FR.UTF-8'));
+  AssertEquals('none', '', DatePatternForLocale('C.UTF-8'));
+end;
+
+procedure TSystemLocaleTests.DatesInRegionalFormats;
+var
+  FS: TFormatSettings;
+  D: TDateTime;
+begin
+  D := EncodeDate(2026, 12, 1);
+  { Windows writes its formats with capital letters. }
+  AssertEquals('windows style', 'December 1, 2026',
+    UTF8Encode(DateText(D, 'MMMM d, yyyy', False)));
+  AssertEquals('japanese', '2026年12月1日',
+    UTF8Encode(DateText(D, DatePatternForLocale('ja_JP.UTF-8'), False)));
+  FS := DefaultFormatSettings;
+  FS.LongMonthNames[12] := 'Dezember';
+  AssertEquals('region names', '1. Dezember 2026',
+    UTF8Encode(DateText(D, DatePatternForLocale('de_DE.UTF-8'), False, FS)));
+  FS.LongMonthNames[12] := 'diciembre';
+  AssertEquals('spanish', '1 de diciembre de 2026',
+    UTF8Encode(DateText(D, DatePatternForLocale('es_ES.UTF-8'), False, FS)));
+end;
+
 initialization
-  RegisterTests([TSettingsTests, TPrinterListTests, TSystemPaperTests]);
+  RegisterTests([TSettingsTests, TPrinterListTests, TSystemPaperTests, TSystemLocaleTests]);
 end.

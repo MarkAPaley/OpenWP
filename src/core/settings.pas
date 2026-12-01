@@ -50,6 +50,7 @@ const
   SecShortcut = 'Shortcut';
   SecFonts = 'Fonts';
   SecPage = 'Page';
+  SecDocument = 'Document';
 
 type
   TAppSettings = class

@@ -46,6 +46,10 @@ function CountDocument(Doc: TDocument): TDocumentCounts;
   gives it all in capitals, as in the military "29 NOV 26". }
 function DateText(ADate: TDateTime; const AFormat: string = '';
   ACapitals: Boolean = False): UnicodeString;
+{ The same with the month and day names of AFormatSettings (for instance the
+  region's, see SystemLocale.RegionFormatSettings). }
+function DateText(ADate: TDateTime; const AFormat: string; ACapitals: Boolean;
+  const AFormatSettings: TFormatSettings): UnicodeString;
 
 const
   DefaultDateFormat = 'mmmm d, yyyy';
@@ -149,13 +153,19 @@ end;
 
 function DateText(ADate: TDateTime; const AFormat: string;
   ACapitals: Boolean): UnicodeString;
+begin
+  Result := DateText(ADate, AFormat, ACapitals, DefaultFormatSettings);
+end;
+
+function DateText(ADate: TDateTime; const AFormat: string; ACapitals: Boolean;
+  const AFormatSettings: TFormatSettings): UnicodeString;
 var
   F: string;
 begin
   F := AFormat;
   if Trim(F) = '' then
     F := DefaultDateFormat;
-  Result := UTF8Decode(FormatDateTime(F, ADate));
+  Result := UTF8Decode(FormatDateTime(F, ADate, AFormatSettings));
   if ACapitals then
     Result := WideUpperCase(Result);
 end;
