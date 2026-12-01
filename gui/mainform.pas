@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog;
 
 type
   TMainForm = class(TForm)
@@ -80,6 +80,7 @@ type
     procedure DoSoftHyphen(Sender: TObject);
     procedure DoInsertDate(Sender: TObject);
     procedure DoDocumentInfo(Sender: TObject);
+    procedure DoDocumentSettings(Sender: TObject);
     function ScreenFactor: Double;
     function CurrentFactor: Double;
     procedure LoadSettings;
@@ -556,6 +557,7 @@ begin
   AddItem(M, '&Print...', @DoPrint, VK_P, [ssCtrl]);
   AddItem(M, '-', nil);
   AddItem(M, 'Document &information...', @DoDocumentInfo);
+  AddItem(M, 'Document s&ettings...', @DoDocumentSettings);
   AddItem(M, '&Backup settings...', @DoBackupSettings);
   AddItem(M, '-', nil);
   AddItem(M, '&Quit', @DoQuit, VK_Q, [ssCtrl]);
@@ -1363,9 +1365,22 @@ begin
     Msg := Msg + LineEnding + 'In the selection:' + LineEnding +
       Line('Words', S.Words) + Line('Characters', S.Characters);
   end;
+  if FDoc.LegalFiling then
+    Msg := Msg + LineEnding + 'Marked as a legal filing: Make It Fit is off.' + LineEnding;
   if FFileName <> '' then
     Msg := ExtractFileName(FFileName) + LineEnding + LineEnding + Msg;
   MessageDlg('Document Information', Msg, mtInformation, [mbOK], 0);
+end;
+
+procedure TMainForm.DoDocumentSettings(Sender: TObject);
+var
+  T: UnicodeString;
+  Legal: Boolean;
+begin
+  T := FDoc.Title;
+  Legal := FDoc.LegalFiling;
+  if AskDocumentSettings(T, Legal) then
+    FEditor.SetDocumentSettings(T, Legal);
 end;
 
 procedure TMainForm.DoBackupSettings(Sender: TObject);
@@ -1876,7 +1891,15 @@ var
   Measurer: TPdfMeasurer;
   Report: TFitReport;
   Current: Integer;
+  Refusal: string;
 begin
+  { Said before the dialog, so no choices are made for nothing. }
+  Refusal := FitRefusal(FDoc);
+  if Refusal <> '' then
+  begin
+    MessageDlg('Make It Fit', Refusal, mtInformation, [mbOK], 0);
+    Exit;
+  end;
   Provider := TPdfFontProvider.Create;
   Measurer := TPdfMeasurer.Create(Provider);
   try

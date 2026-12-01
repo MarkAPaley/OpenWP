@@ -27,6 +27,11 @@ unit MakeFit;
   report lists every value that changed, old and new, so the result can be
   checked against such rules.
 
+  A document marked as a legal filing (File > Document settings) is refused
+  outright: some courts fix not only double spacing but the font, the font
+  size, the margins and even the word count, and minimums cannot keep all of
+  that.  Labels and envelopes are refused too.
+
   Not touched: pictures, paragraph spacing, indents and tab stops. }
 
 {$I defines.inc}
@@ -56,6 +61,7 @@ type
     foCannotFit,       { even the limits do not give that many pages }
     foNothingChosen,   { no adjustment was selected }
     foNotAvailable,    { labels and envelopes }
+    foLegalFiling,     { the document is marked as a legal filing }
     foBadMinimums      { a minimum is out of range, see CheckFitMinimums }
   );
 
@@ -74,6 +80,10 @@ const
   DefaultMinMargin = 36.0;       { half an inch }
 
 function DefaultFitOptions(APages: Integer): TFitOptions;
+
+{ Why Make It Fit cannot be used on ADoc at all (a legal filing, labels or an
+  envelope), or an empty string when it can. }
+function FitRefusal(ADoc: TDocument): string;
 
 { An empty string when the minimums are usable, else what is wrong. }
 function CheckFitMinimums(const AOptions: TFitOptions): string;
@@ -530,6 +540,19 @@ begin
     Result := IntToStr(N) + ' pages';
 end;
 
+function FitRefusal(ADoc: TDocument): string;
+begin
+  if ADoc.LegalFiling then
+    Result := 'Make It Fit is turned off for legal filings, whose court rules ' +
+      'may fix the font, the font size, the line spacing, the margins and ' +
+      'the word count.' + LineEnding + LineEnding +
+      'To use it anyway, clear "Legal filing" in File > Document settings.'
+  else if ADoc.Sheet.Active then
+    Result := 'Make It Fit is not available for labels and envelopes.'
+  else
+    Result := '';
+end;
+
 function MakeItFit(AEditor: TEditor; AMeasurer: TTextMeasurer;
   const AOptions: TFitOptions): TFitReport;
 var
@@ -549,10 +572,13 @@ begin
   Result.PagesBefore := 0;
   Result.PagesAfter := 0;
 
-  if Doc.Sheet.Active then
+  Result.Message := FitRefusal(Doc);
+  if Result.Message <> '' then
   begin
-    Result.Outcome := foNotAvailable;
-    Result.Message := 'Make It Fit is not available for labels and envelopes.';
+    if Doc.LegalFiling then
+      Result.Outcome := foLegalFiling
+    else
+      Result.Outcome := foNotAvailable;
     Exit;
   end;
   Result.Message := CheckFitMinimums(AOptions);

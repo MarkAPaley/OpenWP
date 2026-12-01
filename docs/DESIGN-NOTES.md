@@ -502,6 +502,16 @@ indexes stay valid).  The unit is named MakeFit because a unit and a function
 both called MakeItFit clash in Pascal.  The measurer is passed in: the editor
 passes the PDF measurer, tests pass the fixed-width one.
 
+0.19: `TDocument.LegalFiling` (set in File > Document settings with the title,
+through the undoable `TSetDocumentSettingsCommand`) makes `MakeItFit` return
+`foLegalFiling` without touching the document.  `FitRefusal` gives the reason
+for that and for labels and envelopes; the main form asks it before opening the
+dialog.  The flag is stored as `<legal-filing>true</legal-filing>` in
+`metadata.xml`, written only when set, so other documents' files are unchanged
+and an older OpenWP ignores it.  It goes with `Reset`, `CopyDocument` and
+`DocumentsEqual` like the title.  Imports leave it off and exports drop it.  A
+salvaged file whose `metadata.xml` is lost loses it too.
+
 ## Font dialog (0.14)
 The family list is an owner-drawn `TListBox` (a combo box with owner drawing
 cannot be typed into in the LCL, so the typeahead is a separate edit box that

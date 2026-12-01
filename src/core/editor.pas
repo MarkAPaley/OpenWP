@@ -199,6 +199,9 @@ type
     { Changes the document defaults (base font size, line spacing, default
       paper) as one undo step. }
     procedure SetDefaults(const ANew: TDocumentDefaults);
+    { Changes the document's title and legal filing setting as one undo
+      step; does nothing when neither changes. }
+    procedure SetDocumentSettings(const ATitle: UnicodeString; ALegalFiling: Boolean);
     { Inserts a code at the caret; takes ownership. }
     procedure InsertCode(ACode: TInlineElement);
     { A page numbering code: at the caret (at the start of a selection, which
@@ -1516,6 +1519,21 @@ begin
       MergeKeepingFormat(FCaret.Paragraph);
     FAnchor := FCaret;
     FGoal := -1;
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
+end;
+
+procedure TEditor.SetDocumentSettings(const ATitle: UnicodeString;
+  ALegalFiling: Boolean);
+begin
+  if (ATitle = FDoc.Title) and (ALegalFiling = FDoc.LegalFiling) then
+    Exit;
+  BeginAction('Document settings', False);
+  try
+    Exec(TSetDocumentSettingsCommand.Create(FDoc, ATitle, ALegalFiling));
     EndAction;
   except
     AbortAction;

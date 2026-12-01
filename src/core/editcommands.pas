@@ -93,6 +93,19 @@ type
     procedure Undo; override;
   end;
 
+  { Replaces the document's settings: its title and whether it is a legal
+    filing. }
+  TSetDocumentSettingsCommand = class(TEditCommand)
+  private
+    FOldTitle, FNewTitle: UnicodeString;
+    FOldLegal, FNewLegal: Boolean;
+  public
+    constructor Create(ADoc: TDocument; const ATitle: UnicodeString;
+      ALegalFiling: Boolean);
+    procedure Redo; override;
+    procedure Undo; override;
+  end;
+
   TSplitParagraphCommand = class(TEditCommand)
   private
     FPos: TDocumentPosition;
@@ -313,6 +326,30 @@ end;
 procedure TSetDefaultsCommand.Undo;
 begin
   FDoc.Defaults := FOld;
+end;
+
+{ TSetDocumentSettingsCommand }
+
+constructor TSetDocumentSettingsCommand.Create(ADoc: TDocument;
+  const ATitle: UnicodeString; ALegalFiling: Boolean);
+begin
+  inherited Create(ADoc);
+  FNewTitle := ATitle;
+  FNewLegal := ALegalFiling;
+end;
+
+procedure TSetDocumentSettingsCommand.Redo;
+begin
+  FOldTitle := FDoc.Title;
+  FOldLegal := FDoc.LegalFiling;
+  FDoc.Title := FNewTitle;
+  FDoc.LegalFiling := FNewLegal;
+end;
+
+procedure TSetDocumentSettingsCommand.Undo;
+begin
+  FDoc.Title := FOldTitle;
+  FDoc.LegalFiling := FOldLegal;
 end;
 
 { TSplitParagraphCommand }

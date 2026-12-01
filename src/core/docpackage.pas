@@ -4,7 +4,7 @@ unit DocPackage;
 
     document.xml   paragraphs and inline codes
     styles.xml     document defaults
-    metadata.xml   title and generator
+    metadata.xml   title, the legal filing setting and generator
     manifest.xml   format version and an MD5 checksum per part
 
   The manifest checksums detect truncation and accidental corruption.  They
@@ -1029,7 +1029,8 @@ begin
     if Raw = '' then
       Exit;
     Doc.Reset;
-    { The page settings and the title, when they can still be read. }
+    { The page settings, the title and the legal filing setting, when they
+      can still be read. }
     if Parts.Has(PartStyles) then
     begin
       S := Parts.OpenPart(PartStyles);
@@ -1050,7 +1051,7 @@ begin
         try
           LoadMetadataXml(Doc, S);
         except
-          { the title is lost; nothing else is in it }
+          { the title and the legal filing setting are lost }
         end;
       finally
         S.Free;

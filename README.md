@@ -556,7 +556,15 @@ On Windows without the shell scripts, the equivalent for the tests is
   characters with and without spaces, paragraphs and pages; footnotes and
   their words separately; and the words and characters of the selection.  A
   word is a run between spaces with a letter or digit in it ("well-known"
-  is one, a lone dash none).
+  is one, a lone dash none).  It also says when the document is marked as a
+  legal filing.
+* **Document settings** (File > Document settings): the document's title
+  (saved with it, and written to PDF, ODT and Word files) and **Legal
+  filing**.  A legal filing turns Make It Fit off: some courts fix not only
+  double spacing but the font, the font size, the margins and even the word
+  count, so a page limit is not something to meet by shrinking the text.  The
+  setting is saved in the `.owp` file only; other formats have no place for
+  it.  Changing either is one undo step.
 * **Make It Fit** (Format > Make It Fit), after WordPerfect: you say how many
   pages the document should take and which of four things may be adjusted (font
   size, line spacing, left and right margins, top and bottom margins).  It
@@ -569,7 +577,8 @@ On Windows without the shell scripts, the equivalent for the tests is
   one undo step.  When the document is shorter than the pages you ask for, it
   stays as it is unless you tick "Enlarge the text when the document is too
   short", which grows the text (up to 130%) to fill them.  Not available for
-  labels and envelopes.
+  labels and envelopes, or for a document marked as a legal filing (File >
+  Document settings); the menu says why before the dialog opens.
 * **Icon**: an original design (a page with a folded corner and three inline
   codes in the Reveal Codes colours), free of third-party licenses.  The
   artwork is `assets/OpenWP.svg`; `assets/make_icon.sh` renders `OpenWP.png` and

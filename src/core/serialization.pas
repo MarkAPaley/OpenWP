@@ -4,7 +4,7 @@ unit Serialization;
 
   document.xml  the paragraphs and their ordered inline elements
   styles.xml    document defaults (named styles arrive later)
-  metadata.xml  title and generator
+  metadata.xml  title, the legal filing setting and generator
 
   Example document.xml:
 
@@ -982,7 +982,7 @@ end;
 procedure SaveMetadataXml(Doc: TDocument; AStream: TStream);
 var
   XDoc: TXMLDocument;
-  Root, T, G: TDOMElement;
+  Root, T, G, L: TDOMElement;
 begin
   XDoc := TXMLDocument.Create;
   try
@@ -992,6 +992,13 @@ begin
     T := XDoc.CreateElement('title');
     T.AppendChild(XDoc.CreateTextNode(Doc.Title));
     Root.AppendChild(T);
+    { Only when set, so other documents are saved as before. }
+    if Doc.LegalFiling then
+    begin
+      L := XDoc.CreateElement('legal-filing');
+      L.AppendChild(XDoc.CreateTextNode('true'));
+      Root.AppendChild(L);
+    end;
     G := XDoc.CreateElement('generator');
     G.AppendChild(XDoc.CreateTextNode(GeneratorName));
     Root.AppendChild(G);
@@ -1010,11 +1017,14 @@ begin
   try
     CheckRoot(XDoc, 'metadata');
     Doc.Title := '';
+    Doc.LegalFiling := False;
     Node := XDoc.DocumentElement.FirstChild;
     while Node <> nil do
     begin
       if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'title') then
-        Doc.Title := Node.TextContent;
+        Doc.Title := Node.TextContent
+      else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'legal-filing') then
+        Doc.LegalFiling := Trim(Node.TextContent) = 'true';
       Node := Node.NextSibling;
     end;
   finally

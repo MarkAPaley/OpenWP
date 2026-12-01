@@ -95,6 +95,7 @@ type
     FParagraphs: TObjectList;
     FDefaults: TDocumentDefaults;
     FTitle: UnicodeString;
+    FLegalFiling: Boolean;
     FNextID: QWord;
     FNextParagraphID: QWord;
     FDefaultsRevision: Integer;
@@ -116,9 +117,11 @@ type
     constructor Create;
     destructor Destroy; override;
 
-    { Back to a single empty paragraph, standard defaults, no title. }
+    { Back to a single empty paragraph, standard defaults, no title, not a
+      legal filing. }
     procedure Reset;
-    { Removes all content but keeps defaults and title: one empty paragraph. }
+    { Removes all content but keeps defaults, title and the legal filing
+      setting: one empty paragraph. }
     procedure ClearContent;
 
     { With a label or envelope form active, the paper of the default page is
@@ -128,6 +131,9 @@ type
     { Increases whenever the defaults change. }
     property DefaultsRevision: Integer read FDefaultsRevision;
     property Title: UnicodeString read FTitle write FTitle;
+    { A filing for a court, whose rules may fix the font, sizes, spacing,
+      margins and word count: Make It Fit refuses to change it. }
+    property LegalFiling: Boolean read FLegalFiling write FLegalFiling;
     { Label sheet or envelope form; Active is False for ordinary pages. }
     property Sheet: TSheetForm read FSheet write SetSheet;
     property ParagraphCount: Integer read GetParagraphCount;
@@ -255,9 +261,9 @@ function DocPos(AParagraph, AElement, AOffset: Integer): TDocumentPosition;
 
 { Structural equality, ignoring runtime IDs. }
 function DocumentsEqual(A, B: TDocument): Boolean;
-{ Equality of the paragraphs only (not defaults, title or sheet). }
+{ Equality of the paragraphs only (not defaults, title, legal filing or sheet). }
 function ContentsEqual(A, B: TDocument): Boolean;
-{ An independent copy: defaults, title and every paragraph. }
+{ An independent copy: defaults, title, legal filing, sheet and every paragraph. }
 function CopyDocument(ASource: TDocument): TDocument;
 { An empty document (one empty paragraph) with the given defaults: the
   content of a new header, footer or footnote. }
@@ -403,6 +409,7 @@ begin
   FDefaults := StandardDefaults;
   Inc(FDefaultsRevision);
   FTitle := '';
+  FLegalFiling := False;
   FNextID := 1;
   ClearContent;
 end;
@@ -1173,6 +1180,7 @@ begin
   try
     Result.Defaults := ASource.Defaults;
     Result.Title := ASource.Title;
+    Result.LegalFiling := ASource.LegalFiling;
     Result.Sheet := ASource.Sheet;
     for PI := 0 to ASource.ParagraphCount - 1 do
     begin
@@ -1329,7 +1337,7 @@ var
   PI, EI: Integer;
 begin
   Result := False;
-  if (A.Title <> B.Title) or not DefaultsEqual(A.Defaults, B.Defaults) or
+  if (A.Title <> B.Title) or (A.LegalFiling <> B.LegalFiling) or not DefaultsEqual(A.Defaults, B.Defaults) or
     not SheetFormEqual(A.Sheet, B.Sheet) then
     Exit;
   if A.ParagraphCount <> B.ParagraphCount then

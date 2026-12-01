@@ -22,6 +22,7 @@ type
     procedure UnknownInlineElementsSurviveARoundTrip;
     procedure RejectsMalformedAndUnsupportedInput;
     procedure StylesAndMetadataRoundTrip;
+    procedure LegalFilingRoundTripsCopiesAndCompares;
     procedure PageBreakRoundTrips;
     procedure ColumnCodesRoundTrip;
     procedure IdenticalPicturesAreStoredOnce;
@@ -268,6 +269,47 @@ begin
     M.Free;
     A.Free;
     B.Free;
+  end;
+end;
+
+procedure TXmlTests.LegalFilingRoundTripsCopiesAndCompares;
+var
+  A, B, C: TDocument;
+  M: TStringStream;
+begin
+  A := TDocument.Create;
+  B := TDocument.Create;
+  C := nil;
+  M := TStringStream.Create('');
+  try
+    { Not written for an ordinary document, so its file is as before. }
+    SaveMetadataXml(A, M);
+    AssertEquals('absent when off', 0, Pos('legal-filing', M.DataString));
+    B.LegalFiling := True;
+    M.Position := 0;
+    LoadMetadataXml(B, M);
+    AssertFalse('a file without it is not a filing', B.LegalFiling);
+
+    A.LegalFiling := True;
+    M.Size := 0;
+    SaveMetadataXml(A, M);
+    AssertTrue('written when on', Pos('<legal-filing>true</legal-filing>', M.DataString) > 0);
+    M.Position := 0;
+    LoadMetadataXml(B, M);
+    AssertTrue('read back', B.LegalFiling);
+
+    C := CopyDocument(A);
+    AssertTrue('copied', C.LegalFiling);
+    AssertTrue('equal', DocumentsEqual(A, C));
+    C.LegalFiling := False;
+    AssertFalse('compared', DocumentsEqual(A, C));
+    A.Reset;
+    AssertFalse('reset clears it', A.LegalFiling);
+  finally
+    M.Free;
+    C.Free;
+    B.Free;
+    A.Free;
   end;
 end;
 

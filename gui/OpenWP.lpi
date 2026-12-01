@@ -822,6 +822,10 @@
         <Filename Value="spelldialog.pas"/>
         <UnitName Value="SpellDialog"/>
       </Unit>
+      <Unit>
+        <Filename Value="docsettingsdialog.pas"/>
+        <UnitName Value="DocSettingsDialog"/>
+      </Unit>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

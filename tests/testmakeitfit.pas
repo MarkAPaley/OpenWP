@@ -41,6 +41,8 @@ type
     procedure MinimumsCanStopTheFit;
     procedure ReportListsTheChanges;
     procedure BadMinimumsAreRefused;
+    procedure LegalFilingIsRefused;
+    procedure MarkingALegalFilingIsOneUndoStep;
   end;
 
 implementation
@@ -370,7 +372,7 @@ begin
   R := MakeItFit(Ed, M, O);
   AssertTrue('fitted', R.Outcome = foFitted);
   AssertTrue('font change listed: ' + R.Changes,
-    Pos('Font size: 12 pt → ' + string(FormatNumber(Doc.Defaults.BaseFontSize)) + ' pt',
+    Pos(string(UTF8Encode('Font size: 12 pt → ' + FormatNumber(Doc.Defaults.BaseFontSize) + ' pt')),
     R.Changes) > 0);
   AssertTrue('spacing unchanged: ' + R.Changes, Pos('Line spacing: 2 (unchanged)', R.Changes) > 0);
   AssertTrue('side margins listed', Pos('Left and right margins: 1"', R.Changes) > 0);
@@ -393,6 +395,46 @@ begin
   O.MinMargin := -1;
   AssertTrue('margin', MakeItFit(Ed, M, O).Outcome = foBadMinimums);
   AssertEquals('defaults are fine', '', CheckFitMinimums(Opt(1)));
+end;
+
+{ Court rules may fix more than minimums can keep, so nothing is changed. }
+procedure TMakeItFitTests.LegalFilingIsRefused;
+var
+  Before: TDocument;
+  O: TFitOptions;
+  R: TFitReport;
+begin
+  Fill(60);
+  AssertEquals('allowed before', '', FitRefusal(Doc));
+  Ed.SetDocumentSettings('Motion', True);
+  AssertTrue('refusal given', FitRefusal(Doc) <> '');
+  Before := CopyDocument(Doc);
+  try
+    O := Opt(1);
+    O.AllowEnlarge := True;
+    R := MakeItFit(Ed, M, O);
+    AssertTrue('refused', R.Outcome = foLegalFiling);
+    AssertEquals('message', FitRefusal(Doc), R.Message);
+    AssertTrue('nothing changed', DocumentsEqual(Before, Doc));
+  finally
+    Before.Free;
+  end;
+  Ed.SetDocumentSettings('Motion', False);
+  AssertTrue('allowed again', MakeItFit(Ed, M, Opt(1)).Outcome <> foLegalFiling);
+end;
+
+procedure TMakeItFitTests.MarkingALegalFilingIsOneUndoStep;
+begin
+  Doc.Title := 'Draft';
+  Ed.SetDocumentSettings('Motion to Dismiss', True);
+  AssertTrue('marked', Doc.LegalFiling);
+  AssertEquals('title', 'Motion to Dismiss', string(UTF8Encode(Doc.Title)));
+  Ed.Undo;
+  AssertFalse('undone', Doc.LegalFiling);
+  AssertEquals('title undone', 'Draft', string(UTF8Encode(Doc.Title)));
+  Ed.Redo;
+  AssertTrue('redone', Doc.LegalFiling);
+  AssertEquals('title redone', 'Motion to Dismiss', string(UTF8Encode(Doc.Title)));
 end;
 
 initialization
