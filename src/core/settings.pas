@@ -4,16 +4,19 @@ unit Settings;
 
   Where the file lives
     * "portable mode": if OpenWP.ini already exists next to the program, that
-      file is used (so the program can run from a USB stick);
+      file is used (so the program can run from a USB stick).  Run from an
+      AppImage, "next to the program" means next to the AppImage file, as
+      the program itself is inside the AppImage (see PortableFolder);
     * otherwise the per-user configuration folder, e.g.
       ~/.config/OpenWP/OpenWP.ini or %LOCALAPPDATA%\OpenWP\OpenWP.ini.
   Other files the program keeps (the unpacked built-in fonts) go in
   AppDataFolder: the per-user folder, or in portable mode an OpenWP-data
-  folder next to the program, so that nothing is left on the computer.
+  folder next to the program (or the AppImage), so that nothing is left on
+  the computer.
 
   Folders remembered in the file are stored with StorablePath: in portable
-  mode a folder on the same drive as the program is kept relative to the
-  program's folder (the drive letter or mount point of a USB stick changes
+  mode a folder on the same drive as the program is kept relative to
+  PortableFolder (the drive letter or mount point of a USB stick changes
   from computer to computer), with "/" between names. RestoredPath turns
   either form back into a full path.
 
@@ -74,18 +77,28 @@ function WriteTextFileSafely(const AFileName: string; ALines: TStrings): Boolean
   the per-user configuration folder. }
 function SettingsFileName: string;
 
-{ The program's folder, with a trailing separator. }
+{ The program's folder, with a trailing separator: where the files that
+  come with the program are (inside the AppImage when run from one). }
 function ProgramFolder: string;
+
+{ The folder that portable mode uses, with a trailing separator: the folder
+  holding the AppImage file when the program runs from one, otherwise the
+  program's folder. }
+function PortableFolder: string;
+
+{ PortableFolder worked out from the APPIMAGE variable's value (the AppImage
+  file, or '' when not run from one) and the program's folder. }
+function PortableFolderFor(const AAppImage, AProgramFolder: string): string;
 
 { The per-user configuration folder, with a trailing separator, whether or
   not the program runs portably (it may not exist yet). }
 function UserConfigFolder: string;
 
-{ True when an OpenWP.ini next to the program makes it run portably. }
+{ True when an OpenWP.ini in PortableFolder makes it run portably. }
 function IsPortable: Boolean;
 
 { Where the program keeps its other files, with a trailing separator (it may
-  not exist yet): OpenWP-data next to the program in portable mode, else the
+  not exist yet): OpenWP-data in PortableFolder in portable mode, else the
   per-user configuration folder. }
 function AppDataFolder: string;
 
@@ -129,9 +142,32 @@ begin
   Result := IncludeTrailingPathDelimiter(ExtractFilePath(ExpandFileName(ParamStr(0))));
 end;
 
+function PortableFolderFor(const AAppImage, AProgramFolder: string): string;
+begin
+  if AAppImage <> '' then
+    Result := IncludeTrailingPathDelimiter(ExtractFilePath(ExpandFileName(AAppImage)))
+  else
+    Result := AProgramFolder;
+end;
+
+function PortableFolder: string;
+var
+  AppImage: string;
+begin
+  AppImage := '';
+  {$IFDEF UNIX}
+  { The AppImage runtime names the AppImage file in APPIMAGE; the program
+    itself runs from a temporary, read-only mount. }
+  AppImage := GetEnvironmentVariable('APPIMAGE');
+  if not FileExists(AppImage) then
+    AppImage := '';
+  {$ENDIF}
+  Result := PortableFolderFor(AppImage, ProgramFolder);
+end;
+
 function IsPortable: Boolean;
 begin
-  Result := FileExists(ProgramFolder + SettingsFileBaseName);
+  Result := FileExists(PortableFolder + SettingsFileBaseName);
 end;
 
 function UserConfigFolder: string;
@@ -150,7 +186,7 @@ end;
 function SettingsFileName: string;
 begin
   if IsPortable then
-    Result := ProgramFolder + SettingsFileBaseName
+    Result := PortableFolder + SettingsFileBaseName
   else
     Result := UserConfigFolder + SettingsFileBaseName;
 end;
@@ -158,7 +194,7 @@ end;
 function AppDataFolder: string;
 begin
   if IsPortable then
-    Result := ProgramFolder + PortableDataFolderName + DirectorySeparator
+    Result := PortableFolder + PortableDataFolderName + DirectorySeparator
   else
     Result := UserConfigFolder;
 end;

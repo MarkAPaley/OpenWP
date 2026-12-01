@@ -32,6 +32,8 @@ type
     procedure WindowLargerThanDesktopShrinks;
     procedure DefaultFileNameEndsInIni;
     procedure DataFolderIsTheUserFolderWhenNotPortable;
+    procedure PortableFolderIsTheProgramFolder;
+    procedure PortableFolderIsBesideTheAppImage;
     procedure PortableFoldersOnTheSameDriveAreRelative;
     procedure OtherFoldersStayAbsolute;
     procedure StoredPathsAreRestored;
@@ -348,6 +350,24 @@ begin
   AssertEquals('ends in a separator', DirectorySeparator,
     AppDataFolder[Length(AppDataFolder)]);
   AssertEquals('the settings file is in it', AppDataFolder + SettingsFileBaseName, SettingsFileName);
+end;
+
+procedure TSettingsTests.PortableFolderIsTheProgramFolder;
+begin
+  AssertEquals('no AppImage', ProgramFolder, PortableFolderFor('', ProgramFolder));
+  { The test runner is not run from an AppImage. }
+  AssertEquals('this program', ProgramFolder, PortableFolder);
+end;
+
+{ Run from an AppImage the program is inside a temporary mount, so portable
+  mode looks beside the AppImage file instead. }
+procedure TSettingsTests.PortableFolderIsBesideTheAppImage;
+var
+  Stick: string;
+begin
+  Stick := IncludeTrailingPathDelimiter(GetTempDir(False)) + 'stick' + PathDelim;
+  AssertEquals(Stick, PortableFolderFor(Stick + 'OpenWP-0.19-x86_64.AppImage',
+    '/tmp/.mount_OpenWPabc/usr/bin/'));
 end;
 
 { A USB stick's drive letter or mount point changes between computers, so a

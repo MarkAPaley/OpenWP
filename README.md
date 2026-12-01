@@ -619,7 +619,8 @@ On Windows without the shell scripts, the equivalent for the tests is
   (`~/.config/OpenWP/` on Linux, `%LOCALAPPDATA%\OpenWP\` on Windows); if an
   `OpenWP.ini` already exists next to the program, that one is used instead
   ("portable mode", e.g. from a USB stick: create an empty `OpenWP.ini` there
-  to turn it on).  A portable copy keeps everything else it writes (the
+  to turn it on; run from the AppImage, "next to the program" means next to
+  the `.AppImage` file).  A portable copy keeps everything else it writes (the
   unpacked built-in fonts) in an `OpenWP-data` folder next to the program, so
   nothing is left on the computer, and remembers a folder on its own drive
   relative to the program's folder, so it is still found when the stick gets

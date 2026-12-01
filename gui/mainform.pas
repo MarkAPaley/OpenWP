@@ -367,11 +367,11 @@ var
   Z, CH: Integer;
 begin
   { A portable copy keeps the folder relative to the program (see Settings). }
-  FLastDir := RestoredPath(FSettings.ReadString(SecFiles, 'LastFolder', ''), ProgramFolder);
+  FLastDir := RestoredPath(FSettings.ReadString(SecFiles, 'LastFolder', ''), PortableFolder);
   FBackupMinutes := FSettings.ReadInt(SecBackup, 'TimedMinutes', 5);
   if (FBackupMinutes < 0) or (FBackupMinutes > 120) then
     FBackupMinutes := 5;
-  FCopyFolder := RestoredPath(FSettings.ReadString(SecBackup, 'CopyFolder', ''), ProgramFolder);
+  FCopyFolder := RestoredPath(FSettings.ReadString(SecBackup, 'CopyFolder', ''), PortableFolder);
   FVersions := FSettings.ReadInt(SecBackup, 'PreviousVersions', 2);
   FDateFormat := FSettings.ReadString(SecInsert, 'DateFormat', DefaultDateFormat);
   FSpellLanguage := FSettings.ReadString(SecSpelling, 'Dictionary', '');
@@ -471,7 +471,7 @@ begin
   FSettings.WriteInt(SecView, 'CodesHeight', Round(FCodes.Height / F));
   FSettings.WriteBool(SecView, 'RevealCodes', FMiShowCodes.Checked);
   FSettings.WriteBool(SecView, 'PageView', FMiPage.Checked);
-  FSettings.WriteString(SecFiles, 'LastFolder', StorablePath(FLastDir, ProgramFolder, IsPortable));
+  FSettings.WriteString(SecFiles, 'LastFolder', StorablePath(FLastDir, PortableFolder, IsPortable));
   FSettings.WriteString(SecPrint, 'Printer', FPrinter);
   FSettings.WriteInt(SecPrint, 'Copies', FCopies);
   FSettings.WriteInt(SecBackup, 'TimedMinutes', FBackupMinutes);
@@ -483,7 +483,7 @@ begin
   FSettings.WriteString(SecMakeItFit, 'MinFontSize', NumText(FFit.MinFontSize));
   FSettings.WriteString(SecMakeItFit, 'MinLineSpacing', NumText(FFit.MinLineSpacing));
   FSettings.WriteString(SecMakeItFit, 'MinMarginInches', NumText(FFit.MinMargin / 72));
-  FSettings.WriteString(SecBackup, 'CopyFolder', StorablePath(FCopyFolder, ProgramFolder, IsPortable));
+  FSettings.WriteString(SecBackup, 'CopyFolder', StorablePath(FCopyFolder, PortableFolder, IsPortable));
   if FFontPlace.Valid then
   begin
     FSettings.WriteInt(SecFontDialog, 'Left', FFontPlace.Left);
@@ -521,7 +521,7 @@ begin
   if (Dir = '') or (Dir = FLastDir) then
     Exit;
   FLastDir := Dir;
-  FSettings.WriteString(SecFiles, 'LastFolder', StorablePath(FLastDir, ProgramFolder, IsPortable));
+  FSettings.WriteString(SecFiles, 'LastFolder', StorablePath(FLastDir, PortableFolder, IsPortable));
   FSettings.Save;
 end;
 
