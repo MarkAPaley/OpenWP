@@ -51,7 +51,7 @@ implementation
 
 uses
   Math, Types, DOM, XMLRead, DocumentTokens, Formatting, Bidi,
-  WpImage, ImageImport, ListNumbering;
+  WpImage, ImageImport, ListNumbering, ParagraphStyles;
 
 const
   Unset = -1;
@@ -85,7 +85,9 @@ type
   TDxStyle = class
   public
     Id, Kind, BasedOn: string;
+    Name: string;                { w:name: Word knows its own styles by it }
     IsDefault: Boolean;
+    Custom: Boolean;             { w:customStyle: made by the user }
     Para: TDxPara;
     Run: TDxRun;
     TblBorders: TDOMElement;     { a table style's w:tblBorders (in the styles part) }
@@ -141,6 +143,16 @@ type
     FRels: TStringList;              { relationship id = part name }
     FPendTbl: array of TInlineElement;   { table codes for the start of the next paragraph }
     FInTbl: Boolean;
+    { Paragraph styles: the style of the w:p being imported (nil: none), and
+      for the last paragraph made, whether it has a [STYLE] code, where, and
+      the state before it (FinishStyled works out the state after it). }
+    FParaStyle: IParagraphStyle;
+    FStyled: Boolean;
+    FStyledFrom: Integer;
+    FBeforeStyle: TFormattingState;
+    function ImportedStyle(const AId: string): IParagraphStyle;
+    procedure StartStyled(APar: TParagraph);
+    procedure FinishStyled;
     procedure ImportTable(El: TDOMElement);
     procedure AddPending(ACode: TInlineElement);
     procedure FlushPending;
@@ -683,6 +695,8 @@ begin
       St.Id := A8(E, 'w:styleId');
       St.Kind := A8(E, 'w:type');
       St.IsDefault := A8(E, 'w:default') = '1';
+      St.Custom := (A8(E, 'w:customStyle') = '1') or
+        (LowerCase(A8(E, 'w:customStyle')) = 'true');
       if not St.IsDefault then
         St.IsDefault := LowerCase(A8(E, 'w:default')) = 'true';
       St.Para := EmptyPara;
@@ -692,6 +706,8 @@ begin
       begin
         if IsEl(S, 'w:basedOn') then
           St.BasedOn := A8(TDOMElement(S), 'w:val')
+        else if IsEl(S, 'w:name') then
+          St.Name := A8(TDOMElement(S), 'w:val')
         else if IsEl(S, 'w:pPr') then
           St.Para := ParsePPr(TDOMElement(S), Dummy, Sec)
         else if IsEl(S, 'w:rPr') then
@@ -1664,11 +1680,15 @@ var
     if FFirstParagraph then
       FFirstParagraph := False
     else
+    begin
+      FinishStyled;
       FDoc.AppendParagraph;
+    end;
     Par := FDoc.Paragraphs[FDoc.ParagraphCount - 1];
     for K := 0 to High(FPendTbl) do
       FDoc.AppendElement(Par, FPendTbl[K]);
     FPendTbl := nil;
+    StartStyled(Par);
     EmitParagraphCodes(P);
     { What follows a line break in a list item is body text of the item. }
     if FItemStyle in [lsBullet, lsNumber] then
@@ -1697,6 +1717,9 @@ begin
   if PPr <> nil then
     Direct := ParsePPr(PPr, StyleId, SectEl);
   HasSect := SectEl <> nil;
+  FParaStyle := nil;
+  if StyleId <> '' then
+    FParaStyle := ImportedStyle(StyleId);
   P := FDocPara;
   RunBase := FDocRun;
   if StyleId = '' then
@@ -1738,9 +1761,75 @@ begin
       Start := I + 1;
     end;
   EmitChunk(Start, FPieceCount, Brk, ColBrk);
+  FParaStyle := nil;
 
   if HasSect then
     Inc(FSection);
+end;
+
+{ The OpenWP style for a Word paragraph style: a built-in one for Word's
+  Title, heading 1 to 3 and Quote; for a style the user made (customStyle),
+  the document's style of that name, made (with no codes: the paragraphs
+  keep their formatting as codes) when there is none.  nil for Word's other
+  styles ("Body Text", "List Paragraph"...). }
+function TDocxImporter.ImportedStyle(const AId: string): IParagraphStyle;
+var
+  I: Integer;
+  St: TDxStyle;
+  B, N: UnicodeString;
+begin
+  Result := nil;
+  I := FStyles.IndexOf('paragraph|' + AId);
+  if I < 0 then
+    Exit;
+  St := TDxStyle(FStyles.Objects[I]);
+  N := UTF8Decode(Trim(St.Name));
+  B := BuiltinIdForWordName(N);
+  if B <> '' then
+    Exit(FDoc.FindStyle(B));
+  if not St.Custom or (N = '') then
+    Exit;
+  Result := FDoc.FindStyleByName(N);
+  if Result = nil then
+  begin
+    Result := TParagraphStyle.Create(FDoc.NewStyleId, N, False);
+    FDoc.AddStyle(Result);
+  end;
+end;
+
+{ Puts the paragraph's [STYLE] code in APar, and into the state, so that
+  the codes written after it are those that differ from the style. }
+procedure TDocxImporter.StartStyled(APar: TParagraph);
+var
+  Code: TStyleElement;
+begin
+  if FParaStyle = nil then
+    Exit;
+  FBeforeStyle := FState;
+  FStyledFrom := APar.Count;
+  Code := TStyleElement.Create(FParaStyle);
+  FDoc.AppendElement(APar, Code);
+  ApplyElement(FState, Code);
+  FStyled := True;
+end;
+
+{ After a paragraph with a [STYLE] code: the state as the codes leave it at
+  the end of the paragraph, where what the style set goes back. }
+procedure TDocxImporter.FinishStyled;
+var
+  Par: TParagraph;
+  S: TFormattingState;
+  EI: Integer;
+begin
+  if not FStyled then
+    Exit;
+  FStyled := False;
+  Par := FDoc.Paragraphs[FDoc.ParagraphCount - 1];
+  S := FBeforeStyle;
+  for EI := FStyledFrom to Par.Count - 1 do
+    ApplyElement(S, Par[EI]);
+  EndParagraph(S);
+  FState := S;
 end;
 
 procedure TDocxImporter.WalkBlocks(Node: TDOMNode);
@@ -1782,7 +1871,10 @@ begin
   if FFirstParagraph then
     FFirstParagraph := False
   else
+  begin
+    FinishStyled;
     FDoc.AppendParagraph;
+  end;
   for K := 0 to High(FPendTbl) do
     FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], FPendTbl[K]);
   FPendTbl := nil;

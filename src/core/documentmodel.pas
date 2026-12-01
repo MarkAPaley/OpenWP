@@ -40,6 +40,12 @@ type
     Offset: Integer;
   end;
 
+  { A place in a document: a paragraph and an element in it. }
+  TElementRef = record
+    Paragraph, Element: Integer;
+  end;
+  TElementRefArray = array of TElementRef;
+
   TDocument = class;
 
   { A copy of a range of the document: paragraphs of cloned elements.  Used
@@ -243,6 +249,11 @@ type
       text.  Returns the number of codes removed.  Never changes how the
       document looks. }
     function Normalize: Integer;
+    { The codes Normalize removes, in document order: those that change
+      nothing where they are.  A [STYLE] code is never one, and a code that
+      sets a property its paragraph's style set is kept too (it must still
+      hold if the style changes). }
+    function RedundantCodes: TElementRefArray;
   end;
 
   { Headers, footers and footnotes (WordPerfect style): a code in the text
@@ -1207,42 +1218,70 @@ begin
   end;
 end;
 
-function TDocument.Normalize: Integer;
+function TDocument.RedundantCodes: TElementRefArray;
 var
   State, Trial: TFormattingState;
   PI, EI: Integer;
   P: TParagraph;
   E: TInlineElement;
+
+  function OverridesStyle: Boolean;
+  var
+    Prop: TFormattingProperty;
+  begin
+    for Prop := Low(TFormattingProperty) to High(TFormattingProperty) do
+      if (Trial.Sources[Prop].ElementID = E.ID) and
+        (State.Sources[Prop].Origin = poStyle) then
+        Exit(True);
+    Result := False;
+  end;
+
 begin
-  Result := 0;
+  Result := nil;
   State := DefaultFormattingState(Defaults);
   for PI := 0 to FParagraphs.Count - 1 do
   begin
     P := TParagraph(FParagraphs[PI]);
-    EI := 0;
-    while EI < P.Count do
+    for EI := 0 to P.Count - 1 do
     begin
       E := P[EI];
-      if E.IsCode and not IsStructuralCode(E.Kind) then
+      if E.Kind = ikStyle then
+        { Never removed, but applied: what the style sets is in force. }
+        ApplyElement(State, E)
+      else if E.IsCode and not IsStructuralCode(E.Kind) then
       begin
         Trial := State;
-        if ApplyElement(Trial, E) then
-        begin
-          State := Trial;
-          Inc(EI);
-        end
+        if ApplyElement(Trial, E) or OverridesStyle then
+          State := Trial
         else
         begin
-          P.FElements.Delete(EI);
-          Inc(Result);
-          Touch(P);
+          SetLength(Result, Length(Result) + 1);
+          Result[High(Result)].Paragraph := PI;
+          Result[High(Result)].Element := EI;
         end;
-      end
-      else
-        Inc(EI);
+      end;
     end;
-    MergeAdjacentText(P);
+    EndParagraph(State);
   end;
+end;
+
+function TDocument.Normalize: Integer;
+var
+  Refs: TElementRefArray;
+  I, PI: Integer;
+  P: TParagraph;
+begin
+  Refs := RedundantCodes;
+  { Backwards, so earlier indexes stay valid. }
+  for I := High(Refs) downto 0 do
+  begin
+    P := TParagraph(FParagraphs[Refs[I].Paragraph]);
+    P.FElements.Delete(Refs[I].Element);
+    Touch(P);
+  end;
+  Result := Length(Refs);
+  for PI := 0 to FParagraphs.Count - 1 do
+    MergeAdjacentText(TParagraph(FParagraphs[PI]));
 end;
 
 { Equality }

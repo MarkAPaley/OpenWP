@@ -3,7 +3,11 @@ unit OdfFormat;
 { OpenDocument text (.odt) export and import.
 
   Export writes every paragraph with complete automatic styles, so the result
-  does not depend on inheritance.  Sizes are written as absolute points (a
+  does not depend on inheritance.  A paragraph with a paragraph style takes
+  it as the parent of its automatic style (the styles are common styles in
+  styles.xml, the built-in ones under LibreOffice's names), Heading 1 to 3
+  are text:h with their outline level, and its text always has a text style,
+  so that the style's text properties never show through.  Sizes are written as absolute points (a
   relative size becomes the size it resolves to), a page setup code starts a
   new master page, a page break code becomes "break before" on the paragraph
   that follows it (a paragraph is split when the break is in its middle), and
@@ -37,7 +41,10 @@ unit OdfFormat;
   it is placed on the page), skips other frames, notes and fields' markup
   (keeping their text),
   and writes formatting codes only where the value differs from what is
-  already in force, as a person typing the document would have. }
+  already in force, as a person typing the document would have.  A
+  paragraph whose style is (or comes from) Title, Heading 1 to 3 or
+  Quotations, or a named style LibreOffice does not come with, gets a
+  [STYLE] code first, and its codes are those that differ from the style. }
 
 {$I defines.inc}
 
@@ -62,7 +69,7 @@ implementation
 
 uses
   Math, Types, DOM, XMLRead, SheetForms, DocumentTokens, Formatting, Bidi, AppInfo,
-  WpImage, ImageImport, base64, ListNumbering, PageDesign, Layout;
+  WpImage, ImageImport, base64, ListNumbering, PageDesign, Layout, ParagraphStyles;
 
 const
   NsDecl =
@@ -166,6 +173,11 @@ type
     FSectCount: Integer;
     FParaFmt: TFormattingState;       { paragraph formatting of the one being written }
     FKeepTogether, FKeepNext: Boolean;  { block protect in the one being written }
+    { The paragraph style of the one being written (nil: none, and always in
+      headers and footers), and the text properties it sets: text is then
+      always given a text style, or it would take the style's. }
+    FParaStyle: IParagraphStyle;
+    FStyleSet: TFormattingProperties;
     FListNo: TListCounters;           { list numbers so far }
     FPics: array of IWpImage;         { stored pictures, each once }
     FFrameSigs: TStringList;          { graphic style xml }
@@ -212,6 +224,7 @@ type
       ATrailing, ASkipFirstObject: Boolean; const AState: TFormattingState): UnicodeString;
     procedure ExportParagraph(P: TParagraph; var AState: TFormattingState);
     function StylesXml: UnicodeString;
+    function ParagraphStyleXml(const AStyle: IParagraphStyle): UnicodeString;
     function ContentXml: UnicodeString;
     function MetaXml: UnicodeString;
     function ManifestXml: UnicodeString;
@@ -452,6 +465,8 @@ begin
       Idx := FHParaSigs.Add(UTF8Encode(Sig));
     Exit('HP' + UnicodeString(IntToStr(Idx + 1)));
   end;
+  if FParaStyle <> nil then
+    Sig := Sig + '|parent=' + OdfStyleName(FParaStyle);
   if AMaster >= 0 then
     Sig := Sig + '|master=' + UnicodeString(IntToStr(AMaster));
   Idx := FParaSigs.IndexOf(UTF8Encode(Sig));
@@ -527,7 +542,7 @@ var
   Idx: Integer;
 begin
   Sz := EffectiveFontPoints(AState, FDef);
-  if (not AState.Bold) and (not AState.Italic) and (not AState.Underline) and
+  if (FStyleSet = []) and (not AState.Bold) and (not AState.Italic) and (not AState.Underline) and
     (not AState.Superscript) and (AState.FontFamily = FDef.FontFamily) and (Abs(Sz - FDef.BaseFontSize) < 1e-6) and
     (AState.Language = FDef.Language) then
     Exit('');
@@ -690,8 +705,14 @@ var
     Name := ParaStyle(Fmt, RTL, FPendingBreak, Master, FPendingColBreak);
     FPendingBreak := False;
     FPendingColBreak := False;
-    FBody.Append(UnicodeString('<text:p text:style-name="')).Append(Name).
-      Append(UnicodeString('">')).Append(Cur.ToString).Append(UnicodeString('</text:p>'));
+    if OutlineLevelOf(FParaStyle) > 0 then
+      FBody.Append(UnicodeString('<text:h text:style-name="')).Append(Name).
+        Append(UnicodeString('" text:outline-level="')).
+        Append(UnicodeString(IntToStr(OutlineLevelOf(FParaStyle)))).
+        Append(UnicodeString('">')).Append(Cur.ToString).Append(UnicodeString('</text:h>'))
+    else
+      FBody.Append(UnicodeString('<text:p text:style-name="')).Append(Name).
+        Append(UnicodeString('">')).Append(Cur.ToString).Append(UnicodeString('</text:p>'));
     Cur.Clear;
     HasContent := False;
     PrevSpace := True;
@@ -740,6 +761,22 @@ begin
   Marker := FlattenListItem(FListNo, P, Fmt, RTL, True);
   FParaFmt := Fmt;
   TableCodes(P);
+  { The paragraph's style: the first [STYLE] code before its text.  Header
+    and footer paragraph styles go to styles.xml, where they are written
+    without one. }
+  FParaStyle := nil;
+  FStyleSet := [];
+  if not FInHeader then
+    for EI := 0 to P.Count - 1 do
+      if not P[EI].IsCode then
+        Break
+      else if P[EI].Kind = ikStyle then
+      begin
+        FParaStyle := TStyleElement(P[EI]).Style;
+        StyleState(FParaStyle, FDef, FStyleSet);
+        FStyleSet := FStyleSet * StyleTextProperties;
+        Break;
+      end;
 
   Cur := TUnicodeStringBuilder.Create;
   try
@@ -815,6 +852,8 @@ begin
   finally
     Cur.Free;
   end;
+  FParaStyle := nil;
+  FStyleSet := [];
   EndParagraph(AState);
 end;
 
@@ -1062,6 +1101,8 @@ var
   SavedTblCols, SavedRowCells: Integer;
   SavedTblDef: TTableDef;
   SavedTblClose, SavedTblTags: UnicodeString;
+  SavedStyle: IParagraphStyle;
+  SavedStyleSet: TFormattingProperties;
 begin
   { The text being written (a footnote is written while its paragraph is)
     keeps its table state; the content has its own. }
@@ -1089,6 +1130,8 @@ begin
   SavedNote := FPendingNote;
   SavedKeepT := FKeepTogether;
   SavedKeepN := FKeepNext;
+  SavedStyle := FParaStyle;
+  SavedStyleSet := FStyleSet;
   FBody := TUnicodeStringBuilder.Create;
   FPendingBreak := False;
   { A note's styles go with the body (content.xml), a header's to styles.xml. }
@@ -1123,6 +1166,8 @@ begin
     FPendingNote := SavedNote;
     FKeepTogether := SavedKeepT;
     FKeepNext := SavedKeepN;
+    FParaStyle := SavedStyle;
+    FStyleSet := SavedStyleSet;
     FListNo := SavedList;
     FParaFmt := SavedFmt;
   end;
@@ -1267,6 +1312,8 @@ begin
     SB.Append(UnicodeString('</style:default-style>'));
     SB.Append(UnicodeString('<style:style style:name="Standard" style:family="paragraph" ' +
       'style:class="text"/>'));
+    for I := 0 to FDoc.StyleCount - 1 do
+      SB.Append(ParagraphStyleXml(FDoc.Styles[I]));
     { The parent of the frames that hold a footnote's tables. }
     SB.Append(UnicodeString('<style:style style:name="Frame" style:family="graphic">' +
       '<style:graphic-properties draw:fill="none" fo:border="none" fo:padding="0pt"/>' +
@@ -1369,11 +1416,94 @@ begin
   end;
 end;
 
+{ A paragraph style as a common style in styles.xml: what its codes set on
+  top of Standard, and a heading's outline level (LibreOffice's navigator
+  and tables of contents go by it).  The built-in styles take LibreOffice's
+  names, so it knows them, and show OpenWP's. }
+function TOdfExporter.ParagraphStyleXml(const AStyle: IParagraphStyle): UnicodeString;
+const
+  Prefix: array[0..2] of UnicodeString = ('fo:', 'style:', 'style:');
+  Suffix: array[0..2] of UnicodeString = ('', '-asian', '-complex');
+var
+  S: TFormattingState;
+  Props: TFormattingProperties;
+  PP, TP, Align: UnicodeString;
+  I, Level: Integer;
+begin
+  S := StyleState(AStyle, FDef, Props);
+  Level := OutlineLevelOf(AStyle);
+  Result := '<style:style style:name="' + Esc(OdfStyleName(AStyle)) + '" style:display-name="' +
+    Esc(AStyle.Name) + '" style:family="paragraph" style:parent-style-name="Standard" ' +
+    'style:next-style-name="Standard" style:class="text"';
+  if Level > 0 then
+    Result := Result + ' style:default-outline-level="' + UnicodeString(IntToStr(Level)) + '"';
+  Result := Result + '>';
+  PP := '';
+  if fpIndents in Props then
+    PP := PP + ' fo:margin-left="' + Pt(S.LeftIndent) + '" fo:margin-right="' +
+      Pt(S.RightIndent) + '" fo:text-indent="' + Pt(S.FirstLineIndent) + '"';
+  if fpSpacing in Props then
+    PP := PP + ' fo:margin-top="' + Pt(S.SpaceBefore) + '" fo:margin-bottom="' +
+      Pt(S.SpaceAfter) + '" fo:line-height="' +
+      FormatNumber(Round(S.LineSpacing * 10000) / 100) + '%"';
+  if fpAlignment in Props then
+  begin
+    case S.Alignment of
+      paLeft: Align := 'left';
+      paCenter: Align := 'center';
+      paRight: Align := 'right';
+      paJustify: Align := 'justify';
+    else
+      Align := 'start';
+    end;
+    PP := PP + ' fo:text-align="' + Align + '"';
+  end;
+  if Level > 0 then
+    PP := PP + ' fo:keep-with-next="always"';
+  if PP <> '' then
+    Result := Result + '<style:paragraph-properties' + PP + '/>';
+  TP := '';
+  for I := 0 to 2 do
+  begin
+    if fpFontFamily in Props then
+      TP := TP + ' ' + Prefix[I] + 'font-family' + Suffix[I] + '="' + Esc(S.FontFamily) + '"';
+    if fpFontSize in Props then
+      TP := TP + ' ' + Prefix[I] + 'font-size' + Suffix[I] + '="' +
+        Pt(EffectiveFontPoints(S, FDef)) + '"';
+    if fpBold in Props then
+      if S.Bold then
+        TP := TP + ' ' + Prefix[I] + 'font-weight' + Suffix[I] + '="bold"'
+      else
+        TP := TP + ' ' + Prefix[I] + 'font-weight' + Suffix[I] + '="normal"';
+    if fpItalic in Props then
+      if S.Italic then
+        TP := TP + ' ' + Prefix[I] + 'font-style' + Suffix[I] + '="italic"'
+      else
+        TP := TP + ' ' + Prefix[I] + 'font-style' + Suffix[I] + '="normal"';
+  end;
+  if fpUnderline in Props then
+    if S.Underline then
+      TP := TP + ' style:text-underline-style="solid" style:text-underline-width="auto"' +
+        ' style:text-underline-color="font-color"'
+    else
+      TP := TP + ' style:text-underline-style="none"';
+  if fpSuperscript in Props then
+    if S.Superscript then
+      TP := TP + ' style:text-position="super 58%"'
+    else
+      TP := TP + ' style:text-position="0% 100%"';
+  if (fpLanguage in Props) and (S.Language <> '') then
+    TP := TP + LangAttrs(S.Language);
+  if TP <> '' then
+    Result := Result + '<style:text-properties' + TP + '/>';
+  Result := Result + '</style:style>';
+end;
+
 function TOdfExporter.ContentXml: UnicodeString;
 var
   SB: TUnicodeStringBuilder;
   I, P, M: Integer;
-  Sig, Body: UnicodeString;
+  Sig, Body, Parent: UnicodeString;
   MasterName: UnicodeString;
 begin
   SB := TUnicodeStringBuilder.Create;
@@ -1418,8 +1548,16 @@ begin
         else
           MasterName := 'Section' + UnicodeString(IntToStr(M + 1));
       end;
+      Parent := 'Standard';
+      P := Pos('|parent=', Sig);
+      if P > 0 then
+      begin
+        Parent := Copy(Sig, P + 8, MaxInt);
+        Sig := Copy(Sig, 1, P - 1);
+      end;
       SB.Append(UnicodeString('<style:style style:name="P')).Append(UnicodeString(IntToStr(I + 1))).
-        Append(UnicodeString('" style:family="paragraph" style:parent-style-name="Standard"'));
+        Append(UnicodeString('" style:family="paragraph" style:parent-style-name="')).
+        Append(Parent).Append(UnicodeString('"'));
       if MasterName <> '' then
         SB.Append(UnicodeString(' style:master-page-name="')).Append(MasterName).Append(UnicodeString('"'));
       SB.Append(UnicodeString('>')).Append(Sig).Append(UnicodeString('</style:style>'));
@@ -1552,6 +1690,8 @@ type
   TOdfStyle = class
   public
     Name, Family, Parent, MasterPage: string;
+    DisplayName: string;     { style:display-name, '' when the same as Name }
+    Common: Boolean;         { in office:styles (a named style), not automatic }
     Cols: TColumnDef;        { a section style's columns }
     Props: TStringList;      { name=value, own properties only }
     HasTabs: Boolean;
@@ -1606,7 +1746,16 @@ type
     FPendingPics: array of TOdfPicture;   { page-anchored frames outside paragraphs }
     FTabsFromIndent: Boolean;        { stops measured from the start indent, not the margin }
     FPendTbl: array of TInlineElement;   { table codes for the start of the next paragraph }
+    FReadingCommon: Boolean;          { reading office:styles }
+    { Paragraph styles, as in the Word importer. }
+    FParaStyle: IParagraphStyle;
+    FStyled: Boolean;
+    FStyledFrom: Integer;
+    FBeforeStyle: TFormattingState;
     FInTbl: Boolean;                 { reading a table (one inside it is read as paragraphs) }
+    function ImportedStyle(const AName: string; AOutline: Integer): IParagraphStyle;
+    procedure StartStyled(APar: TParagraph);
+    procedure FinishStyled;
     function Key(const AFamily, AName: string): string;
     procedure ImportTable(El: TDOMElement);
     function CellSidesOf(const AStyle: string): TCellSides;
@@ -1862,6 +2011,8 @@ begin
   S.Family := A8(El, 'style:family');
   S.Parent := A8(El, 'style:parent-style-name');
   S.MasterPage := A8(El, 'style:master-page-name');
+  S.DisplayName := A8(El, 'style:display-name');
+  S.Common := FReadingCommon;
   C := El.FirstChild;
   while C <> nil do
   begin
@@ -2005,7 +2156,16 @@ begin
     if C.NodeType = ELEMENT_NODE then
     begin
       E := TDOMElement(C);
-      if (E.NodeName = 'office:font-face-decls') or (E.NodeName = 'office:styles') or
+      if E.NodeName = 'office:styles' then
+      begin
+        FReadingCommon := True;
+        try
+          ReadStyleElements(E);
+        finally
+          FReadingCommon := False;
+        end;
+      end
+      else if (E.NodeName = 'office:font-face-decls') or
         (E.NodeName = 'office:automatic-styles') or (E.NodeName = 'office:master-styles') then
         ReadStyleElements(E)
       else if E.NodeName = 'style:font-face' then
@@ -2711,11 +2871,15 @@ var
     if FFirstParagraph then
       FFirstParagraph := False
     else
+    begin
+      FinishStyled;
       FDoc.AppendParagraph;
+    end;
     Par := FDoc.Paragraphs[FDoc.ParagraphCount - 1];
     for K := 0 to High(FPendTbl) do
       FDoc.AppendElement(Par, FPendTbl[K]);
     FPendTbl := nil;
+    StartStyled(Par);
     EmitParagraphCodes(Props, Tabs, HasTabs, Master);
     if FItemStyle in [lsBullet, lsNumber] then
       FItemStyle := lsBody;
@@ -2741,6 +2905,7 @@ begin
     HasTabs := False;
     Master := '';
     StyleName := A8(El, 'text:style-name');
+    FParaStyle := ImportedStyle(StyleName, StrToIntDef(A8(El, 'text:outline-level'), 0));
     for I := 0 to High(FRuns) do
       FreeAndNil(FRuns[I].Props);
     FRunCount := 0;
@@ -2789,8 +2954,92 @@ begin
       end;
     EmitChunk(Start, N, Chunk = 0);
   finally
+    FParaStyle := nil;
     Props.Free;
   end;
+end;
+
+{ The OpenWP style for a paragraph's style: going up from it, a built-in
+  one for LibreOffice's Title, Heading 1 to 3 and Quotations; the first
+  named style that is not one LibreOffice comes with, as the document's
+  style of its display name (made, with no codes, when there is none: the
+  paragraphs keep their formatting as codes); for a heading without either,
+  the built-in heading of its outline level.  nil otherwise. }
+function TOdfImporter.ImportedStyle(const AName: string; AOutline: Integer): IParagraphStyle;
+var
+  N: string;
+  B, Disp: UnicodeString;
+  St: TOdfStyle;
+  Depth: Integer;
+begin
+  Result := nil;
+  N := AName;
+  for Depth := 0 to 20 do
+  begin
+    if N = '' then
+      Break;
+    B := BuiltinIdForOdfName(UTF8Decode(N));
+    if B <> '' then
+      Exit(FDoc.FindStyle(B));
+    St := FindStyle('paragraph', N);
+    if St = nil then
+      Break;
+    if St.Common then
+    begin
+      if not IsStockOdfStyle(UTF8Decode(N)) then
+      begin
+        if St.DisplayName <> '' then
+          Disp := UTF8Decode(St.DisplayName)
+        else
+          Disp := UTF8Decode(StringReplace(N, '_20_', ' ', [rfReplaceAll]));
+        Result := FDoc.FindStyleByName(Disp);
+        if Result = nil then
+        begin
+          Result := TParagraphStyle.Create(FDoc.NewStyleId, Disp, False);
+          FDoc.AddStyle(Result);
+        end;
+        Exit;
+      end;
+      Break;
+    end;
+    N := St.Parent;
+  end;
+  case AOutline of
+    1: Result := FDoc.FindStyle(StyleHeading1);
+    2: Result := FDoc.FindStyle(StyleHeading2);
+    3: Result := FDoc.FindStyle(StyleHeading3);
+  end;
+end;
+
+procedure TOdfImporter.StartStyled(APar: TParagraph);
+var
+  Code: TStyleElement;
+begin
+  if FParaStyle = nil then
+    Exit;
+  FBeforeStyle := FState;
+  FStyledFrom := APar.Count;
+  Code := TStyleElement.Create(FParaStyle);
+  FDoc.AppendElement(APar, Code);
+  ApplyElement(FState, Code);
+  FStyled := True;
+end;
+
+procedure TOdfImporter.FinishStyled;
+var
+  Par: TParagraph;
+  S: TFormattingState;
+  EI: Integer;
+begin
+  if not FStyled then
+    Exit;
+  FStyled := False;
+  Par := FDoc.Paragraphs[FDoc.ParagraphCount - 1];
+  S := FBeforeStyle;
+  for EI := FStyledFrom to Par.Count - 1 do
+    ApplyElement(S, Par[EI]);
+  EndParagraph(S);
+  FState := S;
 end;
 
 procedure TOdfImporter.WalkBlocks(Node: TDOMNode);
@@ -3085,7 +3334,10 @@ begin
           if FFirstParagraph then
             FFirstParagraph := False
           else
+          begin
+            FinishStyled;
             FDoc.AppendParagraph;
+          end;
           for K := 0 to High(FPendTbl) do
             FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], FPendTbl[K]);
           FPendTbl := nil;
@@ -3226,6 +3478,7 @@ begin
     if Settings <> nil then
       FTabsFromIndent := ConfigItem(Settings.DocumentElement, 'TabsRelativeToIndent', 'true') <> 'false';
     FDoc.ClearContent;
+    FDoc.SetStyles(NewBuiltinStyles);
     FDoc.Sheet := NoSheet;
     if Styles <> nil then
       ReadStyleElements(Styles.DocumentElement);
@@ -3252,7 +3505,10 @@ begin
       if FFirstParagraph then
         FFirstParagraph := False
       else
+      begin
+        FinishStyled;
         FDoc.AppendParagraph;
+      end;
       for PI := 0 to High(FPendTbl) do
         FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], FPendTbl[PI]);
       FPendTbl := nil;

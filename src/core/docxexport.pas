@@ -6,7 +6,12 @@ unit DocxExport;
   paragraph (spacing, indents, alignment, direction and tab stops), so the
   result does not depend on styles; run properties are written where they
   differ from the document defaults, which go to the document defaults of
-  word/styles.xml.  Sizes are rounded to the half point, the finest Word
+  word/styles.xml.  Paragraph styles are written to word/styles.xml too
+  (the built-in ones under Word's names, headings with their outline level,
+  the user's marked as custom) and named by each paragraph that has one
+  (w:pStyle); the run properties a paragraph's style sets are then written
+  out on every run, also where they are the default, so the look still does
+  not depend on the styles.  Sizes are rounded to the half point, the finest Word
   stores, and a relative size becomes the size it resolves to.  A page
   setup code starts a new section (a section's properties sit on its last
   paragraph, the last section's at the end of the body).  A page break code
@@ -52,7 +57,8 @@ procedure SaveDocumentAsDocx(Doc: TDocument; const AFileName: string);
 implementation
 
 uses
-  Math, DocumentTokens, Formatting, WpImage, AppInfo, ListNumbering, PageDesign, Layout;
+  Math, DocumentTokens, Formatting, WpImage, AppInfo, ListNumbering, PageDesign, Layout,
+  ParagraphStyles;
 
 const
   NsW = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -157,6 +163,11 @@ type
     FPendingBreak: Boolean;   { a page break carried to the next paragraph }
     FParaFmt: TFormattingState;
     FKeepTogether, FKeepNext: Boolean;   { block protect in the paragraph being written }
+    { The paragraph style of the paragraph being written (nil: none), and
+      what it sets: those run properties are written out even where they
+      are the document default, or Word would take the style's. }
+    FParaStyle: IParagraphStyle;
+    FStyleSet: TFormattingProperties;
     FListNo: TListCounters;
     FPics: array of IWpImage;
     FDrawCount: Integer;
@@ -209,6 +220,7 @@ type
     function ColumnsXml(const ACols: TColumnDef): UnicodeString;
     function DocumentXml: UnicodeString;
     function StylesXml: UnicodeString;
+    function ParagraphStyleXml(const AStyle: IParagraphStyle): UnicodeString;
     function SettingsXml: UnicodeString;
     function ContentTypesXml: UnicodeString;
     function DocumentRelsXml: UnicodeString;
@@ -311,22 +323,31 @@ var
   Sz: Double;
   H: UnicodeString;
 begin
-  Result := FontXml(AState.FontFamily, False);
+  Result := FontXml(AState.FontFamily, fpFontFamily in FStyleSet);
   if AState.Bold then
-    Result := Result + '<w:b/><w:bCs/>';
+    Result := Result + '<w:b/><w:bCs/>'
+  else if fpBold in FStyleSet then
+    Result := Result + '<w:b w:val="0"/><w:bCs w:val="0"/>';
   if AState.Italic then
-    Result := Result + '<w:i/><w:iCs/>';
+    Result := Result + '<w:i/><w:iCs/>'
+  else if fpItalic in FStyleSet then
+    Result := Result + '<w:i w:val="0"/><w:iCs w:val="0"/>';
   Sz := EffectiveFontPoints(AState, FDef);
-  if HalfPoints(Sz) <> HalfPoints(FDef.BaseFontSize) then
+  if (HalfPoints(Sz) <> HalfPoints(FDef.BaseFontSize)) or (fpFontSize in FStyleSet) then
   begin
     H := UnicodeString(IntToStr(HalfPoints(Sz)));
     Result := Result + '<w:sz w:val="' + H + '"/><w:szCs w:val="' + H + '"/>';
   end;
   if AState.Underline then
-    Result := Result + '<w:u w:val="single"/>';
+    Result := Result + '<w:u w:val="single"/>'
+  else if fpUnderline in FStyleSet then
+    Result := Result + '<w:u w:val="none"/>';
   if AState.Superscript then
-    Result := Result + '<w:vertAlign w:val="superscript"/>';
-  if (AState.Language <> FDef.Language) and (AState.Language <> '') then
+    Result := Result + '<w:vertAlign w:val="superscript"/>'
+  else if fpSuperscript in FStyleSet then
+    Result := Result + '<w:vertAlign w:val="baseline"/>';
+  if ((AState.Language <> FDef.Language) or (fpLanguage in FStyleSet)) and
+    (AState.Language <> '') then
     Result := Result + '<w:lang w:val="' + Esc(AState.Language) + '" w:eastAsia="' +
       Esc(AState.Language) + '" w:bidi="' + Esc(AState.Language) + '"/>';
   if Result <> '' then
@@ -400,6 +421,8 @@ var
   StartInd, EndInd: Double;
 begin
   Result := '';
+  if FParaStyle <> nil then
+    Result := Result + '<w:pStyle w:val="' + Esc(WordStyleId(FParaStyle)) + '"/>';
   if FKeepNext then
     Result := Result + '<w:keepNext/>';
   if FKeepTogether then
@@ -563,6 +586,19 @@ begin
   { A list item is written as its marker and a tab, with a hanging indent. }
   Marker := FlattenListItem(FListNo, P, Fmt, RTL, True);
   FParaFmt := Fmt;
+  { The paragraph's style: the first [STYLE] code before its text. }
+  FParaStyle := nil;
+  FStyleSet := [];
+  for EI := 0 to P.Count - 1 do
+    if not P[EI].IsCode then
+      Break
+    else if P[EI].Kind = ikStyle then
+    begin
+      FParaStyle := TStyleElement(P[EI]).Style;
+      StyleState(FParaStyle, FDef, FStyleSet);
+      FStyleSet := FStyleSet * StyleTextProperties;
+      Break;
+    end;
 
   BreakHere := FPendingBreak;
   FPendingBreak := False;
@@ -632,6 +668,8 @@ begin
     Content.Free;
   end;
   Para.PPr := ParaPropsXml(Fmt, AState, RTL, BreakHere);
+  FParaStyle := nil;
+  FStyleSet := [];
   Para.Setup := Fmt.PageSetup;
   Para.Cols := Fmt.Columns;
   Para.Before := TblTags;
@@ -916,6 +954,8 @@ var
   SavedBreak, SavedIn, SavedPage: Boolean;
   SavedNote: TFootnoteElement;
   SavedKeepT, SavedKeepN: Boolean;
+  SavedStyle: IParagraphStyle;
+  SavedStyleSet: TFormattingProperties;
   SavedList: TListCounters;
   SavedFmt: TFormattingState;
   State: TFormattingState;
@@ -947,6 +987,8 @@ begin
   SavedNote := FPendingNote;
   SavedKeepT := FKeepTogether;
   SavedKeepN := FKeepNext;
+  SavedStyle := FParaStyle;
+  SavedStyleSet := FStyleSet;
   FParas := nil;
   FPendingBreak := False;
   FInHeader := True;
@@ -987,6 +1029,8 @@ begin
     FPendingNote := SavedNote;
     FKeepTogether := SavedKeepT;
     FKeepNext := SavedKeepN;
+    FParaStyle := SavedStyle;
+    FStyleSet := SavedStyleSet;
     FListNo := SavedList;
     FParaFmt := SavedFmt;
   end;
@@ -1142,6 +1186,7 @@ end;
 function TDocxExporter.StylesXml: UnicodeString;
 var
   H, L: UnicodeString;
+  I: Integer;
 begin
   H := UnicodeString(IntToStr(HalfPoints(FDef.BaseFontSize)));
   L := Esc(FDef.Language);
@@ -1157,7 +1202,73 @@ begin
     '<w:qFormat/></w:style>' +
     '<w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont">' +
     '<w:name w:val="Default Paragraph Font"/><w:uiPriority w:val="1"/><w:semiHidden/>' +
-    '<w:unhideWhenUsed/></w:style></w:styles>';
+    '<w:unhideWhenUsed/></w:style>';
+  for I := 0 to FDoc.StyleCount - 1 do
+    Result := Result + ParagraphStyleXml(FDoc.Styles[I]);
+  Result := Result + '</w:styles>';
+end;
+
+{ A paragraph style as Word keeps it: what its codes set on top of Normal,
+  and the outline level of a heading (which Word's navigation pane and
+  tables of contents go by).  A renamed built-in style keeps Word's name,
+  so Word still knows it, with the new name as an alias. }
+function TDocxExporter.ParagraphStyleXml(const AStyle: IParagraphStyle): UnicodeString;
+var
+  S: TFormattingState;
+  Props: TFormattingProperties;
+  PPr, Jc: UnicodeString;
+  Saved: TFormattingProperties;
+  Level: Integer;
+begin
+  S := StyleState(AStyle, FDef, Props);
+  Result := '<w:style w:type="paragraph"';
+  if not AStyle.Builtin then
+    Result := Result + ' w:customStyle="1"';
+  Result := Result + ' w:styleId="' + Esc(WordStyleId(AStyle)) + '"><w:name w:val="' +
+    Esc(WordStyleName(AStyle)) + '"/>';
+  if WordStyleName(AStyle) <> AStyle.Name then
+    Result := Result + '<w:aliases w:val="' + Esc(AStyle.Name) + '"/>';
+  Result := Result + '<w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>';
+  PPr := '';
+  Level := OutlineLevelOf(AStyle);
+  if Level > 0 then
+    PPr := PPr + '<w:keepNext/>';
+  if fpSpacing in Props then
+    PPr := PPr + '<w:spacing w:before="' + Twips(S.SpaceBefore) + '" w:after="' +
+      Twips(S.SpaceAfter) + '" w:line="' + UnicodeString(IntToStr(Round(S.LineSpacing * 240))) +
+      '" w:lineRule="auto"/>';
+  if fpIndents in Props then
+  begin
+    PPr := PPr + '<w:ind w:left="' + Twips(S.LeftIndent) + '" w:right="' + Twips(S.RightIndent) + '"';
+    if S.FirstLineIndent < 0 then
+      PPr := PPr + ' w:hanging="' + Twips(-S.FirstLineIndent) + '"/>'
+    else
+      PPr := PPr + ' w:firstLine="' + Twips(S.FirstLineIndent) + '"/>';
+  end;
+  if fpAlignment in Props then
+  begin
+    case S.Alignment of
+      paCenter: Jc := 'center';
+      paJustify: Jc := 'both';
+      paRight: Jc := 'right';
+    else
+      Jc := 'left';
+    end;
+    PPr := PPr + '<w:jc w:val="' + Jc + '"/>';
+  end;
+  if Level > 0 then
+    PPr := PPr + '<w:outlineLvl w:val="' + UnicodeString(IntToStr(Level - 1)) + '"/>';
+  if PPr <> '' then
+    Result := Result + '<w:pPr>' + PPr + '</w:pPr>';
+  { The run properties the style sets, relative to the document defaults. }
+  Saved := FStyleSet;
+  FStyleSet := Props * StyleTextProperties;
+  try
+    Result := Result + RunPropsXml(S);
+  finally
+    FStyleSet := Saved;
+  end;
+  Result := Result + '</w:style>';
 end;
 
 function TDocxExporter.SettingsXml: UnicodeString;

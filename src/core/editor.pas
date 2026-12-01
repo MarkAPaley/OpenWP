@@ -2039,40 +2039,12 @@ begin
 end;
 
 function TEditor.NormalizeDocument: Integer;
-type
-  TRef = record
-    Paragraph, Element: Integer;
-  end;
 var
-  State, Trial: TFormattingState;
-  Redundant: array of TRef;
-  PI, EI, I: Integer;
-  P: TParagraph;
-  E: TInlineElement;
+  Redundant: TElementRefArray;
+  I: Integer;
 begin
   Result := 0;
-  Redundant := nil;
-  State := DefaultFormattingState(FDoc.Defaults);
-  for PI := 0 to FDoc.ParagraphCount - 1 do
-  begin
-    P := FDoc.Paragraphs[PI];
-    for EI := 0 to P.Count - 1 do
-    begin
-      E := P[EI];
-      if E.IsCode and not IsStructuralCode(E.Kind) then
-      begin
-        Trial := State;
-        if ApplyElement(Trial, E) then
-          State := Trial
-        else
-        begin
-          SetLength(Redundant, Length(Redundant) + 1);
-          Redundant[High(Redundant)].Paragraph := PI;
-          Redundant[High(Redundant)].Element := EI;
-        end;
-      end;
-    end;
-  end;
+  Redundant := FDoc.RedundantCodes;
   if Length(Redundant) = 0 then
     Exit;
   BeginAction('Normalize', False);

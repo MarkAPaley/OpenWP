@@ -10,7 +10,7 @@ interface
 uses
   SysUtils, Classes, fpcunit, testregistry, DocumentTokens, Formatting,
   DocumentModel, ParagraphStyles, Serialization, DocPackage, Layout, Editor,
-  TextFormat, TestHelpers, TestLayout;
+  TextFormat, TestHelpers, TestLayout, DocxExport, DocxFormat, OdfFormat;
 
 type
   TStyleTests = class(TTestCase)
@@ -30,6 +30,7 @@ type
     procedure CodeAfterTheStyleCarriesOn;
     procedure SecondStyleReplacesTheFirst;
     procedure NormalizeKeepsStyleCodes;
+    procedure NormalizeKeepsCodesThatOverrideTheStyle;
     procedure StylesRoundTripThroughAPackage;
     procedure MissingStyleIsKeptByName;
     procedure OldFilesGetTheBuiltinStyles;
@@ -45,6 +46,11 @@ type
     procedure UpdateStyleChangesEveryUse;
     procedure RenameAndResetAreUndoable;
     procedure DeleteStyleMakesBodyTextEverywhere;
+    procedure WordKeepsTheStyles;
+    procedure OdtKeepsTheStyles;
+  private
+    procedure BuildExportSample;
+    procedure CheckImported(B: TDocument; const AWhat: string);
   end;
 
 implementation
@@ -169,6 +175,23 @@ begin
   Doc.Normalize;
   AssertEquals('still there', 2, Doc.Paragraphs[0].Count);
   AssertTrue('a style code', Doc.Paragraphs[0][0].Kind = ikStyle);
+end;
+
+procedure TStyleTests.NormalizeKeepsCodesThatOverrideTheStyle;
+begin
+  { [BOLD OFF] in a bold heading changes something; [BOLD ON] there changes
+    nothing now but must hold if the style stops being bold.  After the
+    heading, [ALIGN:START] only repeats what the style's end puts back. }
+  Doc.AppendElement(Doc.Paragraphs[0], StyleCode(StyleTitle));
+  Doc.AppendElement(Doc.Paragraphs[0], TToggleElement.Create(tgBold, True));
+  Doc.AppendText(Doc.Paragraphs[0], 'a');
+  Doc.AppendElement(Doc.Paragraphs[0], TToggleElement.Create(tgBold, False));
+  Doc.AppendText(Doc.Paragraphs[0], 'b');
+  Doc.AppendElement(Doc.AppendParagraph, TAlignmentElement.Create(paStart));
+  Doc.AppendText(Doc.Paragraphs[1], 'c');
+  AssertEquals('one removed', 1, Doc.Normalize);
+  AssertEquals('heading kept', 5, Doc.Paragraphs[0].Count);
+  AssertTrue('alignment gone', Doc.Paragraphs[1][0].Kind = ikText);
 end;
 
 procedure TStyleTests.StylesRoundTripThroughAPackage;
@@ -568,6 +591,150 @@ begin
     AssertTrue('in the header too', TStyleElement(HeaderContent.Paragraphs[0][0]).Style = St);
   finally
     Ed.Free;
+  end;
+end;
+
+{ The state where the AText-th text element (0 first) of a paragraph starts. }
+function StateAtText(D: TDocument; AParagraph, AText: Integer): TFormattingState;
+var
+  P: TParagraph;
+  EI: Integer;
+begin
+  P := D.Paragraphs[AParagraph];
+  EI := 0;
+  while EI < P.Count do
+  begin
+    if P[EI].Kind = ikText then
+    begin
+      if AText = 0 then
+        Break;
+      Dec(AText);
+    end;
+    Inc(EI);
+  end;
+  Result := D.GetFormattingAt(DocPos(AParagraph, EI, 0));
+end;
+
+function StyleOfParagraph(D: TDocument; AParagraph: Integer): IParagraphStyle;
+var
+  P: TParagraph;
+  EI: Integer;
+begin
+  Result := nil;
+  P := D.Paragraphs[AParagraph];
+  for EI := 0 to P.Count - 1 do
+    if P[EI].Kind = ikStyle then
+      Exit(TStyleElement(P[EI]).Style);
+end;
+
+function PartString(Parts: TPackageParts; const AName: string): string;
+var
+  M: TMemoryStream;
+begin
+  M := Parts.OpenPart(AName);
+  try
+    Result := '';
+    SetLength(Result, M.Size);
+    if M.Size > 0 then
+      M.ReadBuffer(Result[1], M.Size);
+  finally
+    M.Free;
+  end;
+end;
+
+{ Heading 1 with a plain word in it, body text, and a style of the user's. }
+procedure TStyleTests.BuildExportSample;
+var
+  Mine: IParagraphStyle;
+  Ital: TInlineElement;
+begin
+  Mine := TParagraphStyle.Create(Doc.NewStyleId, 'My Style');
+  Ital := TToggleElement.Create(tgItalic, True);
+  try
+    Mine.SetCodes([Ital]);
+  finally
+    Ital.Free;
+  end;
+  Doc.AddStyle(Mine);
+  Doc.AppendElement(Doc.Paragraphs[0], StyleCode(StyleHeading1));
+  Doc.AppendText(Doc.Paragraphs[0], 'Head ');
+  Doc.AppendElement(Doc.Paragraphs[0], TToggleElement.Create(tgBold, False));
+  Doc.AppendText(Doc.Paragraphs[0], 'plain');
+  Doc.AppendText(Doc.AppendParagraph, 'body');
+  Doc.AppendElement(Doc.AppendParagraph, TStyleElement.Create(Mine));
+  Doc.AppendText(Doc.Paragraphs[2], 'mine');
+end;
+
+procedure TStyleTests.CheckImported(B: TDocument; const AWhat: string);
+var
+  S: TFormattingState;
+begin
+  AssertEquals(AWhat + ': paragraphs', 3, B.ParagraphCount);
+  AssertTrue(AWhat + ': heading style', StyleOfParagraph(B, 0) = B.FindStyle(StyleHeading1));
+  S := StateAtText(B, 0, 0);
+  AssertTrue(AWhat + ': heading bold', S.Bold);
+  AssertEquals(AWhat + ': heading size', 18, EffectiveFontPoints(S, B.Defaults), 0.01);
+  AssertFalse(AWhat + ': plain word', StateAtText(B, 0, 1).Bold);
+  AssertTrue(AWhat + ': body has no style', StyleOfParagraph(B, 1) = nil);
+  S := StateAtText(B, 1, 0);
+  AssertFalse(AWhat + ': body not bold', S.Bold);
+  AssertEquals(AWhat + ': body size', 12, EffectiveFontPoints(S, B.Defaults), 0.01);
+  AssertNotNull(AWhat + ': user style', StyleOfParagraph(B, 2));
+  AssertU(AWhat + ': its name', 'My Style', StyleOfParagraph(B, 2).Name);
+  AssertFalse(AWhat + ': not built in', StyleOfParagraph(B, 2).Builtin);
+  AssertTrue(AWhat + ': italic', StateAtText(B, 2, 0).Italic);
+end;
+
+procedure TStyleTests.WordKeepsTheStyles;
+var
+  Parts: TPackageParts;
+  X, St: string;
+  B: TDocument;
+begin
+  BuildExportSample;
+  Parts := TPackageParts.Create;
+  B := TDocument.Create;
+  try
+    BuildDocxParts(Doc, Parts);
+    X := PartString(Parts, 'word/document.xml');
+    St := PartString(Parts, 'word/styles.xml');
+    AssertTrue('heading pStyle', Pos('<w:pStyle w:val="Heading1"/>', X) > 0);
+    AssertTrue('user pStyle', Pos('<w:pStyle w:val="User1"/>', X) > 0);
+    AssertTrue('bold off written out', Pos('<w:b w:val="0"/>', X) > 0);
+    AssertTrue('Word name', Pos('<w:name w:val="heading 1"/>', St) > 0);
+    AssertTrue('outline level', Pos('<w:outlineLvl w:val="0"/>', St) > 0);
+    AssertTrue('custom style', Pos('w:customStyle="1" w:styleId="User1"><w:name w:val="My Style"/>', St) > 0);
+    LoadDocumentFromDocxParts(B, Parts);
+    CheckImported(B, 'docx');
+  finally
+    B.Free;
+    Parts.Free;
+  end;
+end;
+
+procedure TStyleTests.OdtKeepsTheStyles;
+var
+  Parts: TPackageParts;
+  X, St: string;
+  B: TDocument;
+begin
+  BuildExportSample;
+  Parts := TPackageParts.Create;
+  B := TDocument.Create;
+  try
+    BuildOdtParts(Doc, Parts);
+    X := PartString(Parts, 'content.xml');
+    St := PartString(Parts, 'styles.xml');
+    AssertTrue('heading element', Pos('text:outline-level="1"', X) > 0);
+    AssertTrue('heading parent', Pos('style:parent-style-name="Heading_20_1"', X) > 0);
+    AssertTrue('user parent', Pos('style:parent-style-name="My_20_Style"', X) > 0);
+    AssertTrue('LibreOffice name', Pos('style:name="Heading_20_1" style:display-name="Heading 1"', St) > 0);
+    AssertTrue('outline level', Pos('style:default-outline-level="1"', St) > 0);
+    LoadDocumentFromOdtParts(B, Parts);
+    CheckImported(B, 'odt');
+  finally
+    B.Free;
+    Parts.Free;
   end;
 end;
 

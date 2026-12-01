@@ -1226,9 +1226,8 @@ code (`TStyleElement`, `ikStyle`) instead of a pile of formatting codes.
   paragraphs: `GetFormattingAt`, the layout, the editor's list and
   paragraph-format commands, and the ODT, Word, WordPerfect 5.1 and text
   exporters.  The importers build their own state and never meet the code.
-  Normalize ("remove redundant codes") treats `[STYLE]` as structural and
-  does not apply it, so a code typed inside a heading is never judged
-  redundant against the style (it would be lost if the style changed).
+  Normalize ("remove redundant codes") never removes `[STYLE]` (see below
+  for how it judges the codes after it).
 * **Editing**: `SetParagraphStyle` replaces the `[STYLE]` codes of the
   selected paragraphs with one at the start of each (nil: body text).  A
   new paragraph code goes after a leading `[STYLE]` code
@@ -1269,5 +1268,32 @@ code (`TStyleElement`, `ikStyle`) instead of a pile of formatting codes.
   without them), then removes the style from the list.  New user styles
   get Ids "User1", "User2"... (`NewStyleId`); a rename changes only the
   name.  New headers, footers and footnotes share the document's styles.
-* **Next**: real named styles in Word and ODT export, and style names kept
-  on import.
+* **Word and ODT** (stage 3): the exporters still write complete direct
+  formatting, so the look never depends on another program's idea of a
+  style; the styles are written as well, so Word and LibreOffice know the
+  headings (navigation pane, navigator, tables of contents).  Built-in
+  styles take the other program's names ("heading 1", "Heading_20_1",
+  "Quotations"; `ParagraphStyles` holds the tables), headings get their
+  outline level (Word `w:outlineLvl`, ODT `text:h` and
+  `style:default-outline-level`), user styles are custom styles (Word
+  `w:customStyle`) under their own names.  A paragraph names its style
+  (`w:pStyle`, or the parent of its automatic style), and the run
+  properties the style sets are written on every run even where they are
+  the default (`<w:b w:val="0"/>`, an ODT text style on all text), or the
+  style's would show through.
+* **Import**: Title, Heading 1-3 and Quote come back as the built-in
+  styles; a user style (Word: `customStyle`; ODT: a named style that is not
+  one LibreOffice comes with, `IsStockOdfStyle`) is matched by name or made,
+  with no codes: its paragraphs keep their formatting as codes.  The
+  importer puts the `[STYLE]` code first and applies it to its own state,
+  so the codes it writes are those that differ from the style; after the
+  paragraph it works the state out again from the codes (`FinishStyled`),
+  because it sets state fields directly, without their sources, and
+  `EndParagraph` needs those.  LibreOffice does not mark user styles in
+  .docx, so those come back as plain codes.
+* **Normalize** now applies `[STYLE]` codes (and calls `EndParagraph`), so
+  it knows what is really in force, and keeps a code that sets a property
+  the paragraph's style set even when it changes nothing (it must hold if
+  the style changes).  Before, `[BOLD OFF]` in a bold heading was judged
+  redundant and removed, which importing (it normalizes) exposed.  The
+  editor's "Remove redundant codes" uses the same `RedundantCodes`.
