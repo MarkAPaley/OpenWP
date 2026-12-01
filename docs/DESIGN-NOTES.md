@@ -22,7 +22,9 @@ Inserting a [BOLD OFF] again restores the boundary.
 `[SIZE:10pt]` came before it.  Changing the base size updates all relative
 sizes.  The mode (absolute or relative) is stored and never flattened.
 Open question 8 in the specification (interaction with styles and explicit
-overrides) is still open: there are no styles yet.
+overrides) is answered by paragraph styles (see "Paragraph styles" below): a
+style sets the starting point of its paragraph and codes after it override
+it.
 
 ## Positions
 `TDocumentPosition = (Paragraph, Element, Offset)` means "just before
@@ -473,7 +475,7 @@ first shown (found by testing: the window grew 4% per start at 100 dpi).
 * Indent markers in a ruler (read-only display, if at all: tabs stay in the
   Tab Set code by design).
 * Direct printing through the same layout (PDF export is done).
-* Named styles; endnotes and page numbering options; headers, footers and
+* Endnotes and page numbering options; headers, footers and
   footnotes in ODT and WordPerfect 5.1 export.
 * Fill a sheet with copies of one label; pictures in ODT and as floating boxes.
 * Word-wise movement and selection, find and replace, grapheme-aware movement.
@@ -1191,3 +1193,58 @@ used.  The same engine could drive optional underlining later.
   import; ODT and Word import still skip headers, footers and notes;
   cells joined across rows.
 
+## Paragraph styles (2026-12-01)
+
+WordPerfect 6-style paragraph styles, kept visible: one `[STYLE:Heading 1]`
+code (`TStyleElement`, `ikStyle`) instead of a pile of formatting codes.
+
+* **Definition**: `IParagraphStyle` (reference-counted `TParagraphStyle`):
+  an Id, a display name, a built-in flag and a list of codes, limited by
+  `IsStyleCode` to character formatting and the paragraph's own formatting
+  (no paper, columns, tables or Block Protect).  The document's list and
+  every `[STYLE]` code share the same object, so changing a style changes
+  every paragraph that uses it; `TDocument.StylesChanged` bumps
+  `StylesRevision`, which the layout cache checks like `DefaultsRevision`.
+  A header, footer or footnote shares its document's styles
+  (`ShareStyles`, also in `CopyDocument`).
+* **Built-in styles** (`ParagraphStyles`): Title, Heading 1-3, Quote, with
+  sizes relative to the base size.  They set no spacing, because a spacing
+  code also sets the line spacing and a heading must not undo the double
+  spacing of a court filing.  Body Text is not a style: a paragraph without
+  a `[STYLE]` code is body text, formatted by the document defaults.  Ids
+  are fixed English words ("Heading1") and names are shown, so documents
+  stay the same if the menus are ever translated (Word does the same).
+* **The new rule**: a style applies from its code to the end of its
+  paragraph, then what it set goes back to what it was.  `ApplyElement`
+  for `ikStyle` keeps the state from just before the code in
+  `State.Saved` (a dynamic array of the record's own type, one item) and
+  marks the properties the style's codes set as `poStyle`;
+  `EndParagraph` copies back only those still marked `poStyle`, so a code
+  after the style that sets the same property keeps its value and carries
+  on, as codes always do.  A second style in a paragraph replaces the
+  first.  Every walk through a document calls `EndParagraph` between
+  paragraphs: `GetFormattingAt`, the layout, the editor's list and
+  paragraph-format commands, and the ODT, Word, WordPerfect 5.1 and text
+  exporters.  The importers build their own state and never meet the code.
+  Normalize ("remove redundant codes") treats `[STYLE]` as structural and
+  does not apply it, so a code typed inside a heading is never judged
+  redundant against the style (it would be lost if the style changed).
+* **Editing**: `SetParagraphStyle` replaces the `[STYLE]` codes of the
+  selected paragraphs with one at the start of each (nil: body text).  A
+  new paragraph code goes after a leading `[STYLE]` code
+  (`ParagraphCodeSlot`), otherwise the style would override it; "restore
+  after" takes the state after `EndParagraph`.  Enter at the end of a
+  heading gives body text for free (the new paragraph has no code), and a
+  merge drops the second paragraph's `[STYLE]`: the merged paragraph keeps
+  the first one's style.  Format > Paragraph style lists Body text and the
+  document's styles (Ctrl+1 to Ctrl+3 for the headings).
+* **Files**: `<style ref="Heading1"/>` in document.xml; in styles.xml a
+  `<paragraph-style id= name= builtin=>` holding its codes as a
+  one-paragraph `<document>`, written and read by the document.xml code.
+  styles.xml is read first; a missing style is kept as an empty one of
+  that name, and missing built-in styles are added (they cannot be
+  deleted).
+* **Next**: a Styles window (create from the current paragraph, edit with
+  the existing dialogs, rename, delete with its codes turned into body
+  text, undo for style edits); then real named styles in Word and ODT
+  export, and style names kept on import.

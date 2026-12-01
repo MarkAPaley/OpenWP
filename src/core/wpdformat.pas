@@ -722,6 +722,7 @@ begin
       HasTableCode(FDoc.Paragraphs[PI + 1])) and
       not (FInTbl and (PI = FDoc.ParagraphCount - 1)) then
       PutByte($0A);
+    EndParagraph(State);
   end;
   WriteTableOff;
 end;

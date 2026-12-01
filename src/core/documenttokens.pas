@@ -26,7 +26,7 @@ type
   TInlineKind = (ikText, ikToggle, ikFontFamily, ikFontSize, ikLanguage,
     ikDirection, ikAlignment, ikIndent, ikSpacing, ikTabSet, ikPageSetup,
     ikPageBreak, ikImage, ikHeaderFooter, ikFootnote, ikPageNumber, ikList, ikPageNumbering,
-    ikColumns, ikColumnBreak, ikTableDef, ikTableRow, ikTableCell, ikTableOff, ikUnknown);
+    ikColumns, ikColumnBreak, ikTableDef, ikTableRow, ikTableCell, ikTableOff, ikStyle, ikUnknown);
 
   TToggleKind = (tgBold, tgItalic, tgUnderline, tgSuperscript, tgBlockProtect);
 
@@ -456,6 +456,65 @@ type
     property Placement: TImagePlacement read FPlacement write FPlacement;
   end;
 
+  { A named paragraph style: codes applied together by one [STYLE] code, for
+    the rest of that paragraph only (Formatting.ApplyElement and
+    EndParagraph).  It is shared by reference: the document's style list and
+    every [STYLE] code that uses it hold the same object, so changing a style
+    changes every paragraph that uses it.
+
+    Id never changes and is what files store: for the built-in styles a
+    fixed English word ("Heading1"), shown under Name ("Heading 1"), so that
+    documents stay the same if the program's menus are ever translated. }
+  IParagraphStyle = interface
+    ['{65DF6FEF-D836-4EE4-915E-DFE4F90D83F9}']
+    function GetId: UnicodeString;
+    function GetName: UnicodeString;
+    procedure SetName(const AName: UnicodeString);
+    function GetBuiltin: Boolean;
+    function GetCodeCount: Integer;
+    function GetCode(AIndex: Integer): TInlineElement;
+    { Replaces the codes with copies of ACodes (those IsStyleCode allows). }
+    procedure SetCodes(const ACodes: array of TInlineElement);
+    property Id: UnicodeString read GetId;
+    property Name: UnicodeString read GetName write SetName;
+    property Builtin: Boolean read GetBuiltin;
+    property CodeCount: Integer read GetCodeCount;
+    property Codes[AIndex: Integer]: TInlineElement read GetCode;
+  end;
+
+  TParagraphStyleArray = array of IParagraphStyle;
+
+  TParagraphStyle = class(TInterfacedObject, IParagraphStyle)
+  private
+    FId, FName: UnicodeString;
+    FBuiltin: Boolean;
+    FCodes: array of TInlineElement;
+    procedure ClearCodes;
+  public
+    constructor Create(const AId, AName: UnicodeString; ABuiltin: Boolean = False);
+    destructor Destroy; override;
+    function GetId: UnicodeString;
+    function GetName: UnicodeString;
+    procedure SetName(const AName: UnicodeString);
+    function GetBuiltin: Boolean;
+    function GetCodeCount: Integer;
+    function GetCode(AIndex: Integer): TInlineElement;
+    procedure SetCodes(const ACodes: array of TInlineElement);
+  end;
+
+  { [STYLE:Heading 1]: applies a paragraph style from here to the end of the
+    paragraph; after it the formatting the style changed is as it was. }
+  TStyleElement = class(TInlineElement)
+  private
+    FStyle: IParagraphStyle;
+  public
+    constructor Create(const AStyle: IParagraphStyle);
+    function Kind: TInlineKind; override;
+    function Clone: TInlineElement; override;
+    function CodeLabel: UnicodeString; override;
+    property Style: IParagraphStyle read FStyle write FStyle;
+  end;
+
   { An element this version does not understand, kept as XML and written
     back unchanged so that documents from newer versions survive a round
     trip (specification section 17.1). }
@@ -564,6 +623,9 @@ function TryParseListCode(const AText: UnicodeString; out AStyle: TListStyle;
 
 { Codes that set a property of the whole paragraph they are in. }
 function IsParagraphCode(AKind: TInlineKind): Boolean;
+{ The codes a paragraph style may hold: character formatting and the
+  paragraph's own formatting (not paper, columns, tables or Block Protect). }
+function IsStyleCode(E: TInlineElement): Boolean;
 
 { Locale-independent number text: shortest form without trailing zeros. }
 function FormatNumber(V: Double): UnicodeString;
@@ -903,7 +965,19 @@ end;
 
 function IsParagraphCode(AKind: TInlineKind): Boolean;
 begin
-  Result := AKind in [ikAlignment, ikIndent, ikSpacing, ikTabSet, ikPageSetup, ikList, ikColumns];
+  Result := AKind in [ikAlignment, ikIndent, ikSpacing, ikTabSet, ikPageSetup, ikList, ikColumns,
+    ikStyle];
+end;
+
+function IsStyleCode(E: TInlineElement): Boolean;
+begin
+  case E.Kind of
+    ikToggle: Result := TToggleElement(E).Toggle <> tgBlockProtect;
+    ikFontFamily, ikFontSize, ikLanguage, ikDirection, ikAlignment, ikIndent,
+    ikSpacing, ikTabSet, ikList: Result := True;
+  else
+    Result := False;
+  end;
 end;
 
 function EmptyTabSet: TTabSet;
@@ -1996,6 +2070,106 @@ end;
 function TListElement.CodeLabel: UnicodeString;
 begin
   Result := 'LIST:' + UpperCase(ListCodeText(FStyle, FLevel, FStart, FScheme));
+end;
+
+{ TParagraphStyle }
+
+constructor TParagraphStyle.Create(const AId, AName: UnicodeString; ABuiltin: Boolean);
+begin
+  inherited Create;
+  FId := AId;
+  FName := AName;
+  FBuiltin := ABuiltin;
+end;
+
+destructor TParagraphStyle.Destroy;
+begin
+  ClearCodes;
+  inherited Destroy;
+end;
+
+procedure TParagraphStyle.ClearCodes;
+var
+  I: Integer;
+begin
+  for I := 0 to High(FCodes) do
+    FCodes[I].Free;
+  FCodes := nil;
+end;
+
+function TParagraphStyle.GetId: UnicodeString;
+begin
+  Result := FId;
+end;
+
+function TParagraphStyle.GetName: UnicodeString;
+begin
+  Result := FName;
+end;
+
+procedure TParagraphStyle.SetName(const AName: UnicodeString);
+begin
+  FName := AName;
+end;
+
+function TParagraphStyle.GetBuiltin: Boolean;
+begin
+  Result := FBuiltin;
+end;
+
+function TParagraphStyle.GetCodeCount: Integer;
+begin
+  Result := Length(FCodes);
+end;
+
+function TParagraphStyle.GetCode(AIndex: Integer): TInlineElement;
+begin
+  Result := FCodes[AIndex];
+end;
+
+procedure TParagraphStyle.SetCodes(const ACodes: array of TInlineElement);
+var
+  I: Integer;
+  Copies: array of TInlineElement;
+begin
+  { Copied first: ACodes may be this style's own codes. }
+  Copies := nil;
+  for I := 0 to High(ACodes) do
+    if IsStyleCode(ACodes[I]) then
+    begin
+      SetLength(Copies, Length(Copies) + 1);
+      Copies[High(Copies)] := ACodes[I].Clone;
+      Copies[High(Copies)].ID := 0;
+    end;
+  ClearCodes;
+  FCodes := Copies;
+end;
+
+{ TStyleElement }
+
+constructor TStyleElement.Create(const AStyle: IParagraphStyle);
+begin
+  inherited Create;
+  FStyle := AStyle;
+end;
+
+function TStyleElement.Kind: TInlineKind;
+begin
+  Result := ikStyle;
+end;
+
+function TStyleElement.Clone: TInlineElement;
+begin
+  Result := TStyleElement.Create(FStyle);
+  Result.ID := ID;
+end;
+
+function TStyleElement.CodeLabel: UnicodeString;
+begin
+  if FStyle = nil then
+    Result := 'STYLE:?'
+  else
+    Result := 'STYLE:' + FStyle.Name;
 end;
 
 { TUnknownElement }

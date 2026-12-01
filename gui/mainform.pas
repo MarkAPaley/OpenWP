@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, SystemPaper, SystemLocale;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, SystemPaper, SystemLocale, ParagraphStyles;
 
 type
   TMainForm = class(TForm)
@@ -31,6 +31,7 @@ type
     FMiUndo, FMiRedo: TMenuItem;
     FMiShowCodes, FMiPage: TMenuItem;
     FMiAddressFont: TMenuItem;      { Labels > Use address font; names the font }
+    FMiStyle: TMenuItem;            { Format > Paragraph style, one item per style }
     FFileName: string;
     FModified: Boolean;
     FSettings: TAppSettings;
@@ -78,6 +79,8 @@ type
     function BackupDir: string;
     procedure BackupTick(Sender: TObject);
     procedure DocumentReplaced;
+    procedure RebuildStyleMenu;
+    procedure DoStyleItem(Sender: TObject);
     procedure CheckBackupsOnStart(Data: PtrInt);
     procedure DoBackupSettings(Sender: TObject);
     procedure OfferShortcut;
@@ -310,6 +313,7 @@ begin
   FEditor.OnDocumentChanged := @EditorDocumentChanged;
   FEditor.OnCaretChanged := @EditorCaretChanged;
   BuildMenus;
+  RebuildStyleMenu;
   ActiveControl := FView;     { safe before the window is shown }
   FSettings := TAppSettings.Create(SettingsFileName);
   LoadWindowPlace;
@@ -698,6 +702,8 @@ begin
   AddItem(M, 'First line i&ndent...', @DoFirstLineIndent);
   AddItem(M, '&Paragraph...', @DoParagraph);
   AddItem(M, '&Tab Set...', @DoTabStops);
+  AddItem(M, '-', nil);
+  FMiStyle := AddItem(M, 'Paragraph st&yle', nil);
   AddItem(M, '-', nil);
   AddItem(M, 'Remove redund&ant codes', @DoNormalize);
 
@@ -1305,8 +1311,72 @@ end;
 
 { Another document replaced the one being edited: its timed backup, if any,
   is no longer needed. }
+{ Format > Paragraph style: Body text, then the document's styles.  Each item
+  has its own letter: the built-in ones fixed, the others the first free
+  letter of their name. }
+procedure TMainForm.RebuildStyleMenu;
+var
+  Used: set of Char;
+  I: Integer;
+  St: IParagraphStyle;
+  Item: TMenuItem;
+
+  function WithLetter(const AName: string): string;
+  var
+    K: Integer;
+    C: Char;
+  begin
+    Result := StringReplace(AName, '&', '&&', [rfReplaceAll]);
+    for K := 1 to Length(Result) do
+    begin
+      C := UpCase(Result[K]);
+      if (C in ['A'..'Z', '0'..'9']) and not (C in Used) then
+      begin
+        Include(Used, C);
+        Insert('&', Result, K);
+        Exit;
+      end;
+    end;
+  end;
+
+begin
+  FMiStyle.Clear;
+  Used := ['B', 'T', '1', '2', '3', 'Q'];
+  Item := AddItem(FMiStyle, '&Body text (no style)', @DoStyleItem);
+  Item.Tag := -1;
+  for I := 0 to FDoc.StyleCount - 1 do
+  begin
+    St := FDoc.Styles[I];
+    if St.Id = StyleTitle then
+      Item := AddItem(FMiStyle, '&Title', @DoStyleItem)
+    else if St.Id = StyleHeading1 then
+      Item := AddItem(FMiStyle, 'Heading &1', @DoStyleItem, VK_1, [ssCtrl])
+    else if St.Id = StyleHeading2 then
+      Item := AddItem(FMiStyle, 'Heading &2', @DoStyleItem, VK_2, [ssCtrl])
+    else if St.Id = StyleHeading3 then
+      Item := AddItem(FMiStyle, 'Heading &3', @DoStyleItem, VK_3, [ssCtrl])
+    else if St.Id = StyleQuote then
+      Item := AddItem(FMiStyle, '&Quote', @DoStyleItem)
+    else
+      Item := AddItem(FMiStyle, WithLetter(UTF8Encode(St.Name)), @DoStyleItem);
+    Item.Tag := I;
+  end;
+end;
+
+procedure TMainForm.DoStyleItem(Sender: TObject);
+var
+  I: Integer;
+begin
+  I := (Sender as TMenuItem).Tag;
+  if (I >= 0) and (I < FDoc.StyleCount) then
+    FEditor.SetParagraphStyle(FDoc.Styles[I])
+  else
+    FEditor.SetParagraphStyle(nil);
+end;
+
 procedure TMainForm.DocumentReplaced;
 begin
+  RebuildStyleMenu;
   EndSpelling;
   RemoveOwnBackup(BackupDir);
   FUnbackedChanges := False;

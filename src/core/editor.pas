@@ -265,6 +265,12 @@ type
       restoring the previous value at the start of the next paragraph, so
       nothing after the selection changes. }
     procedure SetAlignment(AAlign: TParagraphAlign);
+    { Gives the paragraphs of the selection (or the caret's) a paragraph
+      style: their [STYLE] codes are replaced by one at the start of each.
+      nil makes them body text (no style). }
+    procedure SetParagraphStyle(const AStyle: IParagraphStyle);
+    { The style of the caret's paragraph, or nil for body text. }
+    function ParagraphStyleAtCaret: IParagraphStyle;
     procedure SetIndents(ALeft, ARight, AFirst: Double);
     { Moves the left indent of the paragraphs by ADelta points (not below 0). }
     procedure ChangeLeftIndent(ADelta: Double);
@@ -2123,6 +2129,15 @@ begin
       Inc(Result);
 end;
 
+{ Where a new paragraph code goes: after a [STYLE] code at the start, so that
+  it is not overridden by the style. }
+function ParagraphCodeSlot(P: TParagraph): Integer;
+begin
+  Result := 0;
+  while (Result < P.Count) and (P[Result].Kind = ikStyle) do
+    Inc(Result);
+end;
+
 procedure TEditor.AdjustForRemove(AParagraph, ASlot: Integer);
 begin
   if (FCaret.Paragraph = AParagraph) and (FCaret.Slot > ASlot) then
@@ -2158,6 +2173,11 @@ var
 begin
   P2 := FDoc.Paragraphs[AIndex + 1];
   EndP2 := FDoc.GetFormattingAt(FDoc.SlotToPosition(AIndex + 1, FDoc.SlotCount(AIndex + 1)));
+  EndParagraph(EndP2);
+  { The merged paragraph keeps the first one's style. }
+  for EI := P2.Count - 1 downto 0 do
+    if P2[EI].Kind = ikStyle then
+      Exec(TRemoveElementCommand.Create(FDoc, AIndex + 1, EI));
   for I := 0 to High(Props) do
   begin
     Kind := KindOfProperty(Props[I]);
@@ -2211,6 +2231,7 @@ var
   P: TParagraph;
   F, T: TCaretPos;
   HasOwn: Boolean;
+  Slot: Integer;
 begin
   Kind := KindOfProperty(AProp);
   if HasSelection then
@@ -2236,6 +2257,7 @@ begin
     B := FDoc.ParagraphCount - 1;
   end;
   OrigEnd := FDoc.GetFormattingAt(FDoc.SlotToPosition(B, FDoc.SlotCount(B)));
+  EndParagraph(OrigEnd);
   BeginAction('Paragraph format', False);
   try
     { Replace the codes of this kind in the paragraphs concerned. }
@@ -2250,8 +2272,9 @@ begin
         end;
     end;
     Trial := OrigEnd;
-    Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(A, 0), ANew));
-    AdjustForInsert(A, 0);
+    Slot := ParagraphCodeSlot(FDoc.Paragraphs[A]);
+    Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(A, Slot), ANew));
+    AdjustForInsert(A, Slot);
     { Put back the old value for the paragraphs after the last one concerned. }
     if ARestoreAfter and (B + 1 < FDoc.ParagraphCount) and ApplyElement(Trial, ANew) then
     begin
@@ -2422,6 +2445,50 @@ begin
   end;
 end;
 
+procedure TEditor.SetParagraphStyle(const AStyle: IParagraphStyle);
+var
+  A, B, PI, EI: Integer;
+  P: TParagraph;
+begin
+  ParagraphRange(A, B);
+  BeginAction('Paragraph style', False);
+  try
+    for PI := B downto A do
+    begin
+      P := FDoc.Paragraphs[PI];
+      for EI := P.Count - 1 downto 0 do
+        if P[EI].Kind = ikStyle then
+        begin
+          AdjustForRemove(PI, ElementSlotOf(P, EI));
+          Exec(TRemoveElementCommand.Create(FDoc, PI, EI));
+        end;
+      if AStyle <> nil then
+      begin
+        Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(PI, 0),
+          TStyleElement.Create(AStyle)));
+        AdjustForInsert(PI, 0);
+      end;
+    end;
+    FGoal := -1;
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
+end;
+
+function TEditor.ParagraphStyleAtCaret: IParagraphStyle;
+var
+  P: TParagraph;
+  EI: Integer;
+begin
+  Result := nil;
+  P := FDoc.Paragraphs[FCaret.Paragraph];
+  for EI := 0 to P.Count - 1 do
+    if P[EI].Kind = ikStyle then
+      Result := TStyleElement(P[EI]).Style;
+end;
+
 { The list style and level of each paragraph A..B, in one pass. }
 procedure TEditor.ListFormats(A, B: Integer; out AStyles: TListStyleArray;
   out ALevels: TIntegerDynArray);
@@ -2440,12 +2507,13 @@ begin
     P := FDoc.Paragraphs[PI];
     Fmt := S;
     for EI := 0 to P.Count - 1 do
-      if P[EI].Kind = ikList then
+      if P[EI].Kind in [ikList, ikStyle] then
         ApplyElement(Fmt, P[EI]);
     AStyles[PI - A] := Fmt.ListStyle;
     ALevels[PI - A] := Fmt.ListLevel;
     for EI := 0 to P.Count - 1 do
       ApplyElement(S, P[EI]);
+    EndParagraph(S);
   end;
 end;
 
@@ -2457,12 +2525,13 @@ procedure TEditor.SetListRange(A, B: Integer; const AStyles: TListStyleArray;
   const ALevels: TIntegerDynArray; const AName: string);
 var
   OrigEnd, Cur, Trial: TFormattingState;
-  PI, EI: Integer;
+  PI, EI, Slot: Integer;
   P: TParagraph;
   Code: TInlineElement;
   HasOwn: Boolean;
 begin
   OrigEnd := FDoc.GetFormattingAt(FDoc.SlotToPosition(B, FDoc.SlotCount(B)));
+  EndParagraph(OrigEnd);
   BeginAction(AName, False);
   try
     for PI := B downto A do
@@ -2483,14 +2552,16 @@ begin
       Trial := Cur;
       if ApplyElement(Trial, Code) then
       begin
-        Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(PI, 0), Code));
-        AdjustForInsert(PI, 0);
+        Slot := ParagraphCodeSlot(FDoc.Paragraphs[PI]);
+        Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(PI, Slot), Code));
+        AdjustForInsert(PI, Slot);
       end
       else
         Code.Free;
       P := FDoc.Paragraphs[PI];
       for EI := 0 to P.Count - 1 do
         ApplyElement(Cur, P[EI]);
+      EndParagraph(Cur);
     end;
     if B + 1 < FDoc.ParagraphCount then
     begin

@@ -638,6 +638,7 @@ begin
   Para.InTbl := TblIn;
   SetLength(FParas, Length(FParas) + 1);
   FParas[High(FParas)] := Para;
+  EndParagraph(AState);
 end;
 
 { ---- tables ---- }

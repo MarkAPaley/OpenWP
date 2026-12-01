@@ -815,6 +815,7 @@ begin
   finally
     Cur.Free;
   end;
+  EndParagraph(AState);
 end;
 
 { ---- tables ---- }

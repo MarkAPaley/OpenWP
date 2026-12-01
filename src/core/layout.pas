@@ -318,6 +318,7 @@ type
     ID: QWord;
     Revision: Integer;
     DefaultsRevision: Integer;
+    StylesRevision: Integer;
     LayoutWidth: Double;
     UsePageSetup: Boolean;
     UnitsPerPoint: Double;
@@ -1304,6 +1305,7 @@ begin
     E := TLayoutEntry(FCache.Find(Key));
     Reuse := (E <> nil) and (E.Revision = P.Revision) and
       (E.DefaultsRevision = FDoc.DefaultsRevision) and
+      (E.StylesRevision = FDoc.StylesRevision) and
       (Abs(E.LayoutWidth - FWidth) < 1e-9) and (E.UsePageSetup = FUsePageSetup) and
       (Abs(E.UnitsPerPoint - FUnitsPerPoint) < 1e-9) and
       LayoutStateEquals(E.StartState, State) and (E.StartNote = FNoteNo) and
@@ -1327,11 +1329,13 @@ begin
       E.StartNote := FNoteNo;
       E.StartList := FListNo;
       BuildParagraph(P, State, E.Para);
+      EndParagraph(State);
       E.EndNote := FNoteNo;
       E.EndList := FListNo;
       E.EndState := State;
       E.Revision := P.Revision;
       E.DefaultsRevision := FDoc.DefaultsRevision;
+      E.StylesRevision := FDoc.StylesRevision;
       E.LayoutWidth := FWidth;
       E.UsePageSetup := FUsePageSetup;
       E.UnitsPerPoint := FUnitsPerPoint;

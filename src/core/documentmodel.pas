@@ -99,12 +99,16 @@ type
     FNextID: QWord;
     FNextParagraphID: QWord;
     FDefaultsRevision: Integer;
+    FStyles: TParagraphStyleArray;
+    FStylesRevision: Integer;
     FSheet: TSheetForm;
     procedure SetSheet(const AValue: TSheetForm);
     procedure SetDefaults(const AValue: TDocumentDefaults);
     function GetDefaults: TDocumentDefaults;
     function GetParagraphCount: Integer;
     function GetParagraph(AIndex: Integer): TParagraph;
+    function GetStyleCount: Integer;
+    function GetStyle(AIndex: Integer): IParagraphStyle;
     function NewParagraphObject: TParagraph;
     procedure Adopt(E: TInlineElement);
     function ElementTextLength(E: TInlineElement): Integer;
@@ -130,6 +134,26 @@ type
     property Defaults: TDocumentDefaults read GetDefaults write SetDefaults;
     { Increases whenever the defaults change. }
     property DefaultsRevision: Integer read FDefaultsRevision;
+
+    { Paragraph styles ([STYLE] codes refer to them; see ParagraphStyles). }
+    property StyleCount: Integer read GetStyleCount;
+    property Styles[AIndex: Integer]: IParagraphStyle read GetStyle;
+    { The style with this Id, or nil. }
+    function FindStyle(const AId: UnicodeString): IParagraphStyle;
+    { Adds a style, or replaces the one with the same Id in its place. }
+    procedure AddStyle(const AStyle: IParagraphStyle);
+    { Removes the style with this Id (codes that use it keep it alive). }
+    procedure RemoveStyle(const AId: UnicodeString);
+    { Replaces the whole list (loaders). }
+    procedure SetStyles(const AStyles: TParagraphStyleArray);
+    { Uses the same style objects as ASource (a header, footer or footnote
+      shares the styles of its document). }
+    procedure ShareStyles(ASource: TDocument);
+    { To be called after a style's name or codes changed: the layout of the
+      paragraphs that use it is out of date. }
+    procedure StylesChanged;
+    { Increases whenever the styles change. }
+    property StylesRevision: Integer read FStylesRevision;
     property Title: UnicodeString read FTitle write FTitle;
     { A filing for a court, whose rules may fix the font, sizes, spacing,
       margins and word count: Make It Fit refuses to change it. }
@@ -275,7 +299,7 @@ function IsStructuralCode(AKind: TInlineKind): Boolean;
 implementation
 
 uses
-  UnicodeUtils;
+  UnicodeUtils, ParagraphStyles;
 
 function DocPos(AParagraph, AElement, AOffset: Integer): TDocumentPosition;
 begin
@@ -408,6 +432,8 @@ begin
   FSheet := NoSheet;
   FDefaults := StandardDefaults;
   Inc(FDefaultsRevision);
+  FStyles := NewBuiltinStyles;
+  Inc(FStylesRevision);
   FTitle := '';
   FLegalFiling := False;
   FNextID := 1;
@@ -437,6 +463,73 @@ procedure TDocument.SetDefaults(const AValue: TDocumentDefaults);
 begin
   FDefaults := AValue;
   Inc(FDefaultsRevision);
+end;
+
+function TDocument.GetStyleCount: Integer;
+begin
+  Result := Length(FStyles);
+end;
+
+function TDocument.GetStyle(AIndex: Integer): IParagraphStyle;
+begin
+  Result := FStyles[AIndex];
+end;
+
+function TDocument.FindStyle(const AId: UnicodeString): IParagraphStyle;
+var
+  I: Integer;
+begin
+  for I := 0 to High(FStyles) do
+    if FStyles[I].Id = AId then
+      Exit(FStyles[I]);
+  Result := nil;
+end;
+
+procedure TDocument.AddStyle(const AStyle: IParagraphStyle);
+var
+  I: Integer;
+begin
+  for I := 0 to High(FStyles) do
+    if FStyles[I].Id = AStyle.Id then
+    begin
+      FStyles[I] := AStyle;
+      StylesChanged;
+      Exit;
+    end;
+  SetLength(FStyles, Length(FStyles) + 1);
+  FStyles[High(FStyles)] := AStyle;
+  StylesChanged;
+end;
+
+procedure TDocument.RemoveStyle(const AId: UnicodeString);
+var
+  I, J: Integer;
+begin
+  for I := 0 to High(FStyles) do
+    if FStyles[I].Id = AId then
+    begin
+      for J := I to High(FStyles) - 1 do
+        FStyles[J] := FStyles[J + 1];
+      SetLength(FStyles, Length(FStyles) - 1);
+      StylesChanged;
+      Exit;
+    end;
+end;
+
+procedure TDocument.SetStyles(const AStyles: TParagraphStyleArray);
+begin
+  FStyles := Copy(AStyles);
+  StylesChanged;
+end;
+
+procedure TDocument.ShareStyles(ASource: TDocument);
+begin
+  SetStyles(ASource.FStyles);
+end;
+
+procedure TDocument.StylesChanged;
+begin
+  Inc(FStylesRevision);
 end;
 
 function TDocument.GetParagraphCount: Integer;
@@ -1056,6 +1149,8 @@ begin
         Break;
       ApplyElement(Result, P[EI]);
     end;
+    if PI < Pos.Paragraph then
+      EndParagraph(Result);
   end;
 end;
 
@@ -1111,6 +1206,7 @@ begin
     ikFontFamily: Result := TFontFamilyElement(A).Family = TFontFamilyElement(B).Family;
     ikFontSize: Result := FontSizeEquals(TFontSizeElement(A).Size, TFontSizeElement(B).Size);
     ikLanguage: Result := TLanguageElement(A).Tag = TLanguageElement(B).Tag;
+    ikStyle: Result := TStyleElement(A).Style = TStyleElement(B).Style;
     ikDirection: Result := TDirectionElement(A).Direction = TDirectionElement(B).Direction;
     ikAlignment: Result := TAlignmentElement(A).Align = TAlignmentElement(B).Align;
     ikIndent: Result := (TIndentElement(A).Left = TIndentElement(B).Left) and
@@ -1182,6 +1278,8 @@ begin
     Result.Title := ASource.Title;
     Result.LegalFiling := ASource.LegalFiling;
     Result.Sheet := ASource.Sheet;
+    { The same style objects: the copied [STYLE] codes refer to them. }
+    Result.ShareStyles(ASource);
     for PI := 0 to ASource.ParagraphCount - 1 do
     begin
       if PI = 0 then
@@ -1211,8 +1309,10 @@ end;
 
 function IsStructuralCode(AKind: TInlineKind): Boolean;
 begin
+  { A style code is kept even where it changes nothing: it says what the
+    paragraph is (a heading), which exports and later style edits need. }
   Result := AKind in [ikUnknown, ikPageBreak, ikColumnBreak, ikHeaderFooter, ikFootnote, ikPageNumber,
-    ikPageNumbering, ikTableDef, ikTableRow, ikTableCell, ikTableOff];
+    ikPageNumbering, ikTableDef, ikTableRow, ikTableCell, ikTableOff, ikStyle];
 end;
 
 { The first words of a content document, for Reveal Codes. }

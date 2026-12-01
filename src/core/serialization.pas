@@ -3,7 +3,8 @@ unit Serialization;
 { XML serialization of the canonical model (specification section 17.1).
 
   document.xml  the paragraphs and their ordered inline elements
-  styles.xml    document defaults (named styles arrive later)
+  styles.xml    document defaults, the label sheet and the paragraph styles
+                (each style's codes as a one-paragraph <document>)
   metadata.xml  title, the legal filing setting and generator
 
   Example document.xml:
@@ -53,7 +54,7 @@ procedure LoadMetadataXml(Doc: TDocument; AStream: TStream);
 implementation
 
 uses
-  DOM, XMLRead, XMLWrite, base64;
+  DOM, XMLRead, XMLWrite, base64, ParagraphStyles;
 
 function NumToStr(V: Double): UnicodeString;
 var
@@ -438,6 +439,11 @@ var
                   Append(UnicodeString(IntToStr(TListElement(E).Start))).Append(UnicodeString('"'));
               SB.Append(UnicodeString('/>'));
             end;
+          ikStyle:
+            if TStyleElement(E).Style <> nil then
+              SB.Append(UnicodeString('<style ref="')).
+                Append(XmlEscape(TStyleElement(E).Style.Id, True)).
+                Append(UnicodeString('"/>'));
           ikUnknown:
             SB.Append(TUnknownElement(E).RawXml);
         end;
@@ -528,6 +534,7 @@ var
     Place: TImagePlacement;
     K: Integer;
     Occ: THFOccurrence;
+    PStyle: IParagraphStyle;
     Content: TDocument;
   begin
     First := True;
@@ -606,6 +613,21 @@ var
                   if not TryParseTabSet(XE.GetAttribute('stops'), False, Stops) then
                     raise EDocumentFormatError.Create('Invalid tab stops');
                   ADoc.AppendElement(P, TTabSetElement.Create(Stops));
+                end
+                else if Name = 'style' then
+                begin
+                  { Styles come from styles.xml, read first; a style that is
+                    missing there is kept as an empty one of that name. }
+                  Attr := XE.GetAttribute('ref');
+                  if Attr = '' then
+                    raise EDocumentFormatError.Create('Style code without a style');
+                  PStyle := Doc.FindStyle(Attr);
+                  if PStyle = nil then
+                  begin
+                    PStyle := TParagraphStyle.Create(Attr, Attr);
+                    Doc.AddStyle(PStyle);
+                  end;
+                  ADoc.AppendElement(P, TStyleElement.Create(PStyle));
                 end
                 else if Name = 'list' then
                 begin
@@ -719,6 +741,7 @@ var
                   else
                     raise EDocumentFormatError.Create('Unknown header or footer occurrence');
                   Content := NewContentDocument(ADoc.Defaults);
+                  Content.ShareStyles(Doc);
                   try
                     ReadParagraphs(Content, XE);
                   except
@@ -730,6 +753,7 @@ var
                 else if Name = 'footnote' then
                 begin
                   Content := NewContentDocument(ADoc.Defaults);
+                  Content.ShareStyles(Doc);
                   try
                     ReadParagraphs(Content, XE);
                   except
@@ -807,11 +831,72 @@ end;
 
 { ---- styles.xml ---- }
 
+{ A style's codes as a <document> of one paragraph, written by the same code
+  as document.xml. }
+function StyleCodesNode(XDoc: TXMLDocument; const AStyle: IParagraphStyle): TDOMNode;
+var
+  Temp: TDocument;
+  M: TMemoryStream;
+  X: TXMLDocument;
+  I: Integer;
+begin
+  Temp := TDocument.Create;
+  M := TMemoryStream.Create;
+  try
+    for I := 0 to AStyle.CodeCount - 1 do
+      Temp.AppendElement(Temp.Paragraphs[0], AStyle.Codes[I].Clone);
+    SaveDocumentXml(Temp, M);
+    M.Position := 0;
+    X := ReadXmlStream(M);
+    try
+      Result := XDoc.ImportNode(X.DocumentElement, True);
+    finally
+      X.Free;
+    end;
+  finally
+    M.Free;
+    Temp.Free;
+  end;
+end;
+
+{ The codes of a <paragraph-style>'s <document>. }
+procedure ReadStyleCodes(ANode: TDOMNode; const AStyle: IParagraphStyle);
+var
+  Temp: TDocument;
+  M: TMemoryStream;
+  Child: TDOMNode;
+  Codes: array of TInlineElement;
+  I: Integer;
+begin
+  Child := ANode.FirstChild;
+  while (Child <> nil) and not ((Child.NodeType = ELEMENT_NODE) and
+    (Child.NodeName = 'document')) do
+    Child := Child.NextSibling;
+  if Child = nil then
+    Exit;
+  Temp := TDocument.Create;
+  M := TMemoryStream.Create;
+  try
+    WriteXML(Child, M);
+    M.Position := 0;
+    LoadDocumentXml(Temp, M);
+    Codes := nil;
+    SetLength(Codes, Temp.Paragraphs[0].Count);
+    for I := 0 to Temp.Paragraphs[0].Count - 1 do
+      Codes[I] := Temp.Paragraphs[0][I];
+    AStyle.SetCodes(Codes);
+  finally
+    M.Free;
+    Temp.Free;
+  end;
+end;
+
 procedure SaveStylesXml(Doc: TDocument; AStream: TStream);
 var
   XDoc: TXMLDocument;
   Root, D, Sh, C: TDOMElement;
   I: Integer;
+  St: IParagraphStyle;
 begin
   XDoc := TXMLDocument.Create;
   try
@@ -860,6 +945,17 @@ begin
       end;
       Root.AppendChild(Sh);
     end;
+    for I := 0 to Doc.StyleCount - 1 do
+    begin
+      St := Doc.Styles[I];
+      C := XDoc.CreateElement('paragraph-style');
+      C.SetAttribute('id', St.Id);
+      C.SetAttribute('name', St.Name);
+      if St.Builtin then
+        C.SetAttribute('builtin', 'true');
+      C.AppendChild(StyleCodesNode(XDoc, St));
+      Root.AppendChild(C);
+    end;
     WriteXMLFile(XDoc, AStream);
   finally
     XDoc.Free;
@@ -887,6 +983,10 @@ var
   Found: Boolean;
   Form: TSheetForm;
   Cell: TDOMNode;
+  Styles, Builtins: TParagraphStyleArray;
+  St: IParagraphStyle;
+  Id, StName: UnicodeString;
+  I: Integer;
 begin
   XDoc := ReadXmlStream(AStream);
   try
@@ -972,6 +1072,33 @@ begin
       Node := Node.NextSibling;
     end;
     Doc.Sheet := Form;
+    { Paragraph styles; older files have none.  The built-in ones are always
+      there (they cannot be deleted). }
+    Styles := nil;
+    Node := XDoc.DocumentElement.FirstChild;
+    while Node <> nil do
+    begin
+      if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'paragraph-style') then
+      begin
+        Id := TDOMElement(Node).GetAttribute('id');
+        if Id = '' then
+          raise EDocumentFormatError.Create('Paragraph style without an id');
+        StName := TDOMElement(Node).GetAttribute('name');
+        if StName = '' then
+          StName := Id;
+        St := TParagraphStyle.Create(Id, StName,
+          TDOMElement(Node).GetAttribute('builtin') = 'true');
+        ReadStyleCodes(Node, St);
+        SetLength(Styles, Length(Styles) + 1);
+        Styles[High(Styles)] := St;
+      end;
+      Node := Node.NextSibling;
+    end;
+    Doc.SetStyles(Styles);
+    Builtins := NewBuiltinStyles;
+    for I := 0 to High(Builtins) do
+      if Doc.FindStyle(Builtins[I].Id) = nil then
+        Doc.AddStyle(Builtins[I]);
   finally
     XDoc.Free;
   end;

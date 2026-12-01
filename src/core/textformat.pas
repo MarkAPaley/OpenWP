@@ -274,10 +274,11 @@ begin
         for each level. }
       Fmt := State;
       for EI := 0 to P.Count - 1 do
-        if P[EI].Kind = ikList then
+        if P[EI].Kind in [ikList, ikStyle] then
           ApplyElement(Fmt, P[EI]);
       for EI := 0 to P.Count - 1 do
         ApplyElement(State, P[EI]);
+      EndParagraph(State);
       Marker := NextListMarker(Counters, Fmt.ListStyle, Fmt.ListScheme, Fmt.ListLevel,
         ParagraphListStart(P));
       if Marker <> '' then

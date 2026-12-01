@@ -29,7 +29,9 @@ type
     fpFontSize, fpLanguage, fpDirection, fpAlignment, fpIndents, fpSpacing,
     fpTabStops, fpPageSetup, fpImage, fpList, fpColumns, fpTable);
 
-  TPropertyOrigin = (poDefault, poInline);
+  { poStyle: set by the paragraph style of a [STYLE] code (ElementID is that
+    code's), and put back at the end of the paragraph. }
+  TPropertyOrigin = (poDefault, poInline, poStyle);
 
   TPropertySource = record
     Origin: TPropertyOrigin;
@@ -87,6 +89,11 @@ type
     ImageWidth: Double;
     ImagePlace: TImagePlacement;
     Sources: array[TFormattingProperty] of TPropertySource;
+    { The paragraph style in force since a [STYLE] code in this paragraph
+      (nil: none), and the state just before it (one item), which
+      EndParagraph puts back for the properties the style still owns. }
+    Style: IParagraphStyle;
+    Saved: array of TFormattingState;
   end;
 
 function StandardDefaults: TDocumentDefaults;
@@ -98,6 +105,12 @@ function DefaultFormattingState(const D: TDocumentDefaults): TFormattingState;
   do not change formatting.  Returns True when the element changed any
   property value (used by normalization to find redundant codes). }
 function ApplyElement(var State: TFormattingState; E: TInlineElement): Boolean;
+
+{ The end of a paragraph: what a [STYLE] code in it set goes back to what it
+  was before (a code after the style that set the same property keeps its
+  value, as codes carry on).  Every walk through a document calls this
+  between paragraphs. }
+procedure EndParagraph(var State: TFormattingState);
 
 { Font size in points, resolving a relative size against the base size. }
 function EffectiveFontPoints(const State: TFormattingState;
@@ -188,11 +201,116 @@ begin
   Result.Image := nil;
   Result.ImageWidth := 0;
   Result.ImagePlace := InlinePlacement;
+  Result.Style := nil;
+  Result.Saved := nil;
   for P := Low(TFormattingProperty) to High(TFormattingProperty) do
   begin
     Result.Sources[P].Origin := poDefault;
     Result.Sources[P].ElementID := 0;
   end;
+end;
+
+{ Copies one property (its values and its source) from S to D. }
+procedure CopyProperty(var D: TFormattingState; const S: TFormattingState;
+  P: TFormattingProperty);
+begin
+  case P of
+    fpBold: D.Bold := S.Bold;
+    fpItalic: D.Italic := S.Italic;
+    fpUnderline: D.Underline := S.Underline;
+    fpSuperscript: D.Superscript := S.Superscript;
+    fpBlockProtect: D.BlockProtect := S.BlockProtect;
+    fpFontFamily: D.FontFamily := S.FontFamily;
+    fpFontSize: D.FontSize := S.FontSize;
+    fpLanguage: D.Language := S.Language;
+    fpDirection: D.Direction := S.Direction;
+    fpAlignment: D.Alignment := S.Alignment;
+    fpIndents:
+      begin
+        D.LeftIndent := S.LeftIndent;
+        D.RightIndent := S.RightIndent;
+        D.FirstLineIndent := S.FirstLineIndent;
+      end;
+    fpSpacing:
+      begin
+        D.SpaceBefore := S.SpaceBefore;
+        D.SpaceAfter := S.SpaceAfter;
+        D.LineSpacing := S.LineSpacing;
+      end;
+    fpTabStops: D.TabStops := CopyTabSet(S.TabStops);
+    fpPageSetup: D.PageSetup := S.PageSetup;
+    fpImage:
+      begin
+        D.Image := S.Image;
+        D.ImageWidth := S.ImageWidth;
+        D.ImagePlace := S.ImagePlace;
+      end;
+    fpList:
+      begin
+        D.ListStyle := S.ListStyle;
+        D.ListLevel := S.ListLevel;
+        D.ListScheme := S.ListScheme;
+      end;
+    fpColumns: D.Columns := S.Columns;
+    fpTable:
+      begin
+        D.Table := S.Table;
+        D.TblCol := S.TblCol;
+        D.TblSpan := S.TblSpan;
+      end;
+  end;
+  D.Sources[P] := S.Sources[P];
+end;
+
+procedure EndParagraph(var State: TFormattingState);
+var
+  P: TFormattingProperty;
+  Before: TFormattingState;
+begin
+  if Length(State.Saved) = 0 then
+    Exit;
+  Before := State.Saved[0];
+  for P := Low(TFormattingProperty) to High(TFormattingProperty) do
+    if State.Sources[P].Origin = poStyle then
+      CopyProperty(State, Before, P);
+  State.Saved := nil;
+  State.Style := nil;
+end;
+
+{ A [STYLE] code: its style's codes, owned by the style until the paragraph
+  ends.  A second style in the same paragraph replaces the first. }
+function ApplyStyle(var State: TFormattingState; E: TStyleElement): Boolean;
+const
+  Unset = High(QWord);
+var
+  P: TFormattingProperty;
+  Snap: TFormattingState;
+  I: Integer;
+begin
+  EndParagraph(State);
+  Snap := State;
+  Result := True;                  { a style is never redundant }
+  if E.Style = nil then
+    Exit;
+  { Marked, so that the properties the style's codes set can be told. }
+  for P := Low(TFormattingProperty) to High(TFormattingProperty) do
+  begin
+    State.Sources[P].Origin := poDefault;
+    State.Sources[P].ElementID := Unset;
+  end;
+  for I := 0 to E.Style.CodeCount - 1 do
+    ApplyElement(State, E.Style.Codes[I]);
+  for P := Low(TFormattingProperty) to High(TFormattingProperty) do
+    if State.Sources[P].ElementID = Unset then
+      State.Sources[P] := Snap.Sources[P]
+    else
+    begin
+      State.Sources[P].Origin := poStyle;
+      State.Sources[P].ElementID := E.ID;
+    end;
+  State.Style := E.Style;
+  SetLength(State.Saved, 1);
+  State.Saved[0] := Snap;
 end;
 
 function ApplyElement(var State: TFormattingState; E: TInlineElement): Boolean;
@@ -203,6 +321,8 @@ var
 begin
   Result := False;
   case E.Kind of
+    ikStyle:
+      Exit(ApplyStyle(State, TStyleElement(E)));
     ikToggle:
       begin
         T := TToggleElement(E);
