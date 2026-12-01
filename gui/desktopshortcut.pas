@@ -60,6 +60,14 @@ const
 
 function ProgramFile: string;
 begin
+  {$IFDEF UNIX}
+  { Started from an AppImage, ParamStr(0) is inside its temporary mount,
+    which is gone once the program ends; the AppImage runtime names the
+    AppImage file itself in APPIMAGE. }
+  Result := GetEnvironmentVariable('APPIMAGE');
+  if (Result <> '') and FileExists(Result) then
+    Exit;
+  {$ENDIF}
   Result := ExpandFileName(ParamStr(0));
 end;
 
