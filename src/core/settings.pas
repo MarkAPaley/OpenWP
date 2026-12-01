@@ -44,6 +44,7 @@ const
   SecInsert = 'Insert';
   SecSpelling = 'Spelling';
   SecMakeItFit = 'MakeItFit';
+  SecShortcut = 'Shortcut';
 
 type
   TAppSettings = class
@@ -70,6 +71,10 @@ function SettingsFileName: string;
 
 { The program's folder, with a trailing separator. }
 function ProgramFolder: string;
+
+{ The per-user configuration folder, with a trailing separator, whether or
+  not the program runs portably (it may not exist yet). }
+function UserConfigFolder: string;
 
 { True when an OpenWP.ini next to the program makes it run portably. }
 function IsPortable: Boolean;

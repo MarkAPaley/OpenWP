@@ -589,6 +589,10 @@
         <UnitName Value="AppIcon"/>
       </Unit>
       <Unit>
+        <Filename Value="desktopshortcut.pas"/>
+        <UnitName Value="DesktopShortcut"/>
+      </Unit>
+      <Unit>
         <Filename Value="contentdialog.pas"/>
         <UnitName Value="ContentDialog"/>
       </Unit>
@@ -727,6 +731,10 @@
       <Unit>
         <Filename Value="../src/core/makefit.pas"/>
         <UnitName Value="MakeFit"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/desktopentry.pas"/>
+        <UnitName Value="DesktopEntry"/>
       </Unit>
       <Unit>
         <Filename Value="../src/core/odfformat.pas"/>

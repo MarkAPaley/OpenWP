@@ -78,13 +78,15 @@ On Windows without the shell scripts, the equivalent for the tests is
       spellwords.pas     the words a spelling check looks at; minimal change
       spellcheck.pas     the spelling check as a command (no GUI)
       hunspell.pas       Hunspell, loaded at run time; dictionary search
+      desktopentry.pas   text of a Linux .desktop file (quoting, parsing)
     gui/
       editorviews.pas    TDocumentView (pages), TRevealView (codes pane)
       mainform.pas       window, menus, status bar, code-editing dialog
       fieldsdialog.pas   small multi-field dialog built in code
       spelldialog.pas    the Spelling window
+      desktopshortcut.pas the desktop shortcut (Linux, Windows, Wine)
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (558 tests)
+    tests/               FPCUnit suite (654 tests)
     windows/             what the Windows builds ship beside OpenWP.exe:
                          libhunspell.dll per target, dict/en_US, and the
                          script that builds the DLL
@@ -586,6 +588,27 @@ On Windows without the shell scripts, the equivalent for the tests is
   icon so the program needs no icon file at run time (window, taskbar).  For
   the icon of the Windows `.exe` itself in Explorer, load `assets/OpenWP.ico`
   once in Lazarus: Project > Project Options > Application > Load Icon.
+* **Desktop shortcut**: at start-up, when OpenWP finds no shortcut for itself,
+  it offers to make one (Yes is the default; No is remembered as
+  `[Shortcut] Offer=0` and it does not ask again).  File > Create desktop
+  shortcut makes or remakes one at any time.  A shortcut whose program has
+  been moved or deleted counts as missing.  The icon comes from the program
+  itself, so nothing extra has to be shipped.
+  - Linux: `openwp.desktop` in `~/.local/share/applications` (the
+    applications menu) and on the desktop (the folder named in
+    `~/.config/user-dirs.dirs`), made executable and, where `gio` exists,
+    marked trusted so GNOME will start it; the icon goes to
+    `~/.local/share/icons/hicolor/256x256/apps/openwp.png`.  An entry already
+    installed for every user (e.g. `/usr/share/applications`) counts.
+  - Windows: `OpenWP.lnk` on the desktop, with the icon copied to
+    `%LOCALAPPDATA%\OpenWP\OpenWP.ico`.
+  - The Windows build under Wine: a Linux entry `OpenWP-Wine.desktop`
+    ("OpenWP (Wine)") in the same places as on Linux, which starts this
+    `OpenWP.exe` with `env WINEPREFIX=... wine`, so it sits beside the Linux
+    build's own shortcut.  A file opened from it arrives as a Linux path and
+    is turned into its Wine name (`Z:\...`).
+  - Portable mode never offers one, since it must leave nothing behind; the
+    menu command still works.
 * **Settings** (`OpenWP.ini`): remembers the window position and size (and
   whether it was maximized), the zoom, whether Reveal Codes is shown and how
   tall it is, page view, the last folder used in the open and save dialogs, and

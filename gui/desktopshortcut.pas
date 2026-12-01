@@ -1,0 +1,674 @@
+unit DesktopShortcut;
+
+{ The desktop shortcut the program offers to make for itself.
+
+  Linux build: a desktop entry "openwp.desktop" in the applications menu
+    folder (~/.local/share/applications) and, when there is a desktop folder,
+    a copy on the desktop.  The icon is copied to
+    ~/.local/share/icons/hicolor/256x256/apps/openwp.png.
+  Windows build: "OpenWP.lnk" on the desktop, with its icon copied to
+    %LOCALAPPDATA%\OpenWP\OpenWP.ico.
+  Windows build under Wine: a Windows shortcut would be useless on a Linux
+    desktop, so a Linux desktop entry "OpenWP-Wine.desktop" is made instead
+    (menu folder and desktop, as for the Linux build).  It starts this copy
+    of OpenWP.exe through wine, so it can sit beside the Linux build's own
+    shortcut.  Same icon folder as the Linux build.
+
+  The icon is the one built into the program (AppIcon), so no icon file has
+  to be shipped.  Nothing here raises: failures come back as a message. }
+
+{$I defines.inc}
+
+interface
+
+type
+  TShortcutKind = (skLinux, skWindows, skWine);
+
+{ Which kind of shortcut this copy of the program makes. }
+function ShortcutKind: TShortcutKind;
+
+{ True when the program runs under Wine. }
+function RunningUnderWine: Boolean;
+
+{ True when a shortcut of this kind exists and the program it starts is still
+  there.  A shortcut to a program that has been moved or deleted does not
+  count. }
+function HaveShortcut: Boolean;
+
+{ Makes (or remakes) the shortcut and copies the icon.  AReport says which
+  files were written, or why it failed. }
+function MakeShortcut(out AReport: string): Boolean;
+
+{ A file name given on the command line, made usable: under Wine a Linux
+  path such as one passed by the desktop entry ("/home/...") is turned into
+  its Windows form.  Anything else is returned unchanged. }
+function StartupFileName(const AArg: string): string;
+
+implementation
+
+uses
+  {$IFDEF UNIX}BaseUnix,{$ENDIF}
+  {$IFDEF WINDOWS}Windows, ActiveX, ComObj, ShlObj, Settings,{$ENDIF}
+  Classes, SysUtils, Process, DesktopEntry, AppIcon;
+
+const
+  AppTitle = 'OpenWP';
+  AppGenericName = 'Word Processor';
+  AppComment = 'A word processor that shows its codes';
+  AppCategories = 'Office;WordProcessor;';
+  AppKeywords = 'word processor;WordPerfect;reveal codes;';
+
+function ProgramFile: string;
+begin
+  Result := ExpandFileName(ParamStr(0));
+end;
+
+{ Like ForceDirectories, which fails under Wine when the root of drive Z:
+  itself cannot be examined, although the folders below it can. }
+function MakeFolder(const ADir: string): Boolean;
+var
+  Dir, Parent: string;
+begin
+  if (ADir = '') or DirectoryExists(ADir) then
+    Exit(True);
+  Dir := ExcludeTrailingPathDelimiter(ADir);
+  Parent := ExtractFileDir(Dir);
+  if (Parent = '') or (Parent = Dir) then
+    Exit(True);                     { a drive or the root: taken as there }
+  if not MakeFolder(Parent) then
+    Exit(False);
+  Result := CreateDir(Dir) or DirectoryExists(Dir);
+end;
+
+function WriteBytes(const AFileName: string; const ABytes: TBytes; out AError: string): Boolean;
+var
+  F: TFileStream;
+begin
+  AError := '';
+  try
+    if not MakeFolder(ExtractFileDir(AFileName)) then
+      raise Exception.Create('cannot create the folder');
+    F := TFileStream.Create(AFileName, fmCreate);
+    try
+      if Length(ABytes) > 0 then
+        F.WriteBuffer(ABytes[0], Length(ABytes));
+    finally
+      F.Free;
+    end;
+    Result := True;
+  except
+    on E: Exception do
+    begin
+      AError := AFileName + ': ' + E.Message;
+      Result := False;
+    end;
+  end;
+end;
+
+function WriteText(const AFileName, AText: string; out AError: string): Boolean;
+var
+  B: TBytes;
+begin
+  B := nil;
+  SetLength(B, Length(AText));
+  if AText <> '' then
+    Move(AText[1], B[0], Length(AText));
+  Result := WriteBytes(AFileName, B, AError);
+end;
+
+function ReadText(const AFileName: string): string;
+var
+  F: TFileStream;
+begin
+  Result := '';
+  try
+    F := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
+    try
+      SetLength(Result, F.Size);
+      if Result <> '' then
+        F.ReadBuffer(Result[1], Length(Result));
+    finally
+      F.Free;
+    end;
+  except
+    Result := '';
+  end;
+end;
+
+{ ---- Wine ---- }
+
+{$IFDEF WINDOWS}
+type
+  TWineUnixName = function(ADos: PWideChar): PAnsiChar; cdecl;
+  TWineDosName = function(AUnix: PAnsiChar): PWideChar; cdecl;
+
+var
+  WineChecked: Boolean = False;
+  WineFound: Boolean = False;
+  WineUnixName: TWineUnixName = nil;
+  WineDosName: TWineDosName = nil;
+  ZIsRoot: Integer = -1;    { -1 unknown, 0 no, 1 yes }
+
+procedure CheckWine;
+var
+  K: HMODULE;
+begin
+  if WineChecked then
+    Exit;
+  WineChecked := True;
+  K := GetModuleHandle('ntdll.dll');
+  if (K = 0) or (GetProcAddress(K, 'wine_get_version') = nil) then
+    Exit;
+  K := GetModuleHandle('kernel32.dll');
+  Pointer(WineUnixName) := GetProcAddress(K, 'wine_get_unix_file_name');
+  Pointer(WineDosName) := GetProcAddress(K, 'wine_get_dos_file_name');
+  WineFound := Assigned(WineUnixName) and Assigned(WineDosName);
+end;
+
+{ Windows name of a Linux path; '' when Wine cannot map it. }
+function DosName(const AUnix: string): string;
+var
+  W: PWideChar;
+begin
+  Result := '';
+  CheckWine;
+  if not WineFound or (AUnix = '') then
+    Exit;
+  W := WineDosName(PAnsiChar(AUnix));
+  if W = nil then
+    Exit;
+  Result := UTF8Encode(UnicodeString(W));
+  HeapFree(GetProcessHeap, 0, W);
+end;
+
+{ Wine reaches the Linux root through the prefix's dosdevices/z: link, so
+  its Linux names look like "~/.wine/dosdevices/z:/home/...".  When Z: is
+  the root (Wine's default) the plain Linux name is used instead, which is
+  what a desktop entry should hold. }
+function PlainUnixPath(const AUnix: string): string;
+const
+  Link = '/dosdevices/z:';
+var
+  P: Integer;
+begin
+  Result := AUnix;
+  if ZIsRoot < 0 then
+    if SameText(DosName('/'), 'Z:\') then
+      ZIsRoot := 1
+    else
+      ZIsRoot := 0;
+  if ZIsRoot = 0 then
+    Exit;
+  P := Pos(Link, LowerCase(AUnix));
+  if P = 0 then
+    Exit;
+  Result := Copy(AUnix, P + Length(Link), MaxInt);
+  if Result = '' then
+    Result := '/';
+end;
+
+{ Linux name of a Windows path; '' when Wine cannot map it. }
+function UnixName(const ADos: string): string;
+var
+  P: PAnsiChar;
+begin
+  Result := '';
+  CheckWine;
+  if not WineFound or (ADos = '') then
+    Exit;
+  P := WineUnixName(PWideChar(UTF8Decode(ADos)));
+  if P = nil then
+    Exit;
+  Result := PlainUnixPath(string(P));
+  HeapFree(GetProcessHeap, 0, P);
+end;
+
+{ The Linux path in one of the variables Wine sets, such as WINEHOMEDIR:
+  an NT path, "\??\Z:\home\me" or "\??\unix\home\me". }
+function WineVariablePath(const AName: string): string;
+var
+  S: string;
+begin
+  S := GetEnvironmentVariable(AName);
+  if Copy(S, 1, 4) = '\??\' then
+    Delete(S, 1, 4);
+  if SameText(Copy(S, 1, 5), 'unix\') or SameText(Copy(S, 1, 5), 'unix/') then
+    Result := StringReplace(Copy(S, 5, MaxInt), '\', '/', [rfReplaceAll])
+  else
+    Result := UnixName(S);
+end;
+{$ENDIF}
+
+function RunningUnderWine: Boolean;
+begin
+  {$IFDEF WINDOWS}
+  CheckWine;
+  Result := WineFound;
+  {$ELSE}
+  Result := False;
+  {$ENDIF}
+end;
+
+function ShortcutKind: TShortcutKind;
+begin
+  {$IFDEF WINDOWS}
+  if RunningUnderWine then
+    Result := skWine
+  else
+    Result := skWindows;
+  {$ELSE}
+  Result := skLinux;
+  {$ENDIF}
+end;
+
+function StartupFileName(const AArg: string): string;
+{$IFDEF WINDOWS}
+var
+  D: string;
+{$ENDIF}
+begin
+  Result := AArg;
+  {$IFDEF WINDOWS}
+  if (AArg <> '') and (AArg[1] = '/') and RunningUnderWine then
+  begin
+    D := DosName(AArg);
+    if D <> '' then
+      Result := D;
+  end;
+  {$ENDIF}
+end;
+
+{ ---- Linux desktop entries (Linux build, and Windows build under Wine) ---- }
+
+{ The file name, on this system, of a Linux path. }
+function LocalName(const AUnix: string): string;
+begin
+  {$IFDEF WINDOWS}
+  Result := DosName(AUnix);
+  {$ELSE}
+  Result := AUnix;
+  {$ENDIF}
+end;
+
+function UnixHome: string;
+begin
+  {$IFDEF WINDOWS}
+  Result := WineVariablePath('WINEHOMEDIR');
+  {$ELSE}
+  Result := GetEnvironmentVariable('HOME');
+  {$ENDIF}
+  Result := ExcludeTrailingPathDelimiter(Result);
+end;
+
+function XdgFolder(const AVariable, ADefault: string): string;
+begin
+  Result := GetEnvironmentVariable(AVariable);
+  if (Result = '') or (Result[1] <> '/') then
+    Result := UnixHome + ADefault;
+  while (Length(Result) > 1) and (Result[Length(Result)] = '/') do
+    Delete(Result, Length(Result), 1);
+end;
+
+function EntryFileName: string;
+begin
+  if ShortcutKind = skWine then
+    Result := 'OpenWP-Wine.desktop'
+  else
+    Result := 'openwp.desktop';
+end;
+
+function MenuFolder: string;
+begin
+  Result := XdgFolder('XDG_DATA_HOME', '/.local/share') + '/applications';
+end;
+
+function IconPath: string;
+begin
+  Result := XdgFolder('XDG_DATA_HOME', '/.local/share') + '/icons/hicolor/256x256/apps/openwp.png';
+end;
+
+{ The desktop folder, or '' when there is none. }
+function DesktopFolder: string;
+begin
+  Result := XdgDesktopFolder(
+    ReadText(LocalName(XdgFolder('XDG_CONFIG_HOME', '/.config') + '/user-dirs.dirs')),
+    UnixHome);
+  if (Result <> '') and not DirectoryExists(LocalName(Result)) then
+    Result := '';
+end;
+
+{ This program's Linux path. }
+function UnixProgram: string;
+begin
+  {$IFDEF WINDOWS}
+  Result := UnixName(ProgramFile);
+  {$ELSE}
+  Result := ProgramFile;
+  {$ENDIF}
+end;
+
+{ True when the entry exists and its program is still there. }
+function EntryIsGood(const AUnixFile: string): Boolean;
+var
+  Local, Prog: string;
+begin
+  Local := LocalName(AUnixFile);
+  if (Local = '') or not FileExists(Local) then
+    Exit(False);
+  Prog := EntryProgram(ReadText(Local));
+  { A bare name such as "openwp" is looked up on the PATH: trust it. }
+  Result := (Prog = '') or (Prog[1] <> '/') or FileExists(LocalName(Prog));
+end;
+
+function HaveDesktopEntry: Boolean;
+var
+  Dirs: TStringArray;
+  D, Desk: string;
+begin
+  if UnixHome = '' then
+    Exit(False);
+  if EntryIsGood(MenuFolder + '/' + EntryFileName) then
+    Exit(True);
+  { installed for every user, e.g. by a package }
+  D := GetEnvironmentVariable('XDG_DATA_DIRS');
+  if D = '' then
+    D := '/usr/local/share:/usr/share';
+  Dirs := D.Split([':']);
+  for D in Dirs do
+    if (D <> '') and (D[1] = '/') and
+      EntryIsGood(ExcludeTrailingPathDelimiter(D) + '/applications/' + EntryFileName) then
+      Exit(True);
+  Desk := DesktopFolder;
+  Result := (Desk <> '') and EntryIsGood(Desk + '/' + EntryFileName);
+end;
+
+{ Runs a Linux program and waits; failures are ignored. }
+procedure RunUnix(const AProgram: string; const AArgs: array of string);
+{$IFDEF WINDOWS}
+var
+  P: TProcess;
+  Exe, A: string;
+begin
+  { Wine starts a Linux program given by its Windows name.  Its output must
+    not be piped: Wine then never sees the pipe close. }
+  Exe := LocalName(AProgram);
+  if (Exe = '') or not FileExists(Exe) then
+    Exit;
+  P := TProcess.Create(nil);
+  try
+    P.Executable := Exe;
+    for A in AArgs do
+      P.Parameters.Add(A);
+    P.Options := [poWaitOnExit, poNoConsole];
+    try
+      P.Execute;
+    except
+      { not run: the shortcut still works from the menu }
+    end;
+  finally
+    P.Free;
+  end;
+end;
+{$ELSE}
+var
+  O: string;
+begin
+  if FileExists(AProgram) then
+    RunCommand(AProgram, AArgs, O, [poNoConsole]);
+end;
+{$ENDIF}
+
+{ Finds a Linux program in the usual places. }
+function UnixTool(const AName: string): string;
+const
+  Places: array[0..2] of string = ('/usr/bin/', '/bin/', '/usr/local/bin/');
+var
+  D: string;
+begin
+  for D in Places do
+    if FileExists(LocalName(D + AName)) then
+      Exit(D + AName);
+  Result := '';
+end;
+
+{ Desktops run a desktop entry from the desktop folder only when it is
+  executable, and GNOME also wants it marked as trusted. }
+procedure MakeLaunchable(const AUnixFile: string);
+var
+  Tool: string;
+begin
+  {$IFDEF UNIX}
+  FpChmod(AUnixFile, &755);
+  {$ELSE}
+  Tool := UnixTool('chmod');
+  if Tool <> '' then
+    RunUnix(Tool, ['755', AUnixFile]);
+  {$ENDIF}
+  Tool := UnixTool('gio');
+  if Tool <> '' then
+    RunUnix(Tool, ['set', AUnixFile, 'metadata::trusted', 'true']);
+end;
+
+function EntryInfo(const AUnixProgram, AIcon: string): TDesktopEntryInfo;
+var
+  Prefix, Loader: string;
+begin
+  Result := Default(TDesktopEntryInfo);
+  Result.GenericName := AppGenericName;
+  Result.Comment := AppComment;
+  Result.Icon := AIcon;
+  Result.Categories := AppCategories;
+  Result.Keywords := AppKeywords;
+  Result.WorkDir := ExtractFileDir(AUnixProgram);
+  Result.ProgramFile := AUnixProgram;
+  if ShortcutKind = skWine then
+  begin
+    Result.Name := AppTitle + ' (Wine)';
+    Result.GenericName := AppGenericName + ' (Windows build, via Wine)';
+    Prefix := '';
+    Loader := '';
+    {$IFDEF WINDOWS}
+    Prefix := WineVariablePath('WINECONFIGDIR');
+    Loader := WineVariablePath('WINELOADER');
+    {$ENDIF}
+    if Loader = '' then
+      Loader := 'wine';
+    Result.TryExec := Loader;
+    Result.Exec := ExecArg(Loader) + ' ' + ExecArg(AUnixProgram) + ' %f';
+    if Prefix <> '' then
+      Result.Exec := 'env ' + ExecArg('WINEPREFIX=' + Prefix) + ' ' + Result.Exec;
+    Result.WMClass := LowerCase(ExtractFileName(AUnixProgram));
+    Result.Keywords := Result.Keywords + 'wine;';
+  end
+  else
+  begin
+    Result.Name := AppTitle;
+    Result.TryExec := AUnixProgram;
+    Result.Exec := ExecArg(AUnixProgram) + ' %f';
+  end;
+end;
+
+function MakeDesktopEntry(out AReport: string): Boolean;
+var
+  Prog, Icon, Text, Err, Menu, Desk: string;
+  Written: string;
+  Png: TBytes;
+begin
+  Result := False;
+  AReport := '';
+  if UnixHome = '' then
+  begin
+    AReport := 'Your home folder could not be found.';
+    Exit;
+  end;
+  Prog := UnixProgram;
+  if Prog = '' then
+  begin
+    AReport := 'The program''s own location could not be found.';
+    Exit;
+  end;
+  Written := '';
+  Icon := IconPath;
+  Png := PngIconBytes;
+  if (Length(Png) > 0) and WriteBytes(LocalName(Icon), Png, Err) then
+    Written := Written + LineEnding + '  ' + Icon
+  else
+    Icon := '';                       { the shortcut then has no picture }
+  Text := BuildDesktopEntry(EntryInfo(Prog, Icon));
+
+  Menu := MenuFolder + '/' + EntryFileName;
+  if not WriteText(LocalName(Menu), Text, Err) then
+  begin
+    AReport := 'The shortcut could not be written.' + LineEnding + Err;
+    Exit;
+  end;
+  MakeLaunchable(Menu);
+  Written := LineEnding + '  ' + Menu + Written;
+
+  Desk := DesktopFolder;
+  if Desk <> '' then
+  begin
+    Desk := Desk + '/' + EntryFileName;
+    if WriteText(LocalName(Desk), Text, Err) then
+    begin
+      MakeLaunchable(Desk);
+      Written := LineEnding + '  ' + Desk + Written;
+    end;
+  end;
+  AReport := 'Written:' + Written;
+  Result := True;
+end;
+
+{ ---- Windows shortcut ---- }
+
+{$IFDEF WINDOWS}
+function WindowsDesktop: string;
+var
+  Buf: array[0..MAX_PATH] of WideChar;
+begin
+  Buf[0] := #0;
+  if SHGetSpecialFolderPathW(0, @Buf[0], CSIDL_DESKTOPDIRECTORY, False) then
+    Result := UTF8Encode(UnicodeString(PWideChar(@Buf[0])))
+  else
+    Result := '';
+end;
+
+function LinkFileName: string;
+begin
+  Result := WindowsDesktop;
+  if Result <> '' then
+    Result := IncludeTrailingPathDelimiter(Result) + AppTitle + '.lnk';
+end;
+
+function HaveWindowsShortcut: Boolean;
+var
+  Lnk: string;
+  Obj: IUnknown;
+  Buf: array[0..MAX_PATH] of WideChar;
+  Inited: Boolean;
+begin
+  Lnk := LinkFileName;
+  if (Lnk = '') or not FileExists(Lnk) then
+    Exit(False);
+  { The shortcut is there; it counts unless it plainly points at a program
+    that is gone.  Anything unreadable is given the benefit of the doubt. }
+  Result := True;
+  Inited := Succeeded(CoInitialize(nil));
+  try
+    try
+      Obj := CreateComObject(CLSID_ShellLink);
+      Buf[0] := #0;
+      if Succeeded((Obj as IPersistFile).Load(PWideChar(UTF8Decode(Lnk)), STGM_READ)) and
+        Succeeded((Obj as IShellLinkW).GetPath(@Buf[0], MAX_PATH, nil, 0)) and
+        (Buf[0] <> #0) then
+        Result := FileExists(UTF8Encode(UnicodeString(PWideChar(@Buf[0]))));
+    except
+      Result := True;
+    end;
+  finally
+    Obj := nil;
+    if Inited then
+      CoUninitialize;
+  end;
+end;
+
+function MakeWindowsShortcut(out AReport: string): Boolean;
+var
+  Lnk, Ico, Err, Written: string;
+  Obj: IUnknown;
+  Link: IShellLinkW;
+  Inited: Boolean;
+begin
+  Result := False;
+  Lnk := LinkFileName;
+  if Lnk = '' then
+  begin
+    AReport := 'The desktop folder could not be found.';
+    Exit;
+  end;
+  Written := '';
+  Ico := UserConfigFolder + AppTitle + '.ico';
+  if WriteBytes(Ico, IconFileBytes, Err) then
+    Written := LineEnding + '  ' + Ico
+  else
+    Ico := '';                       { use the icon inside the program }
+  Inited := Succeeded(CoInitialize(nil));
+  try
+    try
+      Obj := CreateComObject(CLSID_ShellLink);
+      Link := Obj as IShellLinkW;
+      Link.SetPath(PWideChar(UTF8Decode(ProgramFile)));
+      Link.SetWorkingDirectory(PWideChar(UTF8Decode(ExtractFileDir(ProgramFile))));
+      Link.SetDescription(PWideChar(UnicodeString(AppComment)));
+      if Ico <> '' then
+        Link.SetIconLocation(PWideChar(UTF8Decode(Ico)), 0)
+      else
+        Link.SetIconLocation(PWideChar(UTF8Decode(ProgramFile)), 0);
+      if Succeeded((Obj as IPersistFile).Save(PWideChar(UTF8Decode(Lnk)), True)) then
+      begin
+        AReport := 'Written:' + LineEnding + '  ' + Lnk + Written;
+        Result := True;
+      end
+      else
+        AReport := 'The shortcut could not be saved on the desktop:' + LineEnding + Lnk;
+    except
+      on E: Exception do
+        AReport := 'The shortcut could not be made: ' + E.Message;
+    end;
+  finally
+    Link := nil;
+    Obj := nil;
+    if Inited then
+      CoUninitialize;
+  end;
+end;
+{$ENDIF}
+
+function HaveShortcut: Boolean;
+begin
+  {$IFDEF WINDOWS}
+  if ShortcutKind = skWindows then
+    Exit(HaveWindowsShortcut);
+  {$ENDIF}
+  Result := HaveDesktopEntry;
+end;
+
+function MakeShortcut(out AReport: string): Boolean;
+begin
+  AReport := '';
+  try
+    {$IFDEF WINDOWS}
+    if ShortcutKind = skWindows then
+      Exit(MakeWindowsShortcut(AReport));
+    {$ENDIF}
+    Result := MakeDesktopEntry(AReport);
+  except
+    on E: Exception do
+    begin
+      AReport := 'The shortcut could not be made: ' + E.Message;
+      Result := False;
+    end;
+  end;
+end;
+
+end.

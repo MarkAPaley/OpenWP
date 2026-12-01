@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut;
 
 type
   TMainForm = class(TForm)
@@ -70,6 +70,8 @@ type
     procedure DocumentReplaced;
     procedure CheckBackupsOnStart(Data: PtrInt);
     procedure DoBackupSettings(Sender: TObject);
+    procedure OfferShortcut;
+    procedure DoDesktopShortcut(Sender: TObject);
     procedure DoHardSpace(Sender: TObject);
     procedure DoSuperscript(Sender: TObject);
     procedure DoBlockProtect(Sender: TObject);
@@ -510,9 +512,13 @@ begin
 end;
 
 procedure TMainForm.OpenOnStart(const AFileName: string);
+var
+  F: string;
 begin
-  if (AFileName <> '') and FileExists(AFileName) then
-    OpenFile(AFileName);
+  { A Linux path when started from the Wine desktop entry. }
+  F := StartupFileName(AFileName);
+  if (F <> '') and FileExists(F) then
+    OpenFile(F);
 end;
 
 { ---- menus ---- }
@@ -559,6 +565,7 @@ begin
   AddItem(M, 'Document &information...', @DoDocumentInfo);
   AddItem(M, 'Document s&ettings...', @DoDocumentSettings);
   AddItem(M, '&Backup settings...', @DoBackupSettings);
+  AddItem(M, 'Create des&ktop shortcut', @DoDesktopShortcut);
   AddItem(M, '-', nil);
   AddItem(M, '&Quit', @DoQuit, VK_Q, [ssCtrl]);
 
@@ -1272,6 +1279,63 @@ begin
     else if R = mrNo then
       RemoveBackup(Found[I].FileName);
   end;
+  OfferShortcut;
+end;
+
+function ShortcutDescription: string;
+begin
+  case ShortcutKind of
+    skLinux:
+      Result := 'It puts OpenWP in your applications menu and on your desktop.';
+    skWine:
+      Result := 'OpenWP is running under Wine, so this makes a Linux shortcut ' +
+        '(in your applications menu and on your desktop) that starts this ' +
+        'Windows copy of OpenWP through Wine.';
+  else
+    Result := 'It puts an OpenWP shortcut on your desktop.';
+  end;
+end;
+
+{ Asked once at start-up when there is no shortcut.  Not in portable mode,
+  which must leave nothing behind on the computer; a "No" is remembered. }
+procedure TMainForm.OfferShortcut;
+var
+  Report: string;
+begin
+  if IsPortable or not FSettings.ReadBool(SecShortcut, 'Offer', True) or HaveShortcut then
+    Exit;
+  if QuestionDlg('Desktop shortcut',
+    'OpenWP has no desktop shortcut.  Create one now?' + LineEnding + LineEnding +
+    ShortcutDescription + LineEnding + LineEnding +
+    'If you choose No, OpenWP will not ask again; File > Create desktop ' +
+    'shortcut makes one at any time.',
+    mtConfirmation, [mrYes, 'Yes', 'IsDefault', mrNo, 'No'], 0) <> mrYes then
+  begin
+    FSettings.WriteBool(SecShortcut, 'Offer', False);
+    FSettings.Save;
+    Exit;
+  end;
+  if MakeShortcut(Report) then
+    MessageDlg('Desktop shortcut', 'The shortcut has been made.' + LineEnding + LineEnding +
+      Report, mtInformation, [mbOK], 0)
+  else
+    MessageDlg('Desktop shortcut', Report + LineEnding + LineEnding +
+      'You can try again from File > Create desktop shortcut.', mtError, [mbOK], 0);
+end;
+
+procedure TMainForm.DoDesktopShortcut(Sender: TObject);
+var
+  Report: string;
+begin
+  if HaveShortcut and (QuestionDlg('Desktop shortcut',
+    'OpenWP already has a desktop shortcut.  Make it again?' + LineEnding + LineEnding +
+    ShortcutDescription, mtConfirmation, [mrYes, 'Make it again', 'IsDefault', mrCancel, 'Cancel'], 0) <> mrYes) then
+    Exit;
+  if MakeShortcut(Report) then
+    MessageDlg('Desktop shortcut', 'The shortcut has been made.' + LineEnding + LineEnding +
+      Report, mtInformation, [mbOK], 0)
+  else
+    MessageDlg('Desktop shortcut', Report, mtError, [mbOK], 0);
 end;
 
 procedure TMainForm.DoPageNumbering(Sender: TObject);

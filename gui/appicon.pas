@@ -9,14 +9,24 @@ unit AppIcon;
 
 interface
 
+uses
+  SysUtils;
+
 { Sets the icon of the application and so of every window.  A failure to read
   the icon is ignored: the program then simply shows the default icon. }
 procedure ApplyAppIcon;
 
+{ The icon as a Windows .ico file, with all its sizes. }
+function IconFileBytes: TBytes;
+
+{ The largest image in the icon that is stored as PNG (the 256-pixel one), as
+  a .png file; empty if there is none. }
+function PngIconBytes: TBytes;
+
 implementation
 
 uses
-  Classes, SysUtils, Graphics, Forms;
+  Classes, Graphics, Forms;
 
 const
   IconSize = 21375;
@@ -1375,6 +1385,52 @@ begin
   except
     { keep the default icon }
   end;
+end;
+
+function IconFileBytes: TBytes;
+begin
+  Result := nil;
+  SetLength(Result, IconSize);
+  Move(IconData[0], Result[0], IconSize);
+end;
+
+function PngIconBytes: TBytes;
+const
+  PngMagic: array[0..3] of Byte = ($89, $50, $4E, $47);
+var
+  Count, I, Entry, Size, Offset, Best, BestSize, BestOffset: Integer;
+begin
+  Result := nil;
+  { ICONDIR: reserved, type, count; then 16-byte ICONDIRENTRYs (width byte,
+    height byte, ..., size dword at +8, offset dword at +12). }
+  Count := IconData[4] or (IconData[5] shl 8);
+  Best := -1;
+  BestSize := 0;
+  BestOffset := 0;
+  for I := 0 to Count - 1 do
+  begin
+    Entry := 6 + 16 * I;
+    if Entry + 16 > IconSize then
+      Break;
+    Size := IconData[Entry + 8] or (IconData[Entry + 9] shl 8) or
+      (IconData[Entry + 10] shl 16) or (IconData[Entry + 11] shl 24);
+    Offset := IconData[Entry + 12] or (IconData[Entry + 13] shl 8) or
+      (IconData[Entry + 14] shl 16) or (IconData[Entry + 15] shl 24);
+    if (Offset < 0) or (Size < 4) or (Offset + Size > IconSize) or
+      not CompareMem(@IconData[Offset], @PngMagic[0], 4) then
+      Continue;
+    { a width byte of 0 means 256 }
+    if (Best < 0) or ((IconData[Entry] - 1) and $FF > (IconData[Best] - 1) and $FF) then
+    begin
+      Best := Entry;
+      BestSize := Size;
+      BestOffset := Offset;
+    end;
+  end;
+  if Best < 0 then
+    Exit;
+  SetLength(Result, BestSize);
+  Move(IconData[BestOffset], Result[0], BestSize);
 end;
 
 end.
