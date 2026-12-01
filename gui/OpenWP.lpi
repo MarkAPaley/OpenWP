@@ -794,6 +794,34 @@
       <Unit>
         <Filename Value="../src/core/wpimage.pas"/>
       </Unit>
+      <Unit>
+        <Filename Value="../src/core/builtinfontdata.pas"/>
+        <UnitName Value="BuiltinFontData"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/hunspell.pas"/>
+        <UnitName Value="Hunspell"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/legaltexts.pas"/>
+        <UnitName Value="LegalTexts"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/pagedesign.pas"/>
+        <UnitName Value="PageDesign"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/spellcheck.pas"/>
+        <UnitName Value="SpellCheck"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../src/core/spellwords.pas"/>
+        <UnitName Value="SpellWords"/>
+      </Unit>
+      <Unit>
+        <Filename Value="spelldialog.pas"/>
+        <UnitName Value="SpellDialog"/>
+      </Unit>
     </Units>
   </ProjectOptions>
   <CompilerOptions>
