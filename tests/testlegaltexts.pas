@@ -1,7 +1,8 @@
 unit TestLegalTexts;
 
 { The license and privacy texts compiled into the program must be the ones
-  in the repository: run tools/make_legal_texts.py when this fails. }
+  in the repository (without HTML comments): run tools/make_legal_texts.py
+  when this fails. }
 
 {$I defines.inc}
 
@@ -32,6 +33,25 @@ begin
   Result := '';
 end;
 
+{ AText without its HTML comments and trailing whitespace, as
+  tools/make_legal_texts.py compiles it. }
+function AsCompiled(const AText: string): string;
+var
+  A, B: SizeInt;
+begin
+  Result := AText;
+  A := Pos('<!--', Result);
+  while A > 0 do
+  begin
+    B := Pos('-->', Result, A + 4);
+    if B = 0 then
+      Break;
+    Delete(Result, A, B + 3 - A);
+    A := Pos('<!--', Result, A);
+  end;
+  Result := TrimRight(Result);
+end;
+
 procedure TLegalTextTests.CompiledTextsMatchTheFiles;
 var
   Root, Expected: string;
@@ -46,10 +66,7 @@ begin
     for I := 0 to LegalSourceCount - 1 do
     begin
       L.LoadFromFile(Root + SetDirSeparators(LegalSourceNames[I]));
-      Expected := L.Text;
-      if (Expected <> '') and (Copy(Expected, Length(Expected) - Length(LineEnding) + 1,
-        Length(LineEnding)) = LineEnding) then
-        SetLength(Expected, Length(Expected) - Length(LineEnding));
+      Expected := AsCompiled(L.Text);
       AssertTrue(LegalSourceNames[I] + ' is out of date: run tools/make_legal_texts.py',
         UTF8Decode(Expected) = LegalSourceText(I));
     end;

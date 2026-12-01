@@ -4,9 +4,14 @@ the privacy policy as text compiled into OpenWP, for Help > License and
 Help > Privacy Policy.  Run it from anywhere after changing any of the
 SOURCES; the test TLegalTextTests fails while the include is out of date.
 
+HTML comments (<!-- ... -->) are left out, so a source can hold text that is
+not ready to show, such as a section waiting for a contact address; then
+whitespace at the end of the text is too.  TLegalTextTests does the same.
+
     python3 tools/make_legal_texts.py
 """
 import os
+import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Order matters: LegalTexts.LicenseText shows them in this order and
@@ -25,10 +30,10 @@ PIECE = 120   # characters per string literal
 def lines_of(path):
     with open(os.path.join(ROOT, path), encoding='utf-8') as f:
         text = f.read().replace('\r\n', '\n').replace('\r', '\n')
-    lines = text.split('\n')
-    if lines and lines[-1] == '':
-        lines.pop()          # the final line end, as TStringList reads it
-    return lines
+    text = re.sub(r'<!--.*?-->', '', text, flags=re.S)
+    # Every character up to the space, like Pascal's TrimRight.
+    text = text.rstrip(''.join(chr(i) for i in range(33)))
+    return text.split('\n') if text else []
 
 
 def literal(line):

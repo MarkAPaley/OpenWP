@@ -94,7 +94,9 @@ If a future version of OpenWP changes what information it handles, this
 policy will be updated before that version is released, and the effective
 date above will change.
 
+<!--
 Contact
 -------
 
 Questions about this policy: [CONTACT EMAIL ADDRESS]
+-->

@@ -11,8 +11,8 @@ const
     'docs/LICENSE-en_US-dictionary.txt',
     'docs/PRIVACY.md');
   { Where each source's lines start in LegalLines (and where they end). }
-  LegalStarts: array[0..6] of Integer = (0, 373, 391, 493, 1137, 1392, 1492);
-  LegalLines: array[0..1491] of UnicodeString = (
+  LegalStarts: array[0..6] of Integer = (0, 373, 391, 492, 1136, 1391, 1486);
+  LegalLines: array[0..1485] of UnicodeString = (
     'Mozilla Public License Version 2.0',
     '==================================',
     '',
@@ -505,7 +505,6 @@ const
     'DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING',
     'FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER',
     'DEALINGS IN THE FONT SOFTWARE.',
-    '',
     'libhunspell.dll (Windows builds only)',
     '=====================================',
     '',
@@ -1499,9 +1498,4 @@ const
     '',
     'If a future version of OpenWP changes what information it handles, this',
     'policy will be updated before that version is released, and the effective',
-    'date above will change.',
-    '',
-    'Contact',
-    '-------',
-    '',
-    'Questions about this policy: [CONTACT EMAIL ADDRESS]');
+    'date above will change.');
