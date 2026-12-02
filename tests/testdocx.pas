@@ -478,7 +478,7 @@ begin
   AssertTrue('behind the text: on the page', PlacementEquals(Got[1].Placement, PagePlacement(ihCenter, ivBottom)));
   AssertEquals('two inches', 144, Got[1].Width, 1e-3);
   AssertTrue('BMP became PNG', (Got[1].Image.Format = ifPng) and (Got[1].Image.PixelWidth = 4));
-  AssertTrue('wrapped: in the line', Got[2].Placement.Anchor = iaParagraph);
+  AssertTrue('wrapped both sides: a left float', PlacementEquals(Got[2].Placement, FloatPlacement(ihLeft)));
   AssertEquals('half an inch', 36, Got[2].Width, 1e-3);
   AssertEquals('VML width', 72, Got[3].Width, 1e-3);
   AssertEquals('fallback width', 36, Got[4].Width, 1e-3);

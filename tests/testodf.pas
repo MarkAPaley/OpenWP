@@ -1000,7 +1000,7 @@ begin
     AssertTrue('as a character', Got[1].Placement.Anchor = iaParagraph);
     AssertEquals('its width', 72, Got[1].Width, 1e-3);
     AssertTrue('the PNG after the SVG', SameImage(Got[1].Image, CreateImage(Png)));
-    AssertTrue('text around it: in the line', Got[2].Placement.Anchor = iaParagraph);
+    AssertTrue('text around it: a left float', PlacementEquals(Got[2].Placement, FloatPlacement(ihLeft)));
     AssertEquals('2in', 144, Got[2].Width, 1e-3);
     AssertTrue('BMP became PNG', Got[2].Image.Format = ifPng);
     AssertEquals('BMP width in pixels', 4, Got[2].Image.PixelWidth);

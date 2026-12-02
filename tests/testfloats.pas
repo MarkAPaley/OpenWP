@@ -9,7 +9,7 @@ interface
 
 uses
   SysUtils, Classes, fpcunit, testregistry, DocumentTokens, DocumentModel,
-  DocPackage, Layout, WpImage, TestLayout, TestHelpers;
+  DocPackage, Layout, WpImage, DocxExport, DocxFormat, OdfFormat, TestLayout, TestHelpers;
 
 type
   TFloatTests = class(TTestCase)
@@ -36,6 +36,7 @@ type
     procedure AddingAFloatRelaysTheParagraphsAfter;
     procedure CodeLabelAndEquality;
     procedure SurvivesSavingAndLoading;
+    procedure SurvivesWordAndOdt;
   end;
 
 implementation
@@ -269,6 +270,49 @@ begin
     Parts.Free;
     Back.Free;
   end;
+end;
+
+{ A float exported to .docx and .odt comes back as the same float. }
+procedure TFloatTests.SurvivesWordAndOdt;
+var
+  Back: TDocument;
+  Side: TImageHPos;
+  Fmt: Integer;
+  Path: string;
+  E: TImageElement;
+begin
+  for Side in [ihLeft, ihRight] do
+    for Fmt := 0 to 1 do
+    begin
+      Doc.Reset;
+      Doc.AppendText(Doc.Paragraphs[0], 'before ');
+      AddFloat(Doc.Paragraphs[0], 90, Side);
+      Doc.AppendText(Doc.Paragraphs[0], 'after');
+      Back := TDocument.Create;
+      try
+        if Fmt = 0 then
+        begin
+          Path := TempFilePath('float.docx');
+          SaveDocumentAsDocx(Doc, Path);
+          LoadDocumentFromDocx(Back, Path);
+        end
+        else
+        begin
+          Path := TempFilePath('float.odt');
+          SaveDocumentAsOdt(Doc, Path);
+          LoadDocumentFromOdt(Back, Path);
+        end;
+        AssertU('text', 'before ' + UnicodeString(WideChar(ObjectCharacter)) + 'after',
+          Back.Paragraphs[0].PlainText);
+        AssertEquals('one picture', 1, Length(ImagesIn(Back.Paragraphs[0])));
+        E := ImagesIn(Back.Paragraphs[0])[0];
+        AssertTrue('a float, format ' + IntToStr(Fmt),
+          PlacementEquals(E.Placement, FloatPlacement(Side)));
+        AssertEquals('width', 90.0, E.Width, 0.01);
+      finally
+        Back.Free;
+      end;
+    end;
 end;
 
 initialization

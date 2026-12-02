@@ -1366,8 +1366,7 @@ begin
   if (E <> nil) and TryStrToInt64(A8(E, 'cx'), Cx) and (Cx > 0) then
     APic.Width := Cx / 12700;
   Result := True;
-  if (Nm(Box) = 'wp:inline') or not ((A8(Box, 'behindDoc') = '1') or
-    (ChildEl(Box, 'wp:wrapNone') <> nil)) then
+  if Nm(Box) = 'wp:inline' then
     Exit;
   if (FSection >= 0) and (FSection < Length(FSections)) then
     Setup := FSections[FSection]
@@ -1375,6 +1374,45 @@ begin
     Setup := FState.PageSetup;
   TextW := Max(1, Setup.Width - Setup.MarginLeft - Setup.MarginRight);
   TextH := Max(1, Setup.Height - Setup.MarginTop - Setup.MarginBottom);
+  { Text wrapping beside it: a floating picture, on the side the text
+    leaves free (or the side it is aligned to). }
+  if (A8(Box, 'behindDoc') <> '1') and ((ChildEl(Box, 'wp:wrapSquare') <> nil) or
+    (ChildEl(Box, 'wp:wrapTight') <> nil) or (ChildEl(Box, 'wp:wrapThrough') <> nil)) then
+  begin
+    E := ChildEl(Box, 'wp:wrapSquare');
+    if E = nil then
+      E := ChildEl(Box, 'wp:wrapTight');
+    if E = nil then
+      E := ChildEl(Box, 'wp:wrapThrough');
+    A := A8(E, 'wrapText');
+    APic.Place := FloatPlacement(ihLeft);
+    if A = 'left' then
+      APic.Place := FloatPlacement(ihRight)
+    else if A <> 'right' then
+    begin
+      Pos := ChildEl(Box, 'wp:positionH');
+      if Pos <> nil then
+      begin
+        E := ChildEl(Pos, 'wp:align');
+        if E <> nil then
+        begin
+          A := Trim(string(UTF8Encode(E.TextContent)));
+          if (A = 'right') or (A = 'outside') then
+            APic.Place := FloatPlacement(ihRight);
+        end
+        else
+        begin
+          E := ChildEl(Pos, 'wp:posOffset');
+          if (E <> nil) and TryStrToInt64(Trim(string(UTF8Encode(E.TextContent))), Cx) and
+            ((Cx / 12700 + APic.Width / 2) * 2 > TextW) then
+            APic.Place := FloatPlacement(ihRight);
+        end;
+      end;
+    end;
+    Exit;
+  end;
+  if not ((A8(Box, 'behindDoc') = '1') or (ChildEl(Box, 'wp:wrapNone') <> nil)) then
+    Exit;
   H := APic.Width * APic.Image.PixelHeight / APic.Image.PixelWidth;
   APic.Place := PagePlacement(ihLeft, ivTop);
   Pos := ChildEl(Box, 'wp:positionH');

@@ -521,13 +521,30 @@ begin
       VName[AState.ImagePlace.VPos] + '" style:vertical-rel="page-content"';
     Anchor := 'paragraph';
   end
+  else if AState.ImagePlace.Anchor = iaFloat then
+  begin
+    { At the paragraph's top against a margin, the text wrapping on the
+      other side, FloatGapPt from it. }
+    if AState.ImagePlace.HPos = ihRight then
+      Props := 'style:wrap="left" style:horizontal-pos="right" fo:margin-left="' +
+        Pt(FloatGapPt) + '" fo:margin-right="0pt"'
+    else
+      Props := 'style:wrap="right" style:horizontal-pos="left" fo:margin-left="0pt" ' +
+        'fo:margin-right="' + Pt(FloatGapPt) + '"';
+    Props := Props + ' style:number-wrapped-paragraphs="no-limit" style:wrap-contour="false" ' +
+      'style:horizontal-rel="paragraph" style:vertical-pos="top" style:vertical-rel="paragraph" ' +
+      'fo:margin-top="0pt" fo:margin-bottom="' + Pt(FloatGapPt) + '"';
+    Anchor := 'paragraph';
+  end
   else
   begin
     Props := 'style:vertical-pos="top" style:vertical-rel="baseline"';
     Anchor := 'as-char';
   end;
-  Props := '<style:graphic-properties ' + Props + ' fo:margin-left="0pt" fo:margin-right="0pt" ' +
-    'fo:margin-top="0pt" fo:margin-bottom="0pt" fo:padding="0pt" fo:border="none"/>';
+  if AState.ImagePlace.Anchor <> iaFloat then
+    Props := Props + ' fo:margin-left="0pt" fo:margin-right="0pt" fo:margin-top="0pt" ' +
+      'fo:margin-bottom="0pt"';
+  Props := '<style:graphic-properties ' + Props + ' fo:padding="0pt" fo:border="none"/>';
   Idx := FFrameSigs.IndexOf(UTF8Encode(Props));
   if Idx < 0 then
     Idx := FFrameSigs.Add(UTF8Encode(Props));
@@ -2591,8 +2608,6 @@ begin
     Master := '';
     MergeStyle('graphic', A8(E, 'draw:style-name'), Props, Tabs, HasTabs, Master, 0);
     Wrap := Props.Values['style:wrap'];
-    if (Anchor <> 'page') and (Wrap <> 'run-through') then
-      Exit(True);
     HP := Props.Values['style:horizontal-pos'];
     VP := Props.Values['style:vertical-pos'];
     HRel := Props.Values['style:horizontal-rel'];
@@ -2603,6 +2618,26 @@ begin
   Setup := FState.PageSetup;
   TextW := Max(1, Setup.Width - Setup.MarginLeft - Setup.MarginRight);
   TextH := Max(1, Setup.Height - Setup.MarginTop - Setup.MarginBottom);
+  { Text wrapping beside a frame in the text: a floating picture, on the
+    side the text leaves free. }
+  if (Anchor <> 'page') and ((Wrap = 'left') or (Wrap = 'right') or (Wrap = 'parallel') or
+    (Wrap = 'dynamic') or (Wrap = 'biggest')) then
+  begin
+    if Wrap = 'left' then
+      APic.Place := FloatPlacement(ihRight)
+    else if Wrap = 'right' then
+      APic.Place := FloatPlacement(ihLeft)
+    else if (HP = 'right') or (HP = 'outside') then
+      APic.Place := FloatPlacement(ihRight)
+    else if ((HP = 'from-left') or (HP = '')) and ParseLength(A8(E, 'svg:x'), X) and
+      (X + W / 2 > TextW / 2) then
+      APic.Place := FloatPlacement(ihRight)
+    else
+      APic.Place := FloatPlacement(ihLeft);
+    Exit(True);
+  end;
+  if (Anchor <> 'page') and (Wrap <> 'run-through') then
+    Exit(True);
   if W > 0 then
     H := W * APic.Image.PixelHeight / APic.Image.PixelWidth
   else

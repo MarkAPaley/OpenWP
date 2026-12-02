@@ -441,7 +441,7 @@ works out N from the layout: the label must sit on one logical page P (a
 label that overflows is refused), and N = cells - 1 - P mod cells; the last
 label of a sheet gets a message instead.
 
-## Floating pictures (2026-12-02, stage 1)
+## Floating pictures (2026-12-02)
 
 `TImagePlacement.Anchor = iaFloat` with `HPos` left or right
 (`FloatPlacement`); .owp `anchor="float" hpos=`.  Sizing (`AddFloat` in
@@ -474,7 +474,20 @@ them in page and draft view, the PDF with the page pictures.
 
 Known limits: block protect or widow control moving a paragraph beside a
 float onto the next page leaves its lines narrowed there; the picture is
-not drawn in the reveal pane; Word/ODT export puts it in line (stage 2).
+not drawn in the reveal pane.
+
+Word and ODT (stage 2).  DOCX: `wp:anchor` with `behindDoc="0"`,
+positionH `relativeFrom="column"` aligned left/right, positionV
+`relativeFrom="paragraph"` offset 0, `wp:wrapSquare wrapText` on the free
+side, distR/distL and distB of `FloatGapPt`.  ODT: a frame anchored to the
+paragraph, `style:wrap` left/right, horizontal-pos left/right relative to
+the paragraph, vertical top of the paragraph, the gap as frame margins.
+Import takes any wrapping anchor or frame (DOCX wrapSquare/Tight/Through
+not behind the text; ODT wrap left/right/parallel/dynamic/biggest not
+anchored to the page) as a float: the side from wrapText or style:wrap,
+otherwise from the alignment or which half of the text area the offset
+puts its middle in.  Its vertical offset is dropped (the top of the
+paragraph).
 
 ## Grapheme clusters (2026-12-02)
 
@@ -556,8 +569,6 @@ first shown (found by testing: the window grew 4% per start at 100 dpi).
 (Brought up to date 2026-12-02.  Done since this list began: direct
 printing, page numbering options, find and replace, word-wise movement and
 selection, inline pictures in ODT both ways.)
-* Floating pictures in Word and ODT files (stage 2: wrapped frames both
-  ways; they are exported in line for now).
 * Shaping through a library (HarfBuzz or Pango) and a split caret.
 * Indent markers in a ruler (read-only display, if at all: tabs stay in the
   Tab Set code by design).

@@ -90,7 +90,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       uistrings.pas      the GUI's text, as resource strings
       uitranslation.pas  loads the chosen .po files at start-up
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (753 tests)
+    tests/               FPCUnit suite (754 tests)
     languages/           translations: openwp.pot (template), openwp.xx.po,
                          lclstrconsts.xx.po (the LCL's, from Lazarus)
     tools/make_pot.py    writes languages/openwp.pot from the .rsj files
@@ -315,8 +315,10 @@ On Windows without the shell scripts, the equivalent for the tests is
   the page, its paragraph starts on the next one.  A table starts below it, a
   hard page break ends the wrapping, and in a table cell the picture stays in
   the line.  Reveal Codes shows `GRAPHIC:name 2" float left`.  Saved in .owp
-  and drawn in the PDF; Word and ODT export still put it in the line of text
-  for now, and WordPerfect files leave pictures out.
+  and drawn in the PDF.  Word (.docx) and ODT files carry it as a picture
+  with square wrapping against that margin, both ways; a Word or ODT picture
+  with text wrapping beside it opens as a floating picture on the side the
+  text leaves free.  WordPerfect files leave pictures out.
 * **PostNet barcodes** (Labels > Insert PostNet barcode, Ctrl+Shift+P): asks
   for a ZIP, ZIP+4 or ZIP+4 plus delivery point (5, 9 or 11 digits), already
   filled in from the selection or the ZIP at the end of the address above the

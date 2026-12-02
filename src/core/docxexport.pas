@@ -298,6 +298,29 @@ begin
       '</wp:align></wp:positionV>' +
       '<wp:extent ' + Ext + '/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/>' +
       Graphic + '</wp:anchor>'
+  else if AState.ImagePlace.Anchor = iaFloat then
+  begin
+    { Against the column's edge at the paragraph's top, the text wrapping on
+      the other side, FloatGapPt from it. }
+    if AState.ImagePlace.HPos = ihRight then
+      Result := '<wp:anchor distT="0" distB="' + Emu(FloatGapPt) + '" distL="' + Emu(FloatGapPt) +
+        '" distR="0"'
+    else
+      Result := '<wp:anchor distT="0" distB="' + Emu(FloatGapPt) + '" distL="0" distR="' +
+        Emu(FloatGapPt) + '"';
+    Result := Result + ' simplePos="0" relativeHeight="' + Id +
+      '" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="0">' +
+      '<wp:simplePos x="0" y="0"/>' +
+      '<wp:positionH relativeFrom="column"><wp:align>' + HName[AState.ImagePlace.HPos] +
+      '</wp:align></wp:positionH>' +
+      '<wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV>' +
+      '<wp:extent ' + Ext + '/><wp:effectExtent l="0" t="0" r="0" b="0"/>';
+    if AState.ImagePlace.HPos = ihRight then
+      Result := Result + '<wp:wrapSquare wrapText="left"/>'
+    else
+      Result := Result + '<wp:wrapSquare wrapText="right"/>';
+    Result := Result + Graphic + '</wp:anchor>';
+  end
   else
     Result := '<wp:inline distT="0" distB="0" distL="0" distR="0">' +
       '<wp:extent ' + Ext + '/><wp:effectExtent l="0" t="0" r="0" b="0"/>' +
