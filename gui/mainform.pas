@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage;
 
 type
   TMainForm = class(TForm)
@@ -405,6 +405,12 @@ begin
   if Trim(FDateFormat) = '' then
     FDateFormat := DefaultDateFormat;
   FDateSettings := RegionFormatSettings;
+  { The language of the program's own text was applied at start-up
+    (UITranslation); read again so that a change made in the settings file
+    is kept when the settings are saved, and used at the next start. }
+  UILanguageSetting := Trim(FSettings.ReadString(SecInterface, 'Language', 'auto'));
+  if UILanguageSetting = '' then
+    UILanguageSetting := 'auto';
   FLanguageSetting := Trim(FSettings.ReadString(SecDocument, 'Language', 'auto'));
   FLanguage := FLanguageSetting;
   if IsAuto(FLanguage) then
@@ -551,6 +557,7 @@ begin
   FSettings.WriteInt(SecBackup, 'PreviousVersions', FVersions);
   FSettings.WriteString(SecInsert, 'DateFormat', FDateFormatSetting);
   FSettings.WriteString(SecDocument, 'Language', FLanguageSetting);
+  FSettings.WriteString(SecInterface, 'Language', UILanguageSetting);
   FSettings.WriteBool(SecInsert, 'DateCapitals', FDateCapitals);
   FSettings.WriteString(SecFonts, 'AddressFont', FAddressFont);
   FSettings.WriteString(SecPage, 'DefaultPaper', FPaperSetting);
@@ -840,14 +847,19 @@ procedure TMainForm.BuildSampleDocument;
 var
   SampleLanguage: UnicodeString;
   P: TParagraph;
-  Mark: Boolean;
+  Mark, Turn: Boolean;
 begin
   SampleLanguage := UTF8Decode(rsWelcomeLanguage);
   FDoc.Title := UTF8Decode(rsWelcomeTitle);
   Mark := not SameText(U8(FDoc.Defaults.Language), rsWelcomeLanguage);
+  { A translation in a right-to-left language reads right to left; what is
+    typed after it goes back to the document's direction. }
+  Turn := IsRightToLeftLanguage(rsWelcomeLanguage) and (FDoc.Defaults.Direction = tdLTR);
   P := FDoc.Paragraphs[0];
   if Mark then
     FDoc.AppendElement(P, TLanguageElement.Create(SampleLanguage));
+  if Turn then
+    FDoc.AppendElement(P, TDirectionElement.Create(tdRTL));
   FDoc.AppendElement(P, TFontSizeElement.Create(RelativeSize(150)));
   FDoc.AppendElement(P, TToggleElement.Create(tgBold, True));
   FDoc.AppendText(P, UTF8Decode(rsWelcomeHeading));
@@ -863,6 +875,8 @@ begin
   FDoc.AppendText(P, UTF8Decode(rsWelcomeKeys));
   if Mark then
     FDoc.AppendElement(P, TLanguageElement.Create(FDoc.Defaults.Language));
+  if Turn then
+    FDoc.AppendElement(P, TDirectionElement.Create(tdLTR));
 end;
 
 procedure TMainForm.EditorDocumentChanged(Sender: TObject);

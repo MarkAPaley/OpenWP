@@ -90,6 +90,10 @@ else
   echo "   note: no libhunspell found; the spell checker will need the system's" >&2
 fi
 cp windows/dict/*.aff windows/dict/*.dic "$APPDIR/usr/bin/dict/"
+# Translations of the program's text, looked for next to it
+# (src/core/uilanguage.pas).
+mkdir -p "$APPDIR/usr/bin/languages"
+cp languages/*.po "$APPDIR/usr/bin/languages/"
 
 cp LICENSE docs/LICENSE-*.txt docs/PRIVACY.md "$APPDIR/usr/share/doc/openwp/"
 

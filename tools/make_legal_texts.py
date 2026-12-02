@@ -22,6 +22,7 @@ SOURCES = [
     'docs/LICENSE-LiberationSans.txt',
     'docs/LICENSE-Hunspell.txt',
     'docs/LICENSE-en_US-dictionary.txt',
+    'docs/LICENSE-LCL.txt',
     'docs/PRIVACY.md',
 ]
 PIECE = 120   # characters per string literal

@@ -51,6 +51,7 @@ const
   SecFonts = 'Fonts';
   SecPage = 'Page';
   SecDocument = 'Document';
+  SecInterface = 'Interface';
 
 type
   TAppSettings = class

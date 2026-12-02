@@ -2,17 +2,18 @@
   LegalSourceNames: do not edit; run the script after changing them. }
 
 const
-  LegalSourceCount = 6;
-  LegalSourceNames: array[0..5] of string = (
+  LegalSourceCount = 7;
+  LegalSourceNames: array[0..6] of string = (
     'LICENSE',
     'docs/LICENSE-OwPdf.txt',
     'docs/LICENSE-LiberationSans.txt',
     'docs/LICENSE-Hunspell.txt',
     'docs/LICENSE-en_US-dictionary.txt',
+    'docs/LICENSE-LCL.txt',
     'docs/PRIVACY.md');
   { Where each source's lines start in LegalLines (and where they end). }
-  LegalStarts: array[0..6] of Integer = (0, 373, 391, 492, 1136, 1391, 1486);
-  LegalLines: array[0..1485] of UnicodeString = (
+  LegalStarts: array[0..7] of Integer = (0, 373, 391, 492, 1136, 1391, 1416, 1511);
+  LegalLines: array[0..1510] of UnicodeString = (
     'Mozilla Public License Version 2.0',
     '==================================',
     '',
@@ -1404,6 +1405,31 @@ const
     '  LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN',
     '  ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE',
     '  POSSIBILITY OF SUCH DAMAGE.',
+    'The Lazarus Component Library (LCL) and languages/lclstrconsts.*.po',
+    '==================================================================',
+    '',
+    'OpenWP''s window, menus and dialogs are built with the Lazarus Component',
+    'Library and LazUtils of Lazarus 4.99, by the Lazarus Development Team, which',
+    'are linked into the program.  The files languages/lclstrconsts.*.po are the',
+    'LCL''s own translations of its texts (such as the buttons of message boxes),',
+    'copied unchanged from Lazarus (lcl/languages).',
+    '',
+    'They are distributed under the GNU Library General Public License with the',
+    'following modification (Lazarus''s COPYING.modifiedLGPL.txt):',
+    '',
+    '  As a special exception, the copyright holders of this library give you',
+    '  permission to link this library with independent modules to produce an',
+    '  executable, regardless of the license terms of these independent modules,',
+    '  and to copy and distribute the resulting executable under terms of your',
+    '  choice, provided that you also meet, for each linked independent module,',
+    '  the terms and conditions of the license of that module. An independent',
+    '  module is a module which is not derived from or based on this library. If',
+    '  you modify this library, you may extend this exception to your version of',
+    '  the library, but you are not obligated to do so. If you do not wish to do',
+    '  so, delete this exception statement from your version.',
+    '',
+    'The full text of the license and the source of the LCL are in the Lazarus',
+    'source distribution and at https://www.lazarus-ide.org.',
     'OpenWP Privacy Policy',
     '=====================',
     '',

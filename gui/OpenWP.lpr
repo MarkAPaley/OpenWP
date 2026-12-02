@@ -5,7 +5,7 @@ program OpenWP;
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
   {$IFDEF UNIX}cthreads,{$ENDIF}
-  Interfaces, Forms, AppSetup, FontRegister, AppIcon, MainForm;
+  Interfaces, Forms, AppSetup, FontRegister, AppIcon, UITranslation, MainForm;
 
 var
   Main: TMainForm;
@@ -14,6 +14,8 @@ var
 
 begin
   SetupUtf8;
+  { Before any window is made: they take their text when they are built. }
+  ApplyUILanguage;
   RegisterBuiltInFonts;
   Application.Title := 'OpenWP';
   Application.Scaled := True;

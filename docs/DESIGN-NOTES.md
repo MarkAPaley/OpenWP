@@ -1303,3 +1303,35 @@ code (`TStyleElement`, `ikStyle`) instead of a pile of formatting codes.
   the style changes).  Before, `[BOLD OFF]` in a bold heading was judged
   redundant and removed, which importing (it normalizes) exposed.  The
   editor's "Remove redundant codes" uses the same `RedundantCodes`.
+
+## Translations (2026-12-01)
+
+* **Resource strings, gettext files**: the text is in two resourcestring
+  units (`gui/uistrings.pas`, `src/core/corestrings.pas`).  FPC 3.3 writes
+  `.rsj`; `tools/make_pot.py` turns both into `languages/openwp.pot`
+  (`#: unit.ident` names each entry, as Lazarus's `TPOFile` expects;
+  `msgctxt` only where two identifiers share their English).
+* **Loading** (`gui/uitranslation.pas`) runs in the program file before
+  `Application.CreateForm`, because the menus and dialogs take their text
+  when they are built, so changing the language takes a restart.  It calls
+  `SetUnitResourceStrings` for `uistrings`, `corestrings` and
+  `lclstrconsts` with its own callback instead of Lazarus's
+  `TranslateUnitResourceStrings`, whose `TPOFile.Translate` matches by
+  identifier alone: a .po file older than the program would hand back the
+  translation of a string whose English has since changed, and a `%`
+  argument out of step makes `Format` raise.  Our callback takes an entry
+  only when its msgid is the English the program has now, it is not fuzzy,
+  and `FormatArgsMatch` agrees (the same argument numbers and conversions;
+  an English string that is no Format string, "150%):", takes anything).
+  A test runs the same check over every shipped .po file.
+* **Choosing** (`src/core/uilanguage.pas`, no LCL, tested): gettext's
+  order on Linux (LANGUAGE, honoured only when there is a locale, then
+  LC_ALL, LC_MESSAGES, LANG), the user locale on Windows; region file,
+  then language file; English ends the search.  The settings folder's
+  `languages` comes before the program's so a translator needs no write
+  access to the program.
+* **Not done**: the window layout is not mirrored for Hebrew (the LCL's
+  `BiDiMode` is barely supported on GTK2), so only the text is Hebrew;
+  Reveal Codes shows right-to-left text in logical order, as it does for
+  any document.  The RTL's own messages (SysConst) stay English.
+

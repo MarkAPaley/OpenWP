@@ -1,7 +1,7 @@
 #!/bin/sh
 # Copies what the Windows builds need beside OpenWP.exe into the lazbuild
-# output folders: libhunspell.dll for the target and the dict folder (the
-# en_US dictionary).  Run after building the Windows modes; a target whose
+# output folders: libhunspell.dll for the target, the dict folder (the
+# en_US dictionary) and the languages folder (the translations).  Run after building the Windows modes; a target whose
 # DLL or output folder is missing is skipped with a note.
 set -e
 cd "$(dirname "$0")/.."
@@ -18,5 +18,7 @@ for T in i386-win32 x86_64-win64; do
   cp "windows/$T/libhunspell.dll" "$DEST/"
   mkdir -p "$DEST/dict"
   cp windows/dict/*.aff windows/dict/*.dic "$DEST/dict/"
+  mkdir -p "$DEST/languages"
+  cp languages/*.po "$DEST/languages/"
   echo "staged $DEST"
 done

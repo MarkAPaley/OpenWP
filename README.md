@@ -79,14 +79,21 @@ On Windows without the shell scripts, the equivalent for the tests is
       spellcheck.pas     the spelling check as a command (no GUI)
       hunspell.pas       Hunspell, loaded at run time; dictionary search
       desktopentry.pas   text of a Linux .desktop file (quoting, parsing)
+      corestrings.pas    the core's user-facing text, as resource strings
+      uilanguage.pas     which translation to load; the Format check
     gui/
       editorviews.pas    TDocumentView (pages), TRevealView (codes pane)
       mainform.pas       window, menus, status bar, code-editing dialog
       fieldsdialog.pas   small multi-field dialog built in code
       spelldialog.pas    the Spelling window
       desktopshortcut.pas the desktop shortcut (Linux, Windows, Wine)
+      uistrings.pas      the GUI's text, as resource strings
+      uitranslation.pas  loads the chosen .po files at start-up
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (654 tests)
+    tests/               FPCUnit suite (710 tests)
+    languages/           translations: openwp.pot (template), openwp.xx.po,
+                         lclstrconsts.xx.po (the LCL's, from Lazarus)
+    tools/make_pot.py    writes languages/openwp.pot from the .rsj files
     windows/             what the Windows builds ship beside OpenWP.exe:
                          libhunspell.dll per target, dict/en_US, and the
                          script that builds the DLL
@@ -629,6 +636,36 @@ On Windows without the shell scripts, the equivalent for the tests is
   window saved on a monitor that is no longer connected is moved back onto the
   screen.  Window sizes are stored in 96-dpi pixels so that they do not grow at
   every start on a high-resolution screen.
+* **Languages of the program**: the menus, dialogs and messages come in
+  Spanish, French, German, Dutch, Russian, Hebrew and Korean as well as
+  English.  These first translations were made by machine and want a native
+  speaker's review.  `Language` in the `[Interface]` section of OpenWP.ini
+  chooses: `auto` (the default) follows the computer (on Linux the
+  `LANGUAGE` list, then `LC_ALL`, `LC_MESSAGES` and `LANG`; on Windows the
+  user's locale), a tag such as `de` or `pt-BR` picks one, and `en` keeps
+  English.  A change takes effect at the next start.  The translations are
+  gettext files in a `languages` folder: the one in the settings folder is
+  looked in first (so a translator can try a file there), then the one next
+  to the program.  `pt-BR` looks for `openwp.pt_BR.po`, then `openwp.pt.po`;
+  a language without a file is skipped for the next one in the list, and
+  English ends the search.  The LCL's own texts (the buttons of message
+  boxes) come from `lclstrconsts.xx.po` in the same folder.  A translated
+  string is used only when its entry is for the English the program has now
+  and takes the same `%` arguments, so a file from another version, or with
+  a mistake in it, can never break a message; everything else stays English.
+  The welcome text in a right-to-left language is right to left.
+  To translate: `python3 tools/make_pot.py <unit output folder>` (default
+  `build/`, where the compiler leaves `uistrings.rsj` and `corestrings.rsj`)
+  writes `languages/openwp.pot`; start a language from it (`msginit`, Poedit)
+  and keep one up to date with
+  `msgmerge --update --backup=none languages/openwp.xx.po languages/openwp.pot`.
+  Keep the words people type in English (they are listed at the top of
+  `gui/uistrings.pas`), one `&` per menu item with no letter used twice in a
+  menu, and every `%s`/`%d` (give `%0:s`, `%1:s` to reorder them: Format
+  counts from 0).  The `lclstrconsts` files are copied unchanged from
+  Lazarus's `lcl/languages`; copy them again when Lazarus is updated.  The
+  AppImage and `windows/stage.sh` put the `languages` folder next to the
+  program.
 * **Plain text** (.txt): File > Open reads UTF-8 (with or without a byte order
   mark), UTF-16 and, when a file is not valid UTF-8, Windows-1252; each line
   becomes a paragraph.  File > Export as plain text writes UTF-8, one line per
@@ -805,6 +842,9 @@ Parts that come from elsewhere keep their own licenses:
   Hunspell 1.7.2, used under the LGPL 2.1 (`docs/LICENSE-Hunspell.txt`).
 * `windows/dict/en_US.*`: the SCOWL-based en_US dictionary, permissive
   licenses (`docs/LICENSE-en_US-dictionary.txt`).
+* The Lazarus Component Library, linked in, and its translations
+  `languages/lclstrconsts.*.po`: LGPL with the Lazarus linking exception
+  (`docs/LICENSE-LCL.txt`).
 
 All of these texts are compiled into the program: Help > License shows the
 MPL followed by each notice above, so every copy of OpenWP carries them.
