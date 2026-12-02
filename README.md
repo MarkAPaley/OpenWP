@@ -90,7 +90,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       uistrings.pas      the GUI's text, as resource strings
       uitranslation.pas  loads the chosen .po files at start-up
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (754 tests)
+    tests/               FPCUnit suite (761 tests)
     languages/           translations: openwp.pot (template), openwp.xx.po,
                          lclstrconsts.xx.po (the LCL's, from Lazarus)
     tools/make_pot.py    writes languages/openwp.pot from the .rsj files
@@ -311,10 +311,14 @@ On Windows without the shell scripts, the equivalent for the tests is
   and the text of that paragraph and the ones after it wraps down the other
   side, 1/8" away, until it is past the picture.  "fit" makes it 40 percent
   of the column wide; at most it takes three quarters.  Two on one side stack.
-  A floating picture is never cut: when it does not fit in what is left of
-  the page, its paragraph starts on the next one.  A table starts below it, a
-  hard page break ends the wrapping, and in a table cell the picture stays in
-  the line.  Reveal Codes shows `GRAPHIC:name 2" float left`.  Saved in .owp
+  A floating picture is never cut, and the lines beside it stay on its page:
+  when the picture and the text wrapped beside it do not fit in what is left
+  of the page (or column), its paragraph starts on the next one.  Block
+  protect, widow and orphan control and balanced columns give way rather
+  than move a line away from the picture beside it.  A table starts below
+  it, a hard page or column break (even inside a paragraph) and a change of
+  paper or columns end the wrapping, and in a table cell the picture stays
+  in the line.  Reveal Codes shows `GRAPHIC:name 2" float left`.  Saved in .owp
   and drawn in the PDF.  Word (.docx) and ODT files carry it as a picture
   with square wrapping against that margin, both ways; a Word or ODT picture
   with text wrapping beside it opens as a floating picture on the side the

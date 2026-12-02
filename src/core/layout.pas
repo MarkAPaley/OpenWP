@@ -157,6 +157,10 @@ type
     Col: Integer;                  { column the line is in (0 is the first) }
     ColX, ColW: Double;            { left edge (already in X) and width of that column }
     Protected: Boolean;            { inside a block protect: kept on one page }
+    { Narrowed by a floating picture whose place is fixed by a line before
+      this one (in this paragraph or an earlier one): the line must stay in
+      that line's column, so placement never breaks before it. }
+    Tied: Boolean;
     StartCol, EndCol: Integer;     { logical columns [StartCol, EndCol) }
     TrailingSpaces: Integer;       { spaces hanging at the logical end }
     X: Double;                     { left of the first fragment }
@@ -278,8 +282,13 @@ type
   TFloatSide = record
     Bottom, Width: Double;
   end;
+  { Setup and Cols: the paper and columns the pictures were placed with; a
+    paragraph with others starts a new page or column block, where the
+    room does not go on. }
   TFloatCarry = record
     L, R: TFloatSide;
+    Setup: TPageSetup;
+    Cols: TColumnDef;
   end;
 
   TLayoutParagraph = record
@@ -360,6 +369,7 @@ type
     Placed: Boolean;
     PlacedPageHeight, PlacedGap: Double;
     PlacedNextKeep: Double;        { the next paragraph's protected start it was placed with }
+    PlacedReach: Double;           { the floats' reach it was placed with }
     StartPS, EndPS: TPageState;
     StartNote, EndNote: Integer;   { footnote numbers before and after }
     StartEnd, EndEnd: Integer;     { endnote numbers before and after }
@@ -423,7 +433,8 @@ type
     function GetParagraph(AIndex: Integer): TLayoutParagraph;
     procedure BuildParagraph(P: TParagraph; var AState: TFormattingState;
       out Lay: TLayoutParagraph);
-    procedure PlaceParagraph(E: TLayoutEntry; var S: TPageState; ANextKeep, ANextBefore: Double);
+    procedure PlaceParagraph(E: TLayoutEntry; var S: TPageState; ANextKeep, ANextBefore: Double;
+      AFloatReach: Double = 0; AFloatNotes: Double = 0);
     procedure BalanceColumns(const AOrder: TLayoutEntryArray; AFrom, ATo: Integer;
       var S: TPageState);
     procedure PlaceRow(const AOrder: TLayoutEntryArray; AFrom, ATo: Integer;
@@ -659,10 +670,17 @@ begin
   Result := (A.ID = B.ID) and (A.Occ = B.Occ) and (Abs(A.Height - B.Height) < 0.001);
 end;
 
+function FloatCarryActive(const C: TFloatCarry): Boolean;
+begin
+  Result := (C.L.Bottom > 0) or (C.R.Bottom > 0);
+end;
+
 function FloatCarryEquals(const A, B: TFloatCarry): Boolean;
 begin
   Result := (Abs(A.L.Bottom - B.L.Bottom) < 0.001) and (Abs(A.L.Width - B.L.Width) < 0.001) and
     (Abs(A.R.Bottom - B.R.Bottom) < 0.001) and (Abs(A.R.Width - B.R.Width) < 0.001);
+  if Result and FloatCarryActive(A) then
+    Result := PageSetupEquals(A.Setup, B.Setup) and ColumnDefEquals(A.Cols, B.Cols);
 end;
 
 { The text goes AHeight further down: the floats' room shrinks by it. }
@@ -1433,6 +1451,9 @@ var
   Key: string;
   Idx, BlockStart, J, RowNo: Integer;
   Keep: array of Double;
+  Reach, ReachNotes: array of Double;
+  Head, LP: ^TLayoutParagraph;
+  Off: Double;
   Cols, PrevCols: TColumnDef;
   Pending: TEndRefArray;          { endnotes not printed yet }
   Covered: array of Boolean;
@@ -1571,6 +1592,39 @@ begin
   for I := High(NewOrder) downto 0 do
     Keep[I] := LeadingKeep(NewOrder[I].Para, Keep[I + 1], NextBefore(NewOrder, I));
 
+  { How far down from a paragraph's first line its floating pictures and
+    every line tied to them reach, counting on into the paragraphs after it
+    while their lines are tied (the region that is kept in one column), and
+    the room the footnotes of those lines need. }
+  Reach := nil;
+  ReachNotes := nil;
+  SetLength(Reach, Length(NewOrder));
+  SetLength(ReachNotes, Length(NewOrder));
+  for I := 0 to High(NewOrder) do
+  begin
+    Reach[I] := 0;
+    ReachNotes[I] := 0;
+    Head := @NewOrder[I].Para;
+    if (Length(Head^.Floats) = 0) or Head^.InTable or
+      ((Length(Head^.Lines) > 0) and Head^.Lines[0].Tied) then
+      Continue;
+    J := I;
+    repeat
+      LP := @NewOrder[J].Para;
+      Off := LP^.Top - Head^.Top;
+      for Idx := 0 to High(LP^.Floats) do
+        Reach[I] := Max(Reach[I], Off + LP^.Floats[Idx].Top + LP^.Floats[Idx].H);
+      for Idx := 0 to High(LP^.Lines) do
+        if LP^.Lines[Idx].Tied or ((J = I) and (Idx = 0)) then
+        begin
+          Reach[I] := Max(Reach[I], Off + LP^.Lines[Idx].Top + LP^.Lines[Idx].Height);
+          ReachNotes[I] := ReachNotes[I] + LP^.Lines[Idx].NoteH;
+        end;
+      Inc(J);
+    until (J > High(NewOrder)) or NewOrder[J].Para.InTable or
+      (Length(NewOrder[J].Para.Lines) = 0) or not NewOrder[J].Para.Lines[0].Tied;
+  end;
+
   Paged := FUsePageSetup or (FPageHeight > 0.5);
   BlockStart := -1;
   PrevCols := NoColumns;
@@ -1622,10 +1676,11 @@ begin
       now goes on differently into the next paragraph. }
     if (not E.Placed) or (not PageStateEquals(E.StartPS, PS)) or
       (Abs(E.PlacedPageHeight - FPageHeight) > 0.001) or (Abs(E.PlacedGap - FParaGap) > 0.001) or
-      (Abs(E.PlacedNextKeep - Keep[I + 1]) > 0.001) then
+      (Abs(E.PlacedNextKeep - Keep[I + 1]) > 0.001) or
+      (Abs(E.PlacedReach - (Reach[I] + ReachNotes[I])) > 0.001) then
     begin
       E.StartPS := PS;
-      PlaceParagraph(E, PS, Keep[I + 1], NextBefore(NewOrder, I));
+      PlaceParagraph(E, PS, Keep[I + 1], NextBefore(NewOrder, I), Reach[I], ReachNotes[I]);
       if Paged then
         PrintPlaced(I)
       else
@@ -1635,6 +1690,7 @@ begin
       E.PlacedPageHeight := FPageHeight;
       E.PlacedGap := FParaGap;
       E.PlacedNextKeep := Keep[I + 1];
+      E.PlacedReach := Reach[I] + ReachNotes[I];
       Inc(FPlaced);
     end
     else
@@ -1874,7 +1930,7 @@ begin
 end;
 
 procedure TDocumentLayout.PlaceParagraph(E: TLayoutEntry; var S: TPageState;
-  ANextKeep, ANextBefore: Double);
+  ANextKeep, ANextBefore: Double; AFloatReach: Double; AFloatNotes: Double);
 const
   Eps = 0.001;
 var
@@ -1884,7 +1940,7 @@ var
   ForcedStop, StopCol: Boolean;
   NewCols: TColumnDef;
   CellOff: Double;
-  FloatNeed: Double;
+  FloatNeed, NotesNeed: Double;
 
   { The protected run starting at line A: its height, when it fits on a page
     at all (a run taller than a page is laid out as if not protected). }
@@ -2073,19 +2129,23 @@ begin
       NextColumn;
     { Block protect: a protected run that starts here and fits on a page but
       not in what is left of this column starts in the next one. }
-    if Paged and HasContent and E.Para.Lines[I].Protected and
+    if Paged and HasContent and E.Para.Lines[I].Protected and not E.Para.Lines[I].Tied and
       ((I = 0) or not E.Para.Lines[I - 1].Protected) and RunFits(I, LN) and
       (S.Y + LN > PH - S.Bottom - Max(0.0, S.NoteH) + Eps) then
     begin
       NextColumn;
       Continue;
     end;
-    { A floating picture is never cut: its paragraph starts in the next
-      column when the picture does not fit in what is left of this one (and
-      fits on a page at all). }
-    if Paged and (I = 0) and HasContent and (FloatNeed > 0) and
-      (FloatNeed <= PH - S.Top - S.Bottom + Eps) and
-      (S.Y + FloatNeed > PH - S.Bottom - Max(0.0, S.NoteH) + Eps) then
+    { A floating picture is never cut, nor the lines beside it parted from
+      it: its paragraph starts in the next column when the pictures and the
+      lines tied to them (on into the paragraphs after, with their notes) do
+      not fit in what is left of this one, and fit on a page at all. }
+    NotesNeed := AFloatNotes;
+    if (NotesNeed > 0) and (S.NoteH <= 0) then
+      NotesNeed := NotesNeed + NoteSepPt * U;
+    if Paged and (I = 0) and HasContent and (AFloatReach > 0) and
+      (AFloatReach <= PH - S.Top - S.Bottom + Eps) and
+      (S.Y + AFloatReach > PH - S.Bottom - Max(0.0, S.NoteH) - NotesNeed + Eps) then
     begin
       NextColumn;
       Continue;
@@ -2147,18 +2207,19 @@ begin
         R := I + K - 1;
         while (R > I) and E.Para.Lines[R - 1].Protected do
           Dec(R);
-        if (R > I) and RunFits(R, LN) then
+        if (R > I) and RunFits(R, LN) and not E.Para.Lines[R].Tied then
           K := R - I;
       end;
-      { Decide how many lines stay here. }
+      { Decide how many lines stay here.  A line tied to a floating picture
+        is not moved away from it: a lone first or last line is let be. }
       if HasContent then
       begin
-        if (I = 0) and ((Rem <= 3) or (K < 2)) then
+        if (I = 0) and ((Rem <= 3) or (K < 2)) and ((K = 0) or not E.Para.Lines[0].Tied) then
         begin
           NextColumn;            { keep it together, or avoid a lone first line }
           Continue;
         end;
-        if Rem - K < 2 then
+        if (Rem - K < 2) and not ((Rem >= 2) and E.Para.Lines[I + Rem - 2].Tied) then
         begin
           K := Rem - 2;          { avoid a lone last line in the next column }
           if (K < 1) or ((I = 0) and (K < 2)) then
@@ -2177,7 +2238,7 @@ begin
         end;
         if K < 1 then
           K := 1;                { a line taller than a page still goes somewhere }
-        if (Rem - K = 1) and (K >= 3) then
+        if (Rem - K = 1) and (K >= 3) and not E.Para.Lines[I + K - 1].Tied then
           Dec(K);
       end;
       PlaceLines(I, K);
@@ -2550,6 +2611,8 @@ type
   TBalItem = record
     Para, Line: Integer;
     H, Gap: Double;
+    Need: Double;            { H, or how far its floating pictures reach }
+    Tied: Boolean;           { no column may start here }
   end;
 var
   Items: array of TBalItem;
@@ -2579,6 +2642,11 @@ begin
         Items[K].Line := LI;
         Items[K].H := En.Para.Lines[LI].Height;
         Items[K].Gap := 0;
+        Items[K].Tied := En.Para.Lines[LI].Tied;
+        Items[K].Need := Items[K].H;
+        if LI = 0 then
+          for Q := 0 to High(En.Para.Floats) do
+            Items[K].Need := Max(Items[K].Need, En.Para.Floats[Q].Top + En.Para.Floats[Q].H);
         if K > 0 then
         begin
           Prev := AOrder[Items[K - 1].Para].Para.Lines[Items[K - 1].Line];
@@ -2597,7 +2665,7 @@ begin
   for K := 0 to High(Items) do
   begin
     Total := Total + Items[K].H + Items[K].Gap;
-    MaxH := Max(MaxH, Items[K].H);
+    MaxH := Max(MaxH, Items[K].Need);
   end;
   { The room the columns had: down to the footnotes and footer. }
   Bottom := 0;
@@ -2613,7 +2681,9 @@ begin
   SetLength(Cols, Length(Items));
   SetLength(Ys, Length(Items));
   repeat
-    { Fill the columns to Lim; on failure raise Lim by the least overflow. }
+    { Fill the columns to Lim; on failure raise Lim by the least overflow.
+      A line tied to a floating picture stays in its column, and the
+      picture must fit in the column it starts in. }
     C := 0;
     Y := 0;
     Ok := True;
@@ -2622,11 +2692,16 @@ begin
     begin
       if Y <= Eps then
         Ys[K] := 0
-      else if Y + Items[K].Gap + Items[K].H > Lim + Eps then
+      else if Y + Items[K].Gap + Items[K].Need > Lim + Eps then
       begin
-        Over := Y + Items[K].Gap + Items[K].H - Lim;
+        Over := Y + Items[K].Gap + Items[K].Need - Lim;
         if Over < MinOver then
           MinOver := Over;
+        if Items[K].Tied then
+        begin
+          Ok := False;
+          Break;
+        end;
         Inc(C);
         Ys[K] := 0;
         if C >= N then
@@ -2637,6 +2712,14 @@ begin
       end
       else
         Ys[K] := Y + Items[K].Gap;
+      if Ys[K] + Items[K].Need > Lim + Eps then
+      begin
+        Over := Ys[K] + Items[K].Need - Lim;
+        if Over < MinOver then
+          MinOver := Over;
+        Ok := False;
+        Break;
+      end;
       Cols[K] := C;
       Y := Ys[K] + Items[K].H;
     end;
@@ -2657,7 +2740,7 @@ begin
       ColX := ColX + En.Para.CellX + En.Para.CellPad;
     En.Para.Lines[Q].PageY := S.ColTop + Ys[K];
     SetLineColumn(En.Para.Lines[Q], Cols[K], ColX);
-    MaxH := Max(MaxH, Ys[K] + Items[K].H);
+    MaxH := Max(MaxH, Ys[K] + Items[K].Need);
   end;
   S.Y := S.ColTop + MaxH + AOrder[ATo].Para.SpaceAfter + FParaGap;
   S.ColMaxY := S.Y;
@@ -2695,6 +2778,7 @@ var
   TblColNow: Integer;
   CellLines: TCellSides;
   OwnLines: Boolean;
+  StartCarried: Boolean;
 
   { The top of line ALine, from the paragraph's first line (a line not
     built yet starts below those that are). }
@@ -2749,6 +2833,8 @@ var
     end;
     B.Image := APiece.Image;
     B.Right := APiece.ImagePlace.HPos = ihRight;
+    FFloat.Setup := Lay.Setup;
+    FFloat.Cols := Lay.Columns;
     if B.Right then
       Side := @FFloat.R
     else
@@ -3232,6 +3318,9 @@ var
     L.NoteH := 0;
     L.PageBreakBefore := ABreakBefore;
     L.ColBreakBefore := False;
+    L.Tied := (((FFloat.L.Width > 0) and (LineTop(LineIdx) < FFloat.L.Bottom - 0.001)) or
+      ((FFloat.R.Width > 0) and (LineTop(LineIdx) < FFloat.R.Bottom - 0.001))) and
+      ((LineIdx > 0) or StartCarried);
     case EffAlign of
       paRight:
         if LastOdd then L.X := RE - Total else L.X := RE - Vis;
@@ -3358,6 +3447,7 @@ var
         Flush(True);              { a hard break ends the line: not stretched }
         CurBreak := True;
         CurCol := Chain[0].BreakCol;
+        FFloat := Default(TFloatCarry);   { the pictures stay behind it }
       end;
       Full := 0;
       for Z := 0 to High(Chain) do
@@ -3511,6 +3601,12 @@ begin
     FFloat := Default(TFloatCarry)
   else
     LowerFloats(FFloat, Lay.SpaceBefore);
+  { Other paper or columns start a new page or column block: the pictures'
+    room does not go on there. }
+  if FloatCarryActive(FFloat) and (not PageSetupEquals(FFloat.Setup, Lay.Setup) or
+    not ColumnDefEquals(FFloat.Cols, Lay.Columns)) then
+    FFloat := Default(TFloatCarry);
+  StartCarried := FloatCarryActive(FFloat);
   LineMult := Fmt.LineSpacing;
   if LineMult < 0.1 then
     LineMult := 1.0;
@@ -3724,6 +3820,7 @@ begin
     Lay.Lines[0].NoteH := 0;
     Lay.Lines[0].PageBreakBefore := False;
     Lay.Lines[0].ColBreakBefore := False;
+    Lay.Lines[0].Tied := StartCarried;
     case Align of
       paRight: Lay.Lines[0].X := RightEdgeFor(0);
       paCenter: Lay.Lines[0].X := (LeftEdgeFor(0) + RightEdgeFor(0)) / 2;

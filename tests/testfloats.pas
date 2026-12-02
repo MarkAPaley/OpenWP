@@ -37,6 +37,13 @@ type
     procedure CodeLabelAndEquality;
     procedure SurvivesSavingAndLoading;
     procedure SurvivesWordAndOdt;
+    procedure WidowControlLeavesTiedLinesBesideIt;
+    procedure TheLinesBesideItAreKeptWithIt;
+    procedure BlockProtectDoesNotPartLinesFromIt;
+    procedure AHardBreakInsideAParagraphEndsTheWrap;
+    procedure OtherColumnsEndTheWrap;
+    procedure BalancedColumnsKeepTiedLinesTogether;
+    procedure TypingBesideItMovesItIncrementally;
   end;
 
 implementation
@@ -313,6 +320,143 @@ begin
         Back.Free;
       end;
     end;
+end;
+
+{ Six lines of filler (72), then a picture's paragraph: ten lines beside
+  it (tops 0 to 108, all on page 1 down to 192) and an eleventh below.
+  Widow control would pull the tenth line over to keep the eleventh
+  company, narrowed on page 2; it stays, and the last line goes alone. }
+procedure TFloatTests.WidowControlLeavesTiedLinesBesideIt;
+var
+  P: TParagraph;
+begin
+  Doc.AppendText(Doc.Paragraphs[0], Words(36));
+  P := Doc.AppendParagraph;
+  AddFloat(P, 100, ihLeft);
+  Doc.AppendText(P, Words(42));
+  Make(200);
+  AssertEquals('eleven lines', 11, Length(L.Paragraphs[1].Lines));
+  AssertTrue('the tenth is tied', L.Paragraphs[1].Lines[9].Tied);
+  AssertTrue('the first is not (the picture goes with it)', not L.Paragraphs[1].Lines[0].Tied);
+  AssertEquals('the tenth line stays beside the picture', 0, L.Paragraphs[1].Lines[9].Page);
+  AssertEquals('the last goes on', 1, L.Paragraphs[1].Lines[10].Page);
+end;
+
+{ Eight lines of filler (96): the picture (100) would fit below them, but
+  the next paragraph's lines beside it reach to 120 below its paragraph's
+  top: all of it starts page 2. }
+procedure TFloatTests.TheLinesBesideItAreKeptWithIt;
+var
+  P: TParagraph;
+  I: Integer;
+begin
+  Doc.AppendText(Doc.Paragraphs[0], Words(48));
+  P := Doc.AppendParagraph;
+  AddFloat(P, 100, ihLeft);
+  Doc.AppendText(P, 'aaaa');
+  Doc.AppendText(Doc.AppendParagraph, Words(80));
+  Make(200);
+  AssertEquals('the picture''s paragraph on page 2', 1, L.Paragraphs[1].Lines[0].Page);
+  for I := 0 to 8 do
+  begin
+    AssertTrue('tied', L.Paragraphs[2].Lines[I].Tied);
+    AssertEquals('beside it, on its page', 1, L.Paragraphs[2].Lines[I].Page);
+  end;
+  AssertTrue('below it: free', not L.Paragraphs[2].Lines[9].Tied);
+end;
+
+{ A protected paragraph beside a picture that does not fit in what is
+  left of the page: it is divided rather than moved away from the picture. }
+procedure TFloatTests.BlockProtectDoesNotPartLinesFromIt;
+var
+  P: TParagraph;
+begin
+  Doc.AppendText(Doc.Paragraphs[0], Words(84));
+  P := Doc.AppendParagraph;
+  AddFloat(P, 100, ihLeft);
+  Doc.AppendText(P, 'aaaa');
+  P := Doc.AppendParagraph;
+  Doc.AppendElement(P, TToggleElement.Create(tgBlockProtect, True));
+  Doc.AppendText(P, Words(80));
+  Make(300);
+  AssertEquals('fourteen lines of filler', 14, Length(L.Paragraphs[0].Lines));
+  AssertEquals('the picture on page 1', 0, L.Paragraphs[1].Lines[0].Page);
+  AssertEquals('the protected paragraph starts beside it', 0, L.Paragraphs[2].Lines[0].Page);
+  AssertEquals('its last line beside it too', 0, L.Paragraphs[2].Lines[8].Page);
+  AssertEquals('and it goes on over the page', 1,
+    L.Paragraphs[2].Lines[High(L.Paragraphs[2].Lines)].Page);
+end;
+
+procedure TFloatTests.AHardBreakInsideAParagraphEndsTheWrap;
+begin
+  AddFloat(Doc.Paragraphs[0], 100, ihLeft);
+  Doc.AppendText(Doc.Paragraphs[0], 'aaaa');
+  Doc.AppendElement(Doc.Paragraphs[0], TPageBreakElement.Create);
+  Doc.AppendText(Doc.Paragraphs[0], Words(20));
+  Make(400);
+  AssertEquals('after the break', 1, L.Paragraphs[0].Lines[1].Page);
+  AssertEquals('the whole width', 30, Chars(0, 1));
+  AssertEquals('from the margin', 0.0, L.Paragraphs[0].Lines[1].X, 1e-6);
+end;
+
+procedure TFloatTests.OtherColumnsEndTheWrap;
+var
+  P: TParagraph;
+begin
+  Doc.AppendElement(Doc.Paragraphs[0], TColumnsElement.Create(MakeColumnDef(2, 10, False)));
+  AddFloat(Doc.Paragraphs[0], 50, ihLeft);
+  Doc.AppendText(Doc.Paragraphs[0], 'aaaa');
+  P := Doc.AppendParagraph;
+  Doc.AppendElement(P, TColumnsElement.Create(NoColumns));
+  Doc.AppendText(P, Words(20));
+  Make(400);
+  AssertEquals('one column again: the whole width', 30, Chars(1, 0));
+  AssertTrue('not tied', not L.Paragraphs[1].Lines[0].Tied);
+end;
+
+{ Two balanced columns 145 wide: beside a 50-point picture one word a line
+  (tops 0 to 48), then three.  Seven lines would balance to 50 (the
+  picture's height): four lines, putting the fifth, still beside the
+  picture, in the second column; the first column takes five instead. }
+procedure TFloatTests.BalancedColumnsKeepTiedLinesTogether;
+var
+  I: Integer;
+begin
+  Doc.AppendElement(Doc.Paragraphs[0], TColumnsElement.Create(MakeColumnDef(2, 10, True)));
+  AddFloat(Doc.Paragraphs[0], 50, ihLeft);
+  Doc.AppendText(Doc.Paragraphs[0], Words(10));
+  Make(400);
+  AssertEquals('seven lines', 7, Length(L.Paragraphs[0].Lines));
+  for I := 0 to 4 do
+    AssertEquals('beside the picture, in its column', 0, L.Paragraphs[0].Lines[I].Col);
+  AssertEquals('then the second column', 1, L.Paragraphs[0].Lines[5].Col);
+end;
+
+{ As TheLinesBesideItAreKeptWithIt, but the paragraph beside the picture
+  grows by typing: the picture's paragraph (not changed itself) moves. }
+procedure TFloatTests.TypingBesideItMovesItIncrementally;
+var
+  P: TParagraph;
+  Fresh: TDocumentLayout;
+begin
+  Doc.AppendText(Doc.Paragraphs[0], Words(48));
+  P := Doc.AppendParagraph;
+  AddFloat(P, 100, ihLeft);
+  Doc.AppendText(P, 'aaaa');
+  Doc.AppendText(Doc.AppendParagraph, 'aaaa');
+  Make(200);
+  AssertEquals('it fits on page 1', 0, L.Paragraphs[1].Lines[0].Page);
+  Doc.InsertText(DocPos(2, 0, 4), ' ' + Words(80));
+  L.Update;
+  AssertEquals('now it starts page 2', 1, L.Paragraphs[1].Lines[0].Page);
+  Fresh := TDocumentLayout.Create(Doc, M, 300, 0);
+  try
+    Fresh.PageHeight := 200;
+    Fresh.Build;
+    AssertTrue('same as a fresh layout', LayoutsEqual(L, Fresh));
+  finally
+    Fresh.Free;
+  end;
 end;
 
 initialization

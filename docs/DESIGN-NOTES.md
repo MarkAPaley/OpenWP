@@ -472,9 +472,28 @@ below them.  `FloatObjects(Page)` returns the boxes like `PageObjects`
 (relative to the text area, at the first line's column); the view draws
 them in page and draft view, the PDF with the page pictures.
 
-Known limits: block protect or widow control moving a paragraph beside a
-float onto the next page leaves its lines narrowed there; the picture is
-not drawn in the reveal pane.
+Lines are built narrowed before they are placed, so placement must never
+part a narrowed line from its picture.  `TLayoutLine.Tied` marks a line
+narrowed by a float whose place is fixed by an earlier line (any narrowed
+line but the first of the float's own paragraph, which carries the picture
+with it; that one too when the room was carried in from before).
+`Update` computes, for each paragraph that heads such a region, its reach:
+from its first line down to the last float bottom and tied line, on into
+the paragraphs after while their first line is tied (continuous `Para.Top`
+offsets), plus the footnotes of those lines.  `PlaceParagraph` keeps that
+whole region in one column (`AFloatReach`, `AFloatNotes`; `PlacedReach` in
+the reuse key, so typing beside a picture can move the picture's own,
+unchanged paragraph).  No rule breaks a column before a tied line: block
+protect's move and run split, the lone-first-line and lone-last-line rules
+skip it (a widow or orphan is let be), and `BalanceColumns` treats a tied
+item as unbreakable and a float's reach as its anchor line's height.  Only
+a column that cannot hold the region at all (or notes added later than
+counted) can still part them.  A hard break inside a paragraph clears the
+carry for the lines after it; so does a paragraph whose page setup or
+columns differ from those the floats were placed with (`TFloatCarry.Setup`
+/ `Cols`, compared in `FloatCarryEquals` while the carry is active).
+
+Known limit: the picture is not drawn in the reveal pane.
 
 Word and ODT (stage 2).  DOCX: `wp:anchor` with `behindDoc="0"`,
 positionH `relativeFrom="column"` aligned left/right, positionV
