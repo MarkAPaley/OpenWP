@@ -836,7 +836,8 @@ or on label sheets); a footnote is never split across pages, and one too long
 for any page runs past the foot, and the same goes for an endnote; endnotes
 go at the end of the document in Word, ODT and WordPerfect files, which
 leave [Endnote Placement] codes out (Word and ODT have nothing like them;
-WordPerfect export of the code and of note number styles is not done); a
+WordPerfect 5.1 files keep neither the code nor note number styles: no
+description of those codes could be found); a
 first-page header or footer with text of its own in a
 Word or ODT file is left out (the others are used on that page too); a
 [Page Number] code in the body shows "#" (WordPerfect 5.1 export leaves

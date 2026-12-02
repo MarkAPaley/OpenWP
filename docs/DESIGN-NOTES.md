@@ -492,14 +492,20 @@ form stores sizes divided by `PixelsPerInch / DesignTimePPI`, because
 first shown (found by testing: the window grew 4% per start at 100 dpi).
 
 ## Next steps
+(Brought up to date 2026-12-02.  Done since this list began: direct
+printing, page numbering options, find and replace, word-wise movement and
+selection, inline pictures in ODT both ways.)
+* Fill a sheet with copies of one label.
+* Pictures as floating boxes (they are inline only).
+* Grapheme-aware caret movement and deletion (a combining mark such as
+  Hebrew nikud moves with its letter); the caret steps by code point now.
+* Shaping through a library (HarfBuzz or Pango) and a split caret.
 * Indent markers in a ruler (read-only display, if at all: tabs stay in the
   Tab Set code by design).
-* Direct printing through the same layout (PDF export is done).
-* Page numbering options; WordPerfect export of [Endnote Placement] and of
-  note number styles.
-* Fill a sheet with copies of one label; pictures in ODT and as floating boxes.
-* Word-wise movement and selection, find and replace, grapheme-aware movement.
-* Shaping through a library (HarfBuzz or Pango) and a split caret.
+* Not planned: WordPerfect 5.1 export of [Endnote Placement] and of note
+  number styles.  No description of those codes was found (libwpd reads
+  only group 0xD6 sub 0 and 1), and guessed bytes could break the file in
+  WordPerfect itself.
 
 ## Fractional font sizes and underline in the PDF (0.13)
 `fpPDF` writes `"<size> Tf"` from a private string but only accepts an integer
