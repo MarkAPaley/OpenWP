@@ -2926,7 +2926,9 @@ var
         A2 := A2 + L.Fragments[Q].RaiseBy;
         D2 := Max(0.0, D2 - L.Fragments[Q].RaiseBy);
       end;
-      if Seg.IsObject and (Seg.PageImage = nil) then
+      { A picture is as tall as it is; a note's or page number's mark is
+        text in its font, so a line holding only one keeps a text height. }
+      if Seg.IsObject and (Seg.PageImage = nil) and (Seg.Mark = '') then
       begin
         A2 := Seg.ObjHeight;
         D2 := 0;

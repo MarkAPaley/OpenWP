@@ -1134,8 +1134,9 @@ with LibreOffice: our three formats print i and ii with the right texts,
 and LibreOffice's own .docx and .odt of them, and its .odt of our .wpd,
 come back with endnotes and footnotes apart.
 
-Found on the way, not changed: a line holding nothing but a note mark gets
-no height (a mark that wraps past the right margin sits on an empty line).
+Found on the way and fixed: a line holding nothing but a note mark (one
+that wrapped past the right margin) got no height, because the line took a
+mark for a picture of height 0; a mark now counts as text in its font.
 
 ## Spelling (2026-11-29)
 

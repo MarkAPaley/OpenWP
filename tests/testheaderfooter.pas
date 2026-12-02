@@ -54,6 +54,7 @@ type
     procedure EndnotesFlowOntoNewPages;
     procedure EndnotePagesKeepTheHeaders;
     procedure EndnotesSaveLoadAndRenumber;
+    procedure ALineOfOnlyAMarkHasHeight;
   end;
 
 implementation
@@ -479,9 +480,11 @@ var
   Marks: UnicodeString;
   D: TPageDecor;
 begin
-  P := AddPara(1);
+  P := AddPara(0);
+  Doc.AppendText(P, 'aaaa');
   AddEndnote(P, 'One');
-  P := AddPara(1);
+  P := AddPara(0);
+  Doc.AppendText(P, 'aaaa');
   AddEndnote(P, 'Two');
   AddNote(P, 'Foot');
   Make;
@@ -591,6 +594,23 @@ begin
     Fresh.Free;
   end;
   AssertU('renumbered', 'ii', L.PageDecor(0).Blocks[1].Mark);
+end;
+
+{ A nine-letter word fills most of the 100-wide line, so the wider marks
+  wrap onto lines of their own: those lines are as tall as text. }
+procedure THeaderFooterTests.ALineOfOnlyAMarkHasHeight;
+var
+  P: TParagraph;
+  I: Integer;
+begin
+  P := AddPara(1);
+  AddEndnote(P, 'One');
+  AddEndnote(P, 'Two');
+  AddEndnote(P, 'Three');
+  Make;
+  AssertTrue('the marks wrapped', Length(L.Paragraphs[0].Lines) > 1);
+  for I := 0 to High(L.Paragraphs[0].Lines) do
+    AssertEquals('line ' + IntToStr(I), 12.0, L.Paragraphs[0].Lines[I].Height, 1e-6);
 end;
 
 procedure THeaderFooterTests.ClonesAreIndependent;
