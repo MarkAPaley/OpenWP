@@ -90,7 +90,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       uistrings.pas      the GUI's text, as resource strings
       uitranslation.pas  loads the chosen .po files at start-up
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (714 tests)
+    tests/               FPCUnit suite (716 tests)
     languages/           translations: openwp.pot (template), openwp.xx.po,
                          lclstrconsts.xx.po (the LCL's, from Lazarus)
     tools/make_pot.py    writes languages/openwp.pot from the .rsj files
@@ -678,8 +678,9 @@ On Windows without the shell scripts, the equivalent for the tests is
   page size and margins of every section; it keeps bold, italic, underline,
   font, size, language, alignment, indents, spacing, tab stops, text direction
   and page breaks.  Tables come in as tables (see Tables); a
-  line break starts a new paragraph; pictures are kept (see below); text boxes,
-  shapes, headers, footers, footnotes, comments and deleted text are left out; exact and "at least" line
+  line break starts a new paragraph; pictures are kept (see below); headers,
+  footers, page numbers and footnotes come in (see below); text boxes,
+  shapes, comments and deleted text are left out; exact and "at least" line
   heights become single spacing; a continuous section break starts a new page.
   In a right-to-left paragraph Word's "left" indent is the one on the right.
   `tests/docx_lo_check.sh` checks the result against LibreOffice's own reading.
@@ -754,6 +755,16 @@ holds only a page number becomes the page numbering; a first-page header
 (ODF 1.3) is not read, and paragraph styles inside headers and notes arrive as
 codes.  In a right-to-left paragraph fo:margin-left is the start margin (on the
 right), as LibreOffice takes it; export and import swap the two margins there.
+
+DOCX import: each section's headers and footers become [Header A] / [Footer A]
+codes (A on odd and B on even pages when the document has different even
+pages), written where they change; a PAGE field in them becomes [Page Number],
+and a header or footer paragraph holding only one becomes the page numbering,
+in the section's number style and with its restart.  First-page headers are
+not read, and paragraph styles inside headers and notes arrive as codes.
+Footnotes and endnotes become footnotes.  Word chooses odd and even headers by
+the page number, OpenWP by the page itself: after a restart on an even page
+the two disagree, and the imported file keeps Word's choice.
 
 DOCX export: font sizes are rounded to the half point; repeating tab stops other
 than the document's default interval are written out explicitly; pictures inside

@@ -12,8 +12,16 @@ unit DocxFormat;
   direction, alignment, indents, spacing before and after, line spacing as a
   multiple, tab stops, page breaks and page setup.  Tables are flattened to
   their paragraphs (one per cell paragraph), a line break starts a new
-  paragraph (the model has no soft break), and drawings, text boxes, headers,
-  footers, footnotes, comments and tracked deletions are left out.
+  paragraph (the model has no soft break), and text boxes, comments and
+  tracked deletions are left out.
+
+  Headers and footers come from each section's references (a kind a
+  section does not name is the one before it; first-page ones are not
+  read): A on every page, or A on odd and B on even pages when the document
+  has different even pages.  A PAGE field in them becomes [Page Number], and
+  a header or footer paragraph that holds only one becomes the page
+  numbering, in the section's number style (pgNumType), with its restart.
+  Footnotes and endnotes become [Footnote] codes.
 
   Numbered and bulleted paragraphs become [List] codes.  A Word list defines
   its own format for each level, OpenWP has three schemes, so the nearest is
@@ -106,6 +114,22 @@ type
     Image: IWpImage;                 { a picture, shown by the object character in Text }
     ImgWidth: Double;
     ImgPlace: TImagePlacement;
+    Code: TInlineElement;            { a footnote or page number before Text (owned) }
+  end;
+
+  { A section's header and footer parts (0 header, 1 even header, 2 footer,
+    3 even footer; '' none), whether it named each, and its pgNumType. }
+  TDxSectHF = record
+    Part: array[0..3] of string;
+    Given: array[0..3] of Boolean;
+    NumFmt: string;
+    NumStart: Integer;
+  end;
+
+  TDxHFState = record
+    Active: Boolean;
+    Occ: THFOccurrence;
+    Content: TDocument;
   end;
 
   TDxPicture = record
@@ -150,6 +174,32 @@ type
     FStyled: Boolean;
     FStyledFrom: Integer;
     FBeforeStyle: TFormattingState;
+    { Headers, footers and notes. }
+    FSectHF: array of TDxSectHF;
+    FEvenOdd: Boolean;               { settings: w:evenAndOddHeaders }
+    FNotes, FEndnotes: TDOMElement;  { footnotes.xml and endnotes.xml roots }
+    FSub: Boolean;                   { reading a header, footer or note's text }
+    FBorrowed: Boolean;              { the style and numbering tables are the parent's }
+    FSkip: TDOMNode;                 { a paragraph not to read (a page number one) }
+    FDropSpace: Boolean;             { a note's mark came: drop the space after it }
+    FFldDepth, FFldState: Integer;   { complex fields: nesting; 1 instruction, 2 result }
+    FFldInstr: string;
+    FFldDone: Boolean;
+    FHFDone: Boolean;
+    FHFSection: Integer;
+    FHF: array[THeaderFooterKind] of TDxHFState;
+    FNumPos, FCurNumPos: TPageNumPosition;
+    FCurNumStyle: TPageNumStyle;
+    function RunProps(El: TDOMElement; const AParaRun: TDxRun): TDxRun;
+    procedure AddCodePiece(ACode: TInlineElement; const ARun: TDxRun);
+    function NoteContent(AEndnote: Boolean; const AId: string): TDocument;
+    function ImportContent(ARoot, ASkip: TDOMNode; const ARelsPart: string): TDocument;
+    function NumberParagraph(ARoot: TDOMElement; AFooter: Boolean; out AAlign: Integer): TDOMNode;
+    procedure SetHF(APar: TParagraph; AKind: THeaderFooterKind; AOcc: THFOccurrence;
+      AContent: TDocument);
+    procedure PlaceSide(APar: TParagraph; const AOdd, AEven: string;
+      AKindA, AKindB: THeaderFooterKind; AFooter: Boolean);
+    procedure ApplySectionHF(APar: TParagraph);
     function ImportedStyle(const AId: string): IParagraphStyle;
     procedure GiveStyleCodes(const AStyle: IParagraphStyle; const AId: string);
     procedure StartStyled(APar: TParagraph);
@@ -190,6 +240,7 @@ type
     procedure SetupDefaults;
   public
     constructor Create(ADoc: TDocument);
+    constructor CreateChild(AParent: TDocxImporter; ADoc: TDocument);
     destructor Destroy; override;
     procedure Load(Parts: TPackageParts);
   end;
@@ -329,22 +380,58 @@ begin
   FDefaultTabs := 36;
   FRels := TStringList.Create;
   FRels.CaseSensitive := True;
+  FHFSection := -1;
+end;
+
+{ An importer for the text of a header, footer or note, into ADoc: it uses
+  the parent's styles, theme and list definitions (with counters of its own)
+  and makes no paragraph styles (the text keeps its formatting as codes).
+  The caller gives it the relationships of the part it reads. }
+constructor TDocxImporter.CreateChild(AParent: TDocxImporter; ADoc: TDocument);
+begin
+  Create(ADoc);
+  FStyles.Free;
+  FNumFmts.Free;
+  FAbstract.Free;
+  FStartOverrides.Free;
+  FBorrowed := True;
+  FSub := True;
+  FStyles := AParent.FStyles;
+  FNumFmts := AParent.FNumFmts;
+  FAbstract := AParent.FAbstract;
+  FStartOverrides := AParent.FStartOverrides;
+  FDefaultPara := AParent.FDefaultPara;
+  FDefaultTabs := AParent.FDefaultTabs;
+  FDocRun := AParent.FDocRun;
+  FDocPara := AParent.FDocPara;
+  FThemeMajor := AParent.FThemeMajor;
+  FThemeMinor := AParent.FThemeMinor;
+  FThemeCs := AParent.FThemeCs;
+  FParts := AParent.FParts;
+  FSection := -1;
+  FState := DefaultFormattingState(ADoc.Defaults);
+  FFirstParagraph := True;
 end;
 
 destructor TDocxImporter.Destroy;
 var
   I: Integer;
 begin
-  for I := 0 to FAbstract.Count - 1 do
-    FAbstract.Objects[I].Free;
-  FAbstract.Free;
-  FNumFmts.Free;
+  if not FBorrowed then
+  begin
+    for I := 0 to FAbstract.Count - 1 do
+      FAbstract.Objects[I].Free;
+    FAbstract.Free;
+    FNumFmts.Free;
+    FStartOverrides.Free;
+    FStyles.Free;
+  end;
   FCounters.Free;
-  FStartOverrides.Free;
-  FStyles.Free;
   FRels.Free;
   for I := 0 to High(FPendTbl) do
     FPendTbl[I].Free;
+  for I := 0 to High(FPieces) do
+    FPieces[I].Code.Free;
   inherited Destroy;
 end;
 
@@ -769,6 +856,8 @@ begin
   E := ChildEl(Root, 'w:defaultTabStop');
   if (E <> nil) and Twips(A8(E, 'w:val'), V) and (V >= 1) then
     FDefaultTabs := V;
+  E := ChildEl(Root, 'w:evenAndOddHeaders');
+  FEvenOdd := (E <> nil) and (OnOff(E) = 1);
 end;
 
 { ---- numbering ---- }
@@ -1031,6 +1120,47 @@ begin
   if El <> nil then
     E := ChildEl(El, 'w:type');
   FSectionCont[High(FSectionCont)] := (E <> nil) and (A8(E, 'w:val') = 'continuous');
+  { Headers and footers (a kind the section does not name is the previous
+    section's; a first-page one is not read) and page numbers. }
+  SetLength(FSectHF, Length(FSections));
+  with FSectHF[High(FSectHF)] do
+  begin
+    NumStart := 0;
+    if High(FSectHF) > 0 then
+    begin
+      Part := FSectHF[High(FSectHF) - 1].Part;
+      NumFmt := FSectHF[High(FSectHF) - 1].NumFmt;
+    end;
+    if El <> nil then
+    begin
+      C := El.FirstChild;
+      while C <> nil do
+      begin
+        if IsEl(C, 'w:headerReference') or IsEl(C, 'w:footerReference') then
+        begin
+          N := -1;
+          if A8(TDOMElement(C), 'w:type') = 'even' then
+            N := 1
+          else if A8(TDOMElement(C), 'w:type') <> 'first' then
+            N := 0;
+          if N >= 0 then
+          begin
+            if IsEl(C, 'w:footerReference') then
+              Inc(N, 2);
+            Part[N] := FRels.Values[A8(TDOMElement(C), 'r:id')];
+            Given[N] := True;
+          end;
+        end
+        else if IsEl(C, 'w:pgNumType') then
+        begin
+          if HasA(TDOMElement(C), 'w:fmt') then
+            NumFmt := A8(TDOMElement(C), 'w:fmt');
+          NumStart := StrToIntDef(A8(TDOMElement(C), 'w:start'), 0);
+        end;
+        C := C.NextSibling;
+      end;
+    end;
+  end;
 end;
 
 { Word evens out the columns of a section that a continuous section break
@@ -1327,23 +1457,19 @@ begin
   FPieces[FPieceCount].IsColBreak := AColBreak;
   FPieces[FPieceCount].Run := ARun;
   FPieces[FPieceCount].Image := nil;
+  FPieces[FPieceCount].Code := nil;
   Inc(FPieceCount);
 end;
 
-procedure TDocxImporter.CollectRun(El: TDOMElement; const AParaRun: TDxRun);
+{ The formatting of a run (w:r): its character style and own properties
+  over the paragraph's. }
+function TDocxImporter.RunProps(El: TDOMElement; const AParaRun: TDxRun): TDxRun;
 var
-  R: TDxRun;
-  C: TDOMNode;
-  Name, Style, Kind: string;
   Pr: TDOMElement;
   P: TDxPara;
-  Text: UnicodeString;
-  Pic: TDxPicture;
-  Got: Boolean;
-  Alt: TDOMElement;
+  Style: string;
 begin
-  Pic := Default(TDxPicture);
-  R := AParaRun;
+  Result := AParaRun;
   Pr := ChildEl(El, 'w:rPr');
   if Pr <> nil then
   begin
@@ -1353,10 +1479,50 @@ begin
     if Style <> '' then
     begin
       P := EmptyPara;
-      ApplyStyleChain(Style, 'character', P, R);
+      ApplyStyleChain(Style, 'character', P, Result);
     end;
-    MergeRun(R, ParseRPr(Pr));
+    MergeRun(Result, ParseRPr(Pr));
   end;
+end;
+
+{ A code (footnote or page number) and the object character it draws at. }
+procedure TDocxImporter.AddCodePiece(ACode: TInlineElement; const ARun: TDxRun);
+begin
+  AddPiece(UnicodeString(WideChar(ObjectCharacter)), False, False, ARun);
+  FPieces[FPieceCount - 1].Code := ACode;
+end;
+
+{ True for the instruction of a PAGE field (" PAGE ", "PAGE \* roman"). }
+function IsPageField(const AInstr: string): Boolean;
+var
+  S: string;
+begin
+  S := UpperCase(Trim(AInstr));
+  Result := (S = 'PAGE') or (Copy(S, 1, 5) = 'PAGE ');
+end;
+
+function TrimLeadingSpaces(const S: UnicodeString): UnicodeString;
+var
+  I: Integer;
+begin
+  I := 1;
+  while (I <= Length(S)) and (S[I] = ' ') do
+    Inc(I);
+  Result := Copy(S, I, MaxInt);
+end;
+
+procedure TDocxImporter.CollectRun(El: TDOMElement; const AParaRun: TDxRun);
+var
+  R, NoteRun: TDxRun;
+  C: TDOMNode;
+  Name, Kind: string;
+  Text, T: UnicodeString;
+  Pic: TDxPicture;
+  Got: Boolean;
+  Alt: TDOMElement;
+begin
+  Pic := Default(TDxPicture);
+  R := RunProps(El, AParaRun);
   Text := '';
   C := El.FirstChild;
   while C <> nil do
@@ -1365,7 +1531,81 @@ begin
     begin
       Name := Nm(C);
       if Name = 'w:t' then
-        Text := Text + C.TextContent
+      begin
+        { The result of a page number field in a header is the code's. }
+        if not (FSub and (FFldState = 2) and IsPageField(FFldInstr)) then
+        begin
+          T := C.TextContent;
+          if FDropSpace then
+          begin
+            T := TrimLeadingSpaces(T);
+            if T <> '' then
+              FDropSpace := False;
+          end;
+          Text := Text + T;
+        end;
+      end
+      else if Name = 'w:fldChar' then
+      begin
+        Kind := A8(TDOMElement(C), 'w:fldCharType');
+        if Kind = 'begin' then
+        begin
+          Inc(FFldDepth);
+          if FFldDepth = 1 then
+          begin
+            FFldInstr := '';
+            FFldState := 1;
+            FFldDone := False;
+          end;
+        end
+        else if (Kind = 'separate') or (Kind = 'end') then
+        begin
+          if (FFldDepth = 1) and FSub and not FFldDone and IsPageField(FFldInstr) then
+          begin
+            if Text <> '' then
+            begin
+              AddPiece(Text, False, False, R);
+              Text := '';
+            end;
+            AddCodePiece(TPageNumberElement.Create, R);
+            FFldDone := True;
+          end;
+          if Kind = 'separate' then
+          begin
+            if FFldDepth = 1 then
+              FFldState := 2;
+          end
+          else if FFldDepth > 0 then
+          begin
+            Dec(FFldDepth);
+            if FFldDepth = 0 then
+              FFldState := 0;
+          end;
+        end;
+      end
+      else if Name = 'w:instrText' then
+      begin
+        if FFldDepth = 1 then
+          FFldInstr := FFldInstr + string(UTF8Encode(C.TextContent));
+      end
+      else if (Name = 'w:footnoteRef') or (Name = 'w:endnoteRef') then
+        FDropSpace := True      { the note's own mark: OpenWP draws it }
+      else if ((Name = 'w:footnoteReference') or (Name = 'w:endnoteReference')) and not FSub then
+      begin
+        if Text <> '' then
+        begin
+          AddPiece(Text, False, False, R);
+          Text := '';
+        end;
+        { The number takes the look of the text before it (the reference's
+          own is Word's raised mark, which OpenWP draws itself). }
+        if FPieceCount > 0 then
+          NoteRun := FPieces[FPieceCount - 1].Run
+        else
+          NoteRun := AParaRun;
+        AddCodePiece(TFootnoteElement.Create(NoteContent(Name = 'w:endnoteReference',
+          A8(TDOMElement(C), 'w:id'))), NoteRun);
+      end
       else if (Name = 'w:tab') or (Name = 'w:ptab') then
         Text := Text + #9
       else if Name = 'w:noBreakHyphen' then
@@ -1438,6 +1678,13 @@ begin
       Name := Nm(C);
       if Name = 'w:r' then
         CollectRun(TDOMElement(C), AParaRun)
+      else if (Name = 'w:fldSimple') and FSub and IsPageField(A8(TDOMElement(C), 'w:instr')) then
+      begin
+        if ChildEl(C, 'w:r') <> nil then
+          AddCodePiece(TPageNumberElement.Create, RunProps(ChildEl(C, 'w:r'), AParaRun))
+        else
+          AddCodePiece(TPageNumberElement.Create, AParaRun);
+      end
       else if (Name = 'w:hyperlink') or (Name = 'w:smartTag') or (Name = 'w:ins') or
         (Name = 'w:fldSimple') or (Name = 'w:customXml') or (Name = 'w:bdo') or
         (Name = 'w:dir') or (Name = 'w:sdtContent') then
@@ -1658,6 +1905,8 @@ begin
   if APiece.Image <> nil then
     FDoc.AppendElement(Par, TImageElement.CreatePlaced(APiece.Image, APiece.ImgWidth, '',
       APiece.ImgPlace));
+  if APiece.Code <> nil then
+    FDoc.AppendElement(Par, APiece.Code);
   FDoc.AppendText(Par, APiece.Text);
 end;
 
@@ -1703,9 +1952,14 @@ var
       FDoc.AppendElement(Par, TDirectionElement.Create(Dir));
       FState.Direction := Dir;
     end;
+    if not FSub then
+      ApplySectionHF(Par);
     for K := AFrom to ATo - 1 do
       if (FPieces[K].Text <> '') and not FPieces[K].IsBreak then
+      begin
         EmitRun(FPieces[K]);
+        FPieces[K].Code := nil;   { now the document's }
+      end;
   end;
 
 begin
@@ -1740,6 +1994,8 @@ begin
   end;
   MergePara(P, Direct);
 
+  for I := 0 to FPieceCount - 1 do
+    FreeAndNil(FPieces[I].Code);
   FPieceCount := 0;
   CollectInline(El, RunBase);
 
@@ -1779,6 +2035,8 @@ var
   St: TDxStyle;
   B, N: UnicodeString;
 begin
+  if FSub then
+    Exit(nil);
   Result := nil;
   I := FStyles.IndexOf('paragraph|' + AId);
   if I < 0 then
@@ -1908,7 +2166,7 @@ begin
   C := Node.FirstChild;
   while C <> nil do
   begin
-    if C.NodeType = ELEMENT_NODE then
+    if (C.NodeType = ELEMENT_NODE) and (C <> FSkip) then
     begin
       Name := Nm(C);
       if Name = 'w:p' then
@@ -2207,14 +2465,12 @@ begin
   FDoc.Defaults := D;
 end;
 
-procedure TDocxImporter.Load(Parts: TPackageParts);
-
-  function Parse(const AName: string; ARequired: Boolean): TXMLDocument;
-  var
-    Stream: TMemoryStream;
-    Parser: TDOMParser;
-    Src: TXMLInputSource;
-  begin
+function ParseXmlPart(Parts: TPackageParts; const AName: string; ARequired: Boolean): TXMLDocument;
+var
+  Stream: TMemoryStream;
+  Parser: TDOMParser;
+  Src: TXMLInputSource;
+begin
     Result := nil;
     if not Parts.Has(AName) then
     begin
@@ -2248,10 +2504,378 @@ procedure TDocxImporter.Load(Parts: TPackageParts);
       Parser.Free;
       Stream.Free;
     end;
+end;
+
+{ The relationships part of a part: word/x.xml -> word/_rels/x.xml.rels. }
+function RelsPartOf(const APart: string): string;
+var
+  Slash: Integer;
+begin
+  Slash := LastDelimiter('/', APart);
+  Result := Copy(APart, 1, Slash) + '_rels/' + Copy(APart, Slash + 1, MaxInt) + '.rels';
+end;
+
+{ The blocks under ARoot (a header, footer or note) as a document of their
+  own, leaving out ASkip; ARelsPart gives the part's relationships. }
+function TDocxImporter.ImportContent(ARoot, ASkip: TDOMNode; const ARelsPart: string): TDocument;
+var
+  X: TDocxImporter;
+  R: TXMLDocument;
+begin
+  Result := NewContentDocument(FDoc.Defaults);
+  try
+    X := TDocxImporter.CreateChild(Self, Result);
+    try
+      R := ParseXmlPart(FParts, ARelsPart, False);
+      try
+        if R <> nil then
+          X.ReadRels(R.DocumentElement);
+      finally
+        R.Free;
+      end;
+      X.FSkip := ASkip;
+      X.WalkBlocks(ARoot);
+      X.FlushPending;
+    finally
+      X.Free;
+    end;
+    Result.Normalize;
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
+{ A footnote's (or endnote's) text; an empty document when it is missing. }
+function TDocxImporter.NoteContent(AEndnote: Boolean; const AId: string): TDocument;
+var
+  Root: TDOMElement;
+  C: TDOMNode;
+begin
+  if AEndnote then
+    Root := FEndnotes
+  else
+    Root := FNotes;
+  if Root <> nil then
+  begin
+    C := Root.FirstChild;
+    while C <> nil do
+    begin
+      if (IsEl(C, 'w:footnote') or IsEl(C, 'w:endnote')) and (A8(TDOMElement(C), 'w:id') = AId) then
+      begin
+        if AEndnote then
+          Exit(ImportContent(C, nil, 'word/_rels/endnotes.xml.rels'))
+        else
+          Exit(ImportContent(C, nil, 'word/_rels/footnotes.xml.rels'));
+      end;
+      C := C.NextSibling;
+    end;
+  end;
+  Result := NewContentDocument(FDoc.Defaults);
+end;
+
+{ The paragraph of a header (its first) or footer (its last) that holds
+  only a PAGE field, as OpenWP's own export writes a page numbering code,
+  and its alignment (0 left, 1 centre, 2 right); nil when there is none. }
+function TDocxImporter.NumberParagraph(ARoot: TDOMElement; AFooter: Boolean;
+  out AAlign: Integer): TDOMNode;
+var
+  C, Par: TDOMNode;
+  Ok, Found: Boolean;
+  Depth, State: Integer;
+  Instr, StyleId: string;
+  P, Direct: TDxPara;
+  R: TDxRun;
+  Sect: TDOMElement;
+
+  procedure Scan(N: TDOMNode);
+  var
+    K: TDOMNode;
+    Nam, Kind: string;
+  begin
+    K := N.FirstChild;
+    while (K <> nil) and Ok do
+    begin
+      if K.NodeType = ELEMENT_NODE then
+      begin
+        Nam := Nm(K);
+        if (Nam = 'w:pPr') or (Nam = 'w:rPr') or (Nam = 'w:proofErr') or
+          (Nam = 'w:bookmarkStart') or (Nam = 'w:bookmarkEnd') or (Nam = 'w:lastRenderedPageBreak') then
+          { nothing to see }
+        else if Nam = 'w:fldSimple' then
+        begin
+          if IsPageField(A8(TDOMElement(K), 'w:instr')) and not Found then
+            Found := True
+          else
+            Ok := False;
+        end
+        else if Nam = 'w:fldChar' then
+        begin
+          Kind := A8(TDOMElement(K), 'w:fldCharType');
+          if Kind = 'begin' then
+          begin
+            Inc(Depth);
+            if Depth = 1 then
+            begin
+              Instr := '';
+              State := 1;
+            end;
+          end
+          else if Kind = 'separate' then
+            State := 2
+          else if (Kind = 'end') and (Depth > 0) then
+          begin
+            Dec(Depth);
+            if Depth = 0 then
+            begin
+              if IsPageField(Instr) and not Found then
+                Found := True
+              else
+                Ok := False;
+              State := 0;
+            end;
+          end;
+        end
+        else if Nam = 'w:instrText' then
+          Instr := Instr + string(UTF8Encode(K.TextContent))
+        else if Nam = 'w:t' then
+        begin
+          if (State <> 2) and (Trim(K.TextContent) <> '') then
+            Ok := False;
+        end
+        else if (Nam = 'w:r') or (Nam = 'w:smartTag') or (Nam = 'w:sdt') or (Nam = 'w:sdtContent') then
+          Scan(K)
+        else
+          Ok := False;
+      end;
+      K := K.NextSibling;
+    end;
   end;
 
+begin
+  Result := nil;
+  AAlign := 0;
+  if ARoot = nil then
+    Exit;
+  Par := nil;
+  C := ARoot.FirstChild;
+  while C <> nil do
+  begin
+    if C.NodeType = ELEMENT_NODE then
+    begin
+      Par := C;
+      if not AFooter then
+        Break;
+    end;
+    C := C.NextSibling;
+  end;
+  if (Par = nil) or (Nm(Par) <> 'w:p') then
+    Exit;
+  Ok := True;
+  Found := False;
+  Depth := 0;
+  State := 0;
+  Instr := '';
+  Scan(Par);
+  if not (Ok and Found) then
+    Exit;
+  StyleId := '';
+  Direct := EmptyPara;
+  Sect := nil;
+  if ChildEl(Par, 'w:pPr') <> nil then
+    Direct := ParsePPr(ChildEl(Par, 'w:pPr'), StyleId, Sect);
+  if StyleId = '' then
+    StyleId := FDefaultPara;
+  P := FDocPara;
+  R := FDocRun;
+  ApplyStyleChain(StyleId, 'paragraph', P, R);
+  MergePara(P, Direct);
+  if P.Align = 'center' then
+    AAlign := 1
+  else if (P.Align = 'right') or (P.Align = 'end') then
+    AAlign := 2;
+  Result := Par;
+end;
+
+function ContentIsEmpty(D: TDocument): Boolean;
 var
-  Main, Styles, Numbering, Settings, Theme, Core, Rels: TXMLDocument;
+  I: Integer;
+begin
+  if D = nil then
+    Exit(True);
+  for I := 0 to D.ParagraphCount - 1 do
+    if D.Paragraphs[I].Count > 0 then
+      Exit(False);
+  Result := True;
+end;
+
+{ Puts AContent in effect for AKind (nil or empty: none), with a code in
+  APar only when that changes what is printed.  Takes AContent. }
+procedure TDocxImporter.SetHF(APar: TParagraph; AKind: THeaderFooterKind; AOcc: THFOccurrence;
+  AContent: TDocument);
+var
+  H: THeaderFooterElement;
+begin
+  if ContentIsEmpty(AContent) then
+  begin
+    AContent.Free;
+    if FHF[AKind].Active then
+    begin
+      FDoc.AppendElement(APar, THeaderFooterElement.Create(AKind, hoDiscontinue, nil));
+      FHF[AKind].Active := False;
+    end;
+    Exit;
+  end;
+  if FHF[AKind].Active and (FHF[AKind].Occ = AOcc) and ContentsEqual(FHF[AKind].Content, AContent) then
+  begin
+    AContent.Free;
+    Exit;
+  end;
+  H := THeaderFooterElement.Create(AKind, AOcc, AContent);
+  FDoc.AppendElement(APar, H);
+  FHF[AKind].Active := True;
+  FHF[AKind].Occ := AOcc;
+  FHF[AKind].Content := H.Content;
+end;
+
+{ A section's header (or footer): with an even-page one (and the document
+  set for different odd and even pages), A on odd and B on even pages;
+  otherwise A on every page.  A page number paragraph becomes the page
+  numbering, when the header has not taken it and both have one at the same
+  place (or mirrored: the outside corner). }
+procedure TDocxImporter.PlaceSide(APar: TParagraph; const AOdd, AEven: string;
+  AKindA, AKindB: THeaderFooterKind; AFooter: Boolean);
+const
+  Fixed: array[Boolean, 0..2] of TPageNumPosition = (
+    (ppTopLeft, ppTopCenter, ppTopRight), (ppBottomLeft, ppBottomCenter, ppBottomRight));
+  Outside: array[Boolean] of TPageNumPosition = (ppTopOutside, ppBottomOutside);
+var
+  OddX, EvenX: TXMLDocument;
+  OddEl, EvenEl: TDOMElement;
+  NumOdd, NumEven: TDOMNode;
+  AlOdd, AlEven: Integer;
+  OddDoc, EvenDoc: TDocument;
+begin
+  OddX := nil;
+  EvenX := nil;
+  OddDoc := nil;
+  EvenDoc := nil;
+  try
+    OddEl := nil;
+    EvenEl := nil;
+    if AOdd <> '' then
+      OddX := ParseXmlPart(FParts, AOdd, False);
+    if OddX <> nil then
+      OddEl := OddX.DocumentElement;
+    if AEven <> '' then
+      EvenX := ParseXmlPart(FParts, AEven, False);
+    if EvenX <> nil then
+      EvenEl := EvenX.DocumentElement;
+    NumOdd := nil;
+    NumEven := nil;
+    if FNumPos = ppNone then
+    begin
+      NumOdd := NumberParagraph(OddEl, AFooter, AlOdd);
+      if NumOdd <> nil then
+      begin
+        if EvenEl = nil then
+          FNumPos := Fixed[AFooter, AlOdd]
+        else
+        begin
+          NumEven := NumberParagraph(EvenEl, AFooter, AlEven);
+          if NumEven = nil then
+            NumOdd := nil
+          else if AlEven = AlOdd then
+            FNumPos := Fixed[AFooter, AlOdd]
+          else if (AlOdd = 2) and (AlEven = 0) then
+            FNumPos := Outside[AFooter]
+          else
+            NumOdd := nil;
+        end;
+        if NumOdd = nil then
+          NumEven := nil;
+      end;
+    end;
+    if OddEl <> nil then
+      OddDoc := ImportContent(OddEl, NumOdd, RelsPartOf(AOdd));
+    if EvenEl <> nil then
+      EvenDoc := ImportContent(EvenEl, NumEven, RelsPartOf(AEven));
+  except
+    OddDoc.Free;
+    EvenDoc.Free;
+    OddX.Free;
+    EvenX.Free;
+    raise;
+  end;
+  OddX.Free;
+  EvenX.Free;
+  if (EvenDoc = nil) or (ContentIsEmpty(OddDoc) = ContentIsEmpty(EvenDoc)) and
+    (ContentIsEmpty(OddDoc) or ContentsEqual(OddDoc, EvenDoc)) then
+  begin
+    EvenDoc.Free;
+    SetHF(APar, AKindA, hoEveryPage, OddDoc);
+    SetHF(APar, AKindB, hoEveryPage, nil);
+  end
+  else
+  begin
+    SetHF(APar, AKindA, hoOddPages, OddDoc);
+    SetHF(APar, AKindB, hoEvenPages, EvenDoc);
+  end;
+end;
+
+function NumStyleOf(const AFmt: string): TPageNumStyle;
+begin
+  if AFmt = 'lowerRoman' then Result := psLowerRoman
+  else if AFmt = 'upperRoman' then Result := psUpperRoman
+  else if AFmt = 'lowerLetter' then Result := psLowerLetter
+  else if AFmt = 'upperLetter' then Result := psUpperLetter
+  else Result := psArabic;
+end;
+
+{ At the first paragraph of each section: the codes for its headers,
+  footers and page numbering, as far as they differ from those in effect,
+  and a restart when the section restarts the numbering. }
+procedure TDocxImporter.ApplySectionHF(APar: TParagraph);
+var
+  S: TDxSectHF;
+  Even: Integer;
+  Style: TPageNumStyle;
+begin
+  if (FSection < 0) or (FSection >= Length(FSectHF)) or
+    (FHFDone and (FSection = FHFSection)) then
+    Exit;
+  FHFDone := True;
+  FHFSection := FSection;
+  S := FSectHF[FSection];
+  FNumPos := ppNone;
+  if FEvenOdd then
+    Even := 1
+  else
+    Even := 0;
+  if Even = 1 then
+  begin
+    PlaceSide(APar, S.Part[0], S.Part[1], hfHeaderA, hfHeaderB, False);
+    PlaceSide(APar, S.Part[2], S.Part[3], hfFooterA, hfFooterB, True);
+  end
+  else
+  begin
+    PlaceSide(APar, S.Part[0], '', hfHeaderA, hfHeaderB, False);
+    PlaceSide(APar, S.Part[2], '', hfFooterA, hfFooterB, True);
+  end;
+  Style := NumStyleOf(S.NumFmt);
+  if (FNumPos <> FCurNumPos) or (Style <> FCurNumStyle) then
+  begin
+    FDoc.AppendElement(APar, TPageNumberingElement.CreateFormat(FNumPos, Style));
+    FCurNumPos := FNumPos;
+    FCurNumStyle := Style;
+  end;
+  if (S.NumStart > 0) and not ((FSection = 0) and (S.NumStart = 1)) then
+    FDoc.AppendElement(APar, TPageNumberingElement.CreateRestart(S.NumStart));
+end;
+
+procedure TDocxImporter.Load(Parts: TPackageParts);
+var
+  Main, Styles, Numbering, Settings, Theme, Core, Rels, Notes, Endnotes: TXMLDocument;
   Body, C: TDOMNode;
   Last: TDOMElement;
 begin
@@ -2264,15 +2888,23 @@ begin
   Theme := nil;
   Core := nil;
   Rels := nil;
+  Notes := nil;
+  Endnotes := nil;
   FParts := Parts;
   try
-    Main := Parse('word/document.xml', True);
-    Styles := Parse('word/styles.xml', False);
-    Numbering := Parse('word/numbering.xml', False);
-    Settings := Parse('word/settings.xml', False);
-    Theme := Parse('word/theme/theme1.xml', False);
-    Core := Parse('docProps/core.xml', False);
-    Rels := Parse('word/_rels/document.xml.rels', False);
+    Main := ParseXmlPart(Parts, 'word/document.xml', True);
+    Styles := ParseXmlPart(Parts, 'word/styles.xml', False);
+    Numbering := ParseXmlPart(Parts, 'word/numbering.xml', False);
+    Settings := ParseXmlPart(Parts, 'word/settings.xml', False);
+    Theme := ParseXmlPart(Parts, 'word/theme/theme1.xml', False);
+    Core := ParseXmlPart(Parts, 'docProps/core.xml', False);
+    Rels := ParseXmlPart(Parts, 'word/_rels/document.xml.rels', False);
+    Notes := ParseXmlPart(Parts, 'word/footnotes.xml', False);
+    Endnotes := ParseXmlPart(Parts, 'word/endnotes.xml', False);
+    if Notes <> nil then
+      FNotes := Notes.DocumentElement;
+    if Endnotes <> nil then
+      FEndnotes := Endnotes.DocumentElement;
     if Rels <> nil then
       ReadRels(Rels.DocumentElement);
     FDoc.Reset;
@@ -2318,6 +2950,8 @@ begin
     Theme.Free;
     Core.Free;
     Rels.Free;
+    Notes.Free;
+    Endnotes.Free;
   end;
 end;
 

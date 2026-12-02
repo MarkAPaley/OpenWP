@@ -33,6 +33,8 @@ type
     procedure PicturesAreStoredOnceAndDrawn;
     procedure PicturesSurviveARoundTrip;
     procedure SavedFileOpensAgain;
+    procedure HeadersFootersAndNotesSurviveARoundTrip;
+    procedure OddEvenHeadersAndARestartSurvive;
   end;
 
 implementation
@@ -606,6 +608,148 @@ begin
     DeleteFile(Path);
     B.Free;
     A.Free;
+  end;
+end;
+
+function FindCode(P: TParagraph; AKind: TInlineKind; ASkip: Integer = 0): TInlineElement;
+var
+  I: Integer;
+begin
+  for I := 0 to P.Count - 1 do
+    if P[I].Kind = AKind then
+    begin
+      if ASkip = 0 then
+        Exit(P[I]);
+      Dec(ASkip);
+    end;
+  Result := nil;
+end;
+
+{ Header and footer parts, the page numbering in one, a PAGE field in a
+  footer's text, and a footnote of two paragraphs come back as the codes
+  they were written from. }
+procedure TDocxExportTests.HeadersFootersAndNotesSurviveARoundTrip;
+var
+  D, R, C: TDocument;
+  P: TParagraph;
+  H: THeaderFooterElement;
+  N: TFootnoteElement;
+  Pn: TPageNumberingElement;
+begin
+  D := TDocument.Create;
+  try
+    P := D.Paragraphs[0];
+    C := NewContentDocument(D.Defaults);
+    D.AppendText(C.Paragraphs[0], 'Head text');
+    D.AppendElement(P, THeaderFooterElement.Create(hfHeaderA, hoEveryPage, C));
+    C := NewContentDocument(D.Defaults);
+    D.AppendText(C.Paragraphs[0], 'Page ');
+    D.AppendElement(C.Paragraphs[0], TPageNumberElement.Create);
+    D.AppendText(C.Paragraphs[0], Obj);
+    D.AppendElement(P, THeaderFooterElement.Create(hfFooterA, hoEveryPage, C));
+    D.AppendElement(P, TPageNumberingElement.CreateFormat(ppTopRight, psLowerRoman));
+    D.AppendText(P, 'Body');
+    C := NewContentDocument(D.Defaults);
+    D.AppendText(C.Paragraphs[0], 'First note line');
+    D.AppendText(C.AppendParagraph, 'Second');
+    D.AppendElement(P, TFootnoteElement.Create(C));
+    D.AppendText(P, Obj + ' after');
+    R := Through(D);
+    try
+      AssertU('text', 'Body' + Obj + ' after', R.Paragraphs[0].PlainText);
+      H := THeaderFooterElement(FindCode(R.Paragraphs[0], ikHeaderFooter));
+      AssertTrue('header A', (H <> nil) and (H.Which = hfHeaderA) and (H.Occurrence = hoEveryPage));
+      AssertU('header', 'Head text', H.Content.Paragraphs[0].PlainText);
+      AssertEquals('number paragraph taken out', 1, H.Content.ParagraphCount);
+      H := THeaderFooterElement(FindCode(R.Paragraphs[0], ikHeaderFooter, 1));
+      AssertTrue('footer A', (H <> nil) and (H.Which = hfFooterA));
+      AssertU('footer', 'Page ' + Obj, H.Content.Paragraphs[0].PlainText);
+      AssertTrue('page number in the footer', FindCode(H.Content.Paragraphs[0], ikPageNumber) <> nil);
+      AssertTrue('nothing else', FindCode(R.Paragraphs[0], ikHeaderFooter, 2) = nil);
+      Pn := TPageNumberingElement(FindCode(R.Paragraphs[0], ikPageNumbering));
+      AssertTrue('page numbering', (Pn <> nil) and (Pn.Action = pnaFormat) and
+        (Pn.Position = ppTopRight) and (Pn.Style = psLowerRoman));
+      AssertTrue('no restart', FindCode(R.Paragraphs[0], ikPageNumbering, 1) = nil);
+      N := TFootnoteElement(FindCode(R.Paragraphs[0], ikFootnote));
+      AssertTrue('footnote', N <> nil);
+      AssertEquals('note paragraphs', 2, N.Content.ParagraphCount);
+      AssertU('note, without the space after the mark', 'First note line',
+        N.Content.Paragraphs[0].PlainText);
+      AssertU('note', 'Second', N.Content.Paragraphs[1].PlainText);
+      AssertInvariants('read', R);
+    finally
+      R.Free;
+    end;
+  finally
+    D.Free;
+  end;
+end;
+
+{ Odd and even headers with the number in the outside corner, then a page
+  that restarts the numbering at 1 in capital Roman numerals in the centre:
+  the second section brings only the numbering codes. }
+procedure TDocxExportTests.OddEvenHeadersAndARestartSurvive;
+var
+  D, R, C: TDocument;
+  P: TParagraph;
+  H: THeaderFooterElement;
+  Pn: TPageNumberingElement;
+  I, Second: Integer;
+begin
+  D := TDocument.Create;
+  try
+    P := D.Paragraphs[0];
+    C := NewContentDocument(D.Defaults);
+    D.AppendText(C.Paragraphs[0], 'Odd head');
+    D.AppendElement(P, THeaderFooterElement.Create(hfHeaderA, hoOddPages, C));
+    C := NewContentDocument(D.Defaults);
+    D.AppendText(C.Paragraphs[0], 'Even head');
+    D.AppendElement(P, THeaderFooterElement.Create(hfHeaderB, hoEvenPages, C));
+    D.AppendElement(P, TPageNumberingElement.CreateFormat(ppBottomOutside, psArabic));
+    D.AppendText(P, 'Start');
+    { Four pages, so that the section has odd and even pages and the
+      chapter starts on page 5: odd both by number and on paper.  (After a
+      restart on an even page Word, which goes by the number, and OpenWP,
+      which goes by the page, disagree; the export exchanges the headers,
+      and reading them back keeps Word's choice.) }
+    for I := 1 to 170 do
+      D.AppendText(D.AppendParagraph, 'Line ' + UnicodeString(IntToStr(I)));
+    P := D.AppendParagraph;
+    D.AppendElement(P, TPageBreakElement.Create);
+    D.AppendElement(P, TPageNumberingElement.CreateFormat(ppBottomCenter, psUpperRoman));
+    D.AppendElement(P, TPageNumberingElement.CreateRestart(1));
+    D.AppendText(P, 'Chapter');
+    for I := 1 to 120 do
+      D.AppendText(D.AppendParagraph, 'More ' + UnicodeString(IntToStr(I)));
+    R := Through(D);
+    try
+      P := R.Paragraphs[0];
+      H := THeaderFooterElement(FindCode(P, ikHeaderFooter));
+      AssertTrue('header A odd', (H <> nil) and (H.Which = hfHeaderA) and (H.Occurrence = hoOddPages));
+      AssertU('odd', 'Odd head', H.Content.Paragraphs[0].PlainText);
+      H := THeaderFooterElement(FindCode(P, ikHeaderFooter, 1));
+      AssertTrue('header B even', (H <> nil) and (H.Which = hfHeaderB) and (H.Occurrence = hoEvenPages));
+      AssertU('even', 'Even head', H.Content.Paragraphs[0].PlainText);
+      Pn := TPageNumberingElement(FindCode(P, ikPageNumbering));
+      AssertTrue('outside corner', (Pn <> nil) and (Pn.Position = ppBottomOutside));
+      Second := -1;
+      for I := 1 to R.ParagraphCount - 1 do
+        if R.Paragraphs[I].PlainText = 'Chapter' then
+          Second := I;
+      AssertTrue('chapter found', Second > 0);
+      P := R.Paragraphs[Second];
+      AssertTrue('headers unchanged', FindCode(P, ikHeaderFooter) = nil);
+      Pn := TPageNumberingElement(FindCode(P, ikPageNumbering));
+      AssertTrue('new format', (Pn <> nil) and (Pn.Action = pnaFormat) and
+        (Pn.Position = ppBottomCenter) and (Pn.Style = psUpperRoman));
+      Pn := TPageNumberingElement(FindCode(P, ikPageNumbering, 1));
+      AssertTrue('restart at 1', (Pn <> nil) and (Pn.Action = pnaRestart) and (Pn.Number = 1));
+      AssertInvariants('read', R);
+    finally
+      R.Free;
+    end;
+  finally
+    D.Free;
   end;
 end;
 

@@ -1030,6 +1030,36 @@ LibreOffice puts the note outside the span of the word it follows.  Checked
 on LibreOffice's re-save of an exported file with odd/even headers, an
 outside page number and a note: the same codes come back.
 
+## Headers, footers and footnotes in Word import (2026-12-01)
+
+As for ODT import, with a child `TDocxImporter` (`CreateChild`) per header,
+footer or note: it borrows the styles, theme, document defaults and list
+definitions, keeps list counters of its own, reads the relationships of its
+own part (`word/_rels/header1.xml.rels`, for pictures), makes no paragraph
+styles and has no sections (`FSection = -1`).  `AddSection` records each
+section's `w:headerReference` / `w:footerReference` parts (default and even;
+a kind it does not name is the previous section's, as in Word; first-page
+ones are left out) and its `w:pgNumType` (number format, inherited; start).
+`ApplySectionHF` runs at the first paragraph of every section: even parts
+are used only with `w:evenAndOddHeaders`; the codes, page number paragraph
+and outside corner work as in ODT import; the number style comes from the
+section's format, and `w:start` gives a restart code (except 1 on the first
+section).  PAGE fields are read in both forms: `w:fldSimple` and complex
+fields (`w:fldChar` begin / `w:instrText` / separate / end, outermost only),
+whose cached result is dropped; in the body they stay text.  Notes: a
+`w:footnoteReference` (or endnote reference) imports the note from
+footnotes.xml (endnotes.xml); the note's own `w:footnoteRef` mark and the
+spaces after it are dropped, and the object character takes the formatting
+of the text before it rather than Word's raised reference style.
+
+Word picks odd and even headers by the page number, OpenWP by the physical
+page; the export exchanges the looks after a restart on an even page
+(`OddNumberLook`), but the import maps Word's odd and even straight across,
+since undoing it would need a layout.  Checked with LibreOffice's .docx of a
+WordPerfect file (header, footer with a table, two notes) and of an ODT with
+odd and even headers and a note; LibreOffice's own .docx loses the number
+paragraphs' alignment, so the outside corner arrives as left.
+
 ## Spelling (2026-11-29)
 
 On demand, not as you type: a command (Edit > Spelling, F7) rather than red
@@ -1237,8 +1267,8 @@ used.  The same engine could drive optional underlining later.
   stand in empty cells for spanned columns and drop the lines between;
   that is gone.
 * **Not done**: nested tables are refused by the editor and flattened on
-  import; ODT and Word import still skip headers, footers and notes;
-  cells joined across rows.
+  import; cells joined across rows.  (ODT and Word import read headers,
+  footers and notes since 2026-12-01, tables in them too.)
 
 ## Paragraph styles (2026-12-01)
 
