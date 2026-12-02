@@ -27,7 +27,7 @@ interface
 
 uses
   SysUtils, Classes, Types, DocumentTokens, Formatting, DocumentModel,
-  EditCommands, UnicodeUtils, WpImage, TextSearch;
+  EditCommands, UnicodeUtils, WpImage, TextSearch, Graphemes;
 
 type
   TCaretMode = (cmContent, cmCodes);
@@ -74,6 +74,10 @@ type
     function Cmp(const A, B: TCaretPos): Integer;
     function PosOf(const C: TCaretPos): TDocumentPosition;
     function ItemCount(AParagraph: Integer): Integer;
+    { The paragraph's items as code points, 0 for each code. }
+    function ItemPoints(AParagraph: Integer): TCodePoints;
+    { A slot inside a grapheme cluster moved back to the cluster's start. }
+    function SnapToCluster(AParagraph, ASlot: Integer): Integer;
     procedure BeginAction(const AName: string; ATyping: Boolean);
     procedure EndAction;
     procedure AbortAction;
@@ -488,6 +492,42 @@ begin
   Result := FDoc.SlotCount(AParagraph);
 end;
 
+function TEditor.ItemPoints(AParagraph: Integer): TCodePoints;
+var
+  P: TParagraph;
+  EI, K, N: Integer;
+  CP: TCodePoints;
+begin
+  P := FDoc.Paragraphs[AParagraph];
+  Result := nil;
+  N := 0;
+  for EI := 0 to P.Count - 1 do
+    if P[EI].Kind = ikText then
+    begin
+      CP := ToCodePoints(TTextElement(P[EI]).Text);
+      SetLength(Result, N + Length(CP));
+      for K := 0 to High(CP) do
+        Result[N + K] := CP[K];
+      Inc(N, Length(CP));
+    end
+    else
+    begin
+      SetLength(Result, N + 1);
+      Result[N] := 0;
+      Inc(N);
+    end;
+end;
+
+function TEditor.SnapToCluster(AParagraph, ASlot: Integer): Integer;
+var
+  Pts: TCodePoints;
+begin
+  Result := ASlot;
+  Pts := ItemPoints(AParagraph);
+  while (Result > 0) and (Result < Length(Pts)) and not IsGraphemeBoundary(Pts, Result) do
+    Dec(Result);
+end;
+
 procedure TEditor.NotifyDocument;
 begin
   if Assigned(FOnDocumentChanged) then
@@ -655,7 +695,7 @@ begin
   Saved := FMode;
   FMode := cmContent;
   try
-    Slot := SlotAtColumn(Para, AColumn);
+    Slot := SnapToCluster(Para, SlotAtColumn(Para, AColumn));
   finally
     FMode := Saved;
   end;
@@ -706,7 +746,7 @@ begin
     while (I >= 0) and Items[I] do
       Dec(I);
     if I >= 0 then
-      C.Slot := I                       { before that character }
+      C.Slot := PreviousGraphemeBoundary(ItemPoints(C.Paragraph), I + 1)  { before that character's cluster }
     else if C.Paragraph > 0 then
     begin
       Dec(C.Paragraph);
@@ -748,7 +788,7 @@ begin
     while (I < Length(Items)) and Items[I] do
       Inc(I);
     if I < Length(Items) then
-      C.Slot := I + 1                   { just after that character }
+      C.Slot := NextGraphemeBoundary(ItemPoints(C.Paragraph), I)   { just after its cluster }
     else if C.Paragraph < FDoc.ParagraphCount - 1 then
     begin
       Inc(C.Paragraph);
@@ -1162,8 +1202,10 @@ begin
     SetCaret(0, 0, Extend)
   else if T >= FDoc.ParagraphCount then
     SetCaret(FDoc.ParagraphCount - 1, ItemCount(FDoc.ParagraphCount - 1), Extend)
+  else if FMode = cmCodes then
+    SetCaret(T, SlotAtColumn(T, Goal), Extend)
   else
-    SetCaret(T, SlotAtColumn(T, Goal), Extend);
+    SetCaret(T, SnapToCluster(T, SlotAtColumn(T, Goal)), Extend);
   FGoal := Goal;   { SetCaret resets it; keep the goal for the next step }
 end;
 
@@ -1444,6 +1486,29 @@ begin
     Result := ASlot;
 end;
 
+{ Backspace over the character at item AItem: a letter's marks come off one
+  at a time (the last first), so a misplaced nikud or accent can be fixed
+  alone; any other cluster (an emoji sequence, a flag, jamo) goes whole.
+  Returns the first item to delete. }
+function ClusterToDelete(const APts: TCodePoints; AItem: Integer): Integer;
+var
+  J: Integer;
+  MarksOnly: Boolean;
+begin
+  J := PreviousGraphemeBoundary(APts, AItem + 1);
+  MarksOnly := True;
+  Result := J + 1;
+  while MarksOnly and (Result <= AItem) do
+  begin
+    MarksOnly := IsCombiningMark(APts[Result]);
+    Inc(Result);
+  end;
+  if MarksOnly and (J < AItem) then
+    Result := AItem
+  else
+    Result := J;
+end;
+
 procedure TEditor.DeleteBackward;
 var
   Items: TBooleanDynArray;
@@ -1488,6 +1553,8 @@ begin
       A.Slot := I;
       B.Paragraph := FCaret.Paragraph;
       B.Slot := I + 1;
+      if FMode = cmContent then
+        A.Slot := ClusterToDelete(ItemPoints(FCaret.Paragraph), I);
       WidenForPairs(FDoc, FCaret.Paragraph, A.Slot, B.Slot);
       DeleteRangeCmd(A, B);
       FCaret.Slot := SlotAfterRemoval(FCaret.Slot, A.Slot, B.Slot);
@@ -1544,6 +1611,8 @@ begin
       A.Slot := I;
       B.Paragraph := FCaret.Paragraph;
       B.Slot := I + 1;
+      if FMode = cmContent then
+        B.Slot := NextGraphemeBoundary(ItemPoints(FCaret.Paragraph), I);   { the whole cluster }
       WidenForPairs(FDoc, FCaret.Paragraph, A.Slot, B.Slot);
       DeleteRangeCmd(A, B);
       FCaret.Slot := SlotAfterRemoval(FCaret.Slot, A.Slot, B.Slot);

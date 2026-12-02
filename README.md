@@ -90,7 +90,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       uistrings.pas      the GUI's text, as resource strings
       uitranslation.pas  loads the chosen .po files at start-up
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (733 tests)
+    tests/               FPCUnit suite (743 tests)
     languages/           translations: openwp.pot (template), openwp.xx.po,
                          lclstrconsts.xx.po (the LCL's, from Lazarus)
     tools/make_pot.py    writes languages/openwp.pot from the .rsj files
@@ -104,6 +104,11 @@ On Windows without the shell scripts, the equivalent for the tests is
 
 * One canonical model: Document, Paragraphs, ordered inline elements.
 * Positions in code points (never bytes); surrogate pairs are one position.
+  The caret moves by grapheme cluster: a letter with its combining marks
+  (Hebrew nikud, a separate accent), an emoji sequence, a flag or a Korean
+  syllable of conjoining jamo is one step for the arrow keys, clicks and
+  Delete, while Backspace takes a letter's marks off one at a time (an emoji
+  or flag goes whole).  Reveal Codes still steps by code point.
 * Edit operations with invariants, `GetFormattingAt` with per-property source
   tracking, relative and absolute font sizes that keep their mode.
 * Reveal Codes text and `ExplainProperty` ("Bold = ON, set by [BOLD ON]").

@@ -792,6 +792,10 @@
         <UnitName Value="TextSearch"/>
       </Unit>
       <Unit>
+        <Filename Value="../src/core/graphemes.pas"/>
+        <UnitName Value="Graphemes"/>
+      </Unit>
+      <Unit>
         <Filename Value="../src/core/unicodeutils.pas"/>
         <UnitName Value="UnicodeUtils"/>
       </Unit>

@@ -5,8 +5,8 @@ unit UnicodeUtils;
   Logical text positions in the document model count Unicode code points,
   never UTF-8 bytes and never raw UTF-16 units, so a character outside the
   Basic Multilingual Plane (a surrogate pair) is one position.  Grapheme
-  clusters (combining marks, for example Hebrew nikud) are a later layer;
-  this unit is the code-point foundation they build on. }
+  clusters (combining marks, for example Hebrew nikud) are the layer above,
+  in Graphemes, which the caret and deletion use. }
 
 {$I defines.inc}
 

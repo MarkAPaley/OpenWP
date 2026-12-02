@@ -441,6 +441,23 @@ works out N from the layout: the label must sit on one logical page P (a
 label that overflows is refused), and N = cells - 1 - P mod cells; the last
 label of a sheet gets a message instead.
 
+## Grapheme clusters (2026-12-02)
+
+`Graphemes` decides cluster boundaries over code points, 0 standing for a
+code (which breaks on both sides): a practical subset of UAX #29 (controls
+break; Hangul L/V/T/LV/LVT sequences; Extend, ZWJ and spacing marks join;
+emoji ZWJ sequences with a range list for Extended_Pictographic; regional
+indicator pairs; no Prepend).  Categories come from FPC's `unicodedata`,
+already linked for spelling and search, so there is no table of our own.
+The editor (`ItemPoints`, the paragraph's items as code points) uses it in
+content mode only: MoveLeft/MoveRight step to the cluster's edge,
+DeleteForward takes the cluster, DeleteBackward takes the last mark alone
+when the cluster is a letter with marks (`ClusterToDelete`) and the whole
+cluster otherwise; `SetCaretAtTextColumn` (clicks, line edges, page-view
+Up/Down) and `Vertical` snap a slot inside a cluster back to its start
+(`SnapToCluster`).  Reveal Codes (code mode), find and replace and word
+moves keep exact code points.
+
 ## PostNet and the built-in font
 `PostNet` makes the bar pattern (frame, 5 bars per digit, check digit, frame)
 and renders it as a 660 dpi grayscale PNG: 22 bars per inch is exactly 30 dots
@@ -505,8 +522,6 @@ first shown (found by testing: the window grew 4% per start at 100 dpi).
 printing, page numbering options, find and replace, word-wise movement and
 selection, inline pictures in ODT both ways.)
 * Pictures as floating boxes (they are inline only).
-* Grapheme-aware caret movement and deletion (a combining mark such as
-  Hebrew nikud moves with its letter); the caret steps by code point now.
 * Shaping through a library (HarfBuzz or Pango) and a split caret.
 * Indent markers in a ruler (read-only display, if at all: tabs stay in the
   Tab Set code by design).

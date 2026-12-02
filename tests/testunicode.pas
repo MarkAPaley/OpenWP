@@ -34,8 +34,8 @@ var
   BetWithMarks: UnicodeString;
 begin
   AssertEquals('hebrew word', 4, CodePointLength(HebrewHello));
-  { bet + dagesh + shva: one grapheme cluster, three code points.  Cursor
-    movement by grapheme comes later; positions count code points. }
+  { bet + dagesh + shva: one grapheme cluster, three code points.  The caret
+    moves by cluster (Graphemes); positions count code points. }
   BetWithMarks := UnicodeString(WideChar($05D1)) + UnicodeString(WideChar($05BC)) +
     UnicodeString(WideChar($05B0));
   AssertEquals('letter with marks', 3, CodePointLength(BetWithMarks));
