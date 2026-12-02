@@ -379,6 +379,26 @@ msgstr "Insérer un code-&barres PostNet..."
 msgid "&Use address font"
 msgstr "&Utiliser la police d'adresse"
 
+#: uistrings.rsmenufilllabels
+msgid "&Fill the sheet with this label"
+msgstr "&Remplir la feuille avec cette étiquette"
+
+#: uistrings.rsfillnosheet
+msgid "Filling works on a label sheet: choose one from the Labels menu first."
+msgstr "Le remplissage se fait sur une feuille d’étiquettes : choisissez-en d’abord une dans le menu Étiquettes."
+
+#: uistrings.rsfillempty
+msgid "This label is empty: type the label first, then fill the sheet with it."
+msgstr "Cette étiquette est vide : tapez d’abord l’étiquette, puis remplissez la feuille avec."
+
+#: uistrings.rsfilltoolong
+msgid "This label runs on past its own label: shorten it before filling the sheet."
+msgstr "Cette étiquette déborde de sa propre étiquette : raccourcissez-la avant de remplir la feuille."
+
+#: uistrings.rsfilllastonsheet
+msgid "This is the last label on its sheet: there is no label left to fill."
+msgstr "C’est la dernière étiquette de sa feuille : il ne reste aucune étiquette à remplir."
+
 #: uistrings.rsmenuaddressfontnamed
 #, object-pascal-format
 msgid "&Use address font (%s)"
@@ -2223,6 +2243,10 @@ msgstr "Insertion de numéro de page"
 #: corestrings.rsundopagebreak
 msgid "Page break"
 msgstr "Saut de page"
+
+#: corestrings.rsundofilllabels
+msgid "Fill labels"
+msgstr "Remplissage d’étiquettes"
 
 #: corestrings.rsundocolumnbreak
 msgid "Column break"

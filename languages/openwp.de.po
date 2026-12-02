@@ -379,6 +379,26 @@ msgstr "&PostNet-Strichcode einfügen..."
 msgid "&Use address font"
 msgstr "&Adressschrift verwenden"
 
+#: uistrings.rsmenufilllabels
+msgid "&Fill the sheet with this label"
+msgstr "Bogen mit diesem Etikett &füllen"
+
+#: uistrings.rsfillnosheet
+msgid "Filling works on a label sheet: choose one from the Labels menu first."
+msgstr "Das Füllen geht nur auf einem Etikettenbogen: Wählen Sie zuerst einen im Menü Etiketten."
+
+#: uistrings.rsfillempty
+msgid "This label is empty: type the label first, then fill the sheet with it."
+msgstr "Dieses Etikett ist leer: Schreiben Sie zuerst das Etikett und füllen Sie dann den Bogen damit."
+
+#: uistrings.rsfilltoolong
+msgid "This label runs on past its own label: shorten it before filling the sheet."
+msgstr "Dieses Etikett reicht über sein eigenes Etikett hinaus: Kürzen Sie es, bevor Sie den Bogen füllen."
+
+#: uistrings.rsfilllastonsheet
+msgid "This is the last label on its sheet: there is no label left to fill."
+msgstr "Dies ist das letzte Etikett auf seinem Bogen: Es ist kein Etikett mehr zu füllen."
+
 #: uistrings.rsmenuaddressfontnamed
 #, object-pascal-format
 msgid "&Use address font (%s)"
@@ -2223,6 +2243,10 @@ msgstr "Seitenzahl einfügen"
 #: corestrings.rsundopagebreak
 msgid "Page break"
 msgstr "Seitenumbruch"
+
+#: corestrings.rsundofilllabels
+msgid "Fill labels"
+msgstr "Etiketten füllen"
 
 #: corestrings.rsundocolumnbreak
 msgid "Column break"

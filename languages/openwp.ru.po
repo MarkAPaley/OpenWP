@@ -379,6 +379,26 @@ msgstr "Вставить штрихкод &PostNet..."
 msgid "&Use address font"
 msgstr "Шрифт &адреса"
 
+#: uistrings.rsmenufilllabels
+msgid "&Fill the sheet with this label"
+msgstr "&Заполнить лист этой наклейкой"
+
+#: uistrings.rsfillnosheet
+msgid "Filling works on a label sheet: choose one from the Labels menu first."
+msgstr "Заполнение работает на листе наклеек: сначала выберите лист в меню «Наклейки»."
+
+#: uistrings.rsfillempty
+msgid "This label is empty: type the label first, then fill the sheet with it."
+msgstr "Эта наклейка пуста: сначала наберите наклейку, затем заполните ею лист."
+
+#: uistrings.rsfilltoolong
+msgid "This label runs on past its own label: shorten it before filling the sheet."
+msgstr "Эта наклейка выходит за свои пределы: сократите её, прежде чем заполнять лист."
+
+#: uistrings.rsfilllastonsheet
+msgid "This is the last label on its sheet: there is no label left to fill."
+msgstr "Это последняя наклейка на листе: заполнять больше нечего."
+
 #: uistrings.rsmenuaddressfontnamed
 #, object-pascal-format
 msgid "&Use address font (%s)"
@@ -2223,6 +2243,10 @@ msgstr "Вставка номера страницы"
 #: corestrings.rsundopagebreak
 msgid "Page break"
 msgstr "Разрыв страницы"
+
+#: corestrings.rsundofilllabels
+msgid "Fill labels"
+msgstr "Заполнение наклеек"
 
 #: corestrings.rsundocolumnbreak
 msgid "Column break"

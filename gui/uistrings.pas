@@ -122,6 +122,11 @@ resourcestring
   rsMenuNextLabel = 'Ne&xt label (page break)';
   rsMenuPostNet = 'Insert &PostNet barcode...';
   rsMenuAddressFont = '&Use address font';
+  rsMenuFillLabels = '&Fill the sheet with this label';
+  rsFillNoSheet = 'Filling works on a label sheet: choose one from the Labels menu first.';
+  rsFillEmpty = 'This label is empty: type the label first, then fill the sheet with it.';
+  rsFillTooLong = 'This label runs on past its own label: shorten it before filling the sheet.';
+  rsFillLastOnSheet = 'This is the last label on its sheet: there is no label left to fill.';
   rsMenuAddressFontNamed = '&Use address font (%s)';
 
   rsMenuGraphics = '&Graphics';

@@ -30,6 +30,7 @@ resourcestring
   rsUndoInsertEndnote = 'Insert endnote';
   rsUndoInsertPageNumber = 'Insert page number';
   rsUndoPageBreak = 'Page break';
+  rsUndoFillLabels = 'Fill labels';
   rsUndoColumnBreak = 'Column break';
   rsUndoFormatting = 'Formatting';
   rsUndoNormalize = 'Normalize';

@@ -141,6 +141,7 @@ type
     procedure DoEditFootnote(Sender: TObject);
     procedure DoEndnote(Sender: TObject);
     procedure DoEndnotePlacement(Sender: TObject);
+    procedure DoFillLabels(Sender: TObject);
     procedure EditHeaderFooterAt(AParagraph, AElement: Integer);
     procedure EditFootnoteAt(AParagraph, AElement: Integer);
     procedure DoInsertPageGraphic(Sender: TObject);
@@ -760,6 +761,7 @@ begin
   AddItem(M, rsMenuNormalPages, @DoNormalPages);
   AddItem(M, '-', nil);
   AddItem(M, rsMenuNextLabel, @DoPageBreak);
+  AddItem(M, rsMenuFillLabels, @DoFillLabels);
   AddItem(M, '-', nil);
   AddItem(M, rsMenuPostNet, @DoPostNet, VK_P, [ssCtrl, ssShift]);
   FMiAddressFont := AddItem(M, rsMenuAddressFont, @DoPostalFont);
@@ -2428,6 +2430,33 @@ end;
 procedure TMainForm.DoLabelsOL125Half(Sender: TObject);
 begin
   ApplySheet(LabelsOL125Half);
+end;
+
+{ Labels > Fill the sheet with this label: copies of the caret's label in
+  every label after it on its sheet. }
+procedure TMainForm.DoFillLabels(Sender: TObject);
+var
+  First, Last, FromPg, TillPg, Cells: Integer;
+begin
+  if not FDoc.Sheet.Active then
+  begin
+    ShowMessage(rsFillNoSheet);
+    Exit;
+  end;
+  if not FView.PageMode then
+  begin
+    FView.PageMode := True;
+    FMiPage.Checked := True;
+  end;
+  Cells := SheetCellCount(FDoc.Sheet);
+  FEditor.LabelAtCaret(First, Last);
+  FView.ParagraphPages(First, Last, FromPg, TillPg);
+  if TillPg <> FromPg then
+    ShowMessage(rsFillTooLong)
+  else if TillPg mod Cells = Cells - 1 then
+    ShowMessage(rsFillLastOnSheet)
+  else if not FEditor.FillLabel(Cells - 1 - TillPg mod Cells) then
+    ShowMessage(rsFillEmpty);
 end;
 
 procedure TMainForm.DoNormalPages(Sender: TObject);

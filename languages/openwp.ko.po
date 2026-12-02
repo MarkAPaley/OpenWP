@@ -379,6 +379,26 @@ msgstr "PostNet 바코드 삽입(&P)..."
 msgid "&Use address font"
 msgstr "주소 글꼴 사용(&U)"
 
+#: uistrings.rsmenufilllabels
+msgid "&Fill the sheet with this label"
+msgstr "이 레이블로 시트 채우기(&F)"
+
+#: uistrings.rsfillnosheet
+msgid "Filling works on a label sheet: choose one from the Labels menu first."
+msgstr "채우기는 레이블 시트에서만 됩니다. 먼저 레이블 메뉴에서 시트를 고르십시오."
+
+#: uistrings.rsfillempty
+msgid "This label is empty: type the label first, then fill the sheet with it."
+msgstr "이 레이블이 비어 있습니다. 먼저 레이블을 입력한 뒤 시트를 채우십시오."
+
+#: uistrings.rsfilltoolong
+msgid "This label runs on past its own label: shorten it before filling the sheet."
+msgstr "이 레이블이 자기 칸을 넘칩니다. 시트를 채우기 전에 줄이십시오."
+
+#: uistrings.rsfilllastonsheet
+msgid "This is the last label on its sheet: there is no label left to fill."
+msgstr "시트의 마지막 레이블입니다. 채울 레이블이 남아 있지 않습니다."
+
 #: uistrings.rsmenuaddressfontnamed
 #, object-pascal-format
 msgid "&Use address font (%s)"
@@ -2223,6 +2243,10 @@ msgstr "페이지 번호 삽입"
 #: corestrings.rsundopagebreak
 msgid "Page break"
 msgstr "페이지 나누기"
+
+#: corestrings.rsundofilllabels
+msgid "Fill labels"
+msgstr "레이블 채우기"
 
 #: corestrings.rsundocolumnbreak
 msgid "Column break"

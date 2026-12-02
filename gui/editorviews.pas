@@ -168,6 +168,9 @@ type
       pages or before the view has been shown. }
     function CaretPageNumber: Integer;
     function PageCountForStatus: Integer;
+    { The pages (0-based; on a label sheet, the labels) the paragraphs
+      AFirst..ALast are laid out on, in page mode. }
+    procedure ParagraphPages(AFirst, ALast: Integer; out AFrom, ATill: Integer);
   end;
 
   { ---- Reveal Codes view ---- }
@@ -1015,6 +1018,21 @@ begin
   C := FEditor.Caret;
   FLayout.CaretPoint(C.Paragraph, FEditor.TextColumnOf(C), Line);
   Result := FLayout.Paragraphs[C.Paragraph].Lines[Line].Page + 1;
+end;
+
+procedure TDocumentView.ParagraphPages(AFirst, ALast: Integer; out AFrom, ATill: Integer);
+begin
+  AFrom := 0;
+  ATill := 0;
+  if not HandleAllocated then
+    Exit;
+  EnsureLayout;
+  with FLayout.Paragraphs[AFirst] do
+    if Length(Lines) > 0 then
+      AFrom := Lines[0].Page;
+  with FLayout.Paragraphs[ALast] do
+    if Length(Lines) > 0 then
+      ATill := Lines[High(Lines)].Page;
 end;
 
 function TDocumentView.PageCountForStatus: Integer;

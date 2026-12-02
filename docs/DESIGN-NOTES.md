@@ -432,6 +432,15 @@ than the page's text area).  The line height grows to the picture, which sits
 on the baseline.  The file stores each picture once as base64 in a `<media>`
 element and refers to it with `<image media=... width=...>`.
 
+Filling a sheet (2026-12-02): `TEditor.LabelAtCaret` finds the label as
+paragraphs (from just after a paragraph ending in [HPg] to the next such
+paragraph or the end); `FillLabel(N)` copies it, less leading [Page] codes,
+as a fragment, and N times inserts a page break and the copy just before the
+label's own trailing break (or at its end), one undo step.  The main form
+works out N from the layout: the label must sit on one logical page P (a
+label that overflows is refused), and N = cells - 1 - P mod cells; the last
+label of a sheet gets a message instead.
+
 ## PostNet and the built-in font
 `PostNet` makes the bar pattern (frame, 5 bars per digit, check digit, frame)
 and renders it as a 660 dpi grayscale PNG: 22 bars per inch is exactly 30 dots
@@ -495,7 +504,6 @@ first shown (found by testing: the window grew 4% per start at 100 dpi).
 (Brought up to date 2026-12-02.  Done since this list began: direct
 printing, page numbering options, find and replace, word-wise movement and
 selection, inline pictures in ODT both ways.)
-* Fill a sheet with copies of one label.
 * Pictures as floating boxes (they are inline only).
 * Grapheme-aware caret movement and deletion (a combining mark such as
   Hebrew nikud moves with its letter); the caret steps by code point now.

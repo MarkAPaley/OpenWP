@@ -379,6 +379,26 @@ msgstr "הוספת ברקוד &PostNet..."
 msgid "&Use address font"
 msgstr "שימוש ב&גופן הכתובת"
 
+#: uistrings.rsmenufilllabels
+msgid "&Fill the sheet with this label"
+msgstr "מילוי הגיליון בתווית &זו"
+
+#: uistrings.rsfillnosheet
+msgid "Filling works on a label sheet: choose one from the Labels menu first."
+msgstr "המילוי פועל על גיליון תוויות: בחרו תחילה גיליון מתפריט התוויות."
+
+#: uistrings.rsfillempty
+msgid "This label is empty: type the label first, then fill the sheet with it."
+msgstr "התווית ריקה: הקלידו תחילה את התווית, ואז מלאו בה את הגיליון."
+
+#: uistrings.rsfilltoolong
+msgid "This label runs on past its own label: shorten it before filling the sheet."
+msgstr "התווית גולשת מעבר לתווית שלה: קצרו אותה לפני מילוי הגיליון."
+
+#: uistrings.rsfilllastonsheet
+msgid "This is the last label on its sheet: there is no label left to fill."
+msgstr "זוהי התווית האחרונה בגיליון: לא נותרו תוויות למילוי."
+
 #: uistrings.rsmenuaddressfontnamed
 #, object-pascal-format
 msgid "&Use address font (%s)"
@@ -2223,6 +2243,10 @@ msgstr "הוספת מספר עמוד"
 #: corestrings.rsundopagebreak
 msgid "Page break"
 msgstr "מעבר עמוד"
+
+#: corestrings.rsundofilllabels
+msgid "Fill labels"
+msgstr "מילוי תוויות"
 
 #: corestrings.rsundocolumnbreak
 msgid "Column break"

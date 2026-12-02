@@ -379,6 +379,26 @@ msgstr "&PostNet-streepjescode invoegen..."
 msgid "&Use address font"
 msgstr "&Adreslettertype gebruiken"
 
+#: uistrings.rsmenufilllabels
+msgid "&Fill the sheet with this label"
+msgstr "Vel vu&llen met dit etiket"
+
+#: uistrings.rsfillnosheet
+msgid "Filling works on a label sheet: choose one from the Labels menu first."
+msgstr "Vullen werkt op een etiketvel: kies eerst een vel in het menu Etiketten."
+
+#: uistrings.rsfillempty
+msgid "This label is empty: type the label first, then fill the sheet with it."
+msgstr "Dit etiket is leeg: typ eerst het etiket en vul daarna het vel ermee."
+
+#: uistrings.rsfilltoolong
+msgid "This label runs on past its own label: shorten it before filling the sheet."
+msgstr "Dit etiket loopt over zijn eigen etiket heen: maak het korter voordat u het vel vult."
+
+#: uistrings.rsfilllastonsheet
+msgid "This is the last label on its sheet: there is no label left to fill."
+msgstr "Dit is het laatste etiket op het vel: er is geen etiket meer te vullen."
+
 #: uistrings.rsmenuaddressfontnamed
 #, object-pascal-format
 msgid "&Use address font (%s)"
@@ -2223,6 +2243,10 @@ msgstr "Paginanummer invoegen"
 #: corestrings.rsundopagebreak
 msgid "Page break"
 msgstr "Pagina-einde"
+
+#: corestrings.rsundofilllabels
+msgid "Fill labels"
+msgstr "Etiketten vullen"
 
 #: corestrings.rsundocolumnbreak
 msgid "Column break"

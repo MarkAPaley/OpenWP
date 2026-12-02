@@ -54,6 +54,9 @@ type
     procedure PdfPutsLabelsOnSheets;
     procedure PdfEnvelopeHasEnvelopePaper;
     procedure ExportersLeaveThePictureOut;
+    procedure FillCopiesTheLabelToTheEndOfTheSheet;
+    procedure FillMovesTheLabelsAfterIt;
+    procedure FillRefusesAnEmptyLabel;
   end;
 
 implementation
@@ -671,6 +674,104 @@ begin
   finally
     Parts.Free;
     M2.Free;
+  end;
+end;
+
+{ Labels as they are typed: the sheet's [Page] code first, a page break
+  after each label but the last. }
+function LabelsText(D: TDocument): UnicodeString;
+var
+  I, K: Integer;
+begin
+  Result := '';
+  for I := 0 to D.ParagraphCount - 1 do
+  begin
+    for K := 0 to D.Paragraphs[I].Count - 1 do
+      case D.Paragraphs[I][K].Kind of
+        ikText: Result := Result + TTextElement(D.Paragraphs[I][K]).Text;
+        ikPageSetup: Result := Result + '[P]';
+        ikPageBreak: Result := Result + '[B]';
+      else
+        Result := Result + '[?]';
+      end;
+    Result := Result + '|';
+  end;
+end;
+
+procedure TPictureTests.FillCopiesTheLabelToTheEndOfTheSheet;
+var
+  E: TEditor;
+  P: TParagraph;
+  Defs: TDocumentDefaults;
+begin
+  Doc.Sheet := LabelsOL100;
+  Defs := Doc.Defaults;
+  Defs.PageSetup := SheetPageSetup(Doc.Sheet);
+  Doc.Defaults := Defs;
+  L := TDocumentLayout.Create(Doc, M, 0, 0);
+  L.UsePageSetup := True;
+  P := Doc.Paragraphs[0];
+  Doc.AppendElement(P, TPageSetupElement.Create(SheetPageSetup(Doc.Sheet)));
+  Doc.AppendText(P, 'Name');
+  Doc.AppendText(Doc.AppendParagraph, 'Street');
+  E := TEditor.Create(Doc);
+  try
+    E.SetCaret(1, 3, False);
+    AssertTrue('filled', E.FillLabel(3));
+    AssertU('four labels, the [Page] code once',
+      '[P]Name|Street[B]|Name|Street[B]|Name|Street[B]|Name|Street|', LabelsText(Doc));
+    L.Build;
+    AssertEquals('one label each', 4, L.PageCount);
+    AssertEquals('the caret at the label copied', 0, E.Caret.Paragraph);
+    E.Undo;
+    AssertU('one undo step', '[P]Name|Street|', LabelsText(Doc));
+  finally
+    E.Free;
+  end;
+end;
+
+procedure TPictureTests.FillMovesTheLabelsAfterIt;
+var
+  E: TEditor;
+  F, La: Integer;
+begin
+  Doc.AppendText(Doc.Paragraphs[0], 'A');
+  Doc.AppendElement(Doc.Paragraphs[0], TPageBreakElement.Create);
+  Doc.AppendText(Doc.AppendParagraph, 'B1');
+  Doc.AppendText(Doc.AppendParagraph, 'B2');
+  Doc.AppendElement(Doc.Paragraphs[2], TPageBreakElement.Create);
+  Doc.AppendText(Doc.AppendParagraph, 'C');
+  E := TEditor.Create(Doc);
+  try
+    E.SetCaret(2, 3, False);                    { after B2's page break }
+    E.LabelAtCaret(F, La);
+    AssertEquals('from', 1, F);
+    AssertEquals('till', 2, La);
+    AssertTrue(E.FillLabel(1));
+    AssertU('B copied, C after it', 'A[B]|B1|B2[B]|B1|B2[B]|C|', LabelsText(Doc));
+    E.SetCaret(0, 0, False);
+    AssertTrue(E.FillLabel(1));
+    AssertU('A copied', 'A[B]|A[B]|B1|B2[B]|B1|B2[B]|C|', LabelsText(Doc));
+  finally
+    E.Free;
+  end;
+end;
+
+procedure TPictureTests.FillRefusesAnEmptyLabel;
+var
+  E: TEditor;
+begin
+  Doc.AppendElement(Doc.Paragraphs[0], TPageSetupElement.Create(SheetPageSetup(LabelsOL100)));
+  Doc.AppendElement(Doc.Paragraphs[0], TPageBreakElement.Create);
+  Doc.AppendText(Doc.AppendParagraph, 'B');
+  E := TEditor.Create(Doc);
+  try
+    AssertFalse('nothing to copy', E.FillLabel(5));
+    AssertFalse('no copies asked for', E.FillLabel(0));
+    AssertU('unchanged', '[P][B]|B|', LabelsText(Doc));
+    AssertFalse('nothing to undo', E.CanUndo);
+  finally
+    E.Free;
   end;
 end;
 

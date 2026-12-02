@@ -216,6 +216,14 @@ type
     { Inserts a hard page break at the caret and starts a new paragraph, so
       the text after the caret begins on the next page. }
     procedure InsertPageBreak;
+    { The label the caret is in, on a label sheet: its paragraphs, from just
+      after a hard page break to the next one (or the end of the document). }
+    procedure LabelAtCaret(out AFirst, ALast: Integer);
+    { Puts ACopies copies of the caret's label right after it, each after a
+      hard page break, as one undo step; the labels after it move on.  The
+      label's own [Page] codes (the sheet's, at the start) are not copied.
+      False, changing nothing, when the label is empty. }
+    function FillLabel(ACopies: Integer): Boolean;
     { Inserts a hard column break at the caret and starts a new paragraph, so
       the text after the caret begins in the next column. }
     procedure InsertColumnBreak;
@@ -1861,6 +1869,78 @@ end;
 procedure TEditor.InsertPageBreak;
 begin
   InsertHardBreak(TPageBreakElement.Create, rsUndoPageBreak);
+end;
+
+function EndsWithPageBreak(P: TParagraph): Boolean;
+begin
+  Result := (P.Count > 0) and (P[P.Count - 1].Kind = ikPageBreak);
+end;
+
+procedure TEditor.LabelAtCaret(out AFirst, ALast: Integer);
+begin
+  AFirst := FCaret.Paragraph;
+  while (AFirst > 0) and not EndsWithPageBreak(FDoc.Paragraphs[AFirst - 1]) do
+    Dec(AFirst);
+  ALast := FCaret.Paragraph;
+  while (ALast < FDoc.ParagraphCount - 1) and not EndsWithPageBreak(FDoc.Paragraphs[ALast]) do
+    Inc(ALast);
+end;
+
+function TEditor.FillLabel(ACopies: Integer): Boolean;
+var
+  F, L, Skip, EndSlot, K, Last: Integer;
+  Frag: TDocumentFragment;
+  C: TCaretPos;
+begin
+  Result := False;
+  if ACopies < 1 then
+    Exit;
+  LabelAtCaret(F, L);
+  Skip := 0;
+  while (Skip < FDoc.Paragraphs[F].Count) and (FDoc.Paragraphs[F][Skip].Kind = ikPageSetup) do
+    Inc(Skip);
+  EndSlot := FDoc.SlotCount(L);
+  if EndsWithPageBreak(FDoc.Paragraphs[L]) then
+    Dec(EndSlot);
+  if (F = L) and (Skip >= EndSlot) then
+    Exit;                                  { nothing to copy }
+  Frag := FDoc.ExtractFragment(FDoc.SlotToPosition(F, Skip), FDoc.SlotToPosition(L, EndSlot));
+  try
+    BeginAction(rsUndoFillLabels, False);
+    try
+      C.Paragraph := L;
+      C.Slot := EndSlot;
+      for K := 1 to ACopies do
+      begin
+        InsertCodeAtInAction(C, TPageBreakElement.Create);
+        Inc(C.Slot);
+        Exec(TSplitParagraphCommand.Create(FDoc, PosOf(C)));
+        Inc(C.Paragraph);
+        C.Slot := 0;
+        Exec(TInsertFragmentCommand.Create(FDoc, PosOf(C), CloneFragment(Frag)));
+        Last := Frag.ParagraphCount - 1;
+        if Last = 0 then
+          Inc(C.Slot, FragmentItems(Frag, 0))
+        else
+        begin
+          Inc(C.Paragraph, Last);
+          C.Slot := FragmentItems(Frag, Last);
+        end;
+      end;
+      { The caret at the start of the label copied. }
+      FCaret.Paragraph := F;
+      FCaret.Slot := Skip;
+      FAnchor := FCaret;
+      FGoal := -1;
+      EndAction;
+    except
+      AbortAction;
+      raise;
+    end;
+  finally
+    Frag.Free;
+  end;
+  Result := True;
 end;
 
 procedure TEditor.InsertColumnBreak;

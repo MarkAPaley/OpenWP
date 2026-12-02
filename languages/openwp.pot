@@ -377,6 +377,26 @@ msgstr ""
 msgid "&Use address font"
 msgstr ""
 
+#: uistrings.rsmenufilllabels
+msgid "&Fill the sheet with this label"
+msgstr ""
+
+#: uistrings.rsfillnosheet
+msgid "Filling works on a label sheet: choose one from the Labels menu first."
+msgstr ""
+
+#: uistrings.rsfillempty
+msgid "This label is empty: type the label first, then fill the sheet with it."
+msgstr ""
+
+#: uistrings.rsfilltoolong
+msgid "This label runs on past its own label: shorten it before filling the sheet."
+msgstr ""
+
+#: uistrings.rsfilllastonsheet
+msgid "This is the last label on its sheet: there is no label left to fill."
+msgstr ""
+
 #: uistrings.rsmenuaddressfontnamed
 #, object-pascal-format
 msgid "&Use address font (%s)"
@@ -2212,6 +2232,10 @@ msgstr ""
 
 #: corestrings.rsundopagebreak
 msgid "Page break"
+msgstr ""
+
+#: corestrings.rsundofilllabels
+msgid "Fill labels"
 msgstr ""
 
 #: corestrings.rsundocolumnbreak

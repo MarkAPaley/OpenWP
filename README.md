@@ -90,7 +90,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       uistrings.pas      the GUI's text, as resource strings
       uitranslation.pas  loads the chosen .po files at start-up
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (730 tests)
+    tests/               FPCUnit suite (733 tests)
     languages/           translations: openwp.pot (template), openwp.xx.po,
                          lclstrconsts.xx.po (the LCL's, from Lazarus)
     tools/make_pot.py    writes languages/openwp.pot from the .rsj files
@@ -239,7 +239,10 @@ On Windows without the shell scripts, the equivalent for the tests is
   labels, centred so either half fits), all from the OnlineLabels
   specifications, and `Custom label sheet...` (any grid you measure from the package).  As in WordPerfect,
   every label is a logical page: type the first label, press Ctrl+Enter
-  (Labels > Next label) for the next one, and long text flows on by itself.  The
+  (Labels > Next label) for the next one, and long text flows on by itself.
+  Labels > Fill the sheet with this label copies the label the caret is in
+  into every label after it on its sheet (a sheet of return addresses, say),
+  one undo step; labels already typed after it move on to the next sheet.  The
   page view shows the physical sheet in gray with each label as a white cell, so
   white is where you can type; cells not yet used are drawn dimmed.  An
   envelope has two white areas, "Return address" and "Mailing address", on
