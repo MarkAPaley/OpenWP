@@ -2040,7 +2040,7 @@ msgid "&Update to match paragraph"
 msgstr "&Обновить по абзацу"
 
 #: uistrings.rsstylerename
-msgid "Re&name..."
+msgid "Rena&me..."
 msgstr "Пере&именовать..."
 
 #: uistrings.rsstylereset

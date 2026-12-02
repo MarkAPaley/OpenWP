@@ -2040,7 +2040,7 @@ msgid "&Update to match paragraph"
 msgstr "문단에 맞춰 업데이트(&U)"
 
 #: uistrings.rsstylerename
-msgid "Re&name..."
+msgid "Rena&me..."
 msgstr "이름 바꾸기(&M)..."
 
 #: uistrings.rsstylereset

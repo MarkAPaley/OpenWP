@@ -2040,7 +2040,7 @@ msgid "&Update to match paragraph"
 msgstr "&Bijwerken vanuit alinea"
 
 #: uistrings.rsstylerename
-msgid "Re&name..."
+msgid "Rena&me..."
 msgstr "&Hernoemen..."
 
 #: uistrings.rsstylereset

@@ -598,7 +598,7 @@ resourcestring
   rsStyleApply = '&Apply';
   rsStyleNewFrom = '&New from paragraph...';
   rsStyleUpdate = '&Update to match paragraph';
-  rsStyleRename = 'Re&name...';
+  rsStyleRename = 'Rena&me...';
   rsStyleReset = '&Reset';
   rsStyleDelete = '&Delete';
   rsParagraphStyles = 'Paragraph Styles';
