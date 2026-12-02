@@ -315,6 +315,26 @@ tabs is read as a repeating tab set.  Fixed-size paragraph codes apply at the
 start of the next paragraph; [Center], flush right and [Indent] at line start
 apply to that paragraph only.
 
+Headers, footers and footnotes (2026-12-01, after libwpd's
+`WP5HeaderFooterGroup` and `WP5FootnoteEndnoteGroup`).  Group 0xD5, sub 0..3
+for Header A, Header B, Footer A, Footer B: 7 bytes, the occurrence byte (1
+every page, 2 odd, 4 even, 0 discontinue), 10 bytes, then the text.  Group
+0xD6, sub 0 footnote: flags (0x80: the number is a letter), the number
+(U16), the count of further pages the note runs on, 2 * (count + 1) + 9
+bytes, the text; sub 1 endnote: flags, number, 4 bytes, the text (read as a
+footnote).  The text is an ordinary 5.x body with no file header, ending
+without a hard return; ^B (0x02) in it is the page number.  It is written by
+a nested `TWpdWriter` (FSub) that starts from the page, margins, alignment,
+spacing and tabs as they are, so it writes only what the text changes, and
+it switches every attribute off at the end; read by a nested `TWpdReader`
+over the same bytes with its end set to the text's end.  A header or footer
+code between paragraphs goes into the next paragraph after its paragraph
+codes (as Wp6Format); the footnote's object character is not written and is
+added back on reading.  Headers and notes inside a header or note are left
+out.  A header or note longer than the 16-bit group size allows is left out
+rather than cut.  LibreOffice reads all of them, tables in them too, but
+skips ^B.
+
 ## WordPerfect 6 and later
 `Wp6Format` (character sets in `Wp6Charset`, generated from libwpd's tables;
 format details from libwpd's source).  `WpdFormat.LoadDocumentFromWpdStream`
@@ -476,7 +496,7 @@ first shown (found by testing: the window grew 4% per start at 100 dpi).
   Tab Set code by design).
 * Direct printing through the same layout (PDF export is done).
 * Endnotes and page numbering options; headers, footers and
-  footnotes in ODT and WordPerfect 5.1 export.
+  footnotes in ODT import.
 * Fill a sheet with copies of one label; pictures in ODT and as floating boxes.
 * Word-wise movement and selection, find and replace, grapheme-aware movement.
 * Shaping through a library (HarfBuzz or Pango) and a split caret.
@@ -1172,7 +1192,7 @@ used.  The same engine could drive optional underlining later.
   style (the file defines one) or LibreOffice shows an empty box.  Word:
   `w:tbl` in header parts and footnotes, and a `<w:p/>` after a table that
   ends a story.  WordPerfect 6 sub-documents read their tables.
-  WordPerfect 5.1 has no headers or notes in OpenWP's writer.
+  WordPerfect 5.1 headers and notes carry their tables both ways.
 * **Joined cells** (added the same day, columns only: joining down across
   rows would tie rows together and undo "rows kept whole"): `[CELL]`
   carries `Span`.  `ApplyElement` keeps `TblSpan`; the next `[CELL]`

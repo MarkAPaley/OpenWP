@@ -19,12 +19,18 @@ unit wpdformat;
       file has the default all lines) and read tables have all lines.
       Indents inside cells are not written.
     * Not carried: font faces, paragraph spacing before/after, first-line
-      indent, language and text direction, headers/footers, footnotes and
-      graphics (these are skipped on import).  Columns are not written
+      indent, language and text direction, and graphics (skipped on
+      import).  Columns are not written
       either (libwpd, the format reference, does not read WordPerfect 5.x
       column codes, so a written one could not be checked); the text comes
       out in one column and column breaks are left out.  WordPerfect 6 files
       bring their newspaper columns in (see Wp6Format).
+    * Headers, footers and footnotes both ways ([Header A] .. [Footer B]
+      with their occurrence, after libwpd's WP5HeaderFooterGroup and
+      WP5FootnoteEndnoteGroup); endnotes are read as footnotes.  Their text
+      is written as WordPerfect keeps it inside the code, with ^B for the page
+      number in a header or footer.  LibreOffice (libwpd) reads them all
+      back but skips ^B, so its headers show no page number.
     * Written files were checked against libwpd (LibreOffice's WordPerfect
       import); they have not been opened in WordPerfect itself. }
 
@@ -70,6 +76,8 @@ const
 
   GrpPageFormat = $D0;
   GrpDefinition = $D2;          { subgroup $0B: define tables }
+  GrpHeaderFooter = $D5;        { subgroups: 0 header A, 1 B, 2 footer A, 3 B }
+  GrpNote = $D6;                { subgroups: 0 footnote, 1 endnote }
   GrpTableEol = $DC;            { subgroups: 0 cell, 1 row, 2 table off }
   GrpTableEop = $DD;            { the same at the end of a page: 1, 3 row, 2 off }
   SubDefineTables = $0B;
@@ -80,6 +88,18 @@ const
   SubTopBottom = $05;
   SubJustify = $06;
   SubForm = $0B;
+
+  { A header or footer's occurrence byte (libwpd's WP5HeaderFooterGroup);
+    none of them ends it. }
+  OccAll = $01;
+  OccOdd = $02;
+  OccEven = $04;
+  { The bytes before the text: a header or footer has 7, the occurrence and
+    10 more; a footnote its flags, number (2), the count of pages it runs on
+    after the first (0) and 2 * (that + 1) + 9 more. }
+  HFTextAt = 18;
+  NoteTextAt = 15;
+  PageNumberChar = $02;   { ^B: the page number, in a header or footer }
 
   AttrExtraLarge = 0;   { 1 very large, 2 large, 3 small: not used }
   AttrFine = 4;
@@ -131,7 +151,12 @@ type
     FSizeAttr: Integer;
     FInTbl: Boolean;              { inside a table: the paragraphs are cells }
     FTblCols, FTblCol: Integer;
+    FSub: Boolean;                { the text of a header, footer or note }
+    FNoteNumber: Integer;
     procedure PutByte(AValue: Integer);
+    function SubDocumentBytes(AContent: TDocument): TBytes;
+    procedure WriteHeaderFooter(E: THeaderFooterElement);
+    procedure WriteFootnote(E: TFootnoteElement);
     procedure WriteTableDef(const ADef: TTableDef);
     procedure WriteRow;
     procedure WriteCell(ASpan: Integer);
@@ -658,6 +683,93 @@ begin
   Result := False;
 end;
 
+{ The text of a header, footer or note as WordPerfect keeps it inside the
+  code: written by a writer of its own that takes the page, margins,
+  alignment, spacing and tabs as they are (the code does not change them),
+  so it writes only what the text changes, and leaves no hard return after
+  the last paragraph and no attribute on. }
+function TWpdWriter.SubDocumentBytes(AContent: TDocument): TBytes;
+var
+  M: TMemoryStream;
+  W: TWpdWriter;
+  St: TFormattingState;
+begin
+  Result := nil;
+  M := TMemoryStream.Create;
+  try
+    W := TWpdWriter.Create(AContent, M);
+    try
+      W.FSub := True;
+      St := DefaultFormattingState(AContent.Defaults);
+      W.FHavePage := True;
+      W.FPage := St.PageSetup;
+      W.FMarginL := PtToWpu(St.PageSetup.MarginLeft + Max(St.LeftIndent, 0));
+      W.FMarginR := PtToWpu(St.PageSetup.MarginRight + Max(St.RightIndent, 0));
+      W.FLine := St.LineSpacing;
+      W.FTabs := CopyTabSet(St.TabStops);
+      W.Run;
+      Inc(FUnmapped, W.Unmapped);
+    finally
+      W.Free;
+    end;
+    SetLength(Result, M.Size);
+    if M.Size > 0 then
+      Move(M.Memory^, Result[0], M.Size);
+  finally
+    M.Free;
+  end;
+end;
+
+{ [Header A] .. [Footer B]: 7 bytes, the occurrence, 10 bytes, the text.  A
+  discontinue code is occurrence 0 with no text.  A header too long for the
+  group's 16-bit size is left out rather than cut. }
+procedure TWpdWriter.WriteHeaderFooter(E: THeaderFooterElement);
+var
+  Text, D: TBytes;
+  Occ: Integer;
+begin
+  Text := nil;
+  case E.Occurrence of
+    hoEveryPage: Occ := OccAll;
+    hoOddPages: Occ := OccOdd;
+    hoEvenPages: Occ := OccEven;
+  else
+    Occ := 0;
+  end;
+  if Occ <> 0 then
+    Text := SubDocumentBytes(E.Content);
+  if HFTextAt + Length(Text) + 4 > $FFFF then
+    Exit;
+  D := nil;
+  SetLength(D, HFTextAt + Length(Text));
+  FillChar(D[0], HFTextAt, 0);
+  D[7] := Occ;
+  if Length(Text) > 0 then
+    Move(Text[0], D[HFTextAt], Length(Text));
+  PutGroup(GrpHeaderFooter, Ord(E.Which), D);
+end;
+
+{ [Footnote]: flags (0: the number is a number), the note's number, no
+  further pages, 11 bytes, the text.  The object character after the code,
+  where the number is drawn, is not written (PutCodePoint drops U+FFFC). }
+procedure TWpdWriter.WriteFootnote(E: TFootnoteElement);
+var
+  Text, D: TBytes;
+begin
+  Inc(FNoteNumber);
+  Text := SubDocumentBytes(E.Content);
+  if NoteTextAt + Length(Text) + 4 > $FFFF then
+    Exit;
+  D := nil;
+  SetLength(D, NoteTextAt + Length(Text));
+  FillChar(D[0], NoteTextAt, 0);
+  D[1] := FNoteNumber and $FF;
+  D[2] := (FNoteNumber shr 8) and $FF;
+  if Length(Text) > 0 then
+    Move(Text[0], D[NoteTextAt], Length(Text));
+  PutGroup(GrpNote, 0, D);
+end;
+
 procedure TWpdWriter.Run;
 var
   Header: TFileHeader;
@@ -669,17 +781,20 @@ var
   Marker: UnicodeString;
 begin
   ResetListCounters(Counters);
-  Header := Default(TFileHeader);
-  Header[0] := $FF;
-  Header[1] := Ord('W');
-  Header[2] := Ord('P');
-  Header[3] := Ord('C');
-  Header[4] := 16;
-  Header[8] := 1;     { product: WordPerfect }
-  Header[9] := $0A;   { file type: document }
-  Header[10] := 0;    { major version: WordPerfect 5.x }
-  Header[11] := 1;    { minor version: 5.1 }
-  FOut.WriteBuffer(PByte(@Header)^, SizeOf(Header));   { untyped const: FPC misses the read }
+  if not FSub then
+  begin
+    Header := Default(TFileHeader);
+    Header[0] := $FF;
+    Header[1] := Ord('W');
+    Header[2] := Ord('P');
+    Header[3] := Ord('C');
+    Header[4] := 16;
+    Header[8] := 1;     { product: WordPerfect }
+    Header[9] := $0A;   { file type: document }
+    Header[10] := 0;    { major version: WordPerfect 5.x }
+    Header[11] := 1;    { minor version: 5.1 }
+    FOut.WriteBuffer(PByte(@Header)^, SizeOf(Header));   { untyped const: FPC misses the read }
+  end;
 
   State := DefaultFormattingState(FDoc.Defaults);
   for PI := 0 to FDoc.ParagraphCount - 1 do
@@ -713,18 +828,31 @@ begin
           end;
         ikPageBreak:
           PutByte($0C);
+        ikHeaderFooter:
+          if not FSub then
+            WriteHeaderFooter(THeaderFooterElement(E));
+        ikFootnote:
+          if not FSub then
+            WriteFootnote(TFootnoteElement(E));
+        ikPageNumber:
+          if FSub then
+            PutByte(PageNumberChar);
       else
         ApplyElement(State, E);
       end;
     end;
-    { The next cell's code ends a cell: no hard return before it. }
+    { The next cell's code ends a cell: no hard return before it.  The text
+      of a header, footer or note ends without one. }
     if not (FInTbl and (PI < FDoc.ParagraphCount - 1) and
       HasTableCode(FDoc.Paragraphs[PI + 1])) and
-      not (FInTbl and (PI = FDoc.ParagraphCount - 1)) then
+      not (FInTbl and (PI = FDoc.ParagraphCount - 1)) and
+      not (FSub and (PI = FDoc.ParagraphCount - 1)) then
       PutByte($0A);
     EndParagraph(State);
   end;
   WriteTableOff;
+  if FSub then
+    SyncAttributes(DefaultFormattingState(FDoc.Defaults));
 end;
 
 function BuildWpdStream(Doc: TDocument; AStream: TStream): Integer;
@@ -777,7 +905,17 @@ type
     FInTbl, FTblCellPending: Boolean;
     FTblPend: array of TInlineElement;
     FTblCols, FTblCol: Integer;
+    { Header and footer codes for the end of the next paragraph's codes. }
+    FHFPend: array of TInlineElement;
+    FSub: Boolean;                { the text of a header, footer or note }
     procedure AddTblPend(ACode: TInlineElement);
+    procedure EmitFormatting;
+    function ReadSubDocument(AStart, ALen: Integer): TDocument;
+    procedure HeaderFooter(ASub, ADataStart, ADataLen: Integer);
+    procedure Note(ASub, ADataStart, ADataLen: Integer);
+    procedure PageNumber;
+    procedure Parse(AFrom, ATo: Integer);
+    procedure Finish;
     procedure EndCellText;
     procedure FlushTblCell;
     procedure TableDef(ADataStart, ADataLen: Integer);
@@ -818,6 +956,8 @@ var
 begin
   for I := 0 to High(FTblPend) do
     FTblPend[I].Free;
+  for I := 0 to High(FHFPend) do
+    FHFPend[I].Free;
   FText.Free;
   inherited Destroy;
 end;
@@ -895,6 +1035,9 @@ begin
     FDoc.AppendElement(FPar, TTabSetElement.Create(FWant.TabStops));
     FState.TabStops := CopyTabSet(FWant.TabStops);
   end;
+  for I := 0 to High(FHFPend) do
+    FDoc.AppendElement(FPar, FHFPend[I]);
+  FHFPend := nil;
 end;
 
 procedure TWpdReader.FlushText;
@@ -906,6 +1049,13 @@ begin
   S := FText.ToString;
   FText.Clear;
   OpenParagraph;
+  EmitFormatting;
+  FDoc.AppendText(FPar, S);
+end;
+
+{ The attribute codes that bring the open paragraph to the wanted state. }
+procedure TWpdReader.EmitFormatting;
+begin
   if FWant.Bold <> FState.Bold then
   begin
     FDoc.AppendElement(FPar, TToggleElement.Create(tgBold, FWant.Bold));
@@ -931,7 +1081,6 @@ begin
     FDoc.AppendElement(FPar, TFontSizeElement.Create(FWant.FontSize));
     FState.FontSize := FWant.FontSize;
   end;
-  FDoc.AppendText(FPar, S);
 end;
 
 procedure TWpdReader.CloseParagraph;
@@ -1313,10 +1462,112 @@ begin
   Result := True;
 end;
 
+{ The text of a header, footer or note, read by a reader of its own into a
+  document with this one's defaults; nil when there is no text. }
+function TWpdReader.ReadSubDocument(AStart, ALen: Integer): TDocument;
+var
+  R: TWpdReader;
+begin
+  Result := nil;
+  if (ALen <= 0) or (AStart < 0) or (AStart + ALen > FEnd) then
+    Exit;
+  Result := NewContentDocument(FDoc.Defaults);
+  R := TWpdReader.Create(Result, FData);
+  try
+    R.FSub := True;
+    R.FEnd := AStart + ALen;
+    R.FWant := DefaultFormattingState(Result.Defaults);
+    R.FState := R.FWant;
+    R.FDefaultSize := R.FWant.FontSize;
+    R.FFirst := True;
+    R.Parse(AStart, AStart + ALen);
+    R.Finish;
+  finally
+    R.Free;
+  end;
+end;
+
+{ [Header A] .. [Footer B] (after libwpd's WP5HeaderFooterGroup): 7 bytes,
+  the occurrence byte, 10 bytes, the text.  Occurrence 0 discontinues.  Like
+  Wp6Format, a code between paragraphs goes into the next one, after its
+  paragraph codes. }
+procedure TWpdReader.HeaderFooter(ASub, ADataStart, ADataLen: Integer);
+var
+  Bits: Integer;
+  Occ: THFOccurrence;
+  Content: TDocument;
+  H: THeaderFooterElement;
+begin
+  if (ASub > 3) or FSub then
+    Exit;
+  Bits := U8(ADataStart + 7);
+  if (Bits and OccAll) <> 0 then
+    Occ := hoEveryPage
+  else if (Bits and (OccOdd or OccEven)) = (OccOdd or OccEven) then
+    Occ := hoEveryPage
+  else if (Bits and OccEven) <> 0 then
+    Occ := hoEvenPages
+  else if (Bits and OccOdd) <> 0 then
+    Occ := hoOddPages
+  else
+    Occ := hoDiscontinue;
+  Content := nil;
+  if Occ <> hoDiscontinue then
+    Content := ReadSubDocument(ADataStart + HFTextAt, ADataLen - HFTextAt);
+  H := THeaderFooterElement.Create(THeaderFooterKind(ASub), Occ, Content);
+  if not FParOpen and (FText.Length = 0) then
+  begin
+    SetLength(FHFPend, Length(FHFPend) + 1);
+    FHFPend[High(FHFPend)] := H;
+  end
+  else
+  begin
+    FlushText;
+    OpenParagraph;
+    FDoc.AppendElement(FPar, H);
+  end;
+end;
+
+{ A footnote, or an endnote read as one (libwpd's WP5FootnoteEndnoteGroup):
+  flags and number (3 bytes); a footnote then has the count of further pages
+  it runs on, 2 * (that + 1) + 9 bytes, an endnote 4 bytes; then the text.
+  The number is drawn by OpenWP at the object character after the code. }
+procedure TWpdReader.Note(ASub, ADataStart, ADataLen: Integer);
+var
+  At: Integer;
+  Content: TDocument;
+begin
+  if (ASub > 1) or FSub then
+    Exit;
+  if ASub = 0 then
+    At := 4 + 2 * (U8(ADataStart + 3) + 1) + 9
+  else
+    At := 7;
+  Content := ReadSubDocument(ADataStart + At, ADataLen - At);
+  if Content = nil then
+    Content := NewContentDocument(FDoc.Defaults);
+  FlushText;
+  OpenParagraph;
+  EmitFormatting;
+  FDoc.AppendElement(FPar, TFootnoteElement.Create(Content));
+  FDoc.AppendText(FPar, WideChar($FFFC));
+end;
+
+{ ^B in a header or footer: the page number.  (In the body it is skipped.) }
+procedure TWpdReader.PageNumber;
+begin
+  if not FSub then
+    Exit;
+  FlushText;
+  OpenParagraph;
+  EmitFormatting;
+  FDoc.AppendElement(FPar, TPageNumberElement.Create);
+  FDoc.AppendText(FPar, WideChar($FFFC));
+end;
+
 procedure TWpdReader.Run;
 var
-  Start, P, B, Next, Sz, DS, DL: Integer;
-  Cp: Cardinal;
+  Start: Integer;
 begin
   Start := Integer(Cardinal(FData[4]) or (Cardinal(FData[5]) shl 8) or
     (Cardinal(FData[6]) shl 16) or (Cardinal(FData[7]) shl 24));
@@ -1330,9 +1581,17 @@ begin
   FState := FWant;
   FDefaultSize := FWant.FontSize;
   FFirst := True;
+  Parse(Start, FEnd);
+  Finish;
+end;
 
-  P := Start;
-  while P < FEnd do
+procedure TWpdReader.Parse(AFrom, ATo: Integer);
+var
+  P, B, Next, Sz, DS, DL: Integer;
+  Cp: Cardinal;
+begin
+  P := AFrom;
+  while P < ATo do
   begin
     B := FData[P];
     Next := P + 1;
@@ -1345,6 +1604,8 @@ begin
           OpenParagraph;
           FDoc.AppendElement(FPar, TPageBreakElement.Create);
         end;
+      PageNumberChar:
+        PageNumber;
       $0B, $0D, $93, $94, $95:
         AddChar($20);
       Ord('-'):
@@ -1391,6 +1652,10 @@ begin
               FlushTblCell;
               TableDef(DS, DL);
             end
+            else if B = GrpHeaderFooter then
+              HeaderFooter(U8(P + 1), DS, DL)
+            else if B = GrpNote then
+              Note(U8(P + 1), DS, DL)
             else if B = GrpTableEol then
               case U8(P + 1) of
                 0: TableCell(U8(DS + 1), U8(DS + 2) and $7F);
@@ -1409,6 +1674,10 @@ begin
     end;
     P := Next;
   end;
+end;
+
+procedure TWpdReader.Finish;
+begin
   FlushText;
   if FParOpen then
     CloseParagraph;
@@ -1417,7 +1686,7 @@ begin
     FlushTblCell;
     FInTbl := False;
   end;
-  if (not FStarted) or (Length(FTblPend) > 0) then
+  if (not FStarted) or (Length(FTblPend) > 0) or (Length(FHFPend) > 0) then
     OpenParagraph;
   FDoc.Normalize;
 end;

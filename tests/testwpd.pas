@@ -34,6 +34,8 @@ type
     procedure Wp6IndentsTabSetsAndHangingIndent;
     procedure Wp6HeadersAndFootnotes;
     procedure Wp6NewspaperColumns;
+    procedure HeadersFootersAndFootnotesSurvive;
+    procedure ReadsHandBuiltWp5Notes;
   end;
 
 implementation
@@ -877,6 +879,131 @@ begin
     H := THeaderFooterElement(FindKind(D.Paragraphs[1], ikHeaderFooter));
     AssertTrue('footer', (H <> nil) and (H.Which = hfFooterB));
     AssertTrue('discontinued', H.Occurrence = hoDiscontinue);
+  finally
+    D.Free;
+  end;
+end;
+
+procedure TWpdTests.HeadersFootersAndFootnotesSurvive;
+var
+  D, R, C: TDocument;
+  P: TParagraph;
+  H: THeaderFooterElement;
+  N: TFootnoteElement;
+  Lost: Integer;
+begin
+  D := TDocument.Create;
+  try
+    { [Header A] on every page: "Page " and the page number, then bold. }
+    C := NewContentDocument(D.Defaults);
+    D.AppendText(C.Paragraphs[0], 'Page ');
+    D.AppendElement(C.Paragraphs[0], TPageNumberElement.Create);
+    D.AppendText(C.Paragraphs[0], WideChar($FFFC) + ' ');
+    D.AppendElement(C.Paragraphs[0], TToggleElement.Create(tgBold, True));
+    D.AppendText(C.Paragraphs[0], 'Draft');
+    P := D.Paragraphs[0];
+    D.AppendElement(P, THeaderFooterElement.Create(hfHeaderA, hoEveryPage, C));
+    D.AppendText(P, 'Body');
+    { A footnote of two paragraphs. }
+    C := NewContentDocument(D.Defaults);
+    D.AppendText(C.Paragraphs[0], 'Note one');
+    D.AppendText(C.AppendParagraph, 'Note two');
+    D.AppendElement(P, TFootnoteElement.Create(C));
+    D.AppendText(P, WideChar($FFFC) + ' after');
+    { [Footer B] on odd pages and [Header B] discontinued. }
+    P := D.AppendParagraph;
+    C := NewContentDocument(D.Defaults);
+    D.AppendText(C.Paragraphs[0], 'Foot');
+    D.AppendElement(P, THeaderFooterElement.Create(hfFooterB, hoOddPages, C));
+    D.AppendElement(P, THeaderFooterElement.Create(hfHeaderB, hoDiscontinue, nil));
+    D.AppendText(P, 'End');
+    R := Through(D, Lost);
+    try
+      AssertEquals(0, Lost);
+      AssertU('text', 'Body' + WideChar($FFFC) + ' after'#10'End', Plain(R));
+      AssertEquals(Dump(D), Dump(R));
+      AssertInvariants('read', R);
+      H := THeaderFooterElement(FindKind(R.Paragraphs[0], ikHeaderFooter));
+      AssertTrue('header A', (H <> nil) and (H.Which = hfHeaderA) and
+        (H.Occurrence = hoEveryPage));
+      AssertEquals('header', Dump(THeaderFooterElement(FindKind(D.Paragraphs[0],
+        ikHeaderFooter)).Content), Dump(H.Content));
+      AssertTrue('page number', FindKind(H.Content.Paragraphs[0], ikPageNumber) <> nil);
+      N := TFootnoteElement(FindKind(R.Paragraphs[0], ikFootnote));
+      AssertTrue('footnote', N <> nil);
+      AssertU('note', 'Note one'#10'Note two', Plain(N.Content));
+      H := THeaderFooterElement(R.Paragraphs[1][0]);
+      AssertTrue('footer B', (H.Which = hfFooterB) and (H.Occurrence = hoOddPages));
+      AssertU('footer', 'Foot', Plain(H.Content));
+      H := THeaderFooterElement(R.Paragraphs[1][1]);
+      AssertTrue('header B off', (H.Which = hfHeaderB) and (H.Occurrence = hoDiscontinue));
+    finally
+      R.Free;
+    end;
+  finally
+    D.Free;
+  end;
+end;
+
+{ A WordPerfect 5 group: [id][sub][size] data [size][sub][id]. }
+procedure PutGroup5(var B: TBytes; AGroup, ASub: Byte; const AData: TBytes);
+begin
+  Put(B, [AGroup, ASub]);
+  PutW(B, Length(AData) + 4);
+  Put(B, AData);
+  PutW(B, Length(AData) + 4);
+  Put(B, [ASub, AGroup]);
+end;
+
+procedure TWpdTests.ReadsHandBuiltWp5Notes;
+var
+  B, G: TBytes;
+  D: TDocument;
+  N: TFootnoteElement;
+  H: THeaderFooterElement;
+  I: Integer;
+begin
+  B := nil;
+  Put(B, [$FF, $57, $50, $43, 16, 0, 0, 0, 1, $0A, 0, 1, 0, 0, 0, 0]);
+  { [Footer A] on even pages, mid-paragraph: "p" and ^B. }
+  PutStr(B, 'A');
+  G := nil;
+  Put(G, [0, 0, 0, 0, 0, 0, 0, $04, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  PutStr(G, 'p');
+  Put(G, [$02]);
+  PutGroup5(B, $D5, 2, G);
+  { A footnote numbered 3 that runs on one more page: flags, number, 1, then
+    2 * 2 + 9 bytes, then its text. }
+  G := nil;
+  Put(G, [0, 3, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  PutStr(G, 'Foot');
+  PutGroup5(B, $D6, 0, G);
+  { An endnote: flags, number, 4 bytes, its text. }
+  G := nil;
+  Put(G, [0, 4, 0, 0, 0, 0, 0]);
+  PutStr(G, 'End'#$0A'note');
+  PutGroup5(B, $D6, 1, G);
+  PutStr(B, 'Z');
+  D := LoadBytes(B);
+  try
+    AssertU('text', 'A' + WideChar($FFFC) + WideChar($FFFC) + 'Z', Plain(D));
+    H := THeaderFooterElement(FindKind(D.Paragraphs[0], ikHeaderFooter));
+    AssertTrue('footer A', (H <> nil) and (H.Which = hfFooterA) and
+      (H.Occurrence = hoEvenPages));
+    AssertU('footer', 'p' + WideChar($FFFC), H.Content.Paragraphs[0].PlainText);
+    AssertTrue('page number', FindKind(H.Content.Paragraphs[0], ikPageNumber) <> nil);
+    N := TFootnoteElement(FindKind(D.Paragraphs[0], ikFootnote));
+    AssertU('footnote', 'Foot', Plain(N.Content));
+    N := nil;
+    for I := D.Paragraphs[0].Count - 1 downto 0 do
+      if D.Paragraphs[0][I].Kind = ikFootnote then
+      begin
+        N := TFootnoteElement(D.Paragraphs[0][I]);
+        Break;
+      end;
+    AssertTrue('endnote', (N <> nil) and (N <> FindKind(D.Paragraphs[0], ikFootnote)));
+    AssertU('endnote text', 'End'#10'note', Plain(N.Content));
+    AssertInvariants('read', D);
   finally
     D.Free;
   end;

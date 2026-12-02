@@ -90,7 +90,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       uistrings.pas      the GUI's text, as resource strings
       uitranslation.pas  loads the chosen .po files at start-up
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (710 tests)
+    tests/               FPCUnit suite (712 tests)
     languages/           translations: openwp.pot (template), openwp.xx.po,
                          lclstrconsts.xx.po (the LCL's, from Lazarus)
     tools/make_pot.py    writes languages/openwp.pot from the .rsj files
@@ -709,10 +709,12 @@ On Windows without the shell scripts, the equivalent for the tests is
   writes the WordPerfect 5.1 body format, which every later WordPerfect opens.  Carried both ways: text, bold, italic, underline, relative sizes
   (fine to extra large), left/right margins, line spacing, justification, tab
   sets (left, centre, right, decimal, dot leaders, repeating tabs), page size
-  and margins, hard page breaks, tables (see Tables), and the common accented, typographic, Greek,
+  and margins, hard page breaks, tables (see Tables), headers, footers and
+  footnotes (with the page number in a header or footer), and the common accented, typographic, Greek,
   Hebrew and Cyrillic characters.  On import, [Center], flush-right and
   [Indent] codes at the start of a line become alignment and indent codes;
-  footnotes, headers and graphics are skipped.  `tests/wpd_lo_check.sh`
+  endnotes are read as footnotes; graphics are skipped.  LibreOffice reads the
+  written headers, footers and footnotes but leaves out the page number.  `tests/wpd_lo_check.sh`
   checks the output against LibreOffice's WordPerfect import.
 * **WordPerfect 6 and later** (opened the same way): carries text, bold,
   italic, underline, relative sizes, font face and point size, line spacing,
@@ -790,8 +792,8 @@ Headers, footers and footnotes: they show only in page view (not in draft view
 or on label sheets); a footnote is never split across pages, and one too long
 for any page runs past the foot; endnotes, "suppress on this page", starting
 page numbers, and number styles other than 1, 2, 3 are not there yet; a
-[Page Number] code in the body shows "#"; WordPerfect 5.1 export leaves
-headers, footers and footnotes out (the text around them is kept).  On screen the text is drawn in whole pixels, so sizes
+[Page Number] code in the body shows "#" (WordPerfect 5.1 export leaves
+that one out).  On screen the text is drawn in whole pixels, so sizes
 that differ by a tenth of a point look alike until you zoom in; the PDF has the exact
 size.  Text in a font that lacks a glyph is not substituted, and the PDF
 has no tagging or selectable-text ordering beyond what the viewer infers.  Lines break
