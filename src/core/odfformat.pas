@@ -150,6 +150,7 @@ type
       Setup: TPageSetup;
       Section: Integer;               { design section, -1 none }
       Header, HeaderLeft, Footer, FooterLeft: UnicodeString;   { content xml }
+      HeaderFirst, FooterFirst: UnicodeString;   { the section's first page (ODF 1.3) }
     end;
     FBody: TUnicodeStringBuilder;
     { Headers, footers and page numbers. }
@@ -1240,6 +1241,19 @@ procedure TOdfExporter.MakeMasterContents;
 var
   I: Integer;
   OddL, EvenL: TPageLook;
+
+  { Masters are made in paragraph order, so a section's first page is on
+    the first master of that section (a page setup change makes another). }
+  function FirstOfSection(AMaster: Integer): Boolean;
+  var
+    K: Integer;
+  begin
+    for K := 0 to AMaster - 1 do
+      if FMasters[K].Section = FMasters[AMaster].Section then
+        Exit(False);
+    Result := True;
+  end;
+
 begin
   for I := 0 to High(FMasters) do
   begin
@@ -1252,6 +1266,26 @@ begin
     FMasters[I].Footer := LookXml(OddL, True);
     FMasters[I].HeaderLeft := '';
     FMasters[I].FooterLeft := '';
+    FMasters[I].HeaderFirst := '';
+    FMasters[I].FooterFirst := '';
+    { A first page of its own (a suppress code there).  Its look is the
+      section's with parts left out, so an empty one is what is written. }
+    if FSections[FMasters[I].Section].HasFirst and FirstOfSection(I) then
+      with FSections[FMasters[I].Section] do
+      begin
+        if LookKey(First, False) <> LookKey(OddNumberLook(FSections[FMasters[I].Section]), False) then
+        begin
+          FMasters[I].HeaderFirst := LookXml(First, False);
+          if FMasters[I].HeaderFirst = '' then
+            FMasters[I].HeaderFirst := '<text:p/>';
+        end;
+        if LookKey(First, True) <> LookKey(OddNumberLook(FSections[FMasters[I].Section]), True) then
+        begin
+          FMasters[I].FooterFirst := LookXml(First, True);
+          if FMasters[I].FooterFirst = '' then
+            FMasters[I].FooterFirst := '<text:p/>';
+        end;
+      end;
     if FEvenOdd then
     begin
       if LookKey(OddL, False) <> LookKey(EvenL, False) then
@@ -1304,7 +1338,7 @@ begin
   SB := TUnicodeStringBuilder.Create;
   try
     SB.Append(UnicodeString('<?xml version="1.0" encoding="UTF-8"?>' + LineEnding));
-    SB.Append(UnicodeString('<office:document-styles' + NsDecl + ' office:version="1.2">'));
+    SB.Append(UnicodeString('<office:document-styles' + NsDecl + ' office:version="1.3">'));
     SB.Append(UnicodeString('<office:styles><style:default-style style:family="paragraph">'));
     SB.Append(UnicodeString('<style:paragraph-properties style:tab-stop-distance="')).
       Append(Pt(FDef.DefaultTabInterval)).Append(UnicodeString('"/>'));
@@ -1402,12 +1436,18 @@ begin
       if FMasters[I].HeaderLeft <> '' then
         SB.Append(UnicodeString('<style:header-left>')).Append(FMasters[I].HeaderLeft).
           Append(UnicodeString('</style:header-left>'));
+      if FMasters[I].HeaderFirst <> '' then
+        SB.Append(UnicodeString('<style:header-first>')).Append(FMasters[I].HeaderFirst).
+          Append(UnicodeString('</style:header-first>'));
       if FMasters[I].Footer <> '' then
         SB.Append(UnicodeString('<style:footer>')).Append(FMasters[I].Footer).
           Append(UnicodeString('</style:footer>'));
       if FMasters[I].FooterLeft <> '' then
         SB.Append(UnicodeString('<style:footer-left>')).Append(FMasters[I].FooterLeft).
           Append(UnicodeString('</style:footer-left>'));
+      if FMasters[I].FooterFirst <> '' then
+        SB.Append(UnicodeString('<style:footer-first>')).Append(FMasters[I].FooterFirst).
+          Append(UnicodeString('</style:footer-first>'));
       SB.Append(UnicodeString('</style:master-page>'));
     end;
     SB.Append(UnicodeString('</office:master-styles></office:document-styles>'));
@@ -1510,7 +1550,7 @@ begin
   SB := TUnicodeStringBuilder.Create;
   try
     SB.Append(UnicodeString('<?xml version="1.0" encoding="UTF-8"?>' + LineEnding));
-    SB.Append(UnicodeString('<office:document-content' + NsDecl + ' office:version="1.2">'));
+    SB.Append(UnicodeString('<office:document-content' + NsDecl + ' office:version="1.3">'));
     SB.Append(UnicodeString('<office:automatic-styles>'));
     for I := 0 to FTextSigs.Count - 1 do
       SB.Append(UnicodeString('<style:style style:name="T')).Append(UnicodeString(IntToStr(I + 1))).
@@ -1576,7 +1616,7 @@ end;
 function TOdfExporter.MetaXml: UnicodeString;
 begin
   Result := '<?xml version="1.0" encoding="UTF-8"?>' + LineEnding +
-    '<office:document-meta' + NsDecl + ' office:version="1.2"><office:meta>' +
+    '<office:document-meta' + NsDecl + ' office:version="1.3"><office:meta>' +
     '<meta:generator>' + Esc(UnicodeString(AppName + ' ' + AppVersion)) + '</meta:generator>' +
     '<dc:title>' + Esc(FDoc.Title) + '</dc:title></office:meta></office:document-meta>';
 end;
@@ -1598,8 +1638,8 @@ begin
   end;
   Result := '<?xml version="1.0" encoding="UTF-8"?>' + LineEnding +
     '<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" ' +
-    'manifest:version="1.2">' +
-    '<manifest:file-entry manifest:full-path="/" manifest:version="1.2" manifest:media-type="' +
+    'manifest:version="1.3">' +
+    '<manifest:file-entry manifest:full-path="/" manifest:version="1.3" manifest:media-type="' +
     OdtMimeType + '"/>' +
     '<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>' +
     '<manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>' +
@@ -1716,6 +1756,7 @@ type
   TOdfMaster = record
     Name: string;
     Header, HeaderLeft, Footer, FooterLeft: TDOMElement;
+    HeaderFirst, FooterFirst: TDOMElement;   { first page (ODF 1.3) }
   end;
 
   { The header or footer of one kind in effect: its occurrence and text (owned
@@ -2314,7 +2355,11 @@ begin
               else if D.NodeName = 'style:footer' then
                 Footer := TDOMElement(D)
               else if D.NodeName = 'style:footer-left' then
-                FooterLeft := TDOMElement(D);
+                FooterLeft := TDOMElement(D)
+              else if D.NodeName = 'style:header-first' then
+                HeaderFirst := TDOMElement(D)
+              else if D.NodeName = 'style:footer-first' then
+                FooterFirst := TDOMElement(D);
             end;
             D := D.NextSibling;
           end;
@@ -3883,6 +3928,25 @@ var
   M: TOdfMaster;
   OldPos: TPageNumPosition;
   OldStyle: TPageNumStyle;
+  Supp: TSuppressSet;
+
+  function FirstIsEmpty(AEl: TDOMElement): Boolean;
+  var
+    D: TDocument;
+  begin
+    D := ImportContent(AEl, nil);
+    try
+      Result := ContentIsEmpty(D);
+    finally
+      D.Free;
+    end;
+  end;
+
+  function NumberAtTopPos(P: TPageNumPosition): Boolean;
+  begin
+    Result := P in [ppTopLeft, ppTopCenter, ppTopRight, ppTopOutside];
+  end;
+
 begin
   if FHFDone and (FCurMaster = FHFMaster) then
     Exit;
@@ -3897,6 +3961,25 @@ begin
   PlaceSide(APar, M.Footer, M.FooterLeft, hfFooterA, hfFooterB, True);
   if (FNumPos <> OldPos) or ((FNumPos <> ppNone) and (FNumStyle <> OldStyle)) then
     FDoc.AppendElement(APar, TPageNumberingElement.CreateFormat(FNumPos, FNumStyle));
+  { An empty first-page header or footer: the master's first page goes
+    without (a first page with a text of its own is not kept). }
+  Supp := [];
+  if (M.HeaderFirst <> nil) and FirstIsEmpty(M.HeaderFirst) then
+  begin
+    if FHF[hfHeaderA].Active then
+      Include(Supp, spHeaderA);
+    if NumberAtTopPos(FNumPos) then
+      Include(Supp, spPageNumber);
+  end;
+  if (M.FooterFirst <> nil) and FirstIsEmpty(M.FooterFirst) then
+  begin
+    if FHF[hfFooterA].Active then
+      Include(Supp, spFooterA);
+    if (FNumPos <> ppNone) and not NumberAtTopPos(FNumPos) then
+      Include(Supp, spPageNumber);
+  end;
+  if Supp <> [] then
+    FDoc.AppendElement(APar, TPageNumberingElement.CreateSuppress(Supp));
 end;
 
 procedure TOdfImporter.Load(Parts: TPackageParts);

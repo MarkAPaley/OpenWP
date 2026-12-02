@@ -90,7 +90,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       uistrings.pas      the GUI's text, as resource strings
       uitranslation.pas  loads the chosen .po files at start-up
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (716 tests)
+    tests/               FPCUnit suite (721 tests)
     languages/           translations: openwp.pot (template), openwp.xx.po,
                          lclstrconsts.xx.po (the LCL's, from Lazarus)
     tools/make_pot.py    writes languages/openwp.pot from the .rsj files
@@ -448,17 +448,30 @@ On Windows without the shell scripts, the equivalent for the tests is
     the page at the cursor.
   * New page number... puts `[NEW PAGE NUMBER: 5]`: that page is 5 and the
     count goes on from there (a preface in roman, then chapter 1 on page 1).
-  * Suppress page number puts `[SUPPRESS PAGE NUMBER]`: no number on that
-    page (it still counts), for a title page.
+  * Suppress (this page)... puts a WordPerfect-style suppress code: ticked
+    in its dialog are header A, header B, footer A, footer B and the page
+    number, and what is ticked is not printed on that page (it still
+    counts, and the room of a header or footer goes to the text), for a
+    title page or a page with a full-page table.  The code reads
+    `[SUPPRESS PAGE NUMBER]`, `[SUPPRESS: HEADER A, FOOTER A]` or
+    `[SUPPRESS: ALL]`.  Word and ODT export write a suppressed first page
+    of a section as Word's title page (`w:titlePg`) and ODF 1.3's
+    first-page header and footer; their import turns an empty first-page
+    header or footer back into the code.  WordPerfect 5.1 files carry it
+    both ways, and it is read from WordPerfect 6 files; LibreOffice reads a
+    written one right when the page ends in a hard page break (otherwise it
+    hides the header up to the next one, since OpenWP writes no soft page
+    breaks).
   Each takes effect on the page whose first line holds it, otherwise from the
   next page, like header codes.  A `[PAGE NUMBER]` code in a header or footer
   shows the same number, in the same style.  Double-click a code in Reveal
   Codes to change it.  Shown on the page, printed, in the PDF and saved in
   .owp.  Word and ODT export carry headers, footers and page numbering
   (sections / master pages starting where OpenWP's pages do, PAGE fields,
-  roman numbers, restarts, odd/even pages); WordPerfect export leaves them
-  out.  Footnotes go to Word and ODT too.  Pictures inside headers, footers
-  and footnotes are not exported.
+  roman numbers, restarts, odd/even pages); WordPerfect 5.1 export carries
+  headers, footers, footnotes and suppress codes but not page numbering.
+  Footnotes go to Word and ODT too.  Pictures inside headers, footers and
+  footnotes are not exported.
 * **Block Protect** (Page > Block Protect), after WordPerfect: puts
   `[BLOCK PROTECT ON]` ... `[BLOCK PROTECT OFF]` around the selection (or the
   caret's paragraph), and the lines from the one with ON to the one with OFF
@@ -790,7 +803,7 @@ footer matched what LibreOffice shows.  None of the sample files had
 footnotes, so the footnote import was tried only on files built in the tests.
 Not read from WordPerfect 6+ files: comments, graphics and text boxes, label
 definitions, parallel columns (read as plain paragraphs), colour, redline/strikeout, super/subscript, header and
-footer suppression on single pages, Document Initial Codes kept in the style
+Document Initial Codes kept in the style
 area, and the Tibetan character set.  Deleted text that
 WordPerfect keeps for undo is skipped, as is a tab WordPerfect marks
 "ignore".
@@ -807,8 +820,9 @@ There is no ruler: tabs are set only with the [Tab Set] code.  No parallel colum
 keep-with-next or direct printing yet (use PDF export and print the PDF).
 Headers, footers and footnotes: they show only in page view (not in draft view
 or on label sheets); a footnote is never split across pages, and one too long
-for any page runs past the foot; endnotes, "suppress on this page", starting
-page numbers, and number styles other than 1, 2, 3 are not there yet; a
+for any page runs past the foot; endnotes are not there yet (read ones
+become footnotes); a first-page header or footer with text of its own in a
+Word or ODT file is left out (the others are used on that page too); a
 [Page Number] code in the body shows "#" (WordPerfect 5.1 export leaves
 that one out).  On screen the text is drawn in whole pixels, so sizes
 that differ by a tenth of a point look alike until you zoom in; the PDF has the exact

@@ -31,6 +31,12 @@ unit wpdformat;
       is written as WordPerfect keeps it inside the code, with ^B for the page
       number in a header or footer.  LibreOffice (libwpd) reads them all
       back but skips ^B, so its headers show no page number.
+    * The Suppress code both ways (page format group 7: the old and the new
+      bits, 1 page number, 4 and 8 header A and B, 16 and 32 footer A and B).
+      Page numbering itself is not written: libwpd reads no 5.x page number
+      code.  libwpd knows pages only from page break codes, and only hard
+      ones are written, so it hides a suppressed header up to the next hard
+      page break.
     * Written files were checked against libwpd (LibreOffice's WordPerfect
       import); they have not been opened in WordPerfect itself. }
 
@@ -39,7 +45,7 @@ unit wpdformat;
 interface
 
 uses
-  Classes, SysUtils, DocumentModel;
+  Classes, SysUtils, DocumentTokens, DocumentModel;
 
 const
   WpdExtension = '.wpd';
@@ -57,10 +63,15 @@ function SaveDocumentAsWpd(Doc: TDocument; const AFileName: string): Integer;
 procedure LoadDocumentFromWpdStream(Doc: TDocument; AStream: TStream);
 procedure LoadDocumentFromWpd(Doc: TDocument; const AFileName: string);
 
+{ A WordPerfect suppress code's bits (5.x and 6 alike; 2, the number at the
+  bottom centre instead, and the watermarks of 6 are not kept). }
+function SuppressBits(AParts: TSuppressSet): Integer;
+function SuppressFromBits(ABits: Integer): TSuppressSet;
+
 implementation
 
 uses
-  Math, DocumentTokens, Formatting, WpdCharset, SheetForms, Wp6Format, ListNumbering, CoreStrings;
+  Math, Formatting, WpdCharset, SheetForms, Wp6Format, ListNumbering, CoreStrings;
 
 type
   TGroupBytes8 = array[0..7] of Byte;
@@ -87,6 +98,7 @@ const
   SubTabSet = $04;
   SubTopBottom = $05;
   SubJustify = $06;
+  SubSuppress = $07;            { the old and the new suppress bits }
   SubForm = $0B;
 
   { A header or footer's occurrence byte (libwpd's WP5HeaderFooterGroup);
@@ -688,6 +700,26 @@ end;
   alignment, spacing and tabs as they are (the code does not change them),
   so it writes only what the text changes, and leaves no hard return after
   the last paragraph and no attribute on. }
+function SuppressBits(AParts: TSuppressSet): Integer;
+begin
+  Result := 0;
+  if spPageNumber in AParts then Result := Result or $01;
+  if spHeaderA in AParts then Result := Result or $04;
+  if spHeaderB in AParts then Result := Result or $08;
+  if spFooterA in AParts then Result := Result or $10;
+  if spFooterB in AParts then Result := Result or $20;
+end;
+
+function SuppressFromBits(ABits: Integer): TSuppressSet;
+begin
+  Result := [];
+  if (ABits and $01) <> 0 then Include(Result, spPageNumber);
+  if (ABits and $04) <> 0 then Include(Result, spHeaderA);
+  if (ABits and $08) <> 0 then Include(Result, spHeaderB);
+  if (ABits and $10) <> 0 then Include(Result, spFooterA);
+  if (ABits and $20) <> 0 then Include(Result, spFooterB);
+end;
+
 function TWpdWriter.SubDocumentBytes(AContent: TDocument): TBytes;
 var
   M: TMemoryStream;
@@ -779,6 +811,7 @@ var
   E: TInlineElement;
   Counters: TListCounters;
   Marker: UnicodeString;
+  Supp: array[0..1] of Byte;
 begin
   ResetListCounters(Counters);
   if not FSub then
@@ -837,6 +870,13 @@ begin
         ikPageNumber:
           if FSub then
             PutByte(PageNumberChar);
+        ikPageNumbering:
+          if not FSub and (TPageNumberingElement(E).Action = pnaSuppress) then
+          begin
+            Supp[0] := 0;
+            Supp[1] := SuppressBits(TPageNumberingElement(E).Suppress);
+            PutGroup(GrpPageFormat, SubSuppress, Supp);
+          end;
       else
         ApplyElement(State, E);
       end;
@@ -1233,8 +1273,28 @@ procedure TWpdReader.PageFormat(ASub, ADataStart, ADataLen: Integer);
 var
   L, R, Code, Hi, Lo: Integer;
   V: Double;
+  Parts: TSuppressSet;
 begin
   case ASub of
+    SubSuppress:
+      begin
+        { Like a header code: between paragraphs it goes into the next one. }
+        Parts := SuppressFromBits(U8(ADataStart + 1));
+        if (Parts <> []) and not FSub then
+        begin
+          if not FParOpen and (FText.Length = 0) then
+          begin
+            SetLength(FHFPend, Length(FHFPend) + 1);
+            FHFPend[High(FHFPend)] := TPageNumberingElement.CreateSuppress(Parts);
+          end
+          else
+          begin
+            FlushText;
+            OpenParagraph;
+            FDoc.AppendElement(FPar, TPageNumberingElement.CreateSuppress(Parts));
+          end;
+        end;
+      end;
     SubLeftRight:
       begin
         L := U16(ADataStart + 4);

@@ -178,13 +178,16 @@ type
   end;
   THFState = array[THeaderFooterKind] of THFSlot;
 
-  { A header or footer code inside a paragraph, and the line it is on. }
+  { A header or footer code inside a paragraph, and the line it is on; or a
+    suppress code (IsSupp), which pagination applies the same way. }
   THFCode = record
     Line: Integer;
     Col: Integer;
     Which: THeaderFooterKind;
     Slot: THFSlot;
     Element: TObject;        { THeaderFooterElement; valid while the entry is }
+    IsSupp: Boolean;
+    Supp: TSuppressSet;
   end;
 
   THeaderFooterArray = array of THeaderFooterElement;
@@ -242,11 +245,13 @@ type
   TPageStart = record
     Page: Integer;
     HF: THFState;
+    Supp: TSuppressSet;
     Top, Bottom: Double;
   end;
 
   TPageInfo = record
     HF: THFState;
+    Supp: TSuppressSet;            { what a suppress code hides on this page }
     Top, Bottom: Double;
     Valid: Boolean;
     NotePara, NoteIndex: array of Integer;
@@ -306,6 +311,8 @@ type
     HF: THFState;                  { headers and footers of this page }
     Pend: THFState;                { codes that take effect on the next page }
     HasPend: array[THeaderFooterKind] of Boolean;
+    Supp: TSuppressSet;            { suppressed on this page }
+    PendSupp: TSuppressSet;        { suppress codes for the next page }
     Top: Double;                   { header room: where the text starts }
     Bottom: Double;                { footer room at the foot }
     NoteH: Double;                 { footnote room used, separator included }
@@ -365,6 +372,8 @@ type
     function ContentLayout(ADoc: TDocument; AWidth: Double;
       const APageText: UnicodeString): TDocumentLayout;
     function ActiveOn(const ASlot: THFSlot; APage: Integer): Boolean;
+    function ShownOn(const ASlot: THFSlot; AKind: THeaderFooterKind; APage: Integer;
+      ASupp: TSuppressSet): Boolean;
     function DecorLayout(AID: QWord; APage: Integer): TDocumentLayout;
     procedure BuildPageInfo;
     procedure PageNumberDecor(APage: Integer; const AGeo: TPageGeometry; var ADecor: TPageDecor);
@@ -427,7 +436,10 @@ type
     function PageNumInfo(APage: Integer): TPageNumInfo;
     { The headers (or with AFooters the footers) printed on a page, A before
       B: the codes' elements, which belong to the document. }
-    function PageHeaderFooters(APage: Integer; AFooters: Boolean): THeaderFooterArray;
+    function PageHeaderFooters(APage: Integer; AFooters: Boolean;
+      AWithSuppressed: Boolean = False): THeaderFooterArray;
+    { What a suppress code hides on the page. }
+    function PageSuppress(APage: Integer): TSuppressSet;
     { What a page number code shows; empty shows "#".  Set on the layouts of
       headers and footers. }
     property PageNumberText: UnicodeString read FPageNumberText write FPageNumberText;
@@ -614,6 +626,8 @@ begin
     if not SlotEquals(A.HF[K], B.HF[K]) or (A.HasPend[K] <> B.HasPend[K]) or
       (A.HasPend[K] and not SlotEquals(A.Pend[K], B.Pend[K])) then
       Exit(False);
+  if (A.Supp <> B.Supp) or (A.PendSupp <> B.PendSupp) then
+    Exit(False);
   if not A.Force and ((Abs(A.Top - B.Top) > 0.001) or (Abs(A.Bottom - B.Bottom) > 0.001) or
     (Abs(A.NoteH - B.NoteH) > 0.001)) then
     Exit(False);
@@ -763,6 +777,13 @@ begin
     ((ASlot.Occ = hoEvenPages) and Odd(APage)));
 end;
 
+{ Active and not suppressed on the page. }
+function TDocumentLayout.ShownOn(const ASlot: THFSlot; AKind: THeaderFooterKind; APage: Integer;
+  ASupp: TSuppressSet): Boolean;
+begin
+  Result := ActiveOn(ASlot, APage) and not (TSuppressPart(Ord(AKind)) in ASupp);
+end;
+
 { The layout of a header or footer on one page, with that page's number. }
 function TDocumentLayout.DecorLayout(AID: QWord; APage: Integer): TDocumentLayout;
 var
@@ -809,6 +830,7 @@ begin
       if (Pg < 0) or (Pg >= FPageCount) or FPages[Pg].Valid then
         Continue;
       FPages[Pg].HF := FOrder[I].PageStarts[J].HF;
+      FPages[Pg].Supp := FOrder[I].PageStarts[J].Supp;
       FPages[Pg].Top := FOrder[I].PageStarts[J].Top;
       FPages[Pg].Bottom := FOrder[I].PageStarts[J].Bottom;
       FPages[Pg].Valid := True;
@@ -871,7 +893,7 @@ begin
         Continue;
       case Para.PNCodes[J].Action of
         pnaRestart: Restart[Eff] := Para.PNCodes[J].Number;
-        pnaSuppress: FPageNums[Eff].Suppressed := True;
+        pnaSuppress: ;   { from pagination, as headers are }
       else
         Fmt[Eff] := I * 65536 + J;
       end;
@@ -895,6 +917,7 @@ begin
     FPageNums[Pg].Number := Cur.Number;
     FPageNums[Pg].Position := Cur.Position;
     FPageNums[Pg].Style := Cur.Style;
+    FPageNums[Pg].Suppressed := spPageNumber in FPages[Pg].Supp;
   end;
 end;
 
@@ -911,10 +934,20 @@ begin
   end;
 end;
 
-function TDocumentLayout.PageHeaderFooters(APage: Integer; AFooters: Boolean): THeaderFooterArray;
+function TDocumentLayout.PageSuppress(APage: Integer): TSuppressSet;
+begin
+  if (APage >= 0) and (APage < Length(FPages)) then
+    Result := FPages[APage].Supp
+  else
+    Result := [];
+end;
+
+function TDocumentLayout.PageHeaderFooters(APage: Integer; AFooters: Boolean;
+  AWithSuppressed: Boolean): THeaderFooterArray;
 var
   K, First, Last: THeaderFooterKind;
   I: Integer;
+  Supp: TSuppressSet;
 begin
   Result := nil;
   if (APage < 0) or (APage >= Length(FPages)) then
@@ -929,8 +962,12 @@ begin
     First := hfHeaderA;
     Last := hfHeaderB;
   end;
+  if AWithSuppressed then
+    Supp := []
+  else
+    Supp := FPages[APage].Supp;
   for K := First to Last do
-    if ActiveOn(FPages[APage].HF[K], APage) then
+    if ShownOn(FPages[APage].HF[K], K, APage, Supp) then
       for I := 0 to High(FHFElems) do
         if THeaderFooterElement(FHFElems[I]).ID = FPages[APage].HF[K].ID then
         begin
@@ -977,7 +1014,7 @@ begin
   B := Default(TDecorBlock);
   Y := 0;
   for K := hfHeaderA to hfHeaderB do
-    if ActiveOn(Info.HF[K], APage) then
+    if ShownOn(Info.HF[K], K, APage, Info.Supp) then
     begin
       L := DecorLayout(Info.HF[K].ID, APage);
       if L = nil then
@@ -990,11 +1027,11 @@ begin
     end;
   Total := 0;
   for K := hfFooterA to hfFooterB do
-    if ActiveOn(Info.HF[K], APage) then
+    if ShownOn(Info.HF[K], K, APage, Info.Supp) then
       Total := Total + Info.HF[K].Height;
   Y := Geo.TextHeight - Total;
   for K := hfFooterA to hfFooterB do
-    if ActiveOn(Info.HF[K], APage) then
+    if ShownOn(Info.HF[K], K, APage, Info.Supp) then
     begin
       L := DecorLayout(Info.HF[K].ID, APage);
       if L = nil then
@@ -1344,10 +1381,11 @@ begin
     end;
     E.Stamp := FStamp;
     for Idx := 0 to High(E.Para.HFCodes) do
-    begin
-      SetLength(FHFElems, Length(FHFElems) + 1);
-      FHFElems[High(FHFElems)] := E.Para.HFCodes[Idx].Element;
-    end;
+      if not E.Para.HFCodes[Idx].IsSupp then
+      begin
+        SetLength(FHFElems, Length(FHFElems) + 1);
+        FHFElems[High(FHFElems)] := E.Para.HFCodes[Idx].Element;
+      end;
     if I > 0 then
       Top := Top + E.Para.SpaceBefore;
     E.Para.Top := Top;
@@ -1501,12 +1539,12 @@ begin
   if not APaged then
     Exit;
   for Hk := hfHeaderA to hfHeaderB do
-    if ActiveOn(S.HF[Hk], S.Page) then
+    if ShownOn(S.HF[Hk], Hk, S.Page, S.Supp) then
       S.Top := S.Top + S.HF[Hk].Height;
   if S.Top > 0 then
     S.Top := S.Top + HFGapPt * FUnitsPerPoint;
   for Hk := hfFooterA to hfFooterB do
-    if ActiveOn(S.HF[Hk], S.Page) then
+    if ShownOn(S.HF[Hk], Hk, S.Page, S.Supp) then
       S.Bottom := S.Bottom + S.HF[Hk].Height;
   if S.Bottom > 0 then
     S.Bottom := S.Bottom + HFGapPt * FUnitsPerPoint;
@@ -1523,6 +1561,8 @@ begin
       S.HF[Hk] := S.Pend[Hk];
       S.HasPend[Hk] := False;
     end;
+  S.Supp := S.PendSupp;
+  S.PendSupp := [];
   StateTopBottom(S, APaged);
   S.Y := S.Top;
   S.Col := 0;
@@ -1613,7 +1653,14 @@ var
       if E.Para.HFCodes[C].Line = ALine then
       begin
         Any := True;
-        if ANow then
+        if E.Para.HFCodes[C].IsSupp then
+        begin
+          if ANow then
+            S.Supp := S.Supp + E.Para.HFCodes[C].Supp
+          else
+            S.PendSupp := S.PendSupp + E.Para.HFCodes[C].Supp;
+        end
+        else if ANow then
           S.HF[E.Para.HFCodes[C].Which] := E.Para.HFCodes[C].Slot
         else
         begin
@@ -1640,6 +1687,7 @@ var
     end;
     E.PageStarts[Q - 1].Page := S.Page;
     E.PageStarts[Q - 1].HF := S.HF;
+    E.PageStarts[Q - 1].Supp := S.Supp;
     E.PageStarts[Q - 1].Top := S.Top;
     E.PageStarts[Q - 1].Bottom := S.Bottom;
   end;
@@ -2310,6 +2358,7 @@ end;
 procedure TDocumentLayout.BuildParagraph(P: TParagraph; var AState: TFormattingState;
   out Lay: TLayoutParagraph);
 var
+  SuppC: THFCode;
   Pieces: array of TPiece;
   Segs: TSegArray;
   CPs, AllCPs: TCardinalDynArray;
@@ -2486,6 +2535,7 @@ var
     C: THFCode;
     L: TDocumentLayout;
   begin
+    C := Default(THFCode);
     C.Line := 0;
     C.Col := ACol;
     C.Which := H.Which;
@@ -3127,6 +3177,18 @@ begin
       Lay.PNCodes[K].Position := TPageNumberingElement(E).Position;
       Lay.PNCodes[K].Style := TPageNumberingElement(E).Style;
       Lay.PNCodes[K].Number := TPageNumberingElement(E).Number;
+      { A suppress code is applied where pages are made: a header it hides
+        gives its room to the text. }
+      if TPageNumberingElement(E).Action = pnaSuppress then
+      begin
+        SuppC := Default(THFCode);
+        SuppC.Col := Col;
+        SuppC.Element := E;
+        SuppC.IsSupp := True;
+        SuppC.Supp := TPageNumberingElement(E).Suppress;
+        SetLength(Lay.HFCodes, Length(Lay.HFCodes) + 1);
+        Lay.HFCodes[High(Lay.HFCodes)] := SuppC;
+      end;
     end
     else
     begin

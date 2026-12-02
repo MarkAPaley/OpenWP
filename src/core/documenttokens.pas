@@ -392,9 +392,14 @@ type
       [PAGE NUMBERING: BOTTOM CENTER, ARABIC]  where the number is printed
           (in the page's margin) and how, from that page on; NONE stops it;
       [NEW PAGE NUMBER: 5]   that page is numbered 5, the next 6 ...;
-      [SUPPRESS PAGE NUMBER] no number printed on that one page (it still
-          counts). }
+      [SUPPRESS: HEADER A, PAGE NUMBER]  on that one page the parts it
+          names are not printed (as WordPerfect's Suppress code): the page
+          still counts, and a suppressed header or footer gives its room to
+          the text.  Suppressing only the number reads [SUPPRESS PAGE
+          NUMBER]. }
   TPageNumAction = (pnaFormat, pnaRestart, pnaSuppress);
+  TSuppressPart = (spHeaderA, spHeaderB, spFooterA, spFooterB, spPageNumber);
+  TSuppressSet = set of TSuppressPart;
   TPageNumPosition = (ppNone, ppTopLeft, ppTopCenter, ppTopRight, ppTopOutside,
     ppBottomLeft, ppBottomCenter, ppBottomRight, ppBottomOutside);
   TPageNumStyle = (psArabic, psLowerRoman, psUpperRoman, psLowerLetter, psUpperLetter);
@@ -405,10 +410,12 @@ type
     FPosition: TPageNumPosition;
     FStyle: TPageNumStyle;
     FNumber: Integer;
+    FSuppress: TSuppressSet;
   public
     constructor CreateFormat(APosition: TPageNumPosition; AStyle: TPageNumStyle);
     constructor CreateRestart(ANumber: Integer);
-    constructor CreateSuppress;
+    { An empty set suppresses the page number. }
+    constructor CreateSuppress(AParts: TSuppressSet = [spPageNumber]);
     function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
@@ -416,8 +423,13 @@ type
     property Position: TPageNumPosition read FPosition;
     property Style: TPageNumStyle read FStyle;
     property Number: Integer read FNumber;
+    property Suppress: TSuppressSet read FSuppress;
   end;
 
+const
+  SuppressAll = [spHeaderA, spHeaderB, spFooterA, spFooterB, spPageNumber];
+
+type
   { What a picture is attached to.  A paragraph-anchored picture sits in the
     line, at its object character, and takes up room there.  A page-anchored
     one is placed on the page that holds its object character, at a position
@@ -676,6 +688,11 @@ function TryPageNumStyleFromName(const AName: UnicodeString; out S: TPageNumStyl
 function PageNumStyleCaption(S: TPageNumStyle): UnicodeString;
 function PageNumStyleSample(S: TPageNumStyle): UnicodeString;
 function FormatPageNumber(N: Integer; S: TPageNumStyle): UnicodeString;
+
+{ The parts of a suppress code in the file ("header-a page-number"), and
+  back (False when a name is unknown or none is given). }
+function SuppressNames(AParts: TSuppressSet): UnicodeString;
+function TrySuppressFromNames(const ANames: UnicodeString; out AParts: TSuppressSet): Boolean;
 
 implementation
 
@@ -2196,10 +2213,13 @@ begin
   FNumber := ANumber;
 end;
 
-constructor TPageNumberingElement.CreateSuppress;
+constructor TPageNumberingElement.CreateSuppress(AParts: TSuppressSet);
 begin
   inherited Create;
   FAction := pnaSuppress;
+  if AParts = [] then
+    AParts := [spPageNumber];
+  FSuppress := AParts;
 end;
 
 function TPageNumberingElement.Kind: TInlineKind;
@@ -2216,6 +2236,7 @@ begin
   C.FPosition := FPosition;
   C.FStyle := FStyle;
   C.FNumber := FNumber;
+  C.FSuppress := FSuppress;
   C.ID := ID;
   Result := C;
 end;
@@ -2227,10 +2248,30 @@ const
   PositionCaptions: array[TPageNumPosition] of UnicodeString = ('None', 'Top left',
     'Top center', 'Top right', 'Top, outside corner', 'Bottom left', 'Bottom center',
     'Bottom right', 'Bottom, outside corner');
+  PartLabels: array[TSuppressPart] of UnicodeString = ('HEADER A', 'HEADER B', 'FOOTER A',
+    'FOOTER B', 'PAGE NUMBER');
+var
+  Sp: TSuppressPart;
 begin
   case FAction of
     pnaRestart: Result := 'NEW PAGE NUMBER: ' + UnicodeString(IntToStr(FNumber));
-    pnaSuppress: Result := 'SUPPRESS PAGE NUMBER';
+    pnaSuppress:
+      if FSuppress = [spPageNumber] then
+        Result := 'SUPPRESS PAGE NUMBER'
+      else if FSuppress = SuppressAll then
+        Result := 'SUPPRESS: ALL'
+      else
+      begin
+        Result := '';
+        for Sp := Low(Sp) to High(Sp) do
+          if Sp in FSuppress then
+          begin
+            if Result <> '' then
+              Result := Result + ', ';
+            Result := Result + PartLabels[Sp];
+          end;
+        Result := 'SUPPRESS: ' + Result;
+      end;
   else
     if FPosition = ppNone then
       Result := 'PAGE NUMBERING: NONE'
@@ -2317,6 +2358,48 @@ end;
 function PageNumStyleSample(S: TPageNumStyle): UnicodeString;
 begin
   Result := StyleCaptions[S];
+end;
+
+const
+  SuppressPartNames: array[TSuppressPart] of UnicodeString = ('header-a', 'header-b',
+    'footer-a', 'footer-b', 'page-number');
+
+function SuppressNames(AParts: TSuppressSet): UnicodeString;
+var
+  Sp: TSuppressPart;
+begin
+  Result := '';
+  for Sp := Low(Sp) to High(Sp) do
+    if Sp in AParts then
+    begin
+      if Result <> '' then
+        Result := Result + ' ';
+      Result := Result + SuppressPartNames[Sp];
+    end;
+end;
+
+function TrySuppressFromNames(const ANames: UnicodeString; out AParts: TSuppressSet): Boolean;
+var
+  Words: TStringArray;
+  W: string;
+  Sp: TSuppressPart;
+  Found: Boolean;
+begin
+  AParts := [];
+  Words := string(UTF8Encode(ANames)).Split([' '], TStringSplitOptions.ExcludeEmpty);
+  for W in Words do
+  begin
+    Found := False;
+    for Sp := Low(Sp) to High(Sp) do
+      if UTF8Decode(W) = SuppressPartNames[Sp] then
+      begin
+        Include(AParts, Sp);
+        Found := True;
+      end;
+    if not Found then
+      Exit(False);
+  end;
+  Result := AParts <> [];
 end;
 
 function FormatPageNumber(N: Integer; S: TPageNumStyle): UnicodeString;

@@ -417,7 +417,14 @@ var
               case Action of
                 pnaRestart: SB.Append(UnicodeString('<pagenumbering restart="' +
                   IntToStr(Number) + '"/>'));
-                pnaSuppress: SB.Append(UnicodeString('<pagenumbering suppress="true"/>'));
+                { "true" is the page number alone, as files before
+                  headers and footers could be suppressed have it. }
+                pnaSuppress:
+                  if Suppress = [spPageNumber] then
+                    SB.Append(UnicodeString('<pagenumbering suppress="true"/>'))
+                  else
+                    SB.Append(UnicodeString('<pagenumbering suppress="')).
+                      Append(SuppressNames(Suppress)).Append(UnicodeString('"/>'));
               else
                 SB.Append(UnicodeString('<pagenumbering position="')).
                   Append(PageNumPositionName(Position)).
@@ -524,6 +531,7 @@ var
     LLevel, LStart: Integer;
     PnPos: TPageNumPosition;
     PnStyle: TPageNumStyle;
+    Supp: TSuppressSet;
     Stops: TTabSet;
     Setup: TPageSetup;
     Cols: TColumnDef;
@@ -774,6 +782,12 @@ var
                   end
                   else if XE.GetAttribute('suppress') = 'true' then
                     ADoc.AppendElement(P, TPageNumberingElement.CreateSuppress)
+                  else if XE.HasAttribute('suppress') then
+                  begin
+                    if not TrySuppressFromNames(XE.GetAttribute('suppress'), Supp) then
+                      raise EDocumentFormatError.Create(rsErrInvalidPageNumbering);
+                    ADoc.AppendElement(P, TPageNumberingElement.CreateSuppress(Supp));
+                  end
                   else
                   begin
                     if not TryPageNumPositionFromName(XE.GetAttribute('position'), PnPos) or

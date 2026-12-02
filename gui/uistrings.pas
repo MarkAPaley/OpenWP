@@ -92,7 +92,7 @@ resourcestring
   rsMenuPageBreak = 'Insert &page break';
   rsMenuPageNumbering = 'Page nu&mbering...';
   rsMenuNewPageNumber = '&New page number...';
-  rsMenuSuppressPageNumber = '&Suppress page number (this page)';
+  rsMenuSuppressPageNumber = '&Suppress (this page)...';
   rsMenuPageSetupAll = 'Page set&up (whole document)...';
   rsMenuPageSetupHere = 'Page setup from &here on...';
   rsMenuColumns = '&Columns...';
@@ -493,7 +493,6 @@ resourcestring
   rsListCodeBad = 'Please enter for example "bullet 1", "number 2 outline", ' +
     '"number 1 start 5", "body 2" or "none".';
   rsPageNumberNothing = 'A page number code has nothing to change. Delete it to remove the number.';
-  rsCodeNothingPrint = 'This code has nothing to change. Delete it to print the number again.';
   rsPageBreakNothing = 'A page break has nothing to change. Delete it to remove the break.';
   rsColumnBreakNothing = 'A column break has nothing to change. Delete it to remove the break.';
   rsNewerCode = 'This code comes from a newer version and cannot be edited here.';
@@ -588,6 +587,19 @@ resourcestring
     'Outside corner: on the right of odd pages and the left of even ones.';
   rsWholeDocumentCode = 'The whole document (a code at the very start)';
   rsFromThisPage = 'From this page on (a code at the cursor)';
+
+  { ---- Suppress dialog ---- }
+  rsSuppress = 'Suppress';
+  rsSuppressHelp = 'On this page only, what you tick is not printed.  The page still ' +
+    'counts, and the room of a header or footer goes to the text.  The code works ' +
+    'on the page it is on when nothing comes before it there, otherwise on the next page.';
+  rsSuppressHeaderA = 'Header &A';
+  rsSuppressHeaderB = 'Header &B';
+  rsSuppressFooterA = '&Footer A';
+  rsSuppressFooterB = 'F&ooter B';
+  rsSuppressPageNumber = '&Page number';
+  rsSuppressAll = 'Ti&ck all';
+  rsSuppressNone = 'Please tick at least one thing to suppress.';
 
   { ---- Paragraph Styles dialog ---- }
   rsBodyText = 'Body text';

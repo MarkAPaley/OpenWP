@@ -46,6 +46,9 @@ type
     procedure ClonesAreIndependent;
     procedure EditorInsertsAndDeletesANoteWhole;
     procedure EditorFindsTheHeaderInForce;
+    procedure SuppressHidesHeaderAndGivesItsRoom;
+    procedure SuppressAfterTextIsForTheNextPage;
+    procedure SuppressCodesSaveAndLoad;
   end;
 
 implementation
@@ -368,6 +371,86 @@ begin
     AssertEquals('two lines in the footer', 2, H.Content.ParagraphCount);
     AssertU('escaped text', 'Second line & <more>', H.Content.Paragraphs[1].PlainText);
     AssertTrue('note', B.Paragraphs[0][2].Kind = ikFootnote);
+  finally
+    B.Free;
+    S.Free;
+  end;
+end;
+
+{ [SUPPRESS: HEADER A, FOOTER A] at the start: page 1 prints neither and its
+  text uses their room; page 2 has both.  Header B is not named and stays. }
+procedure THeaderFooterTests.SuppressHidesHeaderAndGivesItsRoom;
+var
+  P: TParagraph;
+  D: TPageDecor;
+begin
+  P := AddPara(0);
+  AddHeader(P, hfHeaderA, hoEveryPage, 'Head');
+  AddHeader(P, hfFooterA, hoEveryPage, 'Foot');
+  Doc.AppendElement(P, TPageNumberingElement.CreateSuppress([spHeaderA, spFooterA]));
+  Doc.AppendText(P, Words(30));
+  Make;
+  AssertEquals('page 1 text at the top', 0.0, FirstY(0), 1e-6);
+  AssertEquals('page 1 is full: eight lines', 8, LinesOn(0));
+  AssertEquals('no header or footer on page 1', 0, Length(L.PageDecor(0).Blocks));
+  AssertEquals('none listed either', 0, Length(L.PageHeaderFooters(0, False)));
+  AssertEquals('page 2 below the header', 12.0 + Gap, FirstY(1), 1e-6);
+  D := L.PageDecor(1);
+  AssertEquals('both on page 2', 2, Length(D.Blocks));
+  AssertTrue('footer on page 2', D.HasFooter);
+end;
+
+{ A suppress code after text on its page is for the next page, as header
+  codes are; the page number part hides only the number. }
+procedure THeaderFooterTests.SuppressAfterTextIsForTheNextPage;
+var
+  P: TParagraph;
+begin
+  P := AddPara(0);
+  AddHeader(P, hfHeaderA, hoEveryPage, 'Head');
+  Doc.AppendElement(P, TPageNumberingElement.CreateFormat(ppBottomCenter, psArabic));
+  Doc.AppendText(P, Words(2));
+  P := AddPara(0);
+  Doc.AppendElement(P, TPageNumberingElement.CreateSuppress(SuppressAll));
+  Doc.AppendText(P, Words(30));
+  Make;
+  AssertEquals('page 1 keeps its header', 12.0 + Gap, FirstY(0), 1e-6);
+  AssertFalse('page 1 keeps its number', L.PageNumInfo(0).Suppressed);
+  AssertEquals('page 2: text at the top', 0.0, FirstY(1), 1e-6);
+  AssertTrue('page 2: no number', L.PageNumInfo(1).Suppressed);
+  AssertFalse('page 2: nothing drawn', L.PageDecor(1).HasNumber);
+  AssertEquals('page 2 still counts', 2, L.PageNumInfo(1).Number);
+  AssertEquals('page 3: back again', 12.0 + Gap, FirstY(2), 1e-6);
+  AssertFalse('page 3: its number', L.PageNumInfo(2).Suppressed);
+end;
+
+procedure THeaderFooterTests.SuppressCodesSaveAndLoad;
+var
+  P: TParagraph;
+  S: TMemoryStream;
+  B: TDocument;
+  T: string;
+begin
+  P := AddPara(1);
+  Doc.AppendElement(P, TPageNumberingElement.CreateSuppress);
+  Doc.AppendElement(P, TPageNumberingElement.CreateSuppress([spHeaderB, spPageNumber]));
+  Doc.AppendElement(P, TPageNumberingElement.CreateSuppress(SuppressAll));
+  AssertU('label of the number alone', 'SUPPRESS PAGE NUMBER', P[1].CodeLabel);
+  AssertU('label of two', 'SUPPRESS: HEADER B, PAGE NUMBER', P[2].CodeLabel);
+  AssertU('label of all', 'SUPPRESS: ALL', P[3].CodeLabel);
+  S := TMemoryStream.Create;
+  B := TDocument.Create;
+  T := '';
+  try
+    SaveDocumentXml(Doc, S);
+    SetLength(T, S.Size);
+    Move(S.Memory^, T[1], S.Size);
+    AssertTrue('the number alone as before', Pos('<pagenumbering suppress="true"/>', T) > 0);
+    AssertTrue('parts by name', Pos('suppress="header-b page-number"', T) > 0);
+    S.Position := 0;
+    LoadDocumentXml(B, S);
+    AssertTrue('same document', ContentsEqual(Doc, B));
+    AssertTrue('all parts', TPageNumberingElement(B.Paragraphs[0][3]).Suppress = SuppressAll);
   finally
     B.Free;
     S.Free;

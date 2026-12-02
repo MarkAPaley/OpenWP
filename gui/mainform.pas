@@ -1595,8 +1595,12 @@ begin
 end;
 
 procedure TMainForm.DoSuppressPageNumber(Sender: TObject);
+var
+  Parts: TSuppressSet;
 begin
-  FEditor.InsertPageNumbering(TPageNumberingElement.CreateSuppress, False);
+  Parts := [spPageNumber];
+  if AskSuppress(Parts) then
+    FEditor.InsertPageNumbering(TPageNumberingElement.CreateSuppress(Parts), False);
 end;
 
 procedure TMainForm.DoBlockProtect(Sender: TObject);
@@ -3258,6 +3262,7 @@ var
   CellOwn: Boolean;
   CellSides: TCellSides;
   PnNum: Integer;
+  PnParts: TSuppressSet;
   LLevel, LStart: Integer;
   LScheme: TNumberScheme;
 begin
@@ -3401,8 +3406,12 @@ begin
               else
                 ShowMessage(rsWholeNumber1);
           end;
-      else
-        ShowMessage(rsCodeNothingPrint);
+        pnaSuppress:
+          begin
+            PnParts := TPageNumberingElement(E).Suppress;
+            if AskSuppress(PnParts) then
+              NewCode := TPageNumberingElement.CreateSuppress(PnParts);
+          end;
       end;
   else
     if E.Kind = ikPageBreak then

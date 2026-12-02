@@ -266,7 +266,7 @@ msgid "&New page number..."
 msgstr ""
 
 #: uistrings.rsmenusuppresspagenumber
-msgid "&Suppress page number (this page)"
+msgid "&Suppress (this page)..."
 msgstr ""
 
 #: uistrings.rsmenupagesetupall
@@ -1700,10 +1700,6 @@ msgstr ""
 msgid "A page number code has nothing to change. Delete it to remove the number."
 msgstr ""
 
-#: uistrings.rscodenothingprint
-msgid "This code has nothing to change. Delete it to print the number again."
-msgstr ""
-
 #: uistrings.rspagebreaknothing
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr ""
@@ -1998,6 +1994,42 @@ msgstr ""
 
 #: uistrings.rsfromthispage
 msgid "From this page on (a code at the cursor)"
+msgstr ""
+
+#: uistrings.rssuppress
+msgid "Suppress"
+msgstr ""
+
+#: uistrings.rssuppresshelp
+msgid "On this page only, what you tick is not printed.  The page still counts, and the room of a header or footer goes to the text.  The code works on the page it is on when nothing comes before it there, otherwise on the next page."
+msgstr ""
+
+#: uistrings.rssuppressheadera
+msgid "Header &A"
+msgstr ""
+
+#: uistrings.rssuppressheaderb
+msgid "Header &B"
+msgstr ""
+
+#: uistrings.rssuppressfootera
+msgid "&Footer A"
+msgstr ""
+
+#: uistrings.rssuppressfooterb
+msgid "F&ooter B"
+msgstr ""
+
+#: uistrings.rssuppresspagenumber
+msgid "&Page number"
+msgstr ""
+
+#: uistrings.rssuppressall
+msgid "Ti&ck all"
+msgstr ""
+
+#: uistrings.rssuppressnone
+msgid "Please tick at least one thing to suppress."
 msgstr ""
 
 #: uistrings.rsbodytext

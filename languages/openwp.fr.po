@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: OpenWP\n"
-"Language: fr\n"
 "Language-Team: French\n"
+"Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -268,8 +268,8 @@ msgid "&New page number..."
 msgstr "Nou&veau numéro de page..."
 
 #: uistrings.rsmenusuppresspagenumber
-msgid "&Suppress page number (this page)"
-msgstr "&Supprimer le numéro (cette page)"
+msgid "&Suppress (this page)..."
+msgstr "&Supprimer (cette page)..."
 
 #: uistrings.rsmenupagesetupall
 msgid "Page set&up (whole document)..."
@@ -1710,10 +1710,6 @@ msgstr "Saisissez par exemple \"bullet 1\", \"number 2 outline\", \"number 1 sta
 msgid "A page number code has nothing to change. Delete it to remove the number."
 msgstr "Un code de numéro de page n'a rien à modifier. Supprimez-le pour retirer le numéro."
 
-#: uistrings.rscodenothingprint
-msgid "This code has nothing to change. Delete it to print the number again."
-msgstr "Ce code n'a rien à modifier. Supprimez-le pour imprimer à nouveau le numéro."
-
 #: uistrings.rspagebreaknothing
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr "Un saut de page n'a rien à modifier. Supprimez-le pour retirer le saut."
@@ -2009,6 +2005,42 @@ msgstr "Tout le document (un code au tout début)"
 #: uistrings.rsfromthispage
 msgid "From this page on (a code at the cursor)"
 msgstr "À partir de cette page (un code au curseur)"
+
+#: uistrings.rssuppress
+msgid "Suppress"
+msgstr "Supprimer"
+
+#: uistrings.rssuppresshelp
+msgid "On this page only, what you tick is not printed.  The page still counts, and the room of a header or footer goes to the text.  The code works on the page it is on when nothing comes before it there, otherwise on the next page."
+msgstr "Sur cette page seulement, ce que vous cochez n’est pas imprimé.  La page compte quand même, et la place d’un en-tête ou d’un pied de page revient au texte.  Le code agit sur sa propre page quand rien ne le précède sur celle-ci, sinon sur la page suivante."
+
+#: uistrings.rssuppressheadera
+msgid "Header &A"
+msgstr "En-tête &A"
+
+#: uistrings.rssuppressheaderb
+msgid "Header &B"
+msgstr "En-tête &B"
+
+#: uistrings.rssuppressfootera
+msgid "&Footer A"
+msgstr "&Pied de page A"
+
+#: uistrings.rssuppressfooterb
+msgid "F&ooter B"
+msgstr "P&ied de page B"
+
+#: uistrings.rssuppresspagenumber
+msgid "&Page number"
+msgstr "&Numéro de page"
+
+#: uistrings.rssuppressall
+msgid "Ti&ck all"
+msgstr "&Tout cocher"
+
+#: uistrings.rssuppressnone
+msgid "Please tick at least one thing to suppress."
+msgstr "Veuillez cocher au moins un élément à supprimer."
 
 #: uistrings.rsbodytext
 msgctxt "uistrings.rsbodytext"

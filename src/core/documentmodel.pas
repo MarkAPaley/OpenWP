@@ -1330,7 +1330,8 @@ begin
       (TPageNumberingElement(A).Action = TPageNumberingElement(B).Action) and
       (TPageNumberingElement(A).Position = TPageNumberingElement(B).Position) and
       (TPageNumberingElement(A).Style = TPageNumberingElement(B).Style) and
-      (TPageNumberingElement(A).Number = TPageNumberingElement(B).Number);
+      (TPageNumberingElement(A).Number = TPageNumberingElement(B).Number) and
+      (TPageNumberingElement(A).Suppress = TPageNumberingElement(B).Suppress);
     ikList: Result := (TListElement(A).Style = TListElement(B).Style) and
       (TListElement(A).Level = TListElement(B).Level) and
       (TListElement(A).Start = TListElement(B).Start) and

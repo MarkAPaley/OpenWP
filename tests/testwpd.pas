@@ -36,6 +36,8 @@ type
     procedure Wp6NewspaperColumns;
     procedure HeadersFootersAndFootnotesSurvive;
     procedure ReadsHandBuiltWp5Notes;
+    procedure SuppressCodesSurvive;
+    procedure Wp6SuppressCode;
   end;
 
 implementation
@@ -1004,6 +1006,60 @@ begin
     AssertTrue('endnote', (N <> nil) and (N <> FindKind(D.Paragraphs[0], ikFootnote)));
     AssertU('endnote text', 'End'#10'note', Plain(N.Content));
     AssertInvariants('read', D);
+  finally
+    D.Free;
+  end;
+end;
+
+procedure TWpdTests.SuppressCodesSurvive;
+var
+  D, R: TDocument;
+  P: TParagraph;
+  Lost: Integer;
+  C: TPageNumberingElement;
+begin
+  D := TDocument.Create;
+  try
+    P := D.Paragraphs[0];
+    D.AppendElement(P, TPageNumberingElement.CreateSuppress([spHeaderA, spFooterB, spPageNumber]));
+    D.AppendText(P, 'Title');
+    P := D.AppendParagraph;
+    D.AppendText(P, 'Body ');
+    D.AppendElement(P, TPageNumberingElement.CreateSuppress(SuppressAll));
+    D.AppendText(P, 'more');
+    R := Through(D, Lost);
+    try
+      AssertEquals(Dump(D), Dump(R));
+      C := TPageNumberingElement(FindKind(R.Paragraphs[0], ikPageNumbering));
+      AssertTrue('first', (C <> nil) and (C.Suppress = [spHeaderA, spFooterB, spPageNumber]));
+      C := TPageNumberingElement(FindKind(R.Paragraphs[1], ikPageNumbering));
+      AssertTrue('mid-paragraph, all', (C <> nil) and (C.Suppress = SuppressAll));
+      AssertInvariants('read', R);
+    finally
+      R.Free;
+    end;
+  finally
+    D.Free;
+  end;
+end;
+
+procedure TWpdTests.Wp6SuppressCode;
+var
+  Body: TBytes;
+  D: TDocument;
+  C: TPageNumberingElement;
+begin
+  Body := nil;
+  { Page group 2, Suppress: header B (8), footer A (16) and a watermark
+    (64), which is not kept. }
+  PutVar(Body, $D1, $02, [], [8 or 16 or 64]);
+  PutStr(Body, 'Title');
+  D := LoadBytes(Wp6File('Courier', 12, Body));
+  try
+    AssertU('text', 'Title', Plain(D));
+    C := TPageNumberingElement(FindKind(D.Paragraphs[0], ikPageNumbering));
+    AssertTrue('suppress code', (C <> nil) and (C.Action = pnaSuppress));
+    AssertTrue('its parts', C.Suppress = [spHeaderB, spFooterA]);
   finally
     D.Free;
   end;

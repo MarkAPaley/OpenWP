@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: OpenWP\n"
-"Language: ru\n"
 "Language-Team: Russian\n"
+"Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -268,8 +268,8 @@ msgid "&New page number..."
 msgstr "Новый н&омер страницы..."
 
 #: uistrings.rsmenusuppresspagenumber
-msgid "&Suppress page number (this page)"
-msgstr "С&крыть номер (эта страница)"
+msgid "&Suppress (this page)..."
+msgstr "С&крыть (эта страница)..."
 
 #: uistrings.rsmenupagesetupall
 msgid "Page set&up (whole document)..."
@@ -1710,10 +1710,6 @@ msgstr "Введите, например, \"bullet 1\", \"number 2 outline\", \"
 msgid "A page number code has nothing to change. Delete it to remove the number."
 msgstr "В коде номера страницы нечего изменять. Удалите его, чтобы убрать номер."
 
-#: uistrings.rscodenothingprint
-msgid "This code has nothing to change. Delete it to print the number again."
-msgstr "В этом коде нечего изменять. Удалите его, чтобы снова печатать номер."
-
 #: uistrings.rspagebreaknothing
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr "В разрыве страницы нечего изменять. Удалите его, чтобы убрать разрыв."
@@ -2009,6 +2005,42 @@ msgstr "Весь документ (код в самом начале)"
 #: uistrings.rsfromthispage
 msgid "From this page on (a code at the cursor)"
 msgstr "С этой страницы (код в позиции курсора)"
+
+#: uistrings.rssuppress
+msgid "Suppress"
+msgstr "Скрыть"
+
+#: uistrings.rssuppresshelp
+msgid "On this page only, what you tick is not printed.  The page still counts, and the room of a header or footer goes to the text.  The code works on the page it is on when nothing comes before it there, otherwise on the next page."
+msgstr "Только на этой странице отмеченное не печатается.  Страница всё равно считается, а место колонтитула отдаётся тексту.  Код действует на своей странице, если перед ним на ней ничего нет, иначе на следующей."
+
+#: uistrings.rssuppressheadera
+msgid "Header &A"
+msgstr "Верхний колонтитул &A"
+
+#: uistrings.rssuppressheaderb
+msgid "Header &B"
+msgstr "Верхний колонтитул &B"
+
+#: uistrings.rssuppressfootera
+msgid "&Footer A"
+msgstr "&Нижний колонтитул A"
+
+#: uistrings.rssuppressfooterb
+msgid "F&ooter B"
+msgstr "Н&ижний колонтитул B"
+
+#: uistrings.rssuppresspagenumber
+msgid "&Page number"
+msgstr "Номер &страницы"
+
+#: uistrings.rssuppressall
+msgid "Ti&ck all"
+msgstr "&Отметить всё"
+
+#: uistrings.rssuppressnone
+msgid "Please tick at least one thing to suppress."
+msgstr "Отметьте хотя бы одно, что нужно скрыть."
 
 #: uistrings.rsbodytext
 msgctxt "uistrings.rsbodytext"

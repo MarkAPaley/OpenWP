@@ -16,7 +16,12 @@ unit PageDesign;
   A page's "look" is what is printed around its text: the headers and the
   footers active on it (A before B) and where the page number goes (the
   outside corner resolved to left or right for the page; no number on a
-  suppressed page). }
+  suppressed page).
+
+  A suppress code on the first page of a section does not start another
+  section: that page's look (the section's minus what is suppressed) is the
+  section's first-page look, which Word writes as a title page and
+  OpenDocument as a first-page master. }
 
 {$I defines.inc}
 
@@ -36,6 +41,8 @@ type
     FirstPage: Integer;           { page index (0 is page 1) }
     Paragraph: Integer;           { body paragraph that begins it }
     Odd, Even: TPageLook;         { pages 1, 3, 5 ... and 2, 4, 6 ... }
+    HasFirst: Boolean;            { its first page has a look of its own }
+    First: TPageLook;             { ... that one (a suppress code's) }
     Start: Integer;               { number of its first page if it restarts, else 0 }
     FirstNumber: Integer;         { the number of its first page }
     Style: TPageNumStyle;
@@ -197,15 +204,17 @@ begin
     Result := Result + 'n' + IntToStr(Ord(L.NumPos));
 end;
 
-function PageLook(L: TDocumentLayout; APage: Integer): TPageLook;
+{ What is printed around a page's text; with AWithSuppressed what would be
+  but for a suppress code. }
+function PageLook(L: TDocumentLayout; APage: Integer; AWithSuppressed: Boolean = False): TPageLook;
 var
   N: TPageNumInfo;
 begin
   Result.Known := True;
-  Result.Headers := L.PageHeaderFooters(APage, False);
-  Result.Footers := L.PageHeaderFooters(APage, True);
+  Result.Headers := L.PageHeaderFooters(APage, False, AWithSuppressed);
+  Result.Footers := L.PageHeaderFooters(APage, True, AWithSuppressed);
   N := L.PageNumInfo(APage);
-  if N.Suppressed then
+  if N.Suppressed and not AWithSuppressed then
     Result.NumPos := ppNone
   else
     Result.NumPos := N.Position;
@@ -239,6 +248,7 @@ var
     Secs[Cur].Paragraph := Anchor[APage];
     Secs[Cur].Odd.Known := False;
     Secs[Cur].Even.Known := False;
+    Secs[Cur].HasFirst := False;
     Secs[Cur].Style := AInfo.Style;
     if AInfo.Number <> AExpected then
       Secs[Cur].Start := AInfo.Number
@@ -266,6 +276,27 @@ var
         Secs[Cur].Even := ALook;
     end;
     Result := True;
+  end;
+
+  { Starts the section's looks at its first page: with a suppress code the
+    page's own look is the first-page look, and the parity takes the look
+    it would have but for the code. }
+  procedure FirstPageLook(APage: Integer);
+  var
+    Own: TPageLook;
+  begin
+    Own := PageLook(L, APage);
+    if L.PageSuppress(APage) <> [] then
+    begin
+      Fits(APage, PageLook(L, APage, True), True);
+      if not LooksEqual(Own, PageLook(L, APage, True)) then
+      begin
+        Secs[Cur].HasFirst := True;
+        Secs[Cur].First := Own;
+      end;
+    end
+    else
+      Fits(APage, Own, True);
   end;
 
 begin
@@ -304,7 +335,7 @@ begin
 
     Info := L.PageNumInfo(0);
     NewSection(0, Info, 1);
-    Fits(0, PageLook(L, 0), True);
+    FirstPageLook(0);
     Pending := False;
     for Pg := 1 to N - 1 do
     begin
@@ -318,7 +349,7 @@ begin
         if Anchor[Pg] >= 0 then
         begin
           NewSection(Pg, Info, Expected);
-          Fits(Pg, Look, True);
+          FirstPageLook(Pg);
           Pending := False;
         end
         else

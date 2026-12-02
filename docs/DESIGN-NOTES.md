@@ -1039,7 +1039,7 @@ own part (`word/_rels/header1.xml.rels`, for pictures), makes no paragraph
 styles and has no sections (`FSection = -1`).  `AddSection` records each
 section's `w:headerReference` / `w:footerReference` parts (default and even;
 a kind it does not name is the previous section's, as in Word; first-page
-ones are left out) and its `w:pgNumType` (number format, inherited; start).
+ones are read only for the suppress code, see below) and its `w:pgNumType` (number format, inherited; start).
 `ApplySectionHF` runs at the first paragraph of every section: even parts
 are used only with `w:evenAndOddHeaders`; the codes, page number paragraph
 and outside corner work as in ODT import; the number style comes from the
@@ -1059,6 +1059,49 @@ since undoing it would need a layout.  Checked with LibreOffice's .docx of a
 WordPerfect file (header, footer with a table, two notes) and of an ODT with
 odd and even headers and a note; LibreOffice's own .docx loses the number
 paragraphs' alignment, so the outside corner arrives as left.
+
+## Suppress (2026-12-01)
+
+WordPerfect's Suppress code hides header A, header B, footer A, footer B
+and/or the page number on one page.  It is the page numbering element's
+suppress action with a set (`TSuppressSet`, `Suppress`); an empty set given
+to `CreateSuppress` means the page number, as before.  Saved as
+`suppress="true"` when it holds only the page number (older files read the
+same) and otherwise as names: `suppress="header-a footer-b page-number"`.
+
+Layout: the code joins the header codes (`THFCode.IsSupp`), so it obeys the
+same rule (its page when nothing stands before it there, else the next
+page) and is applied by `ApplyCodes` into `TPageState.PendSupp`, which
+`StateNewPage` moves to `Supp`; unlike the others it lasts one page.
+`ShownOn` drops a suppressed header or footer from the header room
+(`StateTopBottom`), the page decor and `PageHeaderFooters`, so the text
+takes its room; `BuildPageInfo` reads the page number part from
+`FPages[].Supp` instead of walking its own codes.
+
+Export: `DesignSections` used to split off a section at every suppressed
+page.  Now a suppress code on a section's first page gives the section a
+first-page look (`HasFirst`, `First`: the page's look as printed) while the
+parity takes the look it would have without the code
+(`PageHeaderFooters(.., AWithSuppressed)`), so the one-page title section
+is gone.  Word writes `w:titlePg` and first-page header/footer references
+(only in the Word section that begins the design section); ODT writes
+`style:header-first` / `style:footer-first` where the first look differs,
+an empty `<text:p/>` for nothing, which is ODF 1.3: the files now say
+`office:version="1.3"` (LibreOffice writes 1.3 too).  An empty first-page
+header still takes Word's and LibreOffice's header room on that page.
+
+Import: a section with `w:titlePg` (ODT: a master with `style:header-first`
+or `style:footer-first`) whose first-page part is missing or empty gets a
+suppress code at its start for what that side would print (header A or
+footer A, and the page number if it sits there).  A first page with a text
+of its own is not kept.  WordPerfect: page format group 7 in 5.x (an old
+byte, then the bits) and page group 2 in 6 (the bits): 1 page number, 4/8
+header A/B, 16/32 footer A/B; 2 (number at bottom centre instead) and the
+6.x watermark bits are not kept.  LibreOffice (libwpd) honours it, but
+it knows pages only from WordPerfect's own page codes, and OpenWP writes no
+soft page breaks: a suppressed header is gone up to the next hard page
+break.  A title page that ends in a hard page break comes out right
+(checked: no header on page 1, the header from page 2).
 
 ## Spelling (2026-11-29)
 

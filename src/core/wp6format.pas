@@ -964,9 +964,32 @@ end;
 
 procedure TWp6Reader.PageGroup(ASub, ADataStart: Integer);
 var
-  L, W: Integer;
+  L, W, N: Integer;
+  Parts: TSuppressSet;
+  C: TPageNumberingElement;
 begin
   case ASub of
+    $02:
+      begin
+        { Suppress: the bits as in 5.x.  Placed as a header code is. }
+        Parts := SuppressFromBits(U8(ADataStart));
+        if Parts <> [] then
+        begin
+          C := TPageNumberingElement.CreateSuppress(Parts);
+          if LineStart then
+          begin
+            N := Length(FPendingCodes);
+            SetLength(FPendingCodes, N + 1);
+            FPendingCodes[N] := C;
+          end
+          else
+          begin
+            FlushText;
+            OpenParagraph;
+            FDoc.AppendElement(FPar, C);
+          end;
+        end;
+      end;
     $00:
       FWant.PageSetup.MarginTop := WpuToPt(U16(ADataStart));
     $01:

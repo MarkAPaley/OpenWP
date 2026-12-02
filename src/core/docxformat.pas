@@ -118,10 +118,13 @@ type
   end;
 
   { A section's header and footer parts (0 header, 1 even header, 2 footer,
-    3 even footer; '' none), whether it named each, and its pgNumType. }
+    3 even footer, 4 first-page header, 5 first-page footer; '' none),
+    whether it named each, whether it has a title page (w:titlePg: the first
+    page's are used), and its pgNumType. }
   TDxSectHF = record
-    Part: array[0..3] of string;
-    Given: array[0..3] of Boolean;
+    Part: array[0..5] of string;
+    Given: array[0..5] of Boolean;
+    TitlePg: Boolean;
     NumFmt: string;
     NumStart: Integer;
   end;
@@ -1138,19 +1141,24 @@ begin
       begin
         if IsEl(C, 'w:headerReference') or IsEl(C, 'w:footerReference') then
         begin
-          N := -1;
           if A8(TDOMElement(C), 'w:type') = 'even' then
             N := 1
-          else if A8(TDOMElement(C), 'w:type') <> 'first' then
+          else if A8(TDOMElement(C), 'w:type') = 'first' then
+            N := 4
+          else
             N := 0;
-          if N >= 0 then
           begin
             if IsEl(C, 'w:footerReference') then
-              Inc(N, 2);
+              if N = 4 then
+                N := 5
+              else
+                Inc(N, 2);
             Part[N] := FRels.Values[A8(TDOMElement(C), 'r:id')];
             Given[N] := True;
           end;
         end
+        else if IsEl(C, 'w:titlePg') then
+          TitlePg := OnOff(TDOMElement(C)) = 1
         else if IsEl(C, 'w:pgNumType') then
         begin
           if HasA(TDOMElement(C), 'w:fmt') then
@@ -2840,6 +2848,31 @@ var
   S: TDxSectHF;
   Even: Integer;
   Style: TPageNumStyle;
+  Supp: TSuppressSet;
+
+  function PartIsEmpty(const APart: string): Boolean;
+  var
+    X: TXMLDocument;
+    D: TDocument;
+  begin
+    Result := True;
+    if APart = '' then
+      Exit;
+    X := ParseXmlPart(FParts, APart, False);
+    if X = nil then
+      Exit;
+    try
+      D := ImportContent(X.DocumentElement, nil, RelsPartOf(APart));
+      try
+        Result := ContentIsEmpty(D);
+      finally
+        D.Free;
+      end;
+    finally
+      X.Free;
+    end;
+  end;
+
 begin
   if (FSection < 0) or (FSection >= Length(FSectHF)) or
     (FHFDone and (FSection = FHFSection)) then
@@ -2871,6 +2904,28 @@ begin
   end;
   if (S.NumStart > 0) and not ((FSection = 0) and (S.NumStart = 1)) then
     FDoc.AppendElement(APar, TPageNumberingElement.CreateRestart(S.NumStart));
+  { A title page whose first-page header or footer is empty (or missing)
+    goes without; one with a text of its own is not kept. }
+  if S.TitlePg then
+  begin
+    Supp := [];
+    if PartIsEmpty(S.Part[4]) then
+    begin
+      if FHF[hfHeaderA].Active then
+        Include(Supp, spHeaderA);
+      if FCurNumPos in [ppTopLeft, ppTopCenter, ppTopRight, ppTopOutside] then
+        Include(Supp, spPageNumber);
+    end;
+    if PartIsEmpty(S.Part[5]) then
+    begin
+      if FHF[hfFooterA].Active then
+        Include(Supp, spFooterA);
+      if FCurNumPos in [ppBottomLeft, ppBottomCenter, ppBottomRight, ppBottomOutside] then
+        Include(Supp, spPageNumber);
+    end;
+    if Supp <> [] then
+      FDoc.AppendElement(APar, TPageNumberingElement.CreateSuppress(Supp));
+  end;
 end;
 
 procedure TDocxImporter.Load(Parts: TPackageParts);

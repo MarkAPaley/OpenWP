@@ -1121,7 +1121,12 @@ begin
   AssertEquals('preface begins at paragraph 1', 1, S[1].Paragraph);
   AssertEquals('restarts at 1', 1, S[1].Start);
   AssertTrue('roman', S[1].Style = psLowerRoman);
-  AssertTrue('title page bare', S[0].Odd.NumPos = ppNone);
+  { The suppress code makes the title page's own look; the section's is
+    the one it would have without. }
+  AssertTrue('numbered section', S[0].Odd.NumPos = ppBottomCenter);
+  AssertTrue('title page of its own', S[0].HasFirst);
+  AssertTrue('title page bare', S[0].First.NumPos = ppNone);
+  AssertFalse('the others have none', S[1].HasFirst or S[2].HasFirst);
   AssertEquals('chapter begins at paragraph 3', 3, S[2].Paragraph);
   AssertEquals('chapter page 1 is physical page 4', 3, S[2].FirstPage);
   AssertEquals(1, S[2].FirstNumber);
@@ -1156,6 +1161,9 @@ begin
   AssertTrue('even footers', Pos('<w:footerReference w:type="even"', D) > 0);
   AssertTrue('even and odd setting', Pos('<w:evenAndOddHeaders/>', Settings) > 0);
   AssertTrue('roman, from 1', Pos('<w:pgNumType w:fmt="lowerRoman" w:start="1"/>', D) > 0);
+  AssertTrue('a title page', Pos('<w:titlePg/></w:sectPr>', D) > 0);
+  AssertEquals('only one', 1, (Length(D) - Length(StringReplace(D, '<w:titlePg/>', '', [rfReplaceAll]))) div 12);
+  AssertTrue('its footer', Pos('<w:footerReference w:type="first"', D) > 0);
   AssertTrue('arabic, from 1', Pos('<w:pgNumType w:fmt="decimal" w:start="1"/>', D) > 0);
   AssertTrue('header type', Pos('wordprocessingml.header+xml', Types) > 0);
   AssertTrue('footer relation', Pos('relationships/footer"', Rels) > 0);
@@ -1191,6 +1199,7 @@ begin
   AssertTrue('roman numbers', Pos('style:num-format="i"', St) > 0);
   AssertTrue('header text', Pos('Chapter One - page ', St) > 0);
   AssertTrue('three master pages', Pos('style:name="Section3"', St) > 0);
+  AssertTrue('a bare first page', Pos('<style:footer-first><text:p/></style:footer-first>', St) > 0);
   AssertTrue('sections begin with their master page', Pos('style:master-page-name="Section2"', C) > 0);
   AssertTrue('and restart the numbering', Pos('style:page-number="1"', C) > 0);
 end;

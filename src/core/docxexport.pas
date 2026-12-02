@@ -915,6 +915,11 @@ begin
   if FEvenOdd then
     Result := Result + '<w:footerReference w:type="even" r:id="' +
       HeaderRel(HeaderPart(Even_, True)) + '"/>';
+  if ARestart and FSections[ASection].HasFirst then
+    Result := Result + '<w:headerReference w:type="first" r:id="' +
+      HeaderRel(HeaderPart(FSections[ASection].First, False)) + '"/>' +
+      '<w:footerReference w:type="first" r:id="' +
+      HeaderRel(HeaderPart(FSections[ASection].First, True)) + '"/>';
 end;
 
 { The part (index into FHdrParts) for a header or footer look, made once. }
@@ -1124,6 +1129,7 @@ var
   var
     D: Integer;
   begin
+    D := -1;
     if Length(FSections) = 0 then
       Result := SectionXml(FParas[ALast].Setup, -1, False, AContinuous)
     else
@@ -1133,6 +1139,11 @@ var
     end;
     Insert(ColumnsXml(FParas[ALast].Cols), Result,
       Pos(UnicodeString('</w:sectPr>'), Result));
+    { A first page of its own (a suppress code there): a title page, after
+      the columns in w:sectPr's order. }
+    if D >= 0 then
+      if FSections[D].HasFirst and (FSections[D].Paragraph = AFirst) then
+        Insert(UnicodeString('<w:titlePg/>'), Result, Pos(UnicodeString('</w:sectPr>'), Result));
   end;
 
 begin

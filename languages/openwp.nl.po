@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: OpenWP\n"
-"Language: nl\n"
 "Language-Team: Dutch\n"
+"Language: nl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -268,8 +268,8 @@ msgid "&New page number..."
 msgstr "Nieu&w paginanummer..."
 
 #: uistrings.rsmenusuppresspagenumber
-msgid "&Suppress page number (this page)"
-msgstr "Paginanummer &onderdrukken (deze pagina)"
+msgid "&Suppress (this page)..."
+msgstr "&Onderdrukken (deze pagina)..."
 
 #: uistrings.rsmenupagesetupall
 msgid "Page set&up (whole document)..."
@@ -1710,10 +1710,6 @@ msgstr "Voer bijvoorbeeld \"bullet 1\", \"number 2 outline\", \"number 1 start 5
 msgid "A page number code has nothing to change. Delete it to remove the number."
 msgstr "Bij een paginanummercode valt niets te wijzigen. Verwijder hem om het nummer weg te halen."
 
-#: uistrings.rscodenothingprint
-msgid "This code has nothing to change. Delete it to print the number again."
-msgstr "Bij deze code valt niets te wijzigen. Verwijder hem om het nummer weer af te drukken."
-
 #: uistrings.rspagebreaknothing
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr "Bij een pagina-einde valt niets te wijzigen. Verwijder het om het einde weg te halen."
@@ -2009,6 +2005,42 @@ msgstr "Het hele document (een code helemaal aan het begin)"
 #: uistrings.rsfromthispage
 msgid "From this page on (a code at the cursor)"
 msgstr "Vanaf deze pagina (een code bij de cursor)"
+
+#: uistrings.rssuppress
+msgid "Suppress"
+msgstr "Onderdrukken"
+
+#: uistrings.rssuppresshelp
+msgid "On this page only, what you tick is not printed.  The page still counts, and the room of a header or footer goes to the text.  The code works on the page it is on when nothing comes before it there, otherwise on the next page."
+msgstr "Alleen op deze pagina wordt niet afgedrukt wat u aanvinkt.  De pagina telt wel mee, en de ruimte van een kop- of voettekst gaat naar de tekst.  De code werkt op zijn eigen pagina als daar niets aan voorafgaat, anders op de volgende pagina."
+
+#: uistrings.rssuppressheadera
+msgid "Header &A"
+msgstr "Koptekst &A"
+
+#: uistrings.rssuppressheaderb
+msgid "Header &B"
+msgstr "Koptekst &B"
+
+#: uistrings.rssuppressfootera
+msgid "&Footer A"
+msgstr "&Voettekst A"
+
+#: uistrings.rssuppressfooterb
+msgid "F&ooter B"
+msgstr "V&oettekst B"
+
+#: uistrings.rssuppresspagenumber
+msgid "&Page number"
+msgstr "&Paginanummer"
+
+#: uistrings.rssuppressall
+msgid "Ti&ck all"
+msgstr "Alles aanv&inken"
+
+#: uistrings.rssuppressnone
+msgid "Please tick at least one thing to suppress."
+msgstr "Vink ten minste één ding aan om te onderdrukken."
 
 #: uistrings.rsbodytext
 msgctxt "uistrings.rsbodytext"
