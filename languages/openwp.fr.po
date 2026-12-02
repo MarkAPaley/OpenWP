@@ -1,0 +1,3111 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: OpenWP\n"
+"Language: fr\n"
+"Language-Team: French\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: uistrings.rsmenufile
+msgid "&File"
+msgstr "&Fichier"
+
+#: uistrings.rsmenunew
+msgid "&New"
+msgstr "&Nouveau"
+
+#: uistrings.rsmenuopen
+msgid "&Open..."
+msgstr "&Ouvrir..."
+
+#: uistrings.rsmenusave
+msgctxt "uistrings.rsmenusave"
+msgid "&Save"
+msgstr "&Enregistrer"
+
+#: uistrings.rsmenusaveas
+msgid "Save &As..."
+msgstr "Enregistrer &sous..."
+
+#: uistrings.rsmenuexportodt
+msgid "Export as OD&T..."
+msgstr "Exporter en OD&T..."
+
+#: uistrings.rsmenuexportdocx
+msgid "Export as Wor&d (.docx)..."
+msgstr "Exporter en Wor&d (.docx)..."
+
+#: uistrings.rsmenuexportwpd
+msgid "Export as &WordPerfect..."
+msgstr "Exporter en &WordPerfect..."
+
+#: uistrings.rsmenuexporttext
+msgid "Export as p&lain text..."
+msgstr "Exporter en texte &brut..."
+
+#: uistrings.rsmenuexportpdf
+msgid "E&xport as PDF..."
+msgstr "E&xporter en PDF..."
+
+#: uistrings.rsmenuprint
+msgid "&Print..."
+msgstr "&Imprimer..."
+
+#: uistrings.rsmenudocumentinfo
+msgid "Document &information..."
+msgstr "Informations sur le do&cument..."
+
+#: uistrings.rsmenudocumentsettings
+msgid "Document s&ettings..."
+msgstr "&Paramètres du document..."
+
+#: uistrings.rsmenubackupsettings
+msgid "&Backup settings..."
+msgstr "Sa&uvegardes..."
+
+#: uistrings.rsmenudesktopshortcut
+msgid "Create des&ktop shortcut"
+msgstr "Créer un raccourci sur le bu&reau"
+
+#: uistrings.rsmenuquit
+msgid "&Quit"
+msgstr "&Quitter"
+
+#: uistrings.rsmenuedit
+msgid "&Edit"
+msgstr "&Édition"
+
+#: uistrings.rsmenuundo
+msgid "&Undo"
+msgstr "&Annuler"
+
+#: uistrings.rsmenuundonamed
+#, object-pascal-format
+msgid "&Undo %s"
+msgstr "&Annuler : %s"
+
+#: uistrings.rsmenuredo
+msgid "&Redo"
+msgstr "&Rétablir"
+
+#: uistrings.rsmenuredonamed
+#, object-pascal-format
+msgid "&Redo %s"
+msgstr "&Rétablir : %s"
+
+#: uistrings.rsmenucut
+msgid "Cu&t"
+msgstr "Co&uper"
+
+#: uistrings.rsmenucopy
+msgid "&Copy"
+msgstr "&Copier"
+
+#: uistrings.rsmenupaste
+msgid "&Paste"
+msgstr "Co&ller"
+
+#: uistrings.rsmenufindreplace
+msgid "&Find and replace..."
+msgstr "Rec&hercher et remplacer..."
+
+#: uistrings.rsmenureplace
+msgid "R&eplace..."
+msgstr "Re&mplacer..."
+
+#: uistrings.rsmenufindnext
+msgctxt "uistrings.rsmenufindnext"
+msgid "Find &next"
+msgstr "Rechercher le &suivant"
+
+#: uistrings.rsmenufindprevious
+msgid "Find pre&vious"
+msgstr "Rechercher le &précédent"
+
+#: uistrings.rsmenuspelling
+msgid "&Spelling..."
+msgstr "&Orthographe..."
+
+#: uistrings.rsmenuselectall
+msgid "Select &All"
+msgstr "&Tout sélectionner"
+
+#: uistrings.rsmenuformat
+msgid "F&ormat"
+msgstr "F&ormat"
+
+#: uistrings.rsmenubold
+msgid "&Bold"
+msgstr "&Gras"
+
+#: uistrings.rsmenuitalic
+msgid "&Italic"
+msgstr "&Italique"
+
+#: uistrings.rsmenuunderline
+msgid "&Underline"
+msgstr "&Souligné"
+
+#: uistrings.rsmenusuperscript
+msgid "&Superscript"
+msgstr "&Exposant"
+
+#: uistrings.rsmenufont
+msgid "&Font..."
+msgstr "&Police..."
+
+#: uistrings.rsmenulanguage
+msgid "Lan&guage..."
+msgstr "&Langue..."
+
+#: uistrings.rsmenultr
+msgid "&Direction: left to right"
+msgstr "Direction : de gauche à droi&te"
+
+#: uistrings.rsmenurtl
+msgid "Direction: rig&ht to left"
+msgstr "Direction : de dr&oite à gauche"
+
+#: uistrings.rsmenualignleft
+msgid "Align &left"
+msgstr "Aligner à gauc&he"
+
+#: uistrings.rsmenualigncentre
+msgid "Align &centre"
+msgstr "&Centrer"
+
+#: uistrings.rsmenualignright
+msgid "Align &right"
+msgstr "Aligner à &droite"
+
+#: uistrings.rsmenujustify
+msgid "&Justify"
+msgstr "&Justifier"
+
+#: uistrings.rsmenuindentmore
+msgid "Indent &more"
+msgstr "&Augmenter le retrait"
+
+#: uistrings.rsmenuindentless
+msgid "Indent l&ess"
+msgstr "Dimin&uer le retrait"
+
+#: uistrings.rsmenufirstlineindent
+msgid "First line i&ndent..."
+msgstr "Retrait de première lig&ne..."
+
+#: uistrings.rsmenuparagraph
+msgid "&Paragraph..."
+msgstr "Pa&ragraphe..."
+
+#: uistrings.rsmenutabset
+msgid "&Tab Set..."
+msgstr "Ta&bulations..."
+
+#: uistrings.rsmenuparagraphstyle
+msgid "Paragraph st&yle"
+msgstr "St&yle de paragraphe"
+
+#: uistrings.rsmenunormalize
+msgid "Remove redund&ant codes"
+msgstr "Suppri&mer les codes redondants"
+
+#: uistrings.rsmenubodytextnostyle
+msgid "&Body text (no style)"
+msgstr "Texte normal, sans style (&B)"
+
+#: uistrings.rsmenueditstyles
+msgid "&Edit styles..."
+msgstr "Modifi&er les styles..."
+
+#: uistrings.rsmenulists
+msgid "Li&sts"
+msgstr "&Listes"
+
+#: uistrings.rsmenubulletlist
+msgid "&Bulleted list"
+msgstr "Liste à &puces"
+
+#: uistrings.rsmenunumberlist
+msgid "&Numbered list"
+msgstr "Liste &numérotée"
+
+#: uistrings.rsmenulistlevelin
+msgid "List level &in (Tab at start of item)"
+msgstr "&Descendre d'un niveau (Tab au début de l'élément)"
+
+#: uistrings.rsmenulistlevelout
+msgid "List level &out (Shift+Tab)"
+msgstr "&Monter d'un niveau (Maj+Tab)"
+
+#: uistrings.rsmenuliststart
+msgid "&Start numbering at..."
+msgstr "&Commencer la numérotation à..."
+
+#: uistrings.rsmenulistbody
+msgid "Body &text in a list or outline"
+msgstr "&Texte normal dans une liste ou un plan"
+
+#: uistrings.rsmenulistscheme
+msgid "O&utline style..."
+msgstr "&Style de plan..."
+
+#: uistrings.rsmenupage
+msgid "&Page"
+msgstr "&Page"
+
+#: uistrings.rsmenupagebreak
+msgid "Insert &page break"
+msgstr "Insérer un saut de &page"
+
+#: uistrings.rsmenupagenumbering
+msgid "Page nu&mbering..."
+msgstr "&Numérotation des pages..."
+
+#: uistrings.rsmenunewpagenumber
+msgid "&New page number..."
+msgstr "Nou&veau numéro de page..."
+
+#: uistrings.rsmenusuppresspagenumber
+msgid "&Suppress page number (this page)"
+msgstr "&Supprimer le numéro (cette page)"
+
+#: uistrings.rsmenupagesetupall
+msgid "Page set&up (whole document)..."
+msgstr "&Mise en page (tout le document)..."
+
+#: uistrings.rsmenupagesetuphere
+msgid "Page setup from &here on..."
+msgstr "Mise en page à partir d'&ici..."
+
+#: uistrings.rsmenucolumns
+msgid "&Columns..."
+msgstr "&Colonnes..."
+
+#: uistrings.rsmenublockprotect
+msgid "Block P&rotect (keep on one page)"
+msgstr "P&rotéger le bloc (sur une seule page)"
+
+#: uistrings.rsmenumakeitfit
+msgid "Make It F&it..."
+msgstr "A&juster à la taille..."
+
+#: uistrings.rsmenuinsert
+msgid "&Insert"
+msgstr "&Insertion"
+
+#: uistrings.rsmenuheaderfooter
+msgid "&Header/Footer..."
+msgstr "&En-tête/pied de page..."
+
+#: uistrings.rsmenufootnote
+msgid "&Footnote..."
+msgstr "&Note de bas de page..."
+
+#: uistrings.rsmenueditfootnote
+msgid "&Edit footnote..."
+msgstr "&Modifier la note de bas de page..."
+
+#: uistrings.rsmenucolumnbreak
+msgid "&Column break"
+msgstr "Saut de &colonne"
+
+#: uistrings.rsmenudate
+msgid "&Date (as text)"
+msgstr "&Date (en texte)"
+
+#: uistrings.rsmenuhardspace
+msgid "Hard &space (never breaks the line)"
+msgstr "Espace &insécable (ne coupe jamais la ligne)"
+
+#: uistrings.rsmenuhardhyphen
+msgid "Hard h&yphen (never breaks the line)"
+msgstr "&Trait d'union insécable (ne coupe jamais la ligne)"
+
+#: uistrings.rsmenusofthyphen
+msgid "S&oft hyphen (where a word may divide)"
+msgstr "Trait d'union c&onditionnel (où un mot peut être coupé)"
+
+#: uistrings.rsmenulabels
+msgid "&Labels"
+msgstr "É&tiquettes"
+
+#: uistrings.rsmenuenvelope
+msgid "#10 &Envelope"
+msgstr "&Enveloppe n° 10"
+
+#: uistrings.rsmenulabelsol100
+msgid "&OL100 mailing labels (14 per sheet)"
+msgstr "Étiquettes d'adresse &OL100 (14 par feuille)"
+
+#: uistrings.rsmenulabelsol25
+msgid "OL&25 return address labels (80 per sheet)"
+msgstr "Étiquettes d'expéditeur OL&25 (80 par feuille)"
+
+#: uistrings.rsmenulabelsol125
+msgid "OL12&5 shipping labels (10 per sheet)"
+msgstr "Étiquettes d'expédition OL12&5 (10 par feuille)"
+
+#: uistrings.rsmenulabelsol125half
+msgid "OL125 shipping labels, &half sheet (5, one column)"
+msgstr "Étiquettes d'expédition OL125, &demi-feuille (5, une colonne)"
+
+#: uistrings.rsmenulabelscustom
+msgid "&Custom label sheet..."
+msgstr "Feuille d'étiquettes &personnalisée..."
+
+#: uistrings.rsmenunormalpages
+msgid "&Normal pages (no labels)"
+msgstr "Pages &normales (sans étiquettes)"
+
+#: uistrings.rsmenunextlabel
+msgid "Ne&xt label (page break)"
+msgstr "Étiquette &suivante (saut de page)"
+
+#: uistrings.rsmenupostnet
+msgid "Insert &PostNet barcode..."
+msgstr "Insérer un code-&barres PostNet..."
+
+#: uistrings.rsmenuaddressfont
+msgid "&Use address font"
+msgstr "&Utiliser la police d'adresse"
+
+#: uistrings.rsmenuaddressfontnamed
+#, object-pascal-format
+msgid "&Use address font (%s)"
+msgstr "&Utiliser la police d'adresse (%s)"
+
+#: uistrings.rsmenugraphics
+msgid "&Graphics"
+msgstr "&Graphiques"
+
+#: uistrings.rsmenuinsertgraphic
+msgid "&Insert graphic..."
+msgstr "&Insérer une image..."
+
+#: uistrings.rsmenuinsertpagegraphic
+msgid "Insert &page graphic..."
+msgstr "Insérer une image de &page..."
+
+#: uistrings.rsmenugraphicproperties
+msgid "Graphic p&roperties..."
+msgstr "P&ropriétés de l'image..."
+
+#: uistrings.rsmenutable
+msgid "&Table"
+msgstr "Ta&bleau"
+
+#: uistrings.rsmenucreatetable
+msgid "&Create table..."
+msgstr "&Créer un tableau..."
+
+#: uistrings.rsmenurowbelow
+msgid "Insert row &below"
+msgstr "Insérer une ligne en &dessous"
+
+#: uistrings.rsmenurowabove
+msgid "Insert row &above"
+msgstr "Insérer une ligne &au-dessus"
+
+#: uistrings.rsmenudeleterow
+msgid "&Delete row"
+msgstr "Supprimer la l&igne"
+
+#: uistrings.rsmenucolumnright
+msgid "Insert column &right"
+msgstr "Insérer une colonne à d&roite"
+
+#: uistrings.rsmenucolumnleft
+msgid "Insert column &left"
+msgstr "Insérer une colonne à &gauche"
+
+#: uistrings.rsmenudeletecolumn
+msgid "Delete colu&mn"
+msgstr "Supprimer la colo&nne"
+
+#: uistrings.rsmenujoincells
+msgid "&Join cells (selected, or with the cell to the right)"
+msgstr "&Fusionner les cellules (sélectionnées, ou avec la cellule de droite)"
+
+#: uistrings.rsmenusplitcell
+msgid "&Split joined cell"
+msgstr "&Scinder la cellule fusionnée"
+
+#: uistrings.rsmenutableformat
+msgid "Column &widths and lines..."
+msgstr "&Largeurs des colonnes et traits..."
+
+#: uistrings.rsmenucelllines
+msgid "C&ell lines..."
+msgstr "&Traits de la cellule..."
+
+#: uistrings.rsmenudeletetable
+msgid "Delete &table"
+msgstr "Supprimer le ta&bleau"
+
+#: uistrings.rsmenuview
+msgid "&View"
+msgstr "&Affichage"
+
+#: uistrings.rsmenurevealcodes
+msgid "Reveal &Codes"
+msgstr "Afficher les &codes"
+
+#: uistrings.rsmenupageview
+msgid "&Page view"
+msgstr "Affichage &page"
+
+#: uistrings.rsmenuzoomin
+msgid "Zoom &in"
+msgstr "Zoom &avant"
+
+#: uistrings.rsmenuzoomout
+msgid "Zoom &out"
+msgstr "Zoom a&rrière"
+
+#: uistrings.rsmenuactualsize
+msgid "&Actual size"
+msgstr "&Taille réelle"
+
+#: uistrings.rsmenuhelp
+msgid "&Help"
+msgstr "Ai&de"
+
+#: uistrings.rsmenulicense
+msgid "&License..."
+msgstr "&Licence..."
+
+#: uistrings.rsmenuprivacy
+msgid "&Privacy Policy..."
+msgstr "Politique de &confidentialité..."
+
+#: uistrings.rsmenueditsettings
+#, object-pascal-format
+msgid "Edit &settings file (%s)..."
+msgstr "Modifier le fichier de &paramètres (%s)..."
+
+#: uistrings.rsmenuabout
+#, object-pascal-format
+msgid "&About %s..."
+msgstr "&À propos de %s..."
+
+#: uistrings.rsok
+msgid "OK"
+msgstr "OK"
+
+#: uistrings.rscancel
+msgid "Cancel"
+msgstr "Annuler"
+
+#: uistrings.rsclose
+msgid "Close"
+msgstr "Fermer"
+
+#: uistrings.rsyes
+msgid "Yes"
+msgstr "Oui"
+
+#: uistrings.rsno
+msgid "No"
+msgstr "Non"
+
+#: uistrings.rsbrowse
+msgid "Browse..."
+msgstr "Parcourir..."
+
+#: uistrings.rsuntitled
+msgid "Untitled"
+msgstr "Sans titre"
+
+#: uistrings.rsstatusparagraph
+#, object-pascal-format
+msgid "Paragraph %d of %d, slot %d"
+msgstr "Paragraphe %d sur %d, position %d"
+
+#: uistrings.rsstatusselection
+msgid "(selection)"
+msgstr "(sélection)"
+
+#: uistrings.rsstatussheetcell
+#, object-pascal-format
+msgid "%s, sheet %d of %d"
+msgstr "%s, feuille %d sur %d"
+
+#: uistrings.rsstatuslabel
+#, object-pascal-format
+msgid "Label %d, sheet %d of %d"
+msgstr "Étiquette %d, feuille %d sur %d"
+
+#: uistrings.rsstatuspage
+#, object-pascal-format
+msgid "Page %d of %d"
+msgstr "Page %d sur %d"
+
+#: uistrings.rsdiscardchanges
+msgid "Discard the changes to this document?"
+msgstr "Abandonner les modifications de ce document ?"
+
+#: uistrings.rswelcomelanguage
+msgid "en-US"
+msgstr "fr-FR"
+
+#: uistrings.rswelcometitle
+msgid "Welcome"
+msgstr "Bienvenue"
+
+#: uistrings.rswelcomeheading
+msgid "Welcome to OpenWP"
+msgstr "Bienvenue dans OpenWP"
+
+#: uistrings.rswelcomemadeof
+msgid "The formatting you see above is made of "
+msgstr "La mise en forme que vous voyez ci-dessus est faite de "
+
+#: uistrings.rswelcomecodes
+msgid "codes"
+msgstr "codes"
+
+#: uistrings.rswelcomeclick
+msgid ". Click into the lower pane to see them, delete one, or double-click a code to change it."
+msgstr ". Cliquez dans le volet inférieur pour les voir, supprimez-en un, ou double-cliquez sur un code pour le modifier."
+
+#: uistrings.rswelcomekeys
+msgid "Ctrl+B, Ctrl+I, Ctrl+U format a selection. Ctrl+Z undoes. F11 hides the codes."
+msgstr "Ctrl+B, Ctrl+I, Ctrl+U mettent en forme une sélection. Ctrl+Z annule. F11 masque les codes."
+
+#: uistrings.rscannotopen
+#, object-pascal-format
+msgid "Cannot open %s"
+msgstr "Impossible d'ouvrir %s"
+
+#: uistrings.rscannotsave
+#, object-pascal-format
+msgid "Cannot save %s"
+msgstr "Impossible d'enregistrer %s"
+
+#: uistrings.rscannotexport
+#, object-pascal-format
+msgid "Cannot export %s"
+msgstr "Impossible d'exporter %s"
+
+#: uistrings.rsrepaired
+#, object-pascal-format
+msgid "%s was damaged and has been repaired."
+msgstr "%s était endommagé et a été réparé."
+
+#: uistrings.rsrepairedsave
+msgid "Save the document to store the repaired copy."
+msgstr "Enregistrez le document pour conserver la copie réparée."
+
+#: uistrings.rsrecovered
+#, object-pascal-format
+msgid "%s was damaged.  What could be read has been recovered."
+msgstr "%s était endommagé.  Ce qui a pu être lu a été récupéré."
+
+#: uistrings.rsrecoveredcheck
+msgid "Check the document before saving it; Save will ask for a name."
+msgstr "Vérifiez le document avant de l'enregistrer ; Enregistrer vous demandera un nom."
+
+#: uistrings.rsfilterallsupported
+msgid "All supported documents"
+msgstr "Tous les documents pris en charge"
+
+#: uistrings.rsfilteropenwp
+#, object-pascal-format
+msgid "OpenWP documents (*%s)"
+msgstr "Documents OpenWP (*%s)"
+
+#: uistrings.rsfilterodt
+#, object-pascal-format
+msgid "OpenDocument text (*%s)"
+msgstr "Texte OpenDocument (*%s)"
+
+#: uistrings.rsfilterwpdall
+#, object-pascal-format
+msgid "WordPerfect 5.x, 6 and later (*%s)"
+msgstr "WordPerfect 5.x, 6 et suivants (*%s)"
+
+#: uistrings.rsfilterwpd51
+#, object-pascal-format
+msgid "WordPerfect 5.1 (*%s)"
+msgstr "WordPerfect 5.1 (*%s)"
+
+#: uistrings.rsfilterdocx
+#, object-pascal-format
+msgid "Word (*%s)"
+msgstr "Word (*%s)"
+
+#: uistrings.rsfiltertext
+#, object-pascal-format
+msgid "Plain text (*%s)"
+msgstr "Texte brut (*%s)"
+
+#: uistrings.rsfilterprevious
+#, object-pascal-format
+msgid "Previous versions (*%s.bk1 ...)"
+msgstr "Versions précédentes (*%s.bk1 ...)"
+
+#: uistrings.rsfilterallfiles
+msgid "All files"
+msgstr "Tous les fichiers"
+
+#: uistrings.rsfilterpdf
+msgid "PDF files (*.pdf)"
+msgstr "Fichiers PDF (*.pdf)"
+
+#: uistrings.rsfilterpdffile
+msgid "PDF file (*.pdf)"
+msgstr "Fichier PDF (*.pdf)"
+
+#: uistrings.rsfilterpsfile
+msgid "PostScript file (*.ps)"
+msgstr "Fichier PostScript (*.ps)"
+
+#: uistrings.rsfilterpictures
+msgid "Pictures"
+msgstr "Images"
+
+#: uistrings.rssavedandcopied
+#, object-pascal-format
+msgid "Saved, and copied to %s"
+msgstr "Enregistré, et copié dans %s"
+
+#: uistrings.rscopyfailed
+#, object-pascal-format
+msgid "The document was saved, but the copy in %s could not be made."
+msgstr "Le document a été enregistré, mais la copie dans %s n'a pas pu être faite."
+
+#: uistrings.rssavednotcopied
+#, object-pascal-format
+msgid "Saved, but not copied: %s"
+msgstr "Enregistré, mais non copié : %s"
+
+#: uistrings.rsexportedpdf
+#, object-pascal-format
+msgid "Exported %d page(s) to %s"
+msgstr "%d page(s) exportée(s) vers %s"
+
+#: uistrings.rspdffailed
+#, object-pascal-format
+msgid "The PDF could not be written: %s"
+msgstr "Le PDF n'a pas pu être écrit : %s"
+
+#: uistrings.rsexportedto
+#, object-pascal-format
+msgid "Exported to %s"
+msgstr "Exporté vers %s"
+
+#: uistrings.rsexportedtext
+#, object-pascal-format
+msgid "Exported to %s (text only: formatting, page breaks and pictures are not written)"
+msgstr "Exporté vers %s (texte seul : la mise en forme, les sauts de page et les images ne sont pas écrits)"
+
+#: uistrings.rsexportedwpdlost
+#, object-pascal-format
+msgid "Exported to %s (%d character(s) without a WordPerfect equivalent became \"?\")"
+msgstr "Exporté vers %s (%d caractère(s) sans équivalent WordPerfect sont devenus \"?\")"
+
+#: uistrings.rscannotopenfiles
+msgid "OpenWP cannot open these files:"
+msgstr "OpenWP ne peut pas ouvrir ces fichiers :"
+
+#: uistrings.rstimedbackupmade
+#, object-pascal-format
+msgid "Timed backup made at %s"
+msgstr "Sauvegarde automatique faite à %s"
+
+#: uistrings.rstimedbackupfailed
+#, object-pascal-format
+msgid "The timed backup could not be made in %s"
+msgstr "La sauvegarde automatique n'a pas pu être faite dans %s"
+
+#: uistrings.rstimedbackup
+msgid "Timed backup"
+msgstr "Sauvegarde automatique"
+
+#: uistrings.rsanuntitleddocument
+msgid "an untitled document"
+msgstr "un document sans titre"
+
+#: uistrings.rsorphanbackup
+#, object-pascal-format
+msgid "OpenWP did not close normally last time.  A timed backup of %s was made at %s."
+msgstr "OpenWP ne s'est pas fermé normalement la dernière fois.  Une sauvegarde automatique de %s a été faite à %s."
+
+#: uistrings.rsorphananotheropen
+msgid "Another backup is open already.  Delete this one, or keep it for later?"
+msgstr "Une autre sauvegarde est déjà ouverte.  Supprimer celle-ci, ou la garder pour plus tard ?"
+
+#: uistrings.rsorphanask
+msgid "Open it now, delete it, or keep it for later?"
+msgstr "L'ouvrir maintenant, la supprimer, ou la garder pour plus tard ?"
+
+#: uistrings.rsopenit
+msgid "Open it"
+msgstr "L'ouvrir"
+
+#: uistrings.rsdeleteit
+msgid "Delete it"
+msgstr "La supprimer"
+
+#: uistrings.rskeepforlater
+msgid "Keep it for later"
+msgstr "La garder pour plus tard"
+
+#: uistrings.rsdesktopshortcut
+msgid "Desktop shortcut"
+msgstr "Raccourci sur le bureau"
+
+#: uistrings.rsshortcutlinux
+msgid "It puts OpenWP in your applications menu and on your desktop."
+msgstr "Il place OpenWP dans le menu des applications et sur le bureau."
+
+#: uistrings.rsshortcutwine
+msgid "OpenWP is running under Wine, so this makes a Linux shortcut (in your applications menu and on your desktop) that starts this Windows copy of OpenWP through Wine."
+msgstr "OpenWP fonctionne sous Wine : ceci crée donc un raccourci Linux (dans le menu des applications et sur le bureau) qui lance cette copie Windows d'OpenWP par Wine."
+
+#: uistrings.rsshortcutwindows
+msgid "It puts an OpenWP shortcut on your desktop."
+msgstr "Il place un raccourci vers OpenWP sur le bureau."
+
+#: uistrings.rsshortcutoffer
+msgid "OpenWP has no desktop shortcut.  Create one now?"
+msgstr "OpenWP n'a pas de raccourci sur le bureau.  En créer un maintenant ?"
+
+#: uistrings.rsshortcutnoask
+msgid "If you choose No, OpenWP will not ask again; File > Create desktop shortcut makes one at any time."
+msgstr "Si vous choisissez Non, OpenWP ne redemandera pas ; Fichier > Créer un raccourci sur le bureau en crée un à tout moment."
+
+#: uistrings.rsshortcutmade
+msgid "The shortcut has been made."
+msgstr "Le raccourci a été créé."
+
+#: uistrings.rsshortcuttryagain
+msgid "You can try again from File > Create desktop shortcut."
+msgstr "Vous pouvez réessayer avec Fichier > Créer un raccourci sur le bureau."
+
+#: uistrings.rsshortcutexists
+msgid "OpenWP already has a desktop shortcut.  Make it again?"
+msgstr "OpenWP a déjà un raccourci sur le bureau.  Le recréer ?"
+
+#: uistrings.rsmakeitagain
+msgid "Make it again"
+msgstr "Le recréer"
+
+#: uistrings.rsshortcutnohome
+msgid "Your home folder could not be found."
+msgstr "Votre dossier personnel est introuvable."
+
+#: uistrings.rsshortcutnoprogram
+msgid "The program's own location could not be found."
+msgstr "L'emplacement du programme lui-même est introuvable."
+
+#: uistrings.rsshortcutnotwritten
+msgid "The shortcut could not be written."
+msgstr "Le raccourci n'a pas pu être écrit."
+
+#: uistrings.rsshortcutwritten
+msgid "Written:"
+msgstr "Écrit :"
+
+#: uistrings.rsshortcutnodesktop
+msgid "The desktop folder could not be found."
+msgstr "Le dossier du bureau est introuvable."
+
+#: uistrings.rsshortcutnotsaved
+msgid "The shortcut could not be saved on the desktop:"
+msgstr "Le raccourci n'a pas pu être enregistré sur le bureau :"
+
+#: uistrings.rsshortcutnotmade
+#, object-pascal-format
+msgid "The shortcut could not be made: %s"
+msgstr "Le raccourci n'a pas pu être créé : %s"
+
+#: uistrings.rscannotcreatefolder
+msgid "cannot create the folder"
+msgstr "impossible de créer le dossier"
+
+#: uistrings.rsnewpagenumber
+msgid "New Page Number"
+msgstr "Nouveau numéro de page"
+
+#: uistrings.rsnumberthispage
+msgid "Number this page (and count on from it):"
+msgstr "Numéro de cette page (la suite continue à partir de lui) :"
+
+#: uistrings.rswholenumber1
+msgid "Please enter a whole number of 1 or more."
+msgstr "Saisissez un nombre entier égal ou supérieur à 1."
+
+#: uistrings.rspagesetup
+msgid "Page setup"
+msgstr "Mise en page"
+
+#: uistrings.rspagesetuppaper
+msgid "Paper (letter, a4, legal)"
+msgstr "Papier (letter, a4, legal)"
+
+#: uistrings.rspagesetuporientation
+msgid "Orientation (portrait, landscape)"
+msgstr "Orientation (portrait, landscape = paysage)"
+
+#: uistrings.rspagesetupleft
+msgid "Left margin (inches, or with cm or mm)"
+msgstr "Marge gauche (pouces, ou avec cm ou mm)"
+
+#: uistrings.rspagesetupright
+msgid "Right margin"
+msgstr "Marge droite"
+
+#: uistrings.rspagesetuptop
+msgctxt "uistrings.rspagesetuptop"
+msgid "Top margin"
+msgstr "Marge du haut"
+
+#: uistrings.rspagesetupbottom
+msgid "Bottom margin"
+msgstr "Marge du bas"
+
+#: uistrings.rspapermustbe
+msgid "Paper must be letter, a4 or legal."
+msgstr "Le papier doit être letter, a4 ou legal."
+
+#: uistrings.rsorientationmustbe
+msgid "Orientation must be portrait or landscape."
+msgstr "L'orientation doit être portrait ou landscape."
+
+#: uistrings.rsmarginsinches
+msgid "Please enter each margin in inches (1), or with a unit: 2.5cm, 25mm, 72pt."
+msgstr "Saisissez chaque marge en pouces (1), ou avec une unité : 2.5cm, 25mm, 72pt."
+
+#: uistrings.rsmarginsnoroom
+msgid "The margins leave no room for text on that paper."
+msgstr "Ces marges ne laissent pas de place pour le texte sur ce papier."
+
+#: uistrings.rscolumns
+msgctxt "uistrings.rscolumns"
+msgid "Columns"
+msgstr "Colonnes"
+
+#: uistrings.rscolumnsnumber
+msgid "Number of columns (1 ends columns)"
+msgstr "Nombre de colonnes (1 termine les colonnes)"
+
+#: uistrings.rscolumnsspace
+msgid "Space between columns (inches)"
+msgstr "Espace entre les colonnes (pouces)"
+
+#: uistrings.rscolumnsbalanced
+msgid "Balanced: even lengths at the end (yes, no)"
+msgstr "Équilibrées : longueurs égales à la fin (yes = oui, no = non)"
+
+#: uistrings.rscolumnsrange
+#, object-pascal-format
+msgid "Please enter a number of columns from 1 to %d."
+msgstr "Saisissez un nombre de colonnes de 1 à %d."
+
+#: uistrings.rscolumnsspacebad
+msgid "Please enter the space between columns as a number of inches."
+msgstr "Saisissez l'espace entre les colonnes en nombre de pouces."
+
+#: uistrings.rscolumnsbalancedbad
+msgid "Please enter yes or no for balanced columns."
+msgstr "Saisissez yes ou no pour les colonnes équilibrées."
+
+#: uistrings.rsdocumentinformation
+msgid "Document Information"
+msgstr "Informations sur le document"
+
+#: uistrings.rsinfowords
+msgid "Words"
+msgstr "Mots"
+
+#: uistrings.rsinfocharacters
+msgid "Characters"
+msgstr "Caractères"
+
+#: uistrings.rsinfocharactersnospaces
+msgid "Characters without spaces"
+msgstr "Caractères sans les espaces"
+
+#: uistrings.rsinfoparagraphs
+msgid "Paragraphs"
+msgstr "Paragraphes"
+
+#: uistrings.rsinfopages
+msgid "Pages"
+msgstr "Pages"
+
+#: uistrings.rsinfofootnotes
+msgid "Footnotes"
+msgstr "Notes de bas de page"
+
+#: uistrings.rsinfowordsinfootnotes
+msgid "Words in footnotes"
+msgstr "Mots dans les notes de bas de page"
+
+#: uistrings.rsinfoinselection
+msgid "In the selection:"
+msgstr "Dans la sélection :"
+
+#: uistrings.rsinfolegalfiling
+msgid "Marked as a legal filing: Make It Fit is off."
+msgstr "Marqué comme acte de procédure : Ajuster à la taille est désactivé."
+
+#: uistrings.rsfindreplace
+msgid "Find and replace"
+msgstr "Rechercher et remplacer"
+
+#: uistrings.rsfindfind
+msgid "Find:"
+msgstr "Rechercher :"
+
+#: uistrings.rsfindreplacewith
+msgid "Replace with:"
+msgstr "Remplacer par :"
+
+#: uistrings.rsfindmatchcase
+msgid "Match &case"
+msgstr "Respecter la &casse"
+
+#: uistrings.rsfindwholeword
+msgid "&Whole word"
+msgstr "Mot &entier"
+
+#: uistrings.rsfindnext
+msgctxt "uistrings.rsfindnext"
+msgid "Find &next"
+msgstr "Rechercher le &suivant"
+
+#: uistrings.rsfindprevious
+msgid "Find &previous"
+msgstr "Rechercher le &précédent"
+
+#: uistrings.rsfindreplacebtn
+msgid "&Replace"
+msgstr "&Remplacer"
+
+#: uistrings.rsfindreplaceall
+msgid "Replace &all"
+msgstr "Remplacer &tout"
+
+#: uistrings.rsnotfound
+msgid "Not found"
+msgstr "Introuvable"
+
+#: uistrings.rsreplaced
+msgid "Replaced"
+msgstr "Remplacé"
+
+#: uistrings.rsnreplaced
+#, object-pascal-format
+msgid "%d replaced"
+msgstr "%d remplacement(s)"
+
+#: uistrings.rsspelling
+msgctxt "uistrings.rsspelling"
+msgid "Spelling"
+msgstr "Orthographe"
+
+#: uistrings.rsnodictionaries
+msgid "No spelling dictionaries were found.  Put a pair of Hunspell files (such as en_US.aff and en_US.dic) in a folder called \"dict\" next to the program."
+msgstr "Aucun dictionnaire orthographique n'a été trouvé.  Placez une paire de fichiers Hunspell (comme fr_FR.aff et fr_FR.dic) dans un dossier nommé \"dict\" à côté du programme."
+
+#: uistrings.rsnodictionariesunix
+msgid "No spelling dictionaries were found.  Put a pair of Hunspell files (such as en_US.aff and en_US.dic) in a folder called \"dict\" next to the program, or install a hunspell dictionary package (such as hunspell-en-us)."
+msgstr "Aucun dictionnaire orthographique n'a été trouvé.  Placez une paire de fichiers Hunspell (comme fr_FR.aff et fr_FR.dic) dans un dossier nommé \"dict\" à côté du programme, ou installez un paquet de dictionnaire hunspell (comme hunspell-fr)."
+
+#: uistrings.rsdictionarynotloaded
+msgid "The dictionary could not be loaded."
+msgstr "Le dictionnaire n'a pas pu être chargé."
+
+#: uistrings.rspersonalnotread
+#, object-pascal-format
+msgid "The personal dictionary could not be read: %s"
+msgstr "Le dictionnaire personnel n'a pas pu être lu : %s"
+
+#: uistrings.rspersonalnotsaved
+#, object-pascal-format
+msgid "The word could not be saved in the personal dictionary: %s"
+msgstr "Le mot n'a pas pu être enregistré dans le dictionnaire personnel : %s"
+
+#: uistrings.rsonewordchecked
+msgid "1 word checked"
+msgstr "1 mot vérifié"
+
+#: uistrings.rswordschecked
+#, object-pascal-format
+msgid "%d words checked"
+msgstr "%d mots vérifiés"
+
+#: uistrings.rsonechanged
+msgid ", 1 changed"
+msgstr ", 1 modifié"
+
+#: uistrings.rsnchangedsuffix
+#, object-pascal-format
+msgid ", %d changed"
+msgstr ", %d modifiés"
+
+#: uistrings.rsnchanged
+#, object-pascal-format
+msgid "%d changed"
+msgstr "%d modifiés"
+
+#: uistrings.rsspellingcomplete
+#, object-pascal-format
+msgid "Spelling check complete: %s."
+msgstr "Vérification orthographique terminée : %s."
+
+#: uistrings.rsselectionchecked
+#, object-pascal-format
+msgid "Selection checked: %s."
+msgstr "Sélection vérifiée : %s."
+
+#: uistrings.rsspellchange
+msgid "&Change"
+msgstr "&Changer"
+
+#: uistrings.rsspellchangeall
+msgid "Change a&ll"
+msgstr "Changer t&out"
+
+#: uistrings.rsspellskip
+msgid "&Skip"
+msgstr "&Ignorer"
+
+#: uistrings.rsspellskipall
+msgid "Skip all"
+msgstr "Ignorer tout"
+
+#: uistrings.rsspelladd
+msgid "&Add to dictionary"
+msgstr "&Ajouter au dictionnaire"
+
+#: uistrings.rsnotindictionary
+msgid "Not in dictionary:"
+msgstr "Absent du dictionnaire :"
+
+#: uistrings.rsspellin
+#, object-pascal-format
+msgid "In %s:"
+msgstr "Dans %s :"
+
+#: uistrings.rschangeto
+msgid "Change &to:"
+msgstr "Changer &en :"
+
+#: uistrings.rssuggestions
+msgid "Suggestio&ns:"
+msgstr "Sug&gestions :"
+
+#: uistrings.rsdictionary
+msgid "&Dictionary:"
+msgstr "&Dictionnaire :"
+
+#: uistrings.rsskipcapitals
+msgid "Skip words in CA&PITALS"
+msgstr "Ignorer les mots en &MAJUSCULES"
+
+#: uistrings.rscannotprint
+msgid "Cannot print"
+msgstr "Impossible d'imprimer"
+
+#: uistrings.rsprinttofile
+msgid "Print to File"
+msgstr "Imprimer dans un fichier"
+
+#: uistrings.rsprint
+msgid "Print"
+msgstr "Imprimer"
+
+#: uistrings.rsprinttofileitem
+msgid "Print to file (PDF or PostScript)..."
+msgstr "Imprimer dans un fichier (PDF ou PostScript)..."
+
+#: uistrings.rsprinter
+msgid "Printer:"
+msgstr "Imprimante :"
+
+#: uistrings.rssystemdefault
+msgid "System default"
+msgstr "Imprimante par défaut du système"
+
+#: uistrings.rsnoprinters
+msgid "No printers were found.  Choose Print to file, or the system default (if there is no print command the PDF opens in your viewer)."
+msgstr "Aucune imprimante n'a été trouvée.  Choisissez Imprimer dans un fichier, ou l'imprimante par défaut du système (s'il n'y a pas de commande d'impression, le PDF s'ouvre dans votre visionneuse)."
+
+#: uistrings.rscopies
+msgid "Copies:"
+msgstr "Copies :"
+
+#: uistrings.rscannotprintthrough
+#, object-pascal-format
+msgid "OpenWP cannot print through \"%s\"; choose a printer or Print to File."
+msgstr "OpenWP ne peut pas imprimer par \"%s\" ; choisissez une imprimante ou Imprimer dans un fichier."
+
+#: uistrings.rsfont
+msgctxt "uistrings.rsfont"
+msgid "Font"
+msgstr "Police"
+
+#: uistrings.rsfonttype
+msgid "Font (type to jump to a name):"
+msgstr "Police (tapez pour aller à un nom) :"
+
+#: uistrings.rsfontsize
+#, object-pascal-format
+msgid "Size (e.g. 10.25pt, 150%):"
+msgstr "Taille (ex. 10.25pt, 150%) :"
+
+#: uistrings.rsfontpreview
+msgid "AaBbYyZz  0123456789"
+msgstr "AaBbÉéÇçÀà  0123456789"
+
+#: uistrings.rsnotasizelong
+#, object-pascal-format
+msgid "That is not a size. Use a number of points (14pt) or a percentage (150%)."
+msgstr "Ce n'est pas une taille. Utilisez un nombre de points (14pt) ou un pourcentage (150%)."
+
+#: uistrings.rsmakeitfit
+msgctxt "uistrings.rsmakeitfit"
+msgid "Make It Fit"
+msgstr "Ajuster à la taille"
+
+#: uistrings.rscannotfit
+msgid "Cannot make the document fit"
+msgstr "Impossible d'ajuster le document"
+
+#: uistrings.rslanguage
+msgctxt "uistrings.rslanguage"
+msgid "Language"
+msgstr "Langue"
+
+#: uistrings.rslanguagetagexample
+msgid "Language tag, for example en-US or he-IL:"
+msgstr "Code de langue, par exemple fr-FR ou he-IL :"
+
+#: uistrings.rsredundantremoved
+#, object-pascal-format
+msgid "%d redundant code(s) removed."
+msgstr "%d code(s) redondant(s) supprimé(s)."
+
+#: uistrings.rsstartnumberingat
+msgid "Start numbering at"
+msgstr "Commencer la numérotation à"
+
+#: uistrings.rsstartnumberingprompt
+msgid ""
+"Number for this paragraph's item (the items after it count on from there;\n"
+"0 removes a restart):"
+msgstr ""
+"Numéro de l'élément de ce paragraphe (les éléments suivants continuent à partir de là ;\n"
+"0 supprime un redémarrage) :"
+
+#: uistrings.rswholenumber0
+msgid "Please enter a whole number, 0 or more."
+msgstr "Saisissez un nombre entier, 0 ou plus."
+
+#: uistrings.rsoutlinestyle
+msgctxt "uistrings.rsoutlinestyle"
+msgid "Outline style"
+msgstr "Style de plan"
+
+#: uistrings.rsoutlinestyleask
+msgid "How should the numbered items of this list or outline be numbered?"
+msgstr "Comment numéroter les éléments numérotés de cette liste ou de ce plan ?"
+
+#: uistrings.rsoutlineparagraph
+msgctxt "uistrings.rsoutlineparagraph"
+msgid "Paragraph"
+msgstr "Paragraphe"
+
+#: uistrings.rsoutlineoutline
+msgid "Outline"
+msgstr "Plan"
+
+#: uistrings.rsoutlinelegal
+msgid "Legal"
+msgstr "Juridique"
+
+#: uistrings.rsoutlineparagraphsample
+msgid "Paragraph:  1.  a.  i.  (1)  (a)  (i)  1)  a)  i)"
+msgstr "Paragraphe :  1.  a.  i.  (1)  (a)  (i)  1)  a)  i)"
+
+#: uistrings.rsoutlineoutlinesample
+msgid "Outline:  I.  A.  1.  a.  (1)  (a)  i)  a)  1)"
+msgstr "Plan :  I.  A.  1.  a.  (1)  (a)  i)  a)  1)"
+
+#: uistrings.rsoutlinelegalsample
+msgid "Legal:  1   1.1   1.1.1   1.1.1.1 ..."
+msgstr "Juridique :  1   1.1   1.1.1   1.1.1.1 ..."
+
+#: uistrings.rsnotinnumberedlist
+msgid "Put the cursor in a numbered list or outline first (Lists > Numbered list starts one)."
+msgstr "Placez d'abord le curseur dans une liste numérotée ou un plan (Listes > Liste numérotée en commence une)."
+
+#: uistrings.rscannotsetindent
+msgid "Cannot set the indent"
+msgstr "Impossible d'appliquer le retrait"
+
+#: uistrings.rsparagraph
+msgctxt "uistrings.rsparagraph"
+msgid "Paragraph"
+msgstr "Paragraphe"
+
+#: uistrings.rsparaleft
+msgid "LeftInd indent (points)"
+msgstr "Retrait gauche (points)"
+
+#: uistrings.rspararight
+msgid "RightInd indent (points)"
+msgstr "Retrait droit (points)"
+
+#: uistrings.rsparafirst
+msgid "FirstInd line indent (points, may be negative)"
+msgstr "Retrait de première ligne (points, peut être négatif)"
+
+#: uistrings.rsparabefore
+msgid "Space before (points)"
+msgstr "Espace avant (points)"
+
+#: uistrings.rsparaafter
+msgid "Space after (points)"
+msgstr "Espace après (points)"
+
+#: uistrings.rsparalinespacing
+msgid "Line spacing (1 = single)"
+msgstr "Interligne (1 = simple)"
+
+#: uistrings.rsparabad
+msgid "Please enter numbers (with a dot for decimals); indents and spacing cannot be negative and line spacing must be above zero."
+msgstr "Saisissez des nombres (avec un point pour les décimales) ; les retraits et les espacements ne peuvent pas être négatifs et l'interligne doit être supérieur à zéro."
+
+#: uistrings.rstabset
+msgid "Tab Set"
+msgstr "Tabulations"
+
+#: uistrings.rschangetabset
+msgid "Change Tab Set"
+msgstr "Modifier les tabulations"
+
+#: uistrings.rstabsethelp
+msgid ""
+"Tab stops in decimal inches from the left margin, e.g.  0.5  1.5C  3R.  4.5D\n"
+"Types: L left (default), C centre, R right, D decimal;  a final . adds a dot leader.\n"
+"Add  every 0.5  for stops that repeat after the last one.  \"default\" clears the set."
+msgstr ""
+"Taquets de tabulation en pouces décimaux depuis la marge gauche, ex.  0.5  1.5C  3R.  4.5D\n"
+"Types : L gauche (par défaut), C centré, R droite, D décimal ;  un . final ajoute des points de suite.\n"
+"Ajoutez  every 0.5  pour des taquets qui se répètent après le dernier.  \"default\" efface le jeu."
+
+#: uistrings.rstabsetbadinput
+msgid "Please enter positions in inches, each optionally followed by L, C, R or D and a dot for a leader, for example:  0.5 1.5C 3R. every 0.5"
+msgstr "Saisissez des positions en pouces, chacune éventuellement suivie de L, C, R ou D et d'un point pour les points de suite, par exemple :  0.5 1.5C 3R. every 0.5"
+
+#: uistrings.rsundofont
+msgctxt "uistrings.rsundofont"
+msgid "Font"
+msgstr "Police"
+
+#: uistrings.rsundolabelform
+msgid "Label or envelope form"
+msgstr "Gabarit d'étiquettes ou d'enveloppe"
+
+#: uistrings.rsundopostnet
+msgctxt "uistrings.rsundopostnet"
+msgid "Insert PostNet barcode"
+msgstr "Insérer un code-barres PostNet"
+
+#: uistrings.rsundoparagraphformat
+msgctxt "uistrings.rsundoparagraphformat"
+msgid "Paragraph format"
+msgstr "Format de paragraphe"
+
+#: uistrings.rscustomlabelsheet
+msgid "Custom label sheet (inches)"
+msgstr "Feuille d'étiquettes personnalisée (pouces)"
+
+#: uistrings.rssheetwidth
+msgid "Sheet width"
+msgstr "Largeur de la feuille"
+
+#: uistrings.rssheetheight
+msgid "Sheet height"
+msgstr "Hauteur de la feuille"
+
+#: uistrings.rslabelwidth
+msgid "Label width"
+msgstr "Largeur de l'étiquette"
+
+#: uistrings.rslabelheight
+msgid "Label height"
+msgstr "Hauteur de l'étiquette"
+
+#: uistrings.rslabelsacross
+msgid "Labels across"
+msgstr "Étiquettes en largeur"
+
+#: uistrings.rslabelsdown
+msgid "Labels down"
+msgstr "Étiquettes en hauteur"
+
+#: uistrings.rslabelleftmargin
+msgid "Left margin (sheet edge to first label)"
+msgstr "Marge gauche (du bord de la feuille à la première étiquette)"
+
+#: uistrings.rslabeltopmargin
+msgctxt "uistrings.rslabeltopmargin"
+msgid "Top margin"
+msgstr "Marge du haut"
+
+#: uistrings.rslabelhpitch
+msgid "Horizontal pitch (left edge to next left edge)"
+msgstr "Pas horizontal (d'un bord gauche au suivant)"
+
+#: uistrings.rslabelvpitch
+msgid "Vertical pitch (top edge to next top edge)"
+msgstr "Pas vertical (d'un bord supérieur au suivant)"
+
+#: uistrings.rslabelinside
+msgid "Space kept free inside every label"
+msgstr "Espace laissé libre dans chaque étiquette"
+
+#: uistrings.rslabelsbadnumbers
+msgid "Please enter numbers (with a dot for decimals); none may be negative."
+msgstr "Saisissez des nombres (avec un point pour les décimales) ; aucun ne peut être négatif."
+
+#: uistrings.rslabelsbadcounts
+msgid "Labels across and down must be whole numbers of at least 1."
+msgstr "Les nombres d'étiquettes en largeur et en hauteur doivent être des entiers d'au moins 1."
+
+#: uistrings.rscustomlabels
+#, object-pascal-format
+msgid "Custom labels %s\" x %s\""
+msgstr "Étiquettes personnalisées %s\" x %s\""
+
+#: uistrings.rslabelsdonotfit
+msgid "Those measurements do not fit on the sheet."
+msgstr "Ces mesures ne tiennent pas sur la feuille."
+
+#: uistrings.rscannotinsert
+#, object-pascal-format
+msgid "Cannot insert %s"
+msgstr "Impossible d'insérer %s"
+
+#: uistrings.rsinsertpostnet
+msgctxt "uistrings.rsinsertpostnet"
+msgid "Insert PostNet barcode"
+msgstr "Insérer un code-barres PostNet"
+
+#: uistrings.rspostnetdigits
+msgid "ZIP, ZIP+4 or ZIP+4 and delivery point (5, 9 or 11 digits):"
+msgstr "ZIP, ZIP+4 ou ZIP+4 et point de livraison (5, 9 ou 11 chiffres) :"
+
+#: uistrings.rspostnetbad
+msgid "Enter 5, 9 or 11 digits, for example 90210 or 90210-1234."
+msgstr "Saisissez 5, 9 ou 11 chiffres, par exemple 90210 ou 90210-1234."
+
+#: uistrings.rscannotinsertbarcode
+msgid "Cannot insert the barcode"
+msgstr "Impossible d'insérer le code-barres"
+
+#: uistrings.rscaretaftergraphic
+msgid "Put the caret just after a graphic first."
+msgstr "Placez d'abord le curseur juste après une image."
+
+#: uistrings.rscaretincell
+msgid "Put the caret in a table cell first."
+msgstr "Placez d'abord le curseur dans une cellule de tableau."
+
+#: uistrings.rstableintable
+msgid "The caret is in a table already; a table cannot go inside another."
+msgstr "Le curseur est déjà dans un tableau ; un tableau ne peut pas aller dans un autre."
+
+#: uistrings.rsdeletetable
+msgctxt "uistrings.rsdeletetable"
+msgid "Delete table"
+msgstr "Supprimer le tableau"
+
+#: uistrings.rsdeletetableask
+msgid "Delete the whole table and its text?"
+msgstr "Supprimer tout le tableau et son texte ?"
+
+#: uistrings.rssideshelp
+msgid "\"all\", \"none\", or the sides as letters: L left, T top, R right, B bottom"
+msgstr "\"all\" (tous), \"none\" (aucun), ou les côtés en lettres : L gauche, T haut, R droite, B bas"
+
+#: uistrings.rscreatetable
+msgctxt "uistrings.rscreatetable"
+msgid "Create table"
+msgstr "Créer un tableau"
+
+#: uistrings.rstablecolumns
+#, object-pascal-format
+msgid "Columns (1 to %d)"
+msgstr "Colonnes (1 à %d)"
+
+#: uistrings.rstablerows
+msgid "Rows"
+msgstr "Lignes"
+
+#: uistrings.rstablelines
+#, object-pascal-format
+msgid "Lines around every cell: %s"
+msgstr "Traits autour de chaque cellule : %s"
+
+#: uistrings.rstablerowsrange
+msgid "Please enter a number of rows from 1 to 1000."
+msgstr "Saisissez un nombre de lignes de 1 à 1000."
+
+#: uistrings.rstablelinesbad
+#, object-pascal-format
+msgid "Please enter the lines as %s."
+msgstr "Saisissez les traits sous la forme %s."
+
+#: uistrings.rstable
+msgctxt "uistrings.rstable"
+msgid "Table"
+msgstr "Tableau"
+
+#: uistrings.rstablewidths
+#, object-pascal-format
+msgid "Widths of the %d columns (inches, separated by spaces)"
+msgstr "Largeurs des %d colonnes (pouces, séparées par des espaces)"
+
+#: uistrings.rstablewidthscount
+#, object-pascal-format
+msgid "Please enter %d widths. To add or remove a column, use Table > Insert column or Delete column."
+msgstr "Saisissez %d largeurs. Pour ajouter ou supprimer une colonne, utilisez Tableau > Insérer une colonne ou Supprimer la colonne."
+
+#: uistrings.rstablewidthbad
+msgid "Please enter each width as a number of inches, such as 1.5."
+msgstr "Saisissez chaque largeur en nombre de pouces, par exemple 1.5."
+
+#: uistrings.rscelllines
+msgctxt "uistrings.rscelllines"
+msgid "Cell lines"
+msgstr "Traits de la cellule"
+
+#: uistrings.rscelllinesprompt
+#, object-pascal-format
+msgid "Lines of this cell: \"table\" (as the table says), %s"
+msgstr "Traits de cette cellule : \"table\" (comme le dit le tableau), %s"
+
+#: uistrings.rscelllinesbad
+#, object-pascal-format
+msgid "Please enter \"table\" or %s."
+msgstr "Saisissez \"table\" ou %s."
+
+#: uistrings.rsunknownwidgetset
+msgid "unknown widgetset"
+msgstr "jeu de widgets inconnu"
+
+#: uistrings.rslicensetitle
+#, object-pascal-format
+msgid "%s License"
+msgstr "Licence de %s"
+
+#: uistrings.rsprivacytitle
+#, object-pascal-format
+msgid "%s Privacy Policy"
+msgstr "Politique de confidentialité de %s"
+
+#: uistrings.rssettingsfile
+msgid "Settings file"
+msgstr "Fichier de paramètres"
+
+#: uistrings.rssettingsnotcreated
+msgid "The settings file could not be created:"
+msgstr "Le fichier de paramètres n'a pas pu être créé :"
+
+#: uistrings.rssettingsnotsaved
+msgid "The settings file could not be saved:"
+msgstr "Le fichier de paramètres n'a pas pu être enregistré :"
+
+#: uistrings.rssettingssaveask
+msgid "Save the changes to the settings file?"
+msgstr "Enregistrer les modifications du fichier de paramètres ?"
+
+#: uistrings.rssettingscaption
+#, object-pascal-format
+msgid "Settings file - %s"
+msgstr "Fichier de paramètres - %s"
+
+#: uistrings.rssettingschanged
+#, object-pascal-format
+msgid "Changed - %s"
+msgstr "Modifié - %s"
+
+#: uistrings.rssettingssave
+msgctxt "uistrings.rssettingssave"
+msgid "&Save"
+msgstr "&Enregistrer"
+
+#: uistrings.rssettingsnote
+msgid "This is the file where OpenWP remembers its settings.  Changes take effect when you press Save (Ctrl+S).  The window's size and place, the zoom and the view are written again when OpenWP closes."
+msgstr "C'est le fichier où OpenWP retient ses paramètres.  Les modifications prennent effet quand vous appuyez sur Enregistrer (Ctrl+S).  La taille et la position de la fenêtre, le zoom et l'affichage sont réécrits à la fermeture d'OpenWP."
+
+#: uistrings.rsabouttitle
+#, object-pascal-format
+msgid "About %s"
+msgstr "À propos de %s"
+
+#: uistrings.rsaboutinspired
+msgid "Inspired by WordPerfect: the formatting instructions are part of the document, and Reveal Codes shows them."
+msgstr "Inspiré de WordPerfect : les instructions de mise en forme font partie du document, et Afficher les codes les montre."
+
+#: uistrings.rsaboutbuilt
+#, object-pascal-format
+msgid "Built with Free Pascal %s for %s and the Lazarus LCL (%s)."
+msgstr "Compilé avec Free Pascal %s pour %s et la LCL de Lazarus (%s)."
+
+#: uistrings.rsaboutmemory
+#, object-pascal-format
+msgid "Total allocated memory: %s (heap obtained from the system: %s)"
+msgstr "Mémoire allouée au total : %s (tas obtenu du système : %s)"
+
+#: uistrings.rsheadera
+msgctxt "uistrings.rsheadera"
+msgid "Header A"
+msgstr "En-tête A"
+
+#: uistrings.rsheaderb
+msgctxt "uistrings.rsheaderb"
+msgid "Header B"
+msgstr "En-tête B"
+
+#: uistrings.rsfootera
+msgctxt "uistrings.rsfootera"
+msgid "Footer A"
+msgstr "Pied de page A"
+
+#: uistrings.rsfooterb
+msgctxt "uistrings.rsfooterb"
+msgid "Footer B"
+msgstr "Pied de page B"
+
+#: uistrings.rshfdiscontinued
+#, object-pascal-format
+msgid "%s is discontinued here; delete the code to print it again."
+msgstr "%s est interrompu ici ; supprimez le code pour l'imprimer à nouveau."
+
+#: uistrings.rsfootnote
+msgid "Footnote"
+msgstr "Note de bas de page"
+
+#: uistrings.rsheaderfooter
+msgid "Header/Footer"
+msgstr "En-tête/pied de page"
+
+#: uistrings.rswhichheaderfooter
+msgid "Which header or footer:"
+msgstr "Quel en-tête ou pied de page :"
+
+#: uistrings.rshfalready
+#, object-pascal-format
+msgid "%s is already in the document.  Edit it, start a new one at the cursor, or stop printing it from the cursor on?"
+msgstr "%s est déjà dans le document.  Le modifier, en commencer un nouveau au curseur, ou cesser de l'imprimer à partir du curseur ?"
+
+#: uistrings.rshfedit
+msgid "Edit"
+msgstr "Modifier"
+
+#: uistrings.rshfnewhere
+msgid "New here"
+msgstr "Nouveau ici"
+
+#: uistrings.rshfdiscontinuehere
+msgid "Discontinue here"
+msgstr "Interrompre ici"
+
+#: uistrings.rshfcreateask
+#, object-pascal-format
+msgid "Create %s at the cursor?  It prints from this page on, or from the next page when text comes before it on this page."
+msgstr "Créer %s au curseur ?  Il s'imprime à partir de cette page, ou de la suivante si du texte le précède sur cette page."
+
+#: uistrings.rshfcreate
+msgid "Create"
+msgstr "Créer"
+
+#: uistrings.rsnofootnotehere
+msgid "There is no footnote in this paragraph."
+msgstr "Il n'y a pas de note de bas de page dans ce paragraphe."
+
+#: uistrings.rschangecode
+msgctxt "uistrings.rschangecode"
+msgid "Change code"
+msgstr "Modifier le code"
+
+#: uistrings.rsonoff
+#, object-pascal-format
+msgid "%s (on or off):"
+msgstr "%s (on ou off) :"
+
+#: uistrings.rsenteronoff
+msgid "Please enter \"on\" or \"off\"."
+msgstr "Saisissez \"on\" ou \"off\"."
+
+#: uistrings.rsfontfamily
+msgid "Font family:"
+msgstr "Famille de police :"
+
+#: uistrings.rssizeshort
+#, object-pascal-format
+msgid "Size (14pt or 150%):"
+msgstr "Taille (14pt ou 150%) :"
+
+#: uistrings.rsnotasize
+msgid "That is not a size."
+msgstr "Ce n'est pas une taille."
+
+#: uistrings.rsalignmentprompt
+msgid "Alignment (start, left, center, right, justify):"
+msgstr "Alignement (start, left, center, right, justify) :"
+
+#: uistrings.rsalignmentbad
+msgid "Please enter start, left, center, right or justify."
+msgstr "Saisissez start, left, center, right ou justify."
+
+#: uistrings.rstablecodenothing
+msgid "This table code has nothing to change. Use the Table menu to add or remove rows and columns."
+msgstr "Ce code de tableau n'a rien à modifier. Utilisez le menu Tableau pour ajouter ou supprimer des lignes et des colonnes."
+
+#: uistrings.rsuseformatmenu
+msgid "Use the Format menu (Paragraph, Page setup) to change this code, or delete it in the Reveal Codes pane."
+msgstr "Utilisez le menu Format (Paragraphe, Mise en page) pour modifier ce code, ou supprimez-le dans le volet des codes."
+
+#: uistrings.rslanguagetag
+msgid "Language tag:"
+msgstr "Code de langue :"
+
+#: uistrings.rsdirectionprompt
+msgid "Direction (ltr or rtl):"
+msgstr "Direction (ltr ou rtl) :"
+
+#: uistrings.rsdirectionbad
+msgid "Please enter \"ltr\" or \"rtl\"."
+msgstr "Saisissez \"ltr\" ou \"rtl\"."
+
+#: uistrings.rschangelistcode
+msgid "Change list code"
+msgstr "Modifier le code de liste"
+
+#: uistrings.rslistcodeprompt
+msgid ""
+"List: \"bullet 1\", \"number 2\", \"body 2\" (style and level 1 to 9),\n"
+"\"number 1 legal\" (scheme: paragraph, outline or legal),\n"
+"\"number 1 start 5\" (restart at 5) or \"none\" (end the list):"
+msgstr ""
+"Liste : \"bullet 1\", \"number 2\", \"body 2\" (style et niveau de 1 à 9),\n"
+"\"number 1 legal\" (schéma : paragraph, outline ou legal),\n"
+"\"number 1 start 5\" (redémarre à 5) ou \"none\" (termine la liste) :"
+
+#: uistrings.rslistcodebad
+msgid "Please enter for example \"bullet 1\", \"number 2 outline\", \"number 1 start 5\", \"body 2\" or \"none\"."
+msgstr "Saisissez par exemple \"bullet 1\", \"number 2 outline\", \"number 1 start 5\", \"body 2\" ou \"none\"."
+
+#: uistrings.rspagenumbernothing
+msgid "A page number code has nothing to change. Delete it to remove the number."
+msgstr "Un code de numéro de page n'a rien à modifier. Supprimez-le pour retirer le numéro."
+
+#: uistrings.rscodenothingprint
+msgid "This code has nothing to change. Delete it to print the number again."
+msgstr "Ce code n'a rien à modifier. Supprimez-le pour imprimer à nouveau le numéro."
+
+#: uistrings.rspagebreaknothing
+msgid "A page break has nothing to change. Delete it to remove the break."
+msgstr "Un saut de page n'a rien à modifier. Supprimez-le pour retirer le saut."
+
+#: uistrings.rscolumnbreaknothing
+msgid "A column break has nothing to change. Delete it to remove the break."
+msgstr "Un saut de colonne n'a rien à modifier. Supprimez-le pour retirer le saut."
+
+#: uistrings.rsnewercode
+msgid "This code comes from a newer version and cannot be edited here."
+msgstr "Ce code provient d'une version plus récente et ne peut pas être modifié ici."
+
+#: uistrings.rsbackupcopyfolder
+msgid "Folder for a copy of every saved document"
+msgstr "Dossier pour une copie de chaque document enregistré"
+
+#: uistrings.rsbackupsettings
+msgid "Backup Settings"
+msgstr "Sauvegardes"
+
+#: uistrings.rsbackupevery
+msgid "Timed backup every"
+msgstr "Sauvegarde automatique toutes les"
+
+#: uistrings.rsbackupminutes
+#, object-pascal-format
+msgid "minutes (0 turns it off).  While the document has unsaved changes, a copy is kept in %s and offered back if OpenWP does not close normally."
+msgstr "minutes (0 la désactive).  Tant que le document a des modifications non enregistrées, une copie est gardée dans %s et proposée si OpenWP ne se ferme pas normalement."
+
+#: uistrings.rsbackupversions
+msgid "Previous versions to keep"
+msgstr "Versions précédentes à conserver"
+
+#: uistrings.rsbackupversionshelp
+msgid "Saving keeps the file as it was before as letter.owp.bk1, the one before that as .bk2, and so on.  Open them with File > Open."
+msgstr "L'enregistrement garde le fichier tel qu'il était sous le nom lettre.owp.bk1, le précédent sous .bk2, et ainsi de suite.  Ouvrez-les avec Fichier > Ouvrir."
+
+#: uistrings.rsbackupalsocopy
+msgid "Also save a copy in:"
+msgstr "Enregistrer aussi une copie dans :"
+
+#: uistrings.rsbackupnone
+msgctxt "uistrings.rsbackupnone"
+msgid "None"
+msgstr "Aucun"
+
+#: uistrings.rsbackupcopyhelp
+msgid "Every time a document is saved, a copy with the same name goes to this folder, best on another drive (a USB stick, a network drive), with its own previous versions.  If the folder is not there when you save, the document is still saved and you are told.  Documents with the same name in different folders share one copy."
+msgstr "À chaque enregistrement d'un document, une copie du même nom va dans ce dossier, de préférence sur un autre lecteur (une clé USB, un lecteur réseau), avec ses propres versions précédentes.  Si le dossier n'est pas disponible lors de l'enregistrement, le document est tout de même enregistré et vous êtes prévenu.  Les documents de même nom dans des dossiers différents partagent une copie."
+
+#: uistrings.rsbtnbold
+msgctxt "uistrings.rsbtnbold"
+msgid "Bold"
+msgstr "Gras"
+
+#: uistrings.rsbtnitalic
+msgctxt "uistrings.rsbtnitalic"
+msgid "Italic"
+msgstr "Italique"
+
+#: uistrings.rsbtnunderline
+msgctxt "uistrings.rsbtnunderline"
+msgid "Underline"
+msgstr "Souligné"
+
+#: uistrings.rsbtnleft
+msgctxt "uistrings.rsbtnleft"
+msgid "Left"
+msgstr "Gauche"
+
+#: uistrings.rsbtncentre
+msgid "Centre"
+msgstr "Centre"
+
+#: uistrings.rsbtnright
+msgctxt "uistrings.rsbtnright"
+msgid "Right"
+msgstr "Droite"
+
+#: uistrings.rsbtntable
+msgctxt "uistrings.rsbtntable"
+msgid "Table"
+msgstr "Tableau"
+
+#: uistrings.rsbtnpagenumber
+msgid "Page number"
+msgstr "Numéro de page"
+
+#: uistrings.rsprinton
+msgid "Print on:"
+msgstr "Imprimer sur :"
+
+#: uistrings.rseverypage
+msgid "Every page"
+msgstr "Toutes les pages"
+
+#: uistrings.rsoddpages
+msgid "Odd pages"
+msgstr "Pages impaires"
+
+#: uistrings.rsevenpages
+msgid "Even pages"
+msgstr "Pages paires"
+
+#: uistrings.rsdocumentsettings
+msgid "Document Settings"
+msgstr "Paramètres du document"
+
+#: uistrings.rstitle
+msgid "Title:"
+msgstr "Titre :"
+
+#: uistrings.rslegalfiling
+msgid "Legal filing"
+msgstr "Acte de procédure"
+
+#: uistrings.rslegalfilinghelp
+msgid "Turns Make It Fit off.  Some courts fix the font, the font size, the line spacing, the margins and even the word count of what is filed."
+msgstr "Désactive Ajuster à la taille.  Certains tribunaux imposent la police, sa taille, l'interligne, les marges et même le nombre de mots de ce qui est déposé."
+
+#: uistrings.rsgraphicproperties
+msgid "Graphic Properties"
+msgstr "Propriétés de l'image"
+
+#: uistrings.rsgraphicname
+#, object-pascal-format
+msgid "Graphic: %s"
+msgstr "Image : %s"
+
+#: uistrings.rsanchorparagraph
+msgid "Anchor to paragraph (in the line of text, taking room there)"
+msgstr "Ancrer au paragraphe (dans la ligne de texte, en y prenant de la place)"
+
+#: uistrings.rsanchorpage
+msgid "Anchor to page (placed on the page; text runs over it)"
+msgstr "Ancrer à la page (placée sur la page ; le texte passe par-dessus)"
+
+#: uistrings.rshorizontalposition
+msgid "Horizontal position:"
+msgstr "Position horizontale :"
+
+#: uistrings.rsposleft
+msgctxt "uistrings.rsposleft"
+msgid "Left"
+msgstr "Gauche"
+
+#: uistrings.rsposcenter
+msgid "Center"
+msgstr "Centre"
+
+#: uistrings.rsposright
+msgctxt "uistrings.rsposright"
+msgid "Right"
+msgstr "Droite"
+
+#: uistrings.rsverticalposition
+msgid "Vertical position:"
+msgstr "Position verticale :"
+
+#: uistrings.rspostop
+msgid "Top"
+msgstr "Haut"
+
+#: uistrings.rsposmiddle
+msgid "Middle"
+msgstr "Milieu"
+
+#: uistrings.rsposbottom
+msgid "Bottom"
+msgstr "Bas"
+
+#: uistrings.rswidth
+msgid "Width:"
+msgstr "Largeur :"
+
+#: uistrings.rsgraphicwidthhelp
+msgid "\"fit\": a paragraph picture fills the width of the text; a page picture is made as large as fits inside the text area of the page (for a label, inside its margin).  Otherwise inches (1.5) or with a unit: 108pt, 3.8cm."
+msgstr "\"fit\" : une image de paragraphe occupe la largeur du texte ; une image de page est aussi grande que possible dans la zone de texte de la page (pour une étiquette, à l'intérieur de sa marge).  Sinon des pouces (1.5) ou une unité : 108pt, 3.8cm."
+
+#: uistrings.rsnotawidth
+msgid "That is not a width.  Use \"fit\", or for example 1.5, 1.5\", 108pt or 3.8cm."
+msgstr "Ce n'est pas une largeur.  Utilisez \"fit\", ou par exemple 1.5, 1.5\", 108pt ou 3.8cm."
+
+#: uistrings.rsfirstlineindenttitle
+msgid "First Line Indent"
+msgstr "Retrait de première ligne"
+
+#: uistrings.rsfirstlineindent
+msgid "First line indent:"
+msgstr "Retrait de première ligne :"
+
+#: uistrings.rsfirstlineindenthelp
+msgid "inches (0.5), or with a unit: 36pt, 1.27cm, 12.7mm.  0 removes it; a negative amount hangs the first line out to the left."
+msgstr "pouces (0.5), ou avec une unité : 36pt, 1.27cm, 12.7mm.  0 le supprime ; une valeur négative fait sortir la première ligne vers la gauche."
+
+#: uistrings.rsindentfromhere
+msgid "Every paragraph from here on (until another indent code)"
+msgstr "Tous les paragraphes à partir d'ici (jusqu'à un autre code de retrait)"
+
+#: uistrings.rsnotalength
+msgid "That is not a length.  Use for example 0.5, 0.5\", 36pt or 1.27cm."
+msgstr "Ce n'est pas une longueur.  Utilisez par exemple 0.5, 0.5\", 36pt ou 1.27cm."
+
+#: uistrings.rsnotbelow
+msgid "not below"
+msgstr "pas moins de"
+
+#: uistrings.rsfitonepage
+msgid "The document now takes 1 page."
+msgstr "Le document occupe maintenant 1 page."
+
+#: uistrings.rsfitpages
+#, object-pascal-format
+msgid "The document now takes %d pages."
+msgstr "Le document occupe maintenant %d pages."
+
+#: uistrings.rsfitpageswanted
+msgid "Number of pages wanted:"
+msgstr "Nombre de pages voulu :"
+
+#: uistrings.rsfitwhat
+msgid "What may be adjusted:"
+msgstr "Ce qui peut être ajusté :"
+
+#: uistrings.rsfitfontsize
+#, object-pascal-format
+msgid "Font size (down to 70%)"
+msgstr "Taille de police (jusqu'à 70%)"
+
+#: uistrings.rsfitpoints
+msgid "points"
+msgstr "points"
+
+#: uistrings.rsfitlinespacing
+#, object-pascal-format
+msgid "Line spacing (down to 90%)"
+msgstr "Interligne (jusqu'à 90%)"
+
+#: uistrings.rsfitlines
+msgid "lines"
+msgstr "lignes"
+
+#: uistrings.rsfitsides
+#, object-pascal-format
+msgid "Left and right margins (down to 60%)"
+msgstr "Marges gauche et droite (jusqu'à 60%)"
+
+#: uistrings.rsfitinches
+msgid "inches"
+msgstr "pouces"
+
+#: uistrings.rsfittopbottom
+#, object-pascal-format
+msgid "Top and bottom margins (down to 60%)"
+msgstr "Marges du haut et du bas (jusqu'à 60%)"
+
+#: uistrings.rsfitmarginnote
+msgid "(the margin minimum is for all four margins)"
+msgstr "(le minimum de marge vaut pour les quatre marges)"
+
+#: uistrings.rsfitcourt
+msgid "For a court filing, enter what the rules require, e.g. 12 points, 2 lines, 1 inch."
+msgstr "Pour un acte de procédure, saisissez ce que les règles exigent, ex. 12 points, 2 lignes, 1 pouce."
+
+#: uistrings.rsfitenlarge
+msgid "Enlarge the text when the document is too short"
+msgstr "Agrandir le texte quand le document est trop court"
+
+#: uistrings.rsfitminimumsbad
+msgid "Please enter the minimums as numbers (with a dot for decimals)."
+msgstr "Saisissez les minimums sous forme de nombres (avec un point pour les décimales)."
+
+#: uistrings.rspagenumbering
+msgid "Page Numbering"
+msgstr "Numérotation des pages"
+
+#: uistrings.rsposition
+msgid "Position:"
+msgstr "Position :"
+
+#: uistrings.rsnumbers
+msgid "Numbers:"
+msgstr "Numéros :"
+
+#: uistrings.rspagenumberinghelp
+msgid "The number is printed in the middle of the top or bottom margin.  Outside corner: on the right of odd pages and the left of even ones."
+msgstr "Le numéro est imprimé au milieu de la marge du haut ou du bas.  Coin extérieur : à droite sur les pages impaires et à gauche sur les paires."
+
+#: uistrings.rswholedocumentcode
+msgid "The whole document (a code at the very start)"
+msgstr "Tout le document (un code au tout début)"
+
+#: uistrings.rsfromthispage
+msgid "From this page on (a code at the cursor)"
+msgstr "À partir de cette page (un code au curseur)"
+
+#: uistrings.rsbodytext
+msgctxt "uistrings.rsbodytext"
+msgid "Body text"
+msgstr "Texte normal"
+
+#: uistrings.rsstylenocode
+msgid "No style code: the document's own formatting (File > Document settings) and the codes before the paragraph."
+msgstr "Pas de code de style : la mise en forme propre du document (Fichier > Paramètres du document) et les codes avant le paragraphe."
+
+#: uistrings.rsstylesetsnothing
+msgid "Sets nothing."
+msgstr "Ne définit rien."
+
+#: uistrings.rsstylebuiltin
+msgid "Built in: it can be reset, not deleted."
+msgstr "Intégré : il peut être réinitialisé, pas supprimé."
+
+#: uistrings.rsstyleapply
+msgid "&Apply"
+msgstr "&Appliquer"
+
+#: uistrings.rsstylenewfrom
+msgid "&New from paragraph..."
+msgstr "&Nouveau d'après le paragraphe..."
+
+#: uistrings.rsstyleupdate
+msgid "&Update to match paragraph"
+msgstr "&Mettre à jour d'après le paragraphe"
+
+#: uistrings.rsstylerename
+msgid "Re&name..."
+msgstr "&Renommer..."
+
+#: uistrings.rsstylereset
+msgid "&Reset"
+msgstr "Réin&itialiser"
+
+#: uistrings.rsstyledelete
+msgid "&Delete"
+msgstr "&Supprimer"
+
+#: uistrings.rsparagraphstyles
+msgid "Paragraph Styles"
+msgstr "Styles de paragraphe"
+
+#: uistrings.rsstyleslabel
+msgid "&Styles:"
+msgstr "St&yles :"
+
+#: uistrings.rsstyleshelp
+msgid "To change a style, format a paragraph that has it the way you want (with the Font, Paragraph and other Format commands), then choose Update to match paragraph.  Every paragraph with that style changes.  Edit > Undo takes back any change made here."
+msgstr "Pour modifier un style, mettez en forme comme vous le voulez un paragraphe qui l'a (avec Police, Paragraphe et les autres commandes de Format), puis choisissez Mettre à jour d'après le paragraphe.  Tous les paragraphes ayant ce style changent.  Édition > Annuler revient sur toute modification faite ici."
+
+#: uistrings.rsstylename
+msgid "Style name:"
+msgstr "Nom du style :"
+
+#: uistrings.rsstyleneedsname
+msgid "A style needs a name."
+msgstr "Un style doit avoir un nom."
+
+#: uistrings.rsstyleexists
+#, object-pascal-format
+msgid "There is already a style called \"%s\"."
+msgstr "Il existe déjà un style nommé \"%s\"."
+
+#: uistrings.rsnewstyle
+msgid "New Style"
+msgstr "Nouveau style"
+
+#: uistrings.rscursorbodytext
+msgid "The paragraph at the cursor is body text."
+msgstr "Le paragraphe au curseur est en texte normal."
+
+#: uistrings.rscursorhasstyle
+#, object-pascal-format
+msgid "The paragraph at the cursor has the style \"%s\"."
+msgstr "Le paragraphe au curseur a le style \"%s\"."
+
+#: uistrings.rsupdatestyle
+msgid "Update Style"
+msgstr "Mettre à jour le style"
+
+#: uistrings.rsupdatestyleask
+#, object-pascal-format
+msgid "%s  Make \"%s\" look like it, and give it that style?"
+msgstr "%s  Donner à \"%s\" cette apparence, et donner ce style au paragraphe ?"
+
+#: uistrings.rsrenamestyle
+msgid "Rename Style"
+msgstr "Renommer le style"
+
+#: uistrings.rsdeletestyle
+msgid "Delete Style"
+msgstr "Supprimer le style"
+
+#: uistrings.rsdeletestyleask
+#, object-pascal-format
+msgid "Delete the style \"%s\"?  Its paragraphs become body text."
+msgstr "Supprimer le style \"%s\" ?  Ses paragraphes deviennent du texte normal."
+
+#: corestrings.rsundodelete
+msgid "Delete"
+msgstr "Suppression"
+
+#: corestrings.rsundoreplaceall
+msgid "Replace all"
+msgstr "Remplacer tout"
+
+#: corestrings.rsundotyping
+msgid "Typing"
+msgstr "Saisie"
+
+#: corestrings.rsundonewparagraph
+msgid "New paragraph"
+msgstr "Nouveau paragraphe"
+
+#: corestrings.rsundodocumentsettings
+msgid "Document settings"
+msgstr "Paramètres du document"
+
+#: corestrings.rsundodocumentdefaults
+msgid "Document defaults"
+msgstr "Valeurs par défaut du document"
+
+#: corestrings.rsundochangecode
+msgctxt "corestrings.rsundochangecode"
+msgid "Change code"
+msgstr "Modification de code"
+
+#: corestrings.rsundoinsertcode
+msgid "Insert code"
+msgstr "Insertion de code"
+
+#: corestrings.rsundopagenumbering
+msgid "Page numbering"
+msgstr "Numérotation des pages"
+
+#: corestrings.rsundoinsertgraphic
+msgid "Insert graphic"
+msgstr "Insertion d'image"
+
+#: corestrings.rsundoinsertfootnote
+msgid "Insert footnote"
+msgstr "Insertion de note de bas de page"
+
+#: corestrings.rsundoinsertpagenumber
+msgid "Insert page number"
+msgstr "Insertion de numéro de page"
+
+#: corestrings.rsundopagebreak
+msgid "Page break"
+msgstr "Saut de page"
+
+#: corestrings.rsundocolumnbreak
+msgid "Column break"
+msgstr "Saut de colonne"
+
+#: corestrings.rsundoformatting
+msgid "Formatting"
+msgstr "Mise en forme"
+
+#: corestrings.rsundonormalize
+msgid "Normalize"
+msgstr "Suppression des codes redondants"
+
+#: corestrings.rsundoparagraphformat
+msgctxt "corestrings.rsundoparagraphformat"
+msgid "Paragraph format"
+msgstr "Format de paragraphe"
+
+#: corestrings.rsundofirstlineindent
+msgid "First line indent"
+msgstr "Retrait de première ligne"
+
+#: corestrings.rsundoparagraphstyle
+msgid "Paragraph style"
+msgstr "Style de paragraphe"
+
+#: corestrings.rsundonewstyle
+msgid "New style"
+msgstr "Nouveau style"
+
+#: corestrings.rsundoupdatestyle
+msgid "Update style"
+msgstr "Mise à jour du style"
+
+#: corestrings.rsundorenamestyle
+msgid "Rename style"
+msgstr "Renommage du style"
+
+#: corestrings.rsundoresetstyle
+msgid "Reset style"
+msgstr "Réinitialisation du style"
+
+#: corestrings.rsundodeletestyle
+msgid "Delete style"
+msgstr "Suppression du style"
+
+#: corestrings.rsundobulletedlist
+msgid "Bulleted list"
+msgstr "Liste à puces"
+
+#: corestrings.rsundobodytext
+msgctxt "corestrings.rsundobodytext"
+msgid "Body text"
+msgstr "Texte normal"
+
+#: corestrings.rsundonumberedlist
+msgid "Numbered list"
+msgstr "Liste numérotée"
+
+#: corestrings.rsundolistlevel
+msgid "List level"
+msgstr "Niveau de liste"
+
+#: corestrings.rsundolistnumbering
+msgid "List numbering"
+msgstr "Numérotation de liste"
+
+#: corestrings.rsundooutlinestyle
+msgctxt "corestrings.rsundooutlinestyle"
+msgid "Outline style"
+msgstr "Style de plan"
+
+#: corestrings.rsundocreatetable
+msgctxt "corestrings.rsundocreatetable"
+msgid "Create table"
+msgstr "Création de tableau"
+
+#: corestrings.rsundoinsertrow
+msgid "Insert row"
+msgstr "Insertion de ligne"
+
+#: corestrings.rsundodeleterow
+msgid "Delete row"
+msgstr "Suppression de ligne"
+
+#: corestrings.rsundodeletetable
+msgctxt "corestrings.rsundodeletetable"
+msgid "Delete table"
+msgstr "Suppression de tableau"
+
+#: corestrings.rsundoinsertcolumn
+msgid "Insert column"
+msgstr "Insertion de colonne"
+
+#: corestrings.rsundodeletecolumn
+msgid "Delete column"
+msgstr "Suppression de colonne"
+
+#: corestrings.rsundocelllines
+msgctxt "corestrings.rsundocelllines"
+msgid "Cell lines"
+msgstr "Traits de la cellule"
+
+#: corestrings.rsundojoincells
+msgid "Join cells"
+msgstr "Fusion de cellules"
+
+#: corestrings.rsundosplitcell
+msgid "Split cell"
+msgstr "Scission de cellule"
+
+#: corestrings.rsundopaste
+msgid "Paste"
+msgstr "Collage"
+
+#: corestrings.rsundospelling
+msgctxt "corestrings.rsundospelling"
+msgid "Spelling"
+msgstr "Orthographe"
+
+#: corestrings.rsundospellingchangeall
+msgid "Spelling: change all"
+msgstr "Orthographe : changer tout"
+
+#: corestrings.rsundomakeitfit
+msgctxt "corestrings.rsundomakeitfit"
+msgid "Make It Fit"
+msgstr "Ajuster à la taille"
+
+#: corestrings.rserrthepackagehasnoparts
+#, object-pascal-format
+msgid "The package has no part \"%s\""
+msgstr "Le paquet n'a pas de partie \"%s\""
+
+#: corestrings.rserrthepackagehasnomanifestxml
+msgid "The package has no manifest.xml"
+msgstr "Le paquet n'a pas de manifest.xml"
+
+#: corestrings.rserrmanifestxmlhasthewrongroot
+msgid "manifest.xml has the wrong root element"
+msgstr "manifest.xml a un mauvais élément racine"
+
+#: corestrings.rserrmanifestxmlhasnovalidformat
+msgid "manifest.xml has no valid format version"
+msgstr "manifest.xml n'a pas de version de format valide"
+
+#: corestrings.rserrthepackageismissings
+#, object-pascal-format
+msgid "The package is missing \"%s\""
+msgstr "Il manque \"%s\" au paquet"
+
+#: corestrings.rserrfilenotfounds
+#, object-pascal-format
+msgid "File not found: %s"
+msgstr "Fichier introuvable : %s"
+
+#: corestrings.rserrcannotwritestothedisk
+#, object-pascal-format
+msgid "Cannot write %s to the disk"
+msgstr "Impossible d'écrire %s sur le disque"
+
+#: corestrings.rserrcannotkeepthepreviousversionof
+#, object-pascal-format
+msgid "Cannot keep the previous version of %s"
+msgstr "Impossible de conserver la version précédente de %s"
+
+#: corestrings.rserrcannotwrites
+#, object-pascal-format
+msgid "Cannot write %s"
+msgstr "Impossible d'écrire %s"
+
+#: corestrings.rserrcannotreplaces
+#, object-pascal-format
+msgid "Cannot replace %s"
+msgstr "Impossible de remplacer %s"
+
+#: corestrings.rserrthefoldersisnotavailable
+#, object-pascal-format
+msgid "The folder %s is not available (is the drive connected?)"
+msgstr "Le dossier %s n'est pas disponible (le lecteur est-il connecté ?)"
+
+#: corestrings.rserrthereisnothingtoprint
+msgid "There is nothing to print."
+msgstr "Il n'y a rien à imprimer."
+
+#: corestrings.rserrnooutputfilewaschosen
+msgid "No output file was chosen."
+msgstr "Aucun fichier de sortie n'a été choisi."
+
+#: corestrings.rserrnoprintcommandlpandno
+msgid "No print command (lp) and no PDF viewer were found."
+msgstr "Aucune commande d'impression (lp) ni visionneuse PDF n'a été trouvée."
+
+#: corestrings.rserrwindowshasnoprogramtoprint
+msgid "Windows has no program to print or open PDF files."
+msgstr "Windows n'a aucun programme pour imprimer ou ouvrir les fichiers PDF."
+
+#: corestrings.rserrindentscannotbenegative
+msgid "Indents cannot be negative"
+msgstr "Les retraits ne peuvent pas être négatifs"
+
+#: corestrings.rserranegativefirstlineindentcannot
+msgid "A negative first-line indent cannot be larger than the left indent"
+msgstr "Un retrait de première ligne négatif ne peut pas dépasser le retrait gauche"
+
+#: corestrings.rserrinvalidparagraphspacing
+msgid "Invalid paragraph spacing"
+msgstr "Espacement de paragraphe non valide"
+
+#: corestrings.rserrabuiltinstylecannotbe
+msgid "A built-in style cannot be deleted"
+msgstr "Un style intégré ne peut pas être supprimé"
+
+#: corestrings.rserrthemarginsleavenoroomfor
+msgid "The margins leave no room for text on that paper"
+msgstr "Ces marges ne laissent pas de place pour le texte sur ce papier"
+
+#: corestrings.rserratablecannotgoinsideanother
+msgid "A table cannot go inside another table"
+msgstr "Un tableau ne peut pas aller dans un autre tableau"
+
+#: corestrings.rserrthecaretisnotina
+msgid "The caret is not in a table"
+msgstr "Le curseur n'est pas dans un tableau"
+
+#: corestrings.rserrselectcellsinsideonetableto
+msgid "Select cells inside one table to join them"
+msgstr "Sélectionnez des cellules d'un même tableau pour les fusionner"
+
+#: corestrings.rserronlycellssidebysidein
+msgid "Only cells side by side in one row can be joined"
+msgstr "Seules des cellules côte à côte dans une même ligne peuvent être fusionnées"
+
+#: corestrings.rserrthereisnocelltothe
+msgid "There is no cell to the right to join with"
+msgstr "Il n'y a pas de cellule à droite avec laquelle fusionner"
+
+#: corestrings.rserrthiscellisnotjoined
+msgid "This cell is not joined"
+msgstr "Cette cellule n'est pas fusionnée"
+
+#: corestrings.rserrexpectedasrootelement
+#, object-pascal-format
+msgid "Expected a <%s> root element"
+msgstr "Élément racine <%s> attendu"
+
+#: corestrings.rserrshasnovalidformatversion
+#, object-pascal-format
+msgid "<%s> has no valid format version"
+msgstr "<%s> n'a pas de version de format valide"
+
+#: corestrings.rserrinvalidformatversiond
+#, object-pascal-format
+msgid "Invalid format version %d"
+msgstr "Version de format non valide : %d"
+
+#: corestrings.rserrinvalidtabledefinition
+msgid "Invalid table definition"
+msgstr "Définition de tableau non valide"
+
+#: corestrings.rserrtoggleonmustbetrueor
+msgid "Toggle \"on\" must be true or false"
+msgstr "L'attribut \"on\" d'un interrupteur doit être true ou false"
+
+#: corestrings.rserrinvalidfontsizevalue
+msgid "Invalid font size value"
+msgstr "Valeur de taille de police non valide"
+
+#: corestrings.rserrfontsizemodemustbeabsolute
+msgid "Font size mode must be absolute or relative"
+msgstr "Le mode de taille de police doit être absolute ou relative"
+
+#: corestrings.rserrunknownparagraphalignment
+msgid "Unknown paragraph alignment"
+msgstr "Alignement de paragraphe inconnu"
+
+#: corestrings.rserrinvalidindent
+msgid "Invalid indent"
+msgstr "Retrait non valide"
+
+#: corestrings.rserrinvalidtabstops
+msgid "Invalid tab stops"
+msgstr "Tabulations non valides"
+
+#: corestrings.rserrstylecodewithoutastyle
+msgid "Style code without a style"
+msgstr "Code de style sans style"
+
+#: corestrings.rserrinvalidlistcode
+msgid "Invalid list code"
+msgstr "Code de liste non valide"
+
+#: corestrings.rserrinvalidliststart
+msgid "Invalid list start"
+msgstr "Début de liste non valide"
+
+#: corestrings.rserrinvalidlistscheme
+msgid "Invalid list scheme"
+msgstr "Schéma de liste non valide"
+
+#: corestrings.rserrinvalidpagesetup
+msgid "Invalid page setup"
+msgstr "Mise en page non valide"
+
+#: corestrings.rserrinvalidcolumnscode
+msgid "Invalid columns code"
+msgstr "Code de colonnes non valide"
+
+#: corestrings.rserrinvalidcellcode
+msgid "Invalid cell code"
+msgstr "Code de cellule non valide"
+
+#: corestrings.rserrinvalidpicturereference
+msgid "Invalid picture reference"
+msgstr "Référence d'image non valide"
+
+#: corestrings.rserrinvalidpictureposition
+msgid "Invalid picture position"
+msgstr "Position d'image non valide"
+
+#: corestrings.rserrdirectionmustbeltrorrtl
+msgid "Direction must be ltr or rtl"
+msgstr "La direction doit être ltr ou rtl"
+
+#: corestrings.rserraheaderorfootermustbe
+msgid "A header or footer must be A or B"
+msgstr "Un en-tête ou pied de page doit être A ou B"
+
+#: corestrings.rserrunknownheaderorfooteroccurrence
+msgid "Unknown header or footer occurrence"
+msgstr "Occurrence d'en-tête ou de pied de page inconnue"
+
+#: corestrings.rserrinvalidnewpagenumber
+msgid "Invalid new page number"
+msgstr "Nouveau numéro de page non valide"
+
+#: corestrings.rserrinvalidpagenumbering
+msgid "Invalid page numbering"
+msgstr "Numérotation des pages non valide"
+
+#: corestrings.rserrapictureinthedocumentcannot
+msgid "A picture in the document cannot be read"
+msgstr "Une image du document ne peut pas être lue"
+
+#: corestrings.rserrinvalidbasefontsize
+msgid "Invalid base font size"
+msgstr "Taille de police de base non valide"
+
+#: corestrings.rserrinvaliddefaultdirection
+msgid "Invalid default direction"
+msgstr "Direction par défaut non valide"
+
+#: corestrings.rserrinvaliddefaultalignment
+msgid "Invalid default alignment"
+msgstr "Alignement par défaut non valide"
+
+#: corestrings.rserrinvaliddefaulttabstops
+msgid "Invalid default tab stops"
+msgstr "Tabulations par défaut non valides"
+
+#: corestrings.rserrinvalidparagraphorpagedefaults
+msgid "Invalid paragraph or page defaults"
+msgstr "Valeurs par défaut de paragraphe ou de page non valides"
+
+#: corestrings.rserrstylesxmlhasnodefaultselement
+msgid "styles.xml has no <defaults> element"
+msgstr "styles.xml n'a pas d'élément <defaults>"
+
+#: corestrings.rserrinvalidlabelorenvelopedefinition
+msgid "Invalid label or envelope definition"
+msgstr "Définition d'étiquette ou d'enveloppe non valide"
+
+#: corestrings.rserrparagraphstylewithoutanid
+msgid "Paragraph style without an id"
+msgstr "Style de paragraphe sans id"
+
+#: corestrings.rserrthewordperfectfilehasnodocument
+msgid "The WordPerfect file has no document area"
+msgstr "Le fichier WordPerfect n'a pas de zone de document"
+
+#: corestrings.rserrnotawordperfectdocument
+msgid "Not a WordPerfect document"
+msgstr "Ce n'est pas un document WordPerfect"
+
+#: corestrings.rserrthiswordperfectfileisnota
+msgid "This WordPerfect file is not a document"
+msgstr "Ce fichier WordPerfect n'est pas un document"
+
+#: corestrings.rserrthiswordperfectfileispasswordprotected
+msgid "This WordPerfect file is password-protected"
+msgstr "Ce fichier WordPerfect est protégé par un mot de passe"
+
+#: corestrings.rserrthefilehasnos
+#, object-pascal-format
+msgid "The file has no %s"
+msgstr "Le fichier n'a pas de %s"
+
+#: corestrings.rserrsisnotvalidxmls
+#, object-pascal-format
+msgid "%s is not valid XML (%s)"
+msgstr "%s n'est pas du XML valide (%s)"
+
+#: corestrings.rserrnotanopendocumentfilenomimetype
+msgid "Not an OpenDocument file (no mimetype entry)"
+msgstr "Ce n'est pas un fichier OpenDocument (pas d'entrée mimetype)"
+
+#: corestrings.rserrnotanopendocumentfile
+msgid "Not an OpenDocument file"
+msgstr "Ce n'est pas un fichier OpenDocument"
+
+#: corestrings.rserrcontentxmlhasnoofficebody
+msgid "content.xml has no office:body"
+msgstr "content.xml n'a pas de office:body"
+
+#: corestrings.rserrthisopendocumentfileisnota
+msgid "This OpenDocument file is not a text document"
+msgstr "Ce fichier OpenDocument n'est pas un document texte"
+
+#: corestrings.rserrnotaworddocumentnoword
+msgid "Not a Word document (no word/document.xml)"
+msgstr "Ce n'est pas un document Word (pas de word/document.xml)"
+
+#: corestrings.rserrdocumentxmlhasnowbody
+msgid "document.xml has no w:body"
+msgstr "document.xml n'a pas de w:body"
+
+#: corestrings.rserrshasnofunctions
+#, object-pascal-format
+msgid "%s has no function %s."
+msgstr "%s n'a pas de fonction %s."
+
+#: corestrings.rserrthedictionaryswasnotfound
+#, object-pascal-format
+msgid "The dictionary %s was not found."
+msgstr "Le dictionnaire %s est introuvable."
+
+#: corestrings.rserrthedictionaryscouldnotbe
+#, object-pascal-format
+msgid "The dictionary %s could not be loaded."
+msgstr "Le dictionnaire %s n'a pas pu être chargé."
+
+#: corestrings.rserrnotareadablepngorjpeg
+msgid "Not a readable PNG or JPEG picture"
+msgstr "Ce n'est pas une image PNG ou JPEG lisible"
+
+#: corestrings.rserrapostnetbarcodeneeds59
+msgid "A POSTNET barcode needs 5, 9 or 11 digits."
+msgstr "Un code-barres POSTNET demande 5, 9 ou 11 chiffres."
+
+#: corestrings.rserrmanifestnotxml
+#, object-pascal-format
+msgid "manifest.xml is not valid XML: %s"
+msgstr "manifest.xml n'est pas du XML valide : %s"
+
+#: corestrings.rserrpackageversion
+#, object-pascal-format
+msgid "The package uses format version %d; this program reads up to %d"
+msgstr "Le paquet utilise la version de format %d ; ce programme lit jusqu'à la %d"
+
+#: corestrings.rserrpartdamaged
+#, object-pascal-format
+msgid "\"%s\" is damaged: its checksum does not match the manifest"
+msgstr "\"%s\" est endommagé : sa somme de contrôle ne correspond pas au manifeste"
+
+#: corestrings.rserrnotapackage
+#, object-pascal-format
+msgid "Not a valid package: %s"
+msgstr "Ce n'est pas un paquet valide : %s"
+
+#: corestrings.rserrreadbackdisk
+#, object-pascal-format
+msgid "%s did not read back as it was written; the disk may be full or failing"
+msgstr "%s ne s'est pas relu tel qu'il a été écrit ; le disque est peut-être plein ou défaillant"
+
+#: corestrings.rserrpartunreadable
+msgid "A part of the package cannot be read"
+msgstr "Une partie du paquet ne peut pas être lue"
+
+#: corestrings.rserrnotreadback
+#, object-pascal-format
+msgid "The document did not read back correctly, so it was not saved (%s)"
+msgstr "Le document ne s'est pas relu correctement ; il n'a donc pas été enregistré (%s)"
+
+#: corestrings.rserrnotsametext
+msgid "The document did not read back with the same text, so it was not saved"
+msgstr "Le document ne s'est pas relu avec le même texte ; il n'a donc pas été enregistré"
+
+#: corestrings.rssalvagedlines
+#, object-pascal-format
+msgid "%d damaged line(s) of the document were left out or patched."
+msgstr "%d ligne(s) endommagée(s) du document ont été omises ou corrigées."
+
+#: corestrings.rssalvagedlinesnopictures
+#, object-pascal-format
+msgid "%d damaged line(s) of the document were left out or patched, and the pictures were left out."
+msgstr "%d ligne(s) endommagée(s) du document ont été omises ou corrigées, et les images ont été omises."
+
+#: corestrings.rssalvagedtextonly
+msgid "Only the text could be recovered; the formatting was lost."
+msgstr "Seul le texte a pu être récupéré ; la mise en forme a été perdue."
+
+#: corestrings.rsrepairedblocks
+#, object-pascal-format
+msgid "%d damaged block(s) of %d were rebuilt from the recovery data."
+msgstr "%d bloc(s) endommagé(s) sur %d ont été reconstruits à partir des données de récupération."
+
+#: corestrings.rsrepairedindex
+msgid "The file's index was damaged; it was rebuilt."
+msgstr "L'index du fichier était endommagé ; il a été reconstruit."
+
+#: corestrings.rstoodamaged
+#, object-pascal-format
+msgid "%d of %d blocks are damaged, more than the recovery data can rebuild"
+msgstr "%d blocs sur %d sont endommagés, plus que les données de récupération ne peuvent en reconstruire"
+
+#: corestrings.rsnorecoverydata
+msgid "the file has no usable recovery data"
+msgstr "le fichier n'a pas de données de récupération utilisables"
+
+#: corestrings.rsnotrepairedsalvaged
+#, object-pascal-format
+msgid "It could not be repaired (%s). %s"
+msgstr "Il n'a pas pu être réparé (%s). %s"
+
+#: corestrings.rsnotrepaired
+#, object-pascal-format
+msgid "%s (it could not be repaired: %s)"
+msgstr "%s (il n'a pas pu être réparé : %s)"
+
+#: corestrings.rserrmalformedxml
+#, object-pascal-format
+msgid "Malformed XML: %s"
+msgstr "XML mal formé : %s"
+
+#: corestrings.rserrfileversion
+#, object-pascal-format
+msgid "The file uses format version %d; this program reads up to %d"
+msgstr "Le fichier utilise la version de format %d ; ce programme lit jusqu'à la %d"
+
+#: corestrings.rserrunknowntoggle
+#, object-pascal-format
+msgid "Unknown toggle name \"%s\""
+msgstr "Nom d'interrupteur inconnu \"%s\""
+
+#: corestrings.rserrstylenumber
+#, object-pascal-format
+msgid "Invalid number in styles: %s"
+msgstr "Nombre non valide dans les styles : %s"
+
+#: corestrings.rserrwpdversion
+msgid "This WordPerfect version is not supported. Save the file as WordPerfect 5.1 (or as OpenDocument) from WordPerfect first."
+msgstr "Cette version de WordPerfect n'est pas prise en charge. Enregistrez d'abord le fichier en WordPerfect 5.1 (ou en OpenDocument) depuis WordPerfect."
+
+#: corestrings.rserrcolumnsdef
+#, object-pascal-format
+msgid "Columns need a count from 1 to %d and a gap that is not negative"
+msgstr "Les colonnes demandent un nombre de 1 à %d et un espacement qui ne soit pas négatif"
+
+#: corestrings.rserrtablesize
+#, object-pascal-format
+msgid "A table needs 1 to %d columns and 1 to 1000 rows"
+msgstr "Un tableau demande de 1 à %d colonnes et de 1 à 1000 lignes"
+
+#: corestrings.rserrtablemaxcolumns
+#, object-pascal-format
+msgid "A table can have at most %d columns"
+msgstr "Un tableau peut avoir au plus %d colonnes"
+
+#: corestrings.rserrtablewidths
+#, object-pascal-format
+msgid "The table needs %d column widths of at least 1 point"
+msgstr "Le tableau demande %d largeurs de colonne d'au moins 1 point"
+
+#: corestrings.rserrprintformat
+#, object-pascal-format
+msgid "OpenWP cannot print to a %s file; choose PDF or PostScript."
+msgstr "OpenWP ne peut pas imprimer dans un fichier %s ; choisissez PDF ou PostScript."
+
+#: corestrings.rserrpagesneedgs
+msgid "Printing only some pages to a file needs Ghostscript (gs).  Install it, or print all pages."
+msgstr "Imprimer seulement certaines pages dans un fichier demande Ghostscript (gs).  Installez-le, ou imprimez toutes les pages."
+
+#: corestrings.rserrcannotwritemsg
+#, object-pascal-format
+msgid "Cannot write %s: %s"
+msgstr "Impossible d'écrire %s : %s"
+
+#: corestrings.rsprintedto
+#, object-pascal-format
+msgid "Printed to %s."
+msgstr "Imprimé dans %s."
+
+#: corestrings.rserrpsneedstool
+msgid "Printing to a PostScript file needs pdftops (poppler-utils) or Ghostscript."
+msgstr "Imprimer dans un fichier PostScript demande pdftops (poppler-utils) ou Ghostscript."
+
+#: corestrings.rserrprintcommand
+#, object-pascal-format
+msgid "The print command failed: %s"
+msgstr "La commande d'impression a échoué : %s"
+
+#: corestrings.rserrqueuenopdf
+#, object-pascal-format
+msgid "This printer queue cannot take PDF files (%s) and no PDF-to-PostScript converter was found."
+msgstr "Cette file d'impression n'accepte pas les fichiers PDF (%s) et aucun convertisseur PDF vers PostScript n'a été trouvé."
+
+#: corestrings.rserrqueuenopdfhelp
+msgid "Install cups-filters, or poppler-utils (pdftops), or ghostscript."
+msgstr "Installez cups-filters, ou poppler-utils (pdftops), ou ghostscript."
+
+#: corestrings.rserrpsconversion
+#, object-pascal-format
+msgid "Converting the PDF to PostScript failed: %s"
+msgstr "La conversion du PDF en PostScript a échoué : %s"
+
+#: corestrings.rserrtextonlyqueue
+#, object-pascal-format
+msgid "The printer \"%s\" accepts neither PDF nor PostScript; it is probably a text-only or braille queue.  Choose a different printer."
+msgstr "L'imprimante \"%s\" n'accepte ni le PDF ni le PostScript ; c'est sans doute une file texte seul ou braille.  Choisissez une autre imprimante."
+
+#: corestrings.rssenttoprinter
+#, object-pascal-format
+msgid "Sent to printer %s."
+msgstr "Envoyé à l'imprimante %s."
+
+#: corestrings.rssenttodefault
+msgid "Sent to the default printer."
+msgstr "Envoyé à l'imprimante par défaut."
+
+#: corestrings.rsopenedinviewer
+msgid "No print command was found, so the PDF was opened in your PDF viewer: print it from there."
+msgstr "Aucune commande d'impression n'a été trouvée ; le PDF a donc été ouvert dans votre visionneuse PDF : imprimez-le depuis celle-ci."
+
+#: corestrings.rsopenedwindows
+msgid "No program is set to print PDF files, so the PDF was opened: print it from there."
+msgstr "Aucun programme n'est défini pour imprimer les PDF ; le PDF a donc été ouvert : imprimez-le depuis celui-ci."
+
+#: corestrings.rssenttoprinterprogram
+#, object-pascal-format
+msgid "Sent to printer %s through your PDF program."
+msgstr "Envoyé à l'imprimante %s par votre programme PDF."
+
+#: corestrings.rssenttodefaultprogram
+msgid "Sent to the default printer through your PDF program."
+msgstr "Envoyé à l'imprimante par défaut par votre programme PDF."
+
+#: corestrings.rserrnotruetypefont
+#, object-pascal-format
+msgid "No TrueType font is installed that can be used for \"%s\"."
+msgstr "Aucune police TrueType utilisable pour \"%s\" n'est installée."
+
+#: corestrings.rshunspellnotfoundwindows
+msgid "The Hunspell library (libhunspell.dll) was not found next to the program."
+msgstr "La bibliothèque Hunspell (libhunspell.dll) est introuvable à côté du programme."
+
+#: corestrings.rshunspellnotfound
+msgid "The Hunspell library was not found.  Install it with your package manager (for example the package libhunspell-1.7-0)."
+msgstr "La bibliothèque Hunspell est introuvable.  Installez-la avec votre gestionnaire de paquets (par exemple le paquet libhunspell-1.7-0)."
+
+#: corestrings.rsspellheadera
+msgctxt "corestrings.rsspellheadera"
+msgid "Header A"
+msgstr "En-tête A"
+
+#: corestrings.rsspellheaderb
+msgctxt "corestrings.rsspellheaderb"
+msgid "Header B"
+msgstr "En-tête B"
+
+#: corestrings.rsspellfootera
+msgctxt "corestrings.rsspellfootera"
+msgid "Footer A"
+msgstr "Pied de page A"
+
+#: corestrings.rsspellfooterb
+msgctxt "corestrings.rsspellfooterb"
+msgid "Footer B"
+msgstr "Pied de page B"
+
+#: corestrings.rsspellfootnote
+#, object-pascal-format
+msgid "Footnote %d"
+msgstr "Note de bas de page %d"
+
+#: corestrings.rsfitbadfontsize
+msgid "The smallest font size must be between 4 and 200 points."
+msgstr "La plus petite taille de police doit être comprise entre 4 et 200 points."
+
+#: corestrings.rsfitbadlinespacing
+msgid "The smallest line spacing must be above 0 and at most 10."
+msgstr "Le plus petit interligne doit être supérieur à 0 et au plus 10."
+
+#: corestrings.rsfitbadmargin
+msgid "The smallest margin must be between 0 and 6 inches."
+msgstr "La plus petite marge doit être comprise entre 0 et 6 pouces."
+
+#: corestrings.rsfitandothers
+msgid ", and others"
+msgstr ", et d'autres"
+
+#: corestrings.rsfitunchanged
+msgid " (unchanged)"
+msgstr " (inchangé)"
+
+#: corestrings.rsfitfontsize
+msgid "Font size"
+msgstr "Taille de police"
+
+#: corestrings.rsfitlinespacing
+msgid "Line spacing"
+msgstr "Interligne"
+
+#: corestrings.rsfitsidemargins
+msgid "Left and right margins"
+msgstr "Marges gauche et droite"
+
+#: corestrings.rsfitendmargins
+msgid "Top and bottom margins"
+msgstr "Marges du haut et du bas"
+
+#: corestrings.rsfitonepage
+msgid "1 page"
+msgstr "1 page"
+
+#: corestrings.rsfitpages
+#, object-pascal-format
+msgid "%d pages"
+msgstr "%d pages"
+
+#: corestrings.rsfitlegal
+msgid "Make It Fit is turned off for legal filings, whose court rules may fix the font, the font size, the line spacing, the margins and the word count."
+msgstr "Ajuster à la taille est désactivé pour les actes de procédure, dont les règles peuvent imposer la police, sa taille, l'interligne, les marges et le nombre de mots."
+
+#: corestrings.rsfitlegalhow
+msgid "To use it anyway, clear \"Legal filing\" in File > Document settings."
+msgstr "Pour l'utiliser malgré tout, décochez \"Acte de procédure\" dans Fichier > Paramètres du document."
+
+#: corestrings.rsfitlabels
+msgid "Make It Fit is not available for labels and envelopes."
+msgstr "Ajuster à la taille n'est pas disponible pour les étiquettes et les enveloppes."
+
+#: corestrings.rsfitnothingchosen
+msgid "Choose at least one thing to adjust."
+msgstr "Choisissez au moins un élément à ajuster."
+
+#: corestrings.rsfitalreadyfits
+#, object-pascal-format
+msgid "The document already fits in %s (it takes %s)."
+msgstr "Le document tient déjà sur %s (il occupe %s)."
+
+#: corestrings.rsfitcannotfit
+#, object-pascal-format
+msgid "Even with every chosen adjustment at its limit (or its minimum) the document still needs %s, not %s."
+msgstr "Même avec chaque ajustement choisi à sa limite (ou à son minimum), le document demande encore %s, pas %s."
+
+#: corestrings.rsfitcannotenlarge
+#, object-pascal-format
+msgid "The text cannot be enlarged without needing more than %s."
+msgstr "Le texte ne peut pas être agrandi sans demander plus de %s."
+
+#: corestrings.rsfitdone
+#, object-pascal-format
+msgid "The document now takes %s (was %s)."
+msgstr "Le document occupe maintenant %s (avant : %s)."
+
+#: corestrings.rsfitenlarged
+#, object-pascal-format
+msgid "The text was enlarged: the document now takes %s (was %s)."
+msgstr "Le texte a été agrandi : le document occupe maintenant %s (avant : %s)."
+
+#: corestrings.rspropbold
+msgctxt "corestrings.rspropbold"
+msgid "Bold"
+msgstr "Gras"
+
+#: corestrings.rspropitalic
+msgctxt "corestrings.rspropitalic"
+msgid "Italic"
+msgstr "Italique"
+
+#: corestrings.rspropunderline
+msgctxt "corestrings.rspropunderline"
+msgid "Underline"
+msgstr "Souligné"
+
+#: corestrings.rspropsuperscript
+msgid "Superscript"
+msgstr "Exposant"
+
+#: corestrings.rspropblockprotect
+msgid "Block Protect"
+msgstr "Protection de bloc"
+
+#: corestrings.rspropfont
+msgctxt "corestrings.rspropfont"
+msgid "Font"
+msgstr "Police"
+
+#: corestrings.rspropsize
+msgid "Size"
+msgstr "Taille"
+
+#: corestrings.rsproplanguage
+msgctxt "corestrings.rsproplanguage"
+msgid "Language"
+msgstr "Langue"
+
+#: corestrings.rspropdirection
+msgid "Direction"
+msgstr "Direction"
+
+#: corestrings.rspropalignment
+msgid "Alignment"
+msgstr "Alignement"
+
+#: corestrings.rspropindents
+msgid "Indents"
+msgstr "Retraits"
+
+#: corestrings.rspropspacing
+msgid "Spacing"
+msgstr "Espacement"
+
+#: corestrings.rsproptabs
+msgid "Tabs"
+msgstr "Tabulations"
+
+#: corestrings.rsproppage
+msgid "Page"
+msgstr "Page"
+
+#: corestrings.rspropgraphic
+msgid "Graphic"
+msgstr "Image"
+
+#: corestrings.rsproplist
+msgid "List"
+msgstr "Liste"
+
+#: corestrings.rspropcolumns
+msgctxt "corestrings.rspropcolumns"
+msgid "Columns"
+msgstr "Colonnes"
+
+#: corestrings.rsproptable
+msgctxt "corestrings.rsproptable"
+msgid "Table"
+msgstr "Tableau"
+
+#: corestrings.rsexplaindefault
+msgid ", document default"
+msgstr ", valeur par défaut du document"
+
+#: corestrings.rsexplainsetby
+#, object-pascal-format
+msgid ", set by [%s] (id %d)"
+msgstr ", défini par [%s] (id %d)"
+
+#: corestrings.rsexplaingone
+msgid ", set by a code that no longer exists"
+msgstr ", défini par un code qui n'existe plus"
+
+#: corestrings.rsposnone
+msgctxt "corestrings.rsposnone"
+msgid "None"
+msgstr "Aucune"
+
+#: corestrings.rspostopleft
+msgid "Top left"
+msgstr "En haut à gauche"
+
+#: corestrings.rspostopcenter
+msgid "Top center"
+msgstr "En haut au centre"
+
+#: corestrings.rspostopright
+msgid "Top right"
+msgstr "En haut à droite"
+
+#: corestrings.rspostopoutside
+msgid "Top, outside corner"
+msgstr "En haut, coin extérieur"
+
+#: corestrings.rsposbottomleft
+msgid "Bottom left"
+msgstr "En bas à gauche"
+
+#: corestrings.rsposbottomcenter
+msgid "Bottom center"
+msgstr "En bas au centre"
+
+#: corestrings.rsposbottomright
+msgid "Bottom right"
+msgstr "En bas à droite"
+
+#: corestrings.rsposbottomoutside
+msgid "Bottom, outside corner"
+msgstr "En bas, coin extérieur"
+
+#: corestrings.rsstyletitle
+msgid "Title"
+msgstr "Titre"
+
+#: corestrings.rsstyleheading1
+msgid "Heading 1"
+msgstr "Titre 1"
+
+#: corestrings.rsstyleheading2
+msgid "Heading 2"
+msgstr "Titre 2"
+
+#: corestrings.rsstyleheading3
+msgid "Heading 3"
+msgstr "Titre 3"
+
+#: corestrings.rsstylequote
+msgid "Quote"
+msgstr "Citation"
+
+#: corestrings.rssheetol100
+msgid "OL100 mailing labels, 4\" x 1.32\", 14 per sheet"
+msgstr "Étiquettes d'adresse OL100, 4\" x 1.32\", 14 par feuille"
+
+#: corestrings.rssheetol25
+msgid "OL25 return address labels, 1.75\" x 0.5\", 80 per sheet"
+msgstr "Étiquettes d'expéditeur OL25, 1.75\" x 0.5\", 80 par feuille"
+
+#: corestrings.rssheetol125
+msgid "OL125 shipping labels, 4\" x 2\", 10 per sheet"
+msgstr "Étiquettes d'expédition OL125, 4\" x 2\", 10 par feuille"
+
+#: corestrings.rssheetol125half
+msgid "OL125 shipping labels, half sheet (1 column, 5 labels)"
+msgstr "Étiquettes d'expédition OL125, demi-feuille (1 colonne, 5 étiquettes)"
+
+#: corestrings.rssheetenvelope10
+msgid "#10 envelope, 4 1/8\" x 9 1/2\""
+msgstr "Enveloppe n° 10, 4 1/8\" x 9 1/2\""
+
+#: corestrings.rsreturnaddress
+msgid "Return address"
+msgstr "Adresse de l'expéditeur"
+
+#: corestrings.rsmailingaddress
+msgid "Mailing address"
+msgstr "Adresse du destinataire"
