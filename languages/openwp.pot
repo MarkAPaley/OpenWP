@@ -305,6 +305,10 @@ msgstr ""
 msgid "E&ndnote..."
 msgstr ""
 
+#: uistrings.rsmenuendnoteplacement
+msgid "Endnote &placement..."
+msgstr ""
+
 #: uistrings.rsmenueditfootnote
 msgid "&Edit note (footnote or endnote)..."
 msgstr ""
@@ -1596,6 +1600,10 @@ msgstr ""
 msgid "Endnote"
 msgstr ""
 
+#: uistrings.rsendnoterestart
+msgid "The endnotes so far will be printed here.  Number the endnotes after this point from i again?"
+msgstr ""
+
 #: uistrings.rsheaderfooter
 msgid "Header/Footer"
 msgstr ""
@@ -1822,6 +1830,14 @@ msgstr ""
 
 #: uistrings.rslegalfiling
 msgid "Legal filing"
+msgstr ""
+
+#: uistrings.rsfootnotenumbers
+msgid "&Footnote numbers:"
+msgstr ""
+
+#: uistrings.rsendnotenumbers
+msgid "&Endnote numbers:"
 msgstr ""
 
 #: uistrings.rslegalfilinghelp

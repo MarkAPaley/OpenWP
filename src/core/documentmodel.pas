@@ -102,6 +102,7 @@ type
     FDefaults: TDocumentDefaults;
     FTitle: UnicodeString;
     FLegalFiling: Boolean;
+    FFootnoteStyle, FEndnoteStyle: TPageNumStyle;
     FNextID: QWord;
     FNextParagraphID: QWord;
     FDefaultsRevision: Integer;
@@ -172,6 +173,10 @@ type
     { A filing for a court, whose rules may fix the font, sizes, spacing,
       margins and word count: Make It Fit refuses to change it. }
     property LegalFiling: Boolean read FLegalFiling write FLegalFiling;
+    { How footnotes and endnotes are numbered (1, i, I, a, A); by default
+      1, 2, 3 and i, ii, iii. }
+    property FootnoteStyle: TPageNumStyle read FFootnoteStyle write FFootnoteStyle;
+    property EndnoteStyle: TPageNumStyle read FEndnoteStyle write FEndnoteStyle;
     { Label sheet or envelope form; Active is False for ordinary pages. }
     property Sheet: TSheetForm read FSheet write SetSheet;
     property ParagraphCount: Integer read GetParagraphCount;
@@ -459,6 +464,8 @@ begin
   Inc(FStylesRevision);
   FTitle := '';
   FLegalFiling := False;
+  FFootnoteStyle := psArabic;
+  FEndnoteStyle := psLowerRoman;
   FNextID := 1;
   ClearContent;
 end;
@@ -1316,6 +1323,7 @@ begin
     ikPageBreak: Result := True;
     ikColumns: Result := ColumnDefEquals(TColumnsElement(A).Def, TColumnsElement(B).Def);
     ikColumnBreak: Result := True;
+    ikEndnotePlace: Result := TEndnotePlaceElement(A).Restart = TEndnotePlaceElement(B).Restart;
     ikTableDef: Result := TableDefEquals(TTableDefElement(A).Def, TTableDefElement(B).Def);
     ikTableRow, ikTableOff: Result := True;
     ikTableCell: Result := (TTableCellElement(A).OwnLines = TTableCellElement(B).OwnLines) and
@@ -1375,6 +1383,8 @@ begin
     Result.Defaults := ASource.Defaults;
     Result.Title := ASource.Title;
     Result.LegalFiling := ASource.LegalFiling;
+    Result.FootnoteStyle := ASource.FootnoteStyle;
+    Result.EndnoteStyle := ASource.EndnoteStyle;
     Result.Sheet := ASource.Sheet;
     { The same style objects: the copied [STYLE] codes refer to them. }
     Result.ShareStyles(ASource);
@@ -1410,7 +1420,7 @@ begin
   { A style code is kept even where it changes nothing: it says what the
     paragraph is (a heading), which exports and later style edits need. }
   Result := AKind in [ikUnknown, ikPageBreak, ikColumnBreak, ikHeaderFooter, ikFootnote, ikPageNumber,
-    ikPageNumbering, ikTableDef, ikTableRow, ikTableCell, ikTableOff, ikStyle];
+    ikPageNumbering, ikTableDef, ikTableRow, ikTableCell, ikTableOff, ikStyle, ikEndnotePlace];
 end;
 
 { The first words of a content document, for Reveal Codes. }
@@ -1539,7 +1549,9 @@ var
   PI, EI: Integer;
 begin
   Result := False;
-  if (A.Title <> B.Title) or (A.LegalFiling <> B.LegalFiling) or not DefaultsEqual(A.Defaults, B.Defaults) or
+  if (A.Title <> B.Title) or (A.LegalFiling <> B.LegalFiling) or
+    (A.FootnoteStyle <> B.FootnoteStyle) or (A.EndnoteStyle <> B.EndnoteStyle) or
+    not DefaultsEqual(A.Defaults, B.Defaults) or
     not SheetFormEqual(A.Sheet, B.Sheet) then
     Exit;
   if A.ParagraphCount <> B.ParagraphCount then

@@ -204,7 +204,8 @@ type
     procedure SetDefaults(const ANew: TDocumentDefaults);
     { Changes the document's title and legal filing setting as one undo
       step; does nothing when neither changes. }
-    procedure SetDocumentSettings(const ATitle: UnicodeString; ALegalFiling: Boolean);
+    procedure SetDocumentSettings(const ATitle: UnicodeString; ALegalFiling: Boolean;
+      AFootnoteStyle, AEndnoteStyle: TPageNumStyle);
     { Inserts a code at the caret; takes ownership. }
     procedure InsertCode(ACode: TInlineElement);
     { A page numbering code: at the caret (at the start of a selection, which
@@ -1552,13 +1553,15 @@ begin
 end;
 
 procedure TEditor.SetDocumentSettings(const ATitle: UnicodeString;
-  ALegalFiling: Boolean);
+  ALegalFiling: Boolean; AFootnoteStyle, AEndnoteStyle: TPageNumStyle);
 begin
-  if (ATitle = FDoc.Title) and (ALegalFiling = FDoc.LegalFiling) then
+  if (ATitle = FDoc.Title) and (ALegalFiling = FDoc.LegalFiling) and
+    (AFootnoteStyle = FDoc.FootnoteStyle) and (AEndnoteStyle = FDoc.EndnoteStyle) then
     Exit;
   BeginAction(rsUndoDocumentSettings, False);
   try
-    Exec(TSetDocumentSettingsCommand.Create(FDoc, ATitle, ALegalFiling));
+    Exec(TSetDocumentSettingsCommand.Create(FDoc, ATitle, ALegalFiling,
+      AFootnoteStyle, AEndnoteStyle));
     EndAction;
   except
     AbortAction;

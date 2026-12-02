@@ -1,33 +1,56 @@
 unit DocSettingsDialog;
 
-{ The Document Settings dialog: the document's title and whether it is a
-  legal filing, which turns Make It Fit off.  Built in code, so it needs no
-  form resource. }
+{ The Document Settings dialog: the document's title, whether it is a
+  legal filing, which turns Make It Fit off, and how footnotes and endnotes
+  are numbered.  Built in code, so it needs no form resource. }
 
 {$I defines.inc}
 
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, UIStrings;
+  Classes, SysUtils, Forms, Controls, StdCtrls, DocumentTokens, UIStrings;
 
-{ ATitle and ALegalFiling hold the current settings and receive the chosen
-  ones.  Returns True on OK. }
-function AskDocumentSettings(var ATitle: UnicodeString; var ALegalFiling: Boolean): Boolean;
+{ The arguments hold the current settings and receive the chosen ones.
+  Returns True on OK. }
+function AskDocumentSettings(var ATitle: UnicodeString; var ALegalFiling: Boolean;
+  var AFootnoteStyle, AEndnoteStyle: TPageNumStyle): Boolean;
 
 implementation
 
 uses
-  DialogFit;
+  Math, DialogFit;
 
-function AskDocumentSettings(var ATitle: UnicodeString; var ALegalFiling: Boolean): Boolean;
+function AskDocumentSettings(var ATitle: UnicodeString; var ALegalFiling: Boolean;
+  var AFootnoteStyle, AEndnoteStyle: TPageNumStyle): Boolean;
 var
   F: TForm;
   Lbl: TLabel;
   EdTitle: TEdit;
   CbLegal: TCheckBox;
+  FootBox, EndBox: TComboBox;
   Ok, Cancel: TButton;
-  Y: Integer;
+  Y, LabelW: Integer;
+
+  function StyleBox(const ACaption: string; AStyle: TPageNumStyle): TComboBox;
+  var
+    S: TPageNumStyle;
+  begin
+    Lbl := TLabel.Create(F);
+    Lbl.Parent := F;
+    Lbl.Caption := ACaption;
+    Lbl.SetBounds(12, Y + 4, LabelW, 20);
+    Result := TComboBox.Create(F);
+    Result.Parent := F;
+    Result.Style := csDropDownList;
+    for S := Low(S) to High(S) do
+      Result.Items.Add(UTF8Encode(PageNumStyleSample(S)));
+    Result.ItemIndex := Ord(AStyle);
+    Result.SetBounds(20 + LabelW, Y, 160, 24);
+    Lbl.FocusControl := Result;
+    Inc(Y, 32);
+  end;
+
 begin
   Result := False;
   F := TForm.CreateNew(nil);
@@ -35,7 +58,9 @@ begin
     F.Caption := rsDocumentSettings;
     F.BorderStyle := bsDialog;
     F.Position := poScreenCenter;
-    F.ClientWidth := 460;
+    { The note labels' width, measured; the dialog widens to fit them. }
+    LabelW := Max(F.Canvas.TextWidth(rsFootnoteNumbers), F.Canvas.TextWidth(rsEndnoteNumbers)) + 4;
+    F.ClientWidth := Max(460, LabelW + 192);
     Y := 14;
 
     Lbl := TLabel.Create(F);
@@ -63,6 +88,10 @@ begin
     Lbl.Font.Size := 8;
     Inc(Y, 52);
 
+    FootBox := StyleBox(rsFootnoteNumbers, AFootnoteStyle);
+    EndBox := StyleBox(rsEndnoteNumbers, AEndnoteStyle);
+    Inc(Y, 8);
+
     Ok := TButton.Create(F);
     Ok.Parent := F;
     Ok.Caption := rsOK;
@@ -83,6 +112,8 @@ begin
     begin
       ATitle := UTF8Decode(Trim(EdTitle.Text));
       ALegalFiling := CbLegal.Checked;
+      AFootnoteStyle := TPageNumStyle(Max(0, FootBox.ItemIndex));
+      AEndnoteStyle := TPageNumStyle(Max(0, EndBox.ItemIndex));
       Result := True;
     end;
   finally

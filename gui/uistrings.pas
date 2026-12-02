@@ -103,6 +103,7 @@ resourcestring
   rsMenuHeaderFooter = '&Header/Footer...';
   rsMenuFootnote = '&Footnote...';
   rsMenuEndnote = 'E&ndnote...';
+  rsMenuEndnotePlacement = 'Endnote &placement...';
   rsMenuEditFootnote = '&Edit note (footnote or endnote)...';
   rsMenuColumnBreak = '&Column break';
   rsMenuDate = '&Date (as text)';
@@ -460,6 +461,8 @@ resourcestring
   rsHFDiscontinued = '%s is discontinued here; delete the code to print it again.';
   rsFootnote = 'Footnote';
   rsEndnote = 'Endnote';
+  rsEndnoteRestart = 'The endnotes so far will be printed here.  Number the endnotes after ' +
+    'this point from i again?';
   rsHeaderFooter = 'Header/Footer';
   rsWhichHeaderFooter = 'Which header or footer:';
   rsHFAlready = '%s is already in the document.  Edit it, start a new one at the cursor, ' +
@@ -533,6 +536,8 @@ resourcestring
   rsDocumentSettings = 'Document Settings';
   rsTitle = 'Title:';
   rsLegalFiling = 'Legal filing';
+  rsFootnoteNumbers = '&Footnote numbers:';
+  rsEndnoteNumbers = '&Endnote numbers:';
   rsLegalFilingHelp = 'Turns Make It Fit off.  Some courts fix the font, the font size, ' +
     'the line spacing, the margins and even the word count of what is filed.';
 

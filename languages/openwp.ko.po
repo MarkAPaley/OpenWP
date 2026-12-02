@@ -307,6 +307,10 @@ msgstr "각주(&F)..."
 msgid "E&ndnote..."
 msgstr "미주(&N)..."
 
+#: uistrings.rsmenuendnoteplacement
+msgid "Endnote &placement..."
+msgstr "미주 위치(&P)..."
+
 #: uistrings.rsmenueditfootnote
 msgid "&Edit note (footnote or endnote)..."
 msgstr "주석 편집 (각주 또는 미주)(&E)..."
@@ -1603,6 +1607,10 @@ msgstr "각주"
 msgid "Endnote"
 msgstr "미주"
 
+#: uistrings.rsendnoterestart
+msgid "The endnotes so far will be printed here.  Number the endnotes after this point from i again?"
+msgstr "지금까지의 미주가 여기에 인쇄됩니다.  이 지점 뒤의 미주 번호를 i부터 다시 매기시겠습니까?"
+
 #: uistrings.rsheaderfooter
 msgid "Header/Footer"
 msgstr "머리글/바닥글"
@@ -1833,6 +1841,14 @@ msgstr "제목:"
 #: uistrings.rslegalfiling
 msgid "Legal filing"
 msgstr "법원 제출 문서"
+
+#: uistrings.rsfootnotenumbers
+msgid "&Footnote numbers:"
+msgstr "각주 번호(&F):"
+
+#: uistrings.rsendnotenumbers
+msgid "&Endnote numbers:"
+msgstr "미주 번호(&E):"
 
 #: uistrings.rslegalfilinghelp
 msgid "Turns Make It Fit off.  Some courts fix the font, the font size, the line spacing, the margins and even the word count of what is filed."

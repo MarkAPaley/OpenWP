@@ -26,6 +26,7 @@ type
       AOcc: THFOccurrence; const AText: UnicodeString);
     procedure AddNote(P: TParagraph; const AText: UnicodeString);
     procedure AddEndnote(P: TParagraph; const AText: UnicodeString);
+    function AllMarks: UnicodeString;
     procedure Make;
     function FirstY(APage: Integer): Double;
     function LinesOn(APage: Integer): Integer;
@@ -55,6 +56,10 @@ type
     procedure EndnotePagesKeepTheHeaders;
     procedure EndnotesSaveLoadAndRenumber;
     procedure ALineOfOnlyAMarkHasHeight;
+    procedure PlacementPrintsTheEndnotesSoFar;
+    procedure PlacementCanRestartTheNumbers;
+    procedure PlacementCodesSaveAndLoad;
+    procedure NoteNumberStyles;
   end;
 
 implementation
@@ -112,6 +117,22 @@ procedure THeaderFooterTests.AddEndnote(P: TParagraph; const AText: UnicodeStrin
 begin
   Doc.AppendElement(P, TFootnoteElement.Create(Content(AText), True));
   Doc.AppendText(P, WideChar(ObjectCharacter));
+end;
+
+{ The marks of every note printed, page by page. }
+function THeaderFooterTests.AllMarks: UnicodeString;
+var
+  Pg, K: Integer;
+  D: TPageDecor;
+begin
+  Result := '';
+  for Pg := 0 to L.PageCount - 1 do
+  begin
+    D := L.PageDecor(Pg);
+    for K := 0 to High(D.Blocks) do
+      if D.Blocks[K].Mark <> '' then
+        Result := Result + D.Blocks[K].Mark + ' ';
+  end;
 end;
 
 procedure THeaderFooterTests.AddNote(P: TParagraph; const AText: UnicodeString);
@@ -611,6 +632,156 @@ begin
   AssertTrue('the marks wrapped', Length(L.Paragraphs[0].Lines) > 1);
   for I := 0 to High(L.Paragraphs[0].Lines) do
     AssertEquals('line ' + IntToStr(I), 12.0, L.Paragraphs[0].Lines[I].Height, 1e-6);
+end;
+
+{ Note i, then [Endnote Placement] in a paragraph of its own: i is printed
+  after that paragraph and the text goes on below it; note ii, after the
+  code, goes to the end. }
+procedure THeaderFooterTests.PlacementPrintsTheEndnotesSoFar;
+var
+  P: TParagraph;
+  D: TPageDecor;
+begin
+  P := AddPara(0);
+  Doc.AppendText(P, 'aaaa');
+  AddEndnote(P, 'One');
+  P := AddPara(0);
+  Doc.AppendText(P, 'here');
+  Doc.AppendElement(P, TEndnotePlaceElement.Create(False));
+  P := AddPara(0);
+  Doc.AppendText(P, 'aaaa');
+  AddEndnote(P, 'Two');
+  Make;
+  D := L.PageDecor(0);
+  AssertU('first', 'i', D.Blocks[0].Mark);
+  { Lines at 0 and 16, the paragraph ending at 32 with its gap; the note a
+    blank line below. }
+  AssertEquals('after the placement paragraph', 44.0, D.Blocks[0].Y, 1e-6);
+  AssertEquals('the text goes on a blank line below it', 44.0 + 12 + 12,
+    L.Paragraphs[2].Lines[0].PageY, 1e-6);
+  AssertU('numbering goes on, the second at the end', 'i ii ', AllMarks);
+  AssertEquals('the second after the text: a page of its own', 2, L.PageCount);
+end;
+
+procedure THeaderFooterTests.PlacementCanRestartTheNumbers;
+var
+  P: TParagraph;
+  Fresh: TDocumentLayout;
+  Marks: UnicodeString;
+  Pg, K: Integer;
+begin
+  P := AddPara(0);
+  Doc.AppendText(P, 'aaaa');
+  AddEndnote(P, 'One');
+  AddEndnote(P, 'Two');
+  P := AddPara(0);
+  Doc.AppendElement(P, TEndnotePlaceElement.Create(True));
+  AddEndnote(P, 'Three');
+  Make;
+  AssertU('two, then restarted', 'i ii i ', AllMarks);
+  { An endnote added in front renumbers only those before the code, and
+    the reused placement paragraph prints them again. }
+  Doc.InsertCode(DocPos(0, 0, 0), TFootnoteElement.Create(Content('Zero'), True));
+  Doc.InsertText(DocPos(0, 1, 0), WideChar(ObjectCharacter));
+  L.Update;
+  Fresh := TDocumentLayout.Create(Doc, M, 100, 4);
+  try
+    Fresh.PageHeight := 100;
+    Fresh.Build;
+    AssertTrue('same as a fresh layout', LayoutsEqual(L, Fresh));
+    AssertEquals('pages', Fresh.PageCount, L.PageCount);
+    Marks := '';
+    for Pg := 0 to L.PageCount - 1 do
+    begin
+      AssertEquals('notes on page ' + IntToStr(Pg), Length(Fresh.PageDecor(Pg).Blocks),
+        Length(L.PageDecor(Pg).Blocks));
+      for K := 0 to High(L.PageDecor(Pg).Blocks) do
+      begin
+        AssertEquals('placed alike', Fresh.PageDecor(Pg).Blocks[K].Y, L.PageDecor(Pg).Blocks[K].Y, 1e-6);
+        Marks := Marks + L.PageDecor(Pg).Blocks[K].Mark + ' ';
+      end;
+    end;
+  finally
+    Fresh.Free;
+  end;
+  AssertU('three before the code, then restarted', 'i ii iii i ', Marks);
+end;
+
+procedure THeaderFooterTests.PlacementCodesSaveAndLoad;
+var
+  P: TParagraph;
+  S: TMemoryStream;
+  B: TDocument;
+begin
+  P := AddPara(1);
+  Doc.AppendElement(P, TEndnotePlaceElement.Create(False));
+  Doc.AppendElement(P, TEndnotePlaceElement.Create(True));
+  AssertU('label', 'ENDNOTE PLACEMENT', P[1].CodeLabel);
+  AssertU('label with restart', 'ENDNOTE PLACEMENT: RESTART NUMBERING', P[2].CodeLabel);
+  S := TMemoryStream.Create;
+  B := TDocument.Create;
+  try
+    SaveDocumentXml(Doc, S);
+    S.Position := 0;
+    LoadDocumentXml(B, S);
+    AssertTrue('same document', ContentsEqual(Doc, B));
+    AssertTrue('restart kept', TEndnotePlaceElement(B.Paragraphs[0][2]).Restart);
+  finally
+    B.Free;
+    S.Free;
+  end;
+end;
+
+{ The document says how notes are numbered: in the text, beside the notes,
+  and on saving; a change re-lays the cached paragraphs. }
+function StringOf(S: TMemoryStream): string;
+begin
+  Result := '';
+  SetLength(Result, S.Size);
+  if S.Size > 0 then
+    Move(S.Memory^, Result[1], S.Size);
+end;
+
+procedure THeaderFooterTests.NoteNumberStyles;
+var
+  P: TParagraph;
+  Marks: UnicodeString;
+  K: Integer;
+  S: TMemoryStream;
+  B: TDocument;
+begin
+  P := AddPara(0);
+  Doc.AppendText(P, 'aaaa');
+  AddNote(P, 'Foot');
+  AddEndnote(P, 'End');
+  Make;
+  AssertU('defaults (endnotes drawn first)', 'i 1 ', AllMarks);
+  Doc.FootnoteStyle := psUpperRoman;
+  Doc.EndnoteStyle := psLowerLetter;
+  L.Update;
+  AssertU('changed', 'a I ', AllMarks);
+  Marks := '';
+  for K := 0 to High(L.Paragraphs[0].Lines[0].Fragments) do
+    Marks := Marks + L.Paragraphs[0].Lines[0].Fragments[K].Mark + ' ';
+  AssertU('marks in the text', 'I a', Trim(Marks));
+  S := TMemoryStream.Create;
+  B := TDocument.Create;
+  try
+    SaveMetadataXml(Doc, S);
+    S.Position := 0;
+    LoadMetadataXml(B, S);
+    AssertTrue('footnote style kept', B.FootnoteStyle = psUpperRoman);
+    AssertTrue('endnote style kept', B.EndnoteStyle = psLowerLetter);
+    { The defaults are not written. }
+    Doc.FootnoteStyle := psArabic;
+    Doc.EndnoteStyle := psLowerRoman;
+    S.Clear;
+    SaveMetadataXml(Doc, S);
+    AssertEquals('nothing written', 0, Pos('numbers', StringOf(S)));
+  finally
+    B.Free;
+    S.Free;
+  end;
 end;
 
 procedure THeaderFooterTests.ClonesAreIndependent;

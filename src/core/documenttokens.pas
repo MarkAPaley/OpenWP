@@ -26,7 +26,8 @@ type
   TInlineKind = (ikText, ikToggle, ikFontFamily, ikFontSize, ikLanguage,
     ikDirection, ikAlignment, ikIndent, ikSpacing, ikTabSet, ikPageSetup,
     ikPageBreak, ikImage, ikHeaderFooter, ikFootnote, ikPageNumber, ikList, ikPageNumbering,
-    ikColumns, ikColumnBreak, ikTableDef, ikTableRow, ikTableCell, ikTableOff, ikStyle, ikUnknown);
+    ikColumns, ikColumnBreak, ikTableDef, ikTableRow, ikTableCell, ikTableOff, ikStyle,
+    ikEndnotePlace, ikUnknown);
 
   TToggleKind = (tgBold, tgItalic, tgUnderline, tgSuperscript, tgBlockProtect);
 
@@ -317,6 +318,21 @@ type
     function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+  end;
+
+  { [Endnote Placement], after WordPerfect: the endnotes referenced before
+    it (and after the one before) are printed after its paragraph instead of
+    at the end of the document.  With Restart the endnotes after it are
+    numbered from i again. }
+  TEndnotePlaceElement = class(TInlineElement)
+  private
+    FRestart: Boolean;
+  public
+    constructor Create(ARestart: Boolean);
+    function Kind: TInlineKind; override;
+    function Clone: TInlineElement; override;
+    function CodeLabel: UnicodeString; override;
+    property Restart: Boolean read FRestart;
   end;
 
   { Tables, after WordPerfect's codes.  The cells are ordinary paragraphs;
@@ -1695,6 +1711,33 @@ end;
 function TColumnBreakElement.CodeLabel: UnicodeString;
 begin
   Result := 'COLUMN BREAK';
+end;
+
+{ TEndnotePlaceElement }
+
+constructor TEndnotePlaceElement.Create(ARestart: Boolean);
+begin
+  inherited Create;
+  FRestart := ARestart;
+end;
+
+function TEndnotePlaceElement.Kind: TInlineKind;
+begin
+  Result := ikEndnotePlace;
+end;
+
+function TEndnotePlaceElement.Clone: TInlineElement;
+begin
+  Result := TEndnotePlaceElement.Create(FRestart);
+  Result.ID := ID;
+end;
+
+function TEndnotePlaceElement.CodeLabel: UnicodeString;
+begin
+  if FRestart then
+    Result := 'ENDNOTE PLACEMENT: RESTART NUMBERING'
+  else
+    Result := 'ENDNOTE PLACEMENT';
 end;
 
 { Tables }

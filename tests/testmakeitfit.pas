@@ -406,7 +406,7 @@ var
 begin
   Fill(60);
   AssertEquals('allowed before', '', FitRefusal(Doc));
-  Ed.SetDocumentSettings('Motion', True);
+  Ed.SetDocumentSettings('Motion', True, psArabic, psLowerRoman);
   AssertTrue('refusal given', FitRefusal(Doc) <> '');
   Before := CopyDocument(Doc);
   try
@@ -419,14 +419,14 @@ begin
   finally
     Before.Free;
   end;
-  Ed.SetDocumentSettings('Motion', False);
+  Ed.SetDocumentSettings('Motion', False, psArabic, psLowerRoman);
   AssertTrue('allowed again', MakeItFit(Ed, M, Opt(1)).Outcome <> foLegalFiling);
 end;
 
 procedure TMakeItFitTests.MarkingALegalFilingIsOneUndoStep;
 begin
   Doc.Title := 'Draft';
-  Ed.SetDocumentSettings('Motion to Dismiss', True);
+  Ed.SetDocumentSettings('Motion to Dismiss', True, psArabic, psLowerRoman);
   AssertTrue('marked', Doc.LegalFiling);
   AssertEquals('title', 'Motion to Dismiss', string(UTF8Encode(Doc.Title)));
   Ed.Undo;

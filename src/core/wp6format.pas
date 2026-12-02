@@ -1713,6 +1713,8 @@ begin
   FDoc.ClearContent;
   FDoc.Sheet := NoSheet;
   FDoc.Defaults := StandardDefaults;
+  FDoc.FootnoteStyle := psArabic;
+  FDoc.EndnoteStyle := psLowerRoman;
   ReadPrefix;
   ParseBody(Start);
 end;

@@ -307,6 +307,10 @@ msgstr "&הערת שוליים..."
 msgid "E&ndnote..."
 msgstr "הערת &סיום..."
 
+#: uistrings.rsmenuendnoteplacement
+msgid "Endnote &placement..."
+msgstr "&מיקום הערות סיום..."
+
 #: uistrings.rsmenueditfootnote
 msgid "&Edit note (footnote or endnote)..."
 msgstr "&עריכת הערה (שוליים או סיום)..."
@@ -1603,6 +1607,10 @@ msgstr "הערת שוליים"
 msgid "Endnote"
 msgstr "הערת סיום"
 
+#: uistrings.rsendnoterestart
+msgid "The endnotes so far will be printed here.  Number the endnotes after this point from i again?"
+msgstr "הערות הסיום עד כאן יודפסו במקום זה.  למספר מחדש מ-i את הערות הסיום שאחרי נקודה זו?"
+
 #: uistrings.rsheaderfooter
 msgid "Header/Footer"
 msgstr "כותרת עליונה/תחתונה"
@@ -1833,6 +1841,14 @@ msgstr "כותרת:"
 #: uistrings.rslegalfiling
 msgid "Legal filing"
 msgstr "מסמך משפטי"
+
+#: uistrings.rsfootnotenumbers
+msgid "&Footnote numbers:"
+msgstr "מספור הערות &שוליים:"
+
+#: uistrings.rsendnotenumbers
+msgid "&Endnote numbers:"
+msgstr "מספור הערות &סיום:"
 
 #: uistrings.rslegalfilinghelp
 msgid "Turns Make It Fit off.  Some courts fix the font, the font size, the line spacing, the margins and even the word count of what is filed."

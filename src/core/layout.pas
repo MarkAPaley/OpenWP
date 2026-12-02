@@ -291,6 +291,10 @@ type
     TblRow: Integer;
     Notes: array of TNoteLayout;
     EndNotes: array of TNoteLayout;  { endnotes referenced here (Line unused) }
+    EndPlaces: array of record     { [Endnote Placement] codes, by column }
+      Col: Integer;
+      Restart: Boolean;
+    end;
     HFCodes: array of THFCode;
     PNCodes: array of TPageNumCode;
     Levels: TByteDynArray;         { bidi level of every character }
@@ -339,12 +343,19 @@ type
     StartPS, EndPS: TPageState;
     StartNote, EndNote: Integer;   { footnote numbers before and after }
     StartEnd, EndEnd: Integer;     { endnote numbers before and after }
+    FootStyle, EndStyle: TPageNumStyle;   { how the notes were numbered }
     StartList, EndList: TListCounters;   { list numbers before and after }
     PageStarts: array of TPageStart;
     destructor Destroy; override;
     procedure ClearNotes;
   end;
   TLayoutEntryArray = array of TLayoutEntry;
+
+  { An endnote: FOrder[Order].Para.EndNotes[Index]. }
+  TEndRef = record
+    Order, Index: Integer;
+  end;
+  TEndRefArray = array of TEndRef;
 
   TDocumentLayout = class
   private
@@ -384,7 +395,8 @@ type
       ASupp: TSuppressSet): Boolean;
     function DecorLayout(AID: QWord; APage: Integer): TDocumentLayout;
     procedure BuildPageInfo;
-    procedure PlaceEndnotes(S: TPageState);
+    procedure PlaceEndnoteRun(const AOrder: TLayoutEntryArray; const ARefs: TEndRefArray;
+      var S: TPageState; AAppend: Boolean);
     procedure PageNumberDecor(APage: Integer; const AGeo: TPageGeometry; var ADecor: TPageDecor);
     function GetParagraph(AIndex: Integer): TLayoutParagraph;
     procedure BuildParagraph(P: TParagraph; var AState: TFormattingState;
@@ -1079,7 +1091,7 @@ begin
     if FEnds[I].Page = APage then
     begin
       NL := FOrder[FEnds[I].Order].Para.EndNotes[FEnds[I].Index];
-      Add(NoteBlock(NL, FEnds[I].Y, FormatPageNumber(NL.Number, psLowerRoman)));
+      Add(NoteBlock(NL, FEnds[I].Y, FormatPageNumber(NL.Number, FDoc.EndnoteStyle)));
     end;
   if Length(Info.NotePara) = 0 then
     Exit;
@@ -1094,7 +1106,7 @@ begin
   for I := 0 to High(Info.NotePara) do
   begin
     NL := FOrder[Info.NotePara[I]].Para.Notes[Info.NoteIndex[I]];
-    Add(NoteBlock(NL, Y, UnicodeString(IntToStr(NL.Number))));
+    Add(NoteBlock(NL, Y, FormatPageNumber(NL.Number, FDoc.FootnoteStyle)));
     Y := Y + NL.Height + NoteGapPt * U;
   end;
 end;
@@ -1341,12 +1353,51 @@ var
   Idx, BlockStart, J, RowNo: Integer;
   Keep: array of Double;
   Cols, PrevCols: TColumnDef;
+  Pending: TEndRefArray;          { endnotes not printed yet }
+  Covered: array of Boolean;
+
+  { Endnotes of a paragraph from note AFrom on that come before column
+    ABefore join the pending ones; returns where it stopped. }
+  function Gather(AOrder, AFrom, ABefore: Integer): Integer;
+  var
+    N: Integer;
+  begin
+    Result := AFrom;
+    while (Result <= High(NewOrder[AOrder].Para.EndNotes)) and
+      (NewOrder[AOrder].Para.EndNotes[Result].Col < ABefore) do
+    begin
+      N := Length(Pending);
+      SetLength(Pending, N + 1);
+      Pending[N].Order := AOrder;
+      Pending[N].Index := Result;
+      Inc(Result);
+    end;
+  end;
+
+  { After a paragraph is placed: each placement code in it prints the
+    endnotes gathered before it, after the paragraph. }
+  procedure PrintPlaced(AOrder: Integer);
+  var
+    K, From: Integer;
+  begin
+    From := 0;
+    for K := 0 to High(NewOrder[AOrder].Para.EndPlaces) do
+    begin
+      From := Gather(AOrder, From, NewOrder[AOrder].Para.EndPlaces[K].Col);
+      PlaceEndnoteRun(NewOrder, Pending, PS, False);
+      Pending := nil;
+    end;
+    Gather(AOrder, From, MaxInt);
+  end;
+
 begin
   Inc(FStamp);
   FRelaid := 0;
   FPlaced := 0;
   FNoteNo := 0;
   FEndNo := 0;
+  FEnds := nil;
+  Pending := nil;
   ResetListCounters(FListNo);
   FHFElems := nil;
   FDecorCache.Clear;
@@ -1372,7 +1423,8 @@ begin
       (Abs(E.LayoutWidth - FWidth) < 1e-9) and (E.UsePageSetup = FUsePageSetup) and
       (Abs(E.UnitsPerPoint - FUnitsPerPoint) < 1e-9) and
       LayoutStateEquals(E.StartState, State) and (E.StartNote = FNoteNo) and
-      (E.StartEnd = FEndNo) and
+      (E.StartEnd = FEndNo) and (E.FootStyle = FDoc.FootnoteStyle) and
+      (E.EndStyle = FDoc.EndnoteStyle) and
       ListCountersEqual(E.StartList, FListNo);
     if Reuse then
     begin
@@ -1398,6 +1450,8 @@ begin
       EndParagraph(State);
       E.EndNote := FNoteNo;
       E.EndEnd := FEndNo;
+      E.FootStyle := FDoc.FootnoteStyle;
+      E.EndStyle := FDoc.EndnoteStyle;
       E.EndList := FListNo;
       E.EndState := State;
       E.Revision := P.Revision;
@@ -1469,7 +1523,10 @@ begin
       PlaceRow(NewOrder, I, J - 1, PS, (J > High(NewOrder)) or not NewOrder[J].Para.InTable or
         NewOrder[J].Para.TblNew);
       for Idx := I to J - 1 do
+      begin
         NewOrder[Idx].Placed := False;
+        Gather(Idx, 0, MaxInt);       { placement codes in tables are not kept }
+      end;
       Inc(FPlaced, J - I);
       I := J;
       Continue;
@@ -1483,6 +1540,10 @@ begin
     begin
       E.StartPS := PS;
       PlaceParagraph(E, PS, Keep[I + 1], NextBefore(NewOrder, I));
+      if Paged then
+        PrintPlaced(I)
+      else
+        Gather(I, 0, MaxInt);
       E.EndPS := PS;
       E.Placed := True;
       E.PlacedPageHeight := FPageHeight;
@@ -1491,10 +1552,14 @@ begin
       Inc(FPlaced);
     end
     else
+    begin
       PS := E.EndPS;
+      Gather(I, 0, MaxInt);           { (it has no placement code) }
+    end;
     { Balancing moves lines after the paragraph was placed, depending on
-      what follows: place balanced columns afresh every time. }
-    if (Cols.Count > 1) and Cols.Balanced then
+      what follows: place balanced columns afresh every time.  So is a
+      paragraph that prints endnotes: they come from the paragraphs before. }
+    if ((Cols.Count > 1) and Cols.Balanced) or (Length(E.Para.EndPlaces) > 0) then
       E.Placed := False;
     Inc(I);
   end;
@@ -1539,31 +1604,49 @@ begin
       FGeoms[I].TextHeight := FPageHeight;
     end;
   if FUsePageSetup then
+  begin
+    Covered := nil;
+    SetLength(Covered, FPageCount);
     for I := 0 to High(FOrder) do
       for Pg := FOrder[I].Para.FirstPage to FOrder[I].Para.LastPage do
         if (Pg >= 0) and (Pg < FPageCount) then
+        begin
           FGeoms[Pg] := GeometryFor(FOrder[I].Para.Setup);
+          Covered[Pg] := True;
+        end;
+    { A page of endnotes alone has the paper of the page before. }
+    for Pg := 1 to FPageCount - 1 do
+      if not Covered[Pg] then
+        FGeoms[Pg] := FGeoms[Pg - 1];
+  end;
   BuildPageInfo;
-  FEnds := nil;
+  { The endnotes no placement code printed go after the text. }
   if Paged then
-    PlaceEndnotes(PS);
+    PlaceEndnoteRun(FOrder, Pending, PS, True);
 end;
 
-{ Endnotes go after the text: from where the last line ended (below its
-  page's footnotes' room), a note that does not fit going to a new page,
-  which carries on the last page's headers, footers and numbering.  A note
-  is never split; one taller than a page runs past the foot. }
-procedure TDocumentLayout.PlaceEndnotes(S: TPageState);
+{ A run of endnotes (ARefs, into AOrder) printed from the page state S on:
+  below the last line (columns: the longest), above the page's footnotes and
+  footer, a blank line first; one that does not fit starts a new page, which
+  StateNewPage makes like any other (pending header and suppress codes
+  apply).  A note is never split; one taller than a page runs past the foot.
+  AAppend: the run comes after the body, whose pages are already counted, so
+  new pages are added to FGeoms, FPages and FPageNums here, numbered on. }
+procedure TDocumentLayout.PlaceEndnoteRun(const AOrder: TLayoutEntryArray;
+  const ARefs: TEndRefArray; var S: TPageState; AAppend: Boolean);
 var
-  I, J, N: Integer;
+  R, N: Integer;
   NL: TNoteLayout;
   Gap, Limit: Double;
+  First: Boolean;
 
   procedure AddPage;
   var
     K: Integer;
   begin
     StateNewPage(S, True);
+    if not AAppend then
+      Exit;
     K := FPageCount;
     Inc(FPageCount);
     SetLength(FGeoms, FPageCount);
@@ -1581,37 +1664,56 @@ var
     FPageNums[K].Suppressed := spPageNumber in S.Supp;
   end;
 
+  function TextHeight: Double;
+  begin
+    if AAppend then
+      Result := FGeoms[S.Page].TextHeight
+    else if FUsePageSetup then
+      Result := GeometryFor(S.Setup).TextHeight
+    else
+      Result := FPageHeight;
+  end;
+
 begin
+  if Length(ARefs) = 0 then
+    Exit;
   if S.Cols.Count > 1 then
     S.Y := Max(S.Y, S.ColMaxY);
   S.Cols := NoColumns;
   S.Col := 0;
-  S.Page := Min(Max(S.Page, 0), FPageCount - 1);
-  for I := 0 to High(FOrder) do
-    for J := 0 to High(FOrder[I].Para.EndNotes) do
+  if AAppend then
+    S.Page := Min(Max(S.Page, 0), FPageCount - 1);
+  First := True;
+  for R := 0 to High(ARefs) do
+  begin
+    NL := AOrder[ARefs[R].Order].Para.EndNotes[ARefs[R].Index];
+    if S.Y <= S.Top + 0.001 then
+      Gap := 0
+    else if First then
+      Gap := EndnoteGapPt * FUnitsPerPoint
+    else
+      Gap := NoteGapPt * FUnitsPerPoint;
+    Limit := TextHeight - S.Bottom - S.NoteH;
+    if (S.Y + Gap + NL.Height > Limit) and (S.Y > S.Top + 0.001) then
     begin
-      NL := FOrder[I].Para.EndNotes[J];
-      if S.Y <= S.Top + 0.001 then
-        Gap := 0
-      else if Length(FEnds) = 0 then
-        Gap := EndnoteGapPt * FUnitsPerPoint
-      else
-        Gap := NoteGapPt * FUnitsPerPoint;
-      Limit := FGeoms[S.Page].TextHeight - S.Bottom - S.NoteH;
-      if (S.Y + Gap + NL.Height > Limit) and (S.Y > S.Top + 0.001) then
-      begin
-        AddPage;
-        Gap := 0;
-      end;
-      S.Y := S.Y + Gap;
-      N := Length(FEnds);
-      SetLength(FEnds, N + 1);
-      FEnds[N].Page := S.Page;
-      FEnds[N].Y := S.Y;
-      FEnds[N].Order := I;
-      FEnds[N].Index := J;
-      S.Y := S.Y + NL.Height;
+      AddPage;
+      Gap := 0;
     end;
+    S.Y := S.Y + Gap;
+    N := Length(FEnds);
+    SetLength(FEnds, N + 1);
+    FEnds[N].Page := S.Page;
+    FEnds[N].Y := S.Y;
+    FEnds[N].Order := ARefs[R].Order;
+    FEnds[N].Index := ARefs[R].Index;
+    S.Y := S.Y + NL.Height;
+    First := False;
+  end;
+  { In the middle of the text, a blank line before the text goes on. }
+  if not AAppend then
+    S.Y := S.Y + EndnoteGapPt * FUnitsPerPoint;
+  S.ColTop := S.Y;
+  S.ColMaxY := S.Y;
 end;
 
 { ---- pagination ---- }
@@ -2471,6 +2573,7 @@ var
   Align: TParagraphAlign;
   PageTextH: Double;
   PendingNote: TObject;
+  PlaceAt: Integer;                 { the next placement code to pass in numbering }
   PendingPageNum: Boolean;
   Marker: UnicodeString;
   MarkerX, MarkerW: Double;
@@ -2656,6 +2759,18 @@ var
     Lay.HFCodes[High(Lay.HFCodes)] := C;
   end;
 
+  { Placement codes up to a column take effect on the endnote numbers: one
+    that restarts them sets the count back. }
+  procedure PassPlaces(ACol: Integer);
+  begin
+    while (PlaceAt <= High(Lay.EndPlaces)) and (Lay.EndPlaces[PlaceAt].Col <= ACol) do
+    begin
+      if Lay.EndPlaces[PlaceAt].Restart then
+        FEndNo := 0;
+      Inc(PlaceAt);
+    end;
+  end;
+
   procedure AddNote(N: TFootnoteElement; ANumber, ACol: Integer);
   var
     NL: TNoteLayout;
@@ -2724,14 +2839,15 @@ var
       begin
         if TFootnoteElement(APiece.Note).Endnote then
         begin
+          PassPlaces(S.StartCol);
           Inc(FEndNo);
-          S.Mark := FormatPageNumber(FEndNo, psLowerRoman);
+          S.Mark := FormatPageNumber(FEndNo, FDoc.EndnoteStyle);
           AddNote(TFootnoteElement(APiece.Note), FEndNo, S.StartCol);
         end
         else
         begin
           Inc(FNoteNo);
-          S.Mark := UnicodeString(IntToStr(FNoteNo));
+          S.Mark := FormatPageNumber(FNoteNo, FDoc.FootnoteStyle);
           AddNote(TFootnoteElement(APiece.Note), FNoteNo, S.StartCol);
         end;
         S.MarkFont.Size := Max(1, APiece.Font.Size * 0.6);
@@ -3111,6 +3227,8 @@ begin
   Lay.ColBreakAfter := False;
   Lay.Notes := nil;
   Lay.EndNotes := nil;
+  Lay.EndPlaces := nil;
+  PlaceAt := 0;
   Lay.HFCodes := nil;
   Lay.PNCodes := nil;
   Col := 0;
@@ -3285,6 +3403,12 @@ begin
     end
     else if E.Kind = ikHeaderFooter then
       AddHFCode(THeaderFooterElement(E), Col)
+    else if E.Kind = ikEndnotePlace then
+    begin
+      SetLength(Lay.EndPlaces, Length(Lay.EndPlaces) + 1);
+      Lay.EndPlaces[High(Lay.EndPlaces)].Col := Col;
+      Lay.EndPlaces[High(Lay.EndPlaces)].Restart := TEndnotePlaceElement(E).Restart;
+    end
     else if E.Kind = ikPageNumbering then
     begin
       SetLength(Lay.PNCodes, Length(Lay.PNCodes) + 1);
@@ -3403,6 +3527,8 @@ begin
       end;
     end;
   end;
+
+  PassPlaces(MaxInt);
 
   { 4. Lines. }
   if Length(Segs) > 0 then

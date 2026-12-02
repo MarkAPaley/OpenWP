@@ -219,6 +219,7 @@ type
     procedure ReadStyles(Root: TDOMElement);
     procedure ReadNumbering(Root: TDOMElement);
     procedure ReadSettings(Root: TDOMElement);
+    procedure ReadNoteNumbers(Root: TDOMElement);
     function ThemeFont(const AName: string): string;
     function ParseRPr(El: TDOMElement): TDxRun;
     function ParsePPr(El: TDOMElement; out AStyleId: string; out ASection: TDOMElement): TDxPara;
@@ -849,6 +850,15 @@ begin
   end;
 end;
 
+function NumStyleOf(const AFmt: string): TPageNumStyle;
+begin
+  if AFmt = 'lowerRoman' then Result := psLowerRoman
+  else if AFmt = 'upperRoman' then Result := psUpperRoman
+  else if AFmt = 'lowerLetter' then Result := psLowerLetter
+  else if AFmt = 'upperLetter' then Result := psUpperLetter
+  else Result := psArabic;
+end;
+
 procedure TDocxImporter.ReadSettings(Root: TDOMElement);
 var
   E: TDOMElement;
@@ -861,6 +871,27 @@ begin
     FDefaultTabs := V;
   E := ChildEl(Root, 'w:evenAndOddHeaders');
   FEvenOdd := (E <> nil) and (OnOff(E) = 1);
+  ReadNoteNumbers(Root);
+end;
+
+{ How the notes are numbered, from the settings or a w:sectPr (Root);
+  Word's defaults (1 and i) unless one says otherwise. }
+procedure TDocxImporter.ReadNoteNumbers(Root: TDOMElement);
+var
+  E: TDOMElement;
+begin
+  if Root = nil then
+    Exit;
+  E := ChildEl(Root, 'w:footnotePr');
+  if E <> nil then
+    E := ChildEl(E, 'w:numFmt');
+  if E <> nil then
+    FDoc.FootnoteStyle := NumStyleOf(A8(E, 'w:val'));
+  E := ChildEl(Root, 'w:endnotePr');
+  if E <> nil then
+    E := ChildEl(E, 'w:numFmt');
+  if E <> nil then
+    FDoc.EndnoteStyle := NumStyleOf(A8(E, 'w:val'));
 end;
 
 { ---- numbering ---- }
@@ -2831,15 +2862,6 @@ begin
   end;
 end;
 
-function NumStyleOf(const AFmt: string): TPageNumStyle;
-begin
-  if AFmt = 'lowerRoman' then Result := psLowerRoman
-  else if AFmt = 'upperRoman' then Result := psUpperRoman
-  else if AFmt = 'lowerLetter' then Result := psLowerLetter
-  else if AFmt = 'upperLetter' then Result := psUpperLetter
-  else Result := psArabic;
-end;
-
 { At the first paragraph of each section: the codes for its headers,
   footers and page numbering, as far as they differ from those in effect,
   and a restart when the section restarts the numbering. }
@@ -2979,6 +3001,7 @@ begin
     ScanSections(Body);
     Last := ChildEl(Body, 'w:sectPr');
     AddSection(Last);
+    ReadNoteNumbers(Last);     { (the last section's, for the whole document) }
     FinishSectionColumns;
     SetupDefaults;
     FState := DefaultFormattingState(FDoc.Defaults);

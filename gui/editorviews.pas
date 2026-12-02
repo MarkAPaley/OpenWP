@@ -1588,7 +1588,7 @@ begin
     ikPageSetup, ikColumns: Result := RGBToColor(143, 89, 2);
     ikPageBreak, ikColumnBreak: Result := RGBToColor(164, 0, 0);
     ikImage: Result := RGBToColor(193, 125, 17);
-    ikHeaderFooter, ikFootnote, ikPageNumber: Result := RGBToColor(92, 53, 102);
+    ikHeaderFooter, ikFootnote, ikPageNumber, ikEndnotePlace: Result := RGBToColor(92, 53, 102);
     ikStyle: Result := RGBToColor(173, 33, 115);
   else
     Result := RGBToColor(136, 138, 133);

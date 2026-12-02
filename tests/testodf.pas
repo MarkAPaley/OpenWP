@@ -204,8 +204,13 @@ begin
     D.AppendText(C.Paragraphs[0], 'Late note');
     D.AppendElement(P, TFootnoteElement.Create(C, True));
     D.AppendText(P, WideChar($FFFC));
+    D.AppendElement(P, TEndnotePlaceElement.Create(True));   { not written }
+    D.FootnoteStyle := psUpperLetter;
+    D.EndnoteStyle := psArabic;
     R := Through(D);
     try
+      AssertTrue('footnote numbers', R.FootnoteStyle = psUpperLetter);
+      AssertTrue('endnote numbers', R.EndnoteStyle = psArabic);
       AssertU('text', 'Body' + WideChar($FFFC) + ' after' + WideChar($FFFC), R.Paragraphs[0].PlainText);
       N := TFootnoteElement(FindCode(R.Paragraphs[0], ikFootnote, 1));
       AssertTrue('an endnote', (N <> nil) and N.Endnote);

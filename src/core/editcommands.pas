@@ -99,9 +99,10 @@ type
   private
     FOldTitle, FNewTitle: UnicodeString;
     FOldLegal, FNewLegal: Boolean;
+    FOldFoot, FNewFoot, FOldEnd, FNewEnd: TPageNumStyle;
   public
     constructor Create(ADoc: TDocument; const ATitle: UnicodeString;
-      ALegalFiling: Boolean);
+      ALegalFiling: Boolean; AFootnoteStyle, AEndnoteStyle: TPageNumStyle);
     procedure Redo; override;
     procedure Undo; override;
   end;
@@ -363,25 +364,33 @@ end;
 { TSetDocumentSettingsCommand }
 
 constructor TSetDocumentSettingsCommand.Create(ADoc: TDocument;
-  const ATitle: UnicodeString; ALegalFiling: Boolean);
+  const ATitle: UnicodeString; ALegalFiling: Boolean; AFootnoteStyle, AEndnoteStyle: TPageNumStyle);
 begin
   inherited Create(ADoc);
   FNewTitle := ATitle;
   FNewLegal := ALegalFiling;
+  FNewFoot := AFootnoteStyle;
+  FNewEnd := AEndnoteStyle;
 end;
 
 procedure TSetDocumentSettingsCommand.Redo;
 begin
   FOldTitle := FDoc.Title;
   FOldLegal := FDoc.LegalFiling;
+  FOldFoot := FDoc.FootnoteStyle;
+  FOldEnd := FDoc.EndnoteStyle;
   FDoc.Title := FNewTitle;
   FDoc.LegalFiling := FNewLegal;
+  FDoc.FootnoteStyle := FNewFoot;
+  FDoc.EndnoteStyle := FNewEnd;
 end;
 
 procedure TSetDocumentSettingsCommand.Undo;
 begin
   FDoc.Title := FOldTitle;
   FDoc.LegalFiling := FOldLegal;
+  FDoc.FootnoteStyle := FOldFoot;
+  FDoc.EndnoteStyle := FOldEnd;
 end;
 
 { TSetStyleCommand }

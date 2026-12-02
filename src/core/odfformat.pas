@@ -1367,9 +1367,11 @@ begin
       '<style:graphic-properties draw:fill="none" fo:border="none" fo:padding="0pt"/>' +
       '</style:style>' +
       { Notes numbered as OpenWP numbers them. }
-      '<text:notes-configuration text:note-class="footnote" style:num-format="1" ' +
+      '<text:notes-configuration text:note-class="footnote" style:num-format="' +
+      OdfNumFormat(FDoc.FootnoteStyle) + '" ' +
       'text:start-value="0" text:footnotes-position="page" text:start-numbering-at="document"/>' +
-      '<text:notes-configuration text:note-class="endnote" style:num-format="i" ' +
+      '<text:notes-configuration text:note-class="endnote" style:num-format="' +
+      OdfNumFormat(FDoc.EndnoteStyle) + '" ' +
       'text:start-value="0"/></office:styles>'));
     SB.Append(UnicodeString('<office:automatic-styles>'));
     { The styles of header and footer text, and of the page number. }
@@ -2277,6 +2279,16 @@ begin
   end;
 end;
 
+{ An ODF style:num-format as a number style: 1 for any other. }
+function OdfStyleOf(const AFmt: string): TPageNumStyle;
+begin
+  if AFmt = 'i' then Result := psLowerRoman
+  else if AFmt = 'I' then Result := psUpperRoman
+  else if AFmt = 'a' then Result := psLowerLetter
+  else if AFmt = 'A' then Result := psUpperLetter
+  else Result := psArabic;
+end;
+
 procedure TOdfImporter.ReadStyleElements(Root: TDOMNode);
 var
   C, D: TDOMNode;
@@ -2310,6 +2322,18 @@ begin
       end
       else if E.NodeName = 'text:list-style' then
         ReadListStyle(E)
+      else if E.NodeName = 'text:notes-configuration' then
+      begin
+        { How the notes are numbered; without a format, as LibreOffice
+          numbers them (1 and i). }
+        if HasA(E, 'style:num-format') then
+        begin
+          if A8(E, 'text:note-class') = 'endnote' then
+            FDoc.EndnoteStyle := OdfStyleOf(A8(E, 'style:num-format'))
+          else
+            FDoc.FootnoteStyle := OdfStyleOf(A8(E, 'style:num-format'));
+        end;
+      end
       else if E.NodeName = 'style:style' then
         ReadStyle(E)
       else if E.NodeName = 'style:default-style' then
@@ -4072,6 +4096,8 @@ begin
     FDoc.ClearContent;
     FDoc.SetStyles(NewBuiltinStyles);
     FDoc.Sheet := NoSheet;
+    FDoc.FootnoteStyle := psArabic;
+    FDoc.EndnoteStyle := psLowerRoman;
     if Styles <> nil then
       ReadStyleElements(Styles.DocumentElement);
     ReadStyleElements(Content.DocumentElement);

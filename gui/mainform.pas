@@ -140,6 +140,7 @@ type
     procedure DoFootnote(Sender: TObject);
     procedure DoEditFootnote(Sender: TObject);
     procedure DoEndnote(Sender: TObject);
+    procedure DoEndnotePlacement(Sender: TObject);
     procedure EditHeaderFooterAt(AParagraph, AElement: Integer);
     procedure EditFootnoteAt(AParagraph, AElement: Integer);
     procedure DoInsertPageGraphic(Sender: TObject);
@@ -737,6 +738,7 @@ begin
   AddItem(M, rsMenuHeaderFooter, @DoHeaderFooter);
   AddItem(M, rsMenuFootnote, @DoFootnote, VK_F7, [ssCtrl]);
   AddItem(M, rsMenuEndnote, @DoEndnote);
+  AddItem(M, rsMenuEndnotePlacement, @DoEndnotePlacement);
   AddItem(M, rsMenuEditFootnote, @DoEditFootnote, VK_F7, [ssCtrl, ssShift]);
   AddItem(M, '-', nil);
   AddItem(M, rsMenuColumnBreak, @DoColumnBreak, VK_RETURN, [ssCtrl, ssShift]);
@@ -1673,11 +1675,14 @@ procedure TMainForm.DoDocumentSettings(Sender: TObject);
 var
   T: UnicodeString;
   Legal: Boolean;
+  Foot, Endn: TPageNumStyle;
 begin
   T := FDoc.Title;
   Legal := FDoc.LegalFiling;
-  if AskDocumentSettings(T, Legal) then
-    FEditor.SetDocumentSettings(T, Legal);
+  Foot := FDoc.FootnoteStyle;
+  Endn := FDoc.EndnoteStyle;
+  if AskDocumentSettings(T, Legal, Foot, Endn) then
+    FEditor.SetDocumentSettings(T, Legal, Foot, Endn);
 end;
 
 procedure TMainForm.DoBackupSettings(Sender: TObject);
@@ -3257,6 +3262,15 @@ begin
     FView.SetFocus;
 end;
 
+{ Insert > Endnote placement, as WordPerfect asks: restart the numbers? }
+procedure TMainForm.DoEndnotePlacement(Sender: TObject);
+begin
+  case MessageDlg(AppName, rsEndnoteRestart, mtConfirmation, [mbYes, mbNo, mbCancel], 0) of
+    mrYes: FEditor.InsertCode(TEndnotePlaceElement.Create(True));
+    mrNo: FEditor.InsertCode(TEndnotePlaceElement.Create(False));
+  end;
+end;
+
 procedure TMainForm.DoEditFootnote(Sender: TObject);
 var
   P, E: Integer;
@@ -3411,6 +3425,11 @@ begin
       EditHeaderFooterAt(AParagraph, AElement);
     ikFootnote:
       EditFootnoteAt(AParagraph, AElement);
+    ikEndnotePlace:
+      case MessageDlg(AppName, rsEndnoteRestart, mtConfirmation, [mbYes, mbNo, mbCancel], 0) of
+        mrYes: NewCode := TEndnotePlaceElement.Create(True);
+        mrNo: NewCode := TEndnotePlaceElement.Create(False);
+      end;
     ikPageNumber:
       ShowMessage(rsPageNumberNothing);
     ikPageNumbering:

@@ -495,7 +495,8 @@ first shown (found by testing: the window grew 4% per start at 100 dpi).
 * Indent markers in a ruler (read-only display, if at all: tabs stay in the
   Tab Set code by design).
 * Direct printing through the same layout (PDF export is done).
-* Page numbering options; endnote placement and number styles.
+* Page numbering options; WordPerfect export of [Endnote Placement] and of
+  note number styles.
 * Fill a sheet with copies of one label; pictures in ODT and as floating boxes.
 * Word-wise movement and selection, find and replace, grapheme-aware movement.
 * Shaping through a library (HarfBuzz or Pango) and a split caret.
@@ -1137,6 +1138,35 @@ come back with endnotes and footnotes apart.
 Found on the way and fixed: a line holding nothing but a note mark (one
 that wrapped past the right margin) got no height, because the line took a
 mark for a picture of height 0; a mark now counts as text in its font.
+
+### Endnote placement and note number styles
+
+`[Endnote Placement]` is `TEndnotePlaceElement` (`Restart` flag), .owp
+`<endnoteplacement/>` (`restart="true"`).  `BuildParagraph` records the codes
+in `TLayoutParagraph.EndPlaces` (column, restart); numbering in `AddSegment`
+passes them in column order (`PassPlaces`), a restart setting `FEndNo` to 0.
+`Update` keeps a list of endnotes not printed yet (`Pending`, refs into the
+order); after a paragraph is placed, each of its codes takes the pending
+notes plus its own before the code and prints them with `PlaceEndnoteRun`
+from the page state there, then a blank line before the text goes on.  Such
+a paragraph is placed afresh on every update (like balanced columns), since
+what it prints depends on the paragraphs before.  The run after the body
+(append mode) adds pages to `FGeoms`/`FPages`/`FPageNums`; mid-document runs
+start new pages with `StateNewPage` only, the paragraphs after them landing
+on those pages.  A page holding only endnotes takes the paper of the page
+before.  Codes inside table cells are ignored.  The exports leave the code
+out.
+
+`TDocument.FootnoteStyle`/`EndnoteStyle` (`TPageNumStyle`, defaults arabic
+and lower roman) are document settings: File > Document settings, one undo
+step with the title and legal filing (`TSetDocumentSettingsCommand`),
+metadata.xml `<footnote-numbers>`/`<endnote-numbers>` only when not the
+default.  Layout caches the styles in the entry, so a change re-lays the
+paragraphs.  Word: `w:numFmt` in the settings' `w:footnotePr`/`w:endnotePr`
+and, when not the default, in every `w:sectPr` (LibreOffice reads only the
+latter); read from the settings and the last section.  ODT: the
+`text:notes-configuration` num-format, both ways.  Checked with LibreOffice
+both ways (a / I, II from our Word and ODT files, and from its own).
 
 ## Spelling (2026-11-29)
 

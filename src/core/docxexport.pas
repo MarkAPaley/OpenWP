@@ -869,6 +869,15 @@ begin
   Result := '<w:sectPr>';
   if ASection >= 0 then
     Result := Result + SectionRefsXml(ASection, ARestart, ASetup);
+  { The note numbers again for each section, when not the defaults:
+  LibreOffice reads them only here, Word from either place.  (Notes are
+  gathered as the body is written, so their count is not known yet.) }
+  if FDoc.FootnoteStyle <> psArabic then
+    Result := Result + '<w:footnotePr><w:numFmt w:val="' + PageNumFormat(FDoc.FootnoteStyle) +
+      '"/></w:footnotePr>';
+  if FDoc.EndnoteStyle <> psLowerRoman then
+    Result := Result + '<w:endnotePr><w:pos w:val="docEnd"/><w:numFmt w:val="' +
+      PageNumFormat(FDoc.EndnoteStyle) + '"/></w:endnotePr>';
   if AContinuous then
     Result := Result + '<w:type w:val="continuous"/>';
   Result := Result + '<w:pgSz w:w="' + Twips(ASetup.Width) + '" w:h="' + Twips(ASetup.Height) + '"';
@@ -1315,10 +1324,13 @@ begin
     EvenOdd := '';
   NotePr := '';
   if Length(FNotes) > 0 then
-    NotePr := '<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>';
-  { Endnotes numbered i, ii, iii (Word's own default), at the end. }
+    NotePr := '<w:footnotePr><w:numFmt w:val="' + PageNumFormat(FDoc.FootnoteStyle) + '"/>' +
+      '<w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>';
+  { Endnotes at the end, numbered as the document says (i, ii, iii unless
+    set otherwise: Word's own default). }
   if Length(FEndnotes) > 0 then
-    NotePr := NotePr + '<w:endnotePr><w:pos w:val="docEnd"/><w:numFmt w:val="lowerRoman"/>' +
+    NotePr := NotePr + '<w:endnotePr><w:pos w:val="docEnd"/><w:numFmt w:val="' +
+      PageNumFormat(FDoc.EndnoteStyle) + '"/>' +
       '<w:endnote w:id="-1"/><w:endnote w:id="0"/></w:endnotePr>';
   Result := XmlHead + '<w:settings xmlns:w="' + NsW + '">' +
     '<w:defaultTabStop w:val="' + Twips(FDef.DefaultTabInterval) + '"/>' +

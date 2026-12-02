@@ -90,7 +90,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       uistrings.pas      the GUI's text, as resource strings
       uitranslation.pas  loads the chosen .po files at start-up
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (726 tests)
+    tests/               FPCUnit suite (730 tests)
     languages/           translations: openwp.pot (template), openwp.xx.po,
                          lclstrconsts.xx.po (the LCL's, from Lazarus)
     tools/make_pot.py    writes languages/openwp.pot from the .rsj files
@@ -263,7 +263,13 @@ On Windows without the shell scripts, the equivalent for the tests is
   line whose note does not fit moves to the next page with it).  Endnotes
   ([Endnote]) are numbered i, ii, iii on their own and printed after the last
   line of the document, a blank line below it, carrying on to new pages that
-  keep the last page's headers, footers and numbering.  Deleting the number
+  keep the last page's headers, footers and numbering.  Insert > Endnote
+  placement puts in WordPerfect's [Endnote Placement] code: the endnotes so
+  far are printed after its paragraph and the text goes on below them; it
+  asks whether the endnotes after it are numbered from i again (double-click
+  the code to change that).  File > Document settings sets how footnotes and
+  endnotes are numbered (1, i, I, a or A; 1 and i unless changed), kept in
+  .owp, Word and ODT files.  Deleting the number
   deletes the note.  Shown in page view and in the PDF, saved in .owp, carried
   to and from Word, ODT and WordPerfect 5.1, and read from WordPerfect 6+
   files.  LibreOffice puts the endnotes of an ODT or WordPerfect file on a
@@ -828,8 +834,10 @@ keep-with-next or direct printing yet (use PDF export and print the PDF).
 Headers, footers and footnotes: they show only in page view (not in draft view
 or on label sheets); a footnote is never split across pages, and one too long
 for any page runs past the foot, and the same goes for an endnote; endnotes
-always go at the end of the document (there is no endnote placement code),
-and their numbers are always i, ii, iii; a first-page header or footer with text of its own in a
+go at the end of the document in Word, ODT and WordPerfect files, which
+leave [Endnote Placement] codes out (Word and ODT have nothing like them;
+WordPerfect export of the code and of note number styles is not done); a
+first-page header or footer with text of its own in a
 Word or ODT file is left out (the others are used on that page too); a
 [Page Number] code in the body shows "#" (WordPerfect 5.1 export leaves
 that one out).  On screen the text is drawn in whole pixels, so sizes

@@ -364,6 +364,11 @@ var
             end;
           ikColumnBreak:
             SB.Append(UnicodeString('<columnbreak/>'));
+          ikEndnotePlace:
+            if TEndnotePlaceElement(E).Restart then
+              SB.Append(UnicodeString('<endnoteplacement restart="true"/>'))
+            else
+              SB.Append(UnicodeString('<endnoteplacement/>'));
           ikTableDef:
             begin
               SB.Append(UnicodeString('<tabledef widths="'));
@@ -686,6 +691,8 @@ var
                 end
                 else if Name = 'columnbreak' then
                   ADoc.AppendElement(P, TColumnBreakElement.Create)
+                else if Name = 'endnoteplacement' then
+                  ADoc.AppendElement(P, TEndnotePlaceElement.Create(XE.GetAttribute('restart') = 'true'))
                 else if Name = 'tabledef' then
                   ADoc.AppendElement(P, TTableDefElement.Create(ReadTableDef(XE)))
                 else if Name = 'row' then
@@ -1144,6 +1151,19 @@ begin
       L.AppendChild(XDoc.CreateTextNode('true'));
       Root.AppendChild(L);
     end;
+    { Note numbers, only when not 1, 2, 3 and i, ii, iii. }
+    if Doc.FootnoteStyle <> psArabic then
+    begin
+      L := XDoc.CreateElement('footnote-numbers');
+      L.AppendChild(XDoc.CreateTextNode(PageNumStyleName(Doc.FootnoteStyle)));
+      Root.AppendChild(L);
+    end;
+    if Doc.EndnoteStyle <> psLowerRoman then
+    begin
+      L := XDoc.CreateElement('endnote-numbers');
+      L.AppendChild(XDoc.CreateTextNode(PageNumStyleName(Doc.EndnoteStyle)));
+      Root.AppendChild(L);
+    end;
     G := XDoc.CreateElement('generator');
     G.AppendChild(XDoc.CreateTextNode(GeneratorName));
     Root.AppendChild(G);
@@ -1157,19 +1177,32 @@ procedure LoadMetadataXml(Doc: TDocument; AStream: TStream);
 var
   XDoc: TXMLDocument;
   Node: TDOMNode;
+  Style: TPageNumStyle;
 begin
   XDoc := ReadXmlStream(AStream);
   try
     CheckRoot(XDoc, 'metadata');
     Doc.Title := '';
     Doc.LegalFiling := False;
+    Doc.FootnoteStyle := psArabic;
+    Doc.EndnoteStyle := psLowerRoman;
     Node := XDoc.DocumentElement.FirstChild;
     while Node <> nil do
     begin
       if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'title') then
         Doc.Title := Node.TextContent
       else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'legal-filing') then
-        Doc.LegalFiling := Trim(Node.TextContent) = 'true';
+        Doc.LegalFiling := Trim(Node.TextContent) = 'true'
+      else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'footnote-numbers') then
+      begin
+        if TryPageNumStyleFromName(Trim(Node.TextContent), Style) then
+          Doc.FootnoteStyle := Style;
+      end
+      else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'endnote-numbers') then
+      begin
+        if TryPageNumStyleFromName(Trim(Node.TextContent), Style) then
+          Doc.EndnoteStyle := Style;
+      end;
       Node := Node.NextSibling;
     end;
   finally

@@ -307,6 +307,10 @@ msgstr "&Fußnote..."
 msgid "E&ndnote..."
 msgstr "&Endnote..."
 
+#: uistrings.rsmenuendnoteplacement
+msgid "Endnote &placement..."
+msgstr "Endnoten&platzierung..."
+
 #: uistrings.rsmenueditfootnote
 msgid "&Edit note (footnote or endnote)..."
 msgstr "Notiz &bearbeiten (Fuß- oder Endnote)..."
@@ -1603,6 +1607,10 @@ msgstr "Fußnote"
 msgid "Endnote"
 msgstr "Endnote"
 
+#: uistrings.rsendnoterestart
+msgid "The endnotes so far will be printed here.  Number the endnotes after this point from i again?"
+msgstr "Die bisherigen Endnoten werden hier gedruckt.  Die Endnoten nach dieser Stelle wieder ab i nummerieren?"
+
 #: uistrings.rsheaderfooter
 msgid "Header/Footer"
 msgstr "Kopf-/Fußzeile"
@@ -1833,6 +1841,14 @@ msgstr "Titel:"
 #: uistrings.rslegalfiling
 msgid "Legal filing"
 msgstr "Gerichtsschriftsatz"
+
+#: uistrings.rsfootnotenumbers
+msgid "&Footnote numbers:"
+msgstr "&Fußnotennummern:"
+
+#: uistrings.rsendnotenumbers
+msgid "&Endnote numbers:"
+msgstr "&Endnotennummern:"
 
 #: uistrings.rslegalfilinghelp
 msgid "Turns Make It Fit off.  Some courts fix the font, the font size, the line spacing, the margins and even the word count of what is filed."
