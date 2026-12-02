@@ -8,10 +8,8 @@ unit TableDialogs;
 interface
 
 uses
-  Classes, SysUtils, Dialogs, DocumentTokens, FieldsDialog;
+  Classes, SysUtils, Dialogs, DocumentTokens, FieldsDialog, UIStrings;
 
-const
-  SidesHelp = '"all", "none", or the sides as letters: L left, T top, R right, B bottom';
 
 { "all", "none", or side letters such as "R B" or "lrtb". }
 function ParseSides(const S: string; out ASides: TCellSides): Boolean;
@@ -59,22 +57,22 @@ begin
   Vals[0] := '2';
   Vals[1] := '2';
   Vals[2] := 'all';
-  if not AskFields('Create table', [Format('Columns (1 to %d)', [MaxTableColumns]),
-    'Rows', 'Lines around every cell: ' + SidesHelp], Vals) then
+  if not AskFields(rsCreateTable, [Format(rsTableColumns, [MaxTableColumns]),
+    rsTableRows, Format(rsTableLines, [rsSidesHelp])], Vals) then
     Exit;
   if not TryStrToInt(Trim(Vals[0]), ACols) or (ACols < 1) or (ACols > MaxTableColumns) then
   begin
-    ShowMessage(Format('Please enter a number of columns from 1 to %d.', [MaxTableColumns]));
+    ShowMessage(Format(rsColumnsRange, [MaxTableColumns]));
     Exit;
   end;
   if not TryStrToInt(Trim(Vals[1]), ARows) or (ARows < 1) or (ARows > 1000) then
   begin
-    ShowMessage('Please enter a number of rows from 1 to 1000.');
+    ShowMessage(rsTableRowsRange);
     Exit;
   end;
   if not ParseSides(Vals[2], ASides) then
   begin
-    ShowMessage('Please enter the lines as ' + SidesHelp + '.');
+    ShowMessage(Format(rsTableLinesBad, [rsSidesHelp]));
     Exit;
   end;
   Result := True;
@@ -97,14 +95,13 @@ begin
     Vals[0] := Vals[0] + NumText(Round(ADef.Widths[I] / 72 * 1000) / 1000);
   end;
   Vals[1] := LowerCase(string(UTF8Encode(CellSidesLabel(ADef.Lines))));
-  if not AskFields('Table', [Format('Widths of the %d columns (inches, separated by spaces)',
-    [Length(ADef.Widths)]), 'Lines around every cell: ' + SidesHelp], Vals) then
+  if not AskFields(rsTable, [Format(rsTableWidths, [Length(ADef.Widths)]),
+    Format(rsTableLines, [rsSidesHelp])], Vals) then
     Exit;
   Parts := Trim(Vals[0]).Split([' ', ','], TStringSplitOptions.ExcludeEmpty);
   if Length(Parts) <> Length(ADef.Widths) then
   begin
-    ShowMessage(Format('Please enter %d widths. To add or remove a column, use ' +
-      'Table > Insert column or Delete column.', [Length(ADef.Widths)]));
+    ShowMessage(Format(rsTableWidthsCount, [Length(ADef.Widths)]));
     Exit;
   end;
   Ws := nil;
@@ -112,14 +109,14 @@ begin
   for I := 0 to High(Parts) do
     if not TryParseNumber(UTF8Decode(Parts[I]), Ws[I]) or (Ws[I] < 0.02) or (Ws[I] > 100) then
     begin
-      ShowMessage('Please enter each width as a number of inches, such as 1.5.');
+      ShowMessage(rsTableWidthBad);
       Exit;
     end
     else
       Ws[I] := Ws[I] * 72;
   if not ParseSides(Vals[1], Sides) then
   begin
-    ShowMessage('Please enter the lines as ' + SidesHelp + '.');
+    ShowMessage(Format(rsTableLinesBad, [rsSidesHelp]));
     Exit;
   end;
   ADef := MakeTableDef(Ws, Sides);
@@ -136,8 +133,7 @@ begin
     Vals[0] := LowerCase(string(UTF8Encode(CellSidesLabel(ALines))))
   else
     Vals[0] := 'table';
-  if not AskFields('Cell lines', ['Lines of this cell: "table" (as the table says), ' +
-    SidesHelp], Vals) then
+  if not AskFields(rsCellLines, [Format(rsCellLinesPrompt, [rsSidesHelp])], Vals) then
     Exit;
   if LowerCase(Trim(Vals[0])) = 'table' then
   begin
@@ -147,7 +143,7 @@ begin
   end;
   if not ParseSides(Vals[0], Sides) then
   begin
-    ShowMessage('Please enter "table" or ' + SidesHelp + '.');
+    ShowMessage(Format(rsCellLinesBad, [rsSidesHelp]));
     Exit;
   end;
   AOwn := True;

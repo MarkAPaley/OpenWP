@@ -13,7 +13,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, StdCtrls, Dialogs, DocumentTokens,
-  DocumentModel, Editor;
+  DocumentModel, Editor, UIStrings;
 
 { Shows the window for AEditor's document.  Returns True when anything was
   changed or applied (the caller rebuilds its style menu). }
@@ -53,19 +53,15 @@ type
     function Run: Boolean;
   end;
 
-const
-  BodyTextName = 'Body text';
-
 { What a style sets, for the window: its codes as Reveal Codes shows them. }
 function StyleDescription(const AStyle: IParagraphStyle): string;
 var
   I: Integer;
 begin
   if AStyle = nil then
-    Exit('No style code: the document''s own formatting (File > Document ' +
-      'settings) and the codes before the paragraph.');
+    Exit(rsStyleNoCode);
   if AStyle.CodeCount = 0 then
-    Result := 'Sets nothing.'
+    Result := rsStyleSetsNothing
   else
   begin
     Result := '';
@@ -77,13 +73,13 @@ begin
     end;
   end;
   if AStyle.Builtin then
-    Result := Result + LineEnding + 'Built in: it can be reset, not deleted.';
+    Result := Result + LineEnding + rsStyleBuiltIn;
 end;
 
 constructor TStylesWindow.Create(AEditor: TEditor; ADoc: TDocument);
 const
-  Captions: array[0..6] of string = ('&Apply', '&New from paragraph...',
-    '&Update to match paragraph', 'Re&name...', '&Reset', '&Delete', 'Close');
+  Captions: array[0..6] of string = (rsStyleApply, rsStyleNewFrom,
+    rsStyleUpdate, rsStyleRename, rsStyleReset, rsStyleDelete, rsClose);
 var
   Lbl: TLabel;
   Close: TButton;
@@ -104,7 +100,7 @@ begin
   FEditor := AEditor;
   FDoc := ADoc;
   FForm := TForm.CreateNew(nil);
-  FForm.Caption := 'Paragraph Styles';
+  FForm.Caption := rsParagraphStyles;
   FForm.BorderStyle := bsDialog;
   FForm.Position := poScreenCenter;
 
@@ -118,7 +114,7 @@ begin
 
   Lbl := TLabel.Create(FForm);
   Lbl.Parent := FForm;
-  Lbl.Caption := '&Styles:';
+  Lbl.Caption := rsStylesLabel;
   Lbl.SetBounds(12, 12, ListW, 20);
   FList := TListBox.Create(FForm);
   FList.Parent := FForm;
@@ -153,10 +149,7 @@ begin
 
   Lbl := TLabel.Create(FForm);
   Lbl.Parent := FForm;
-  Lbl.Caption := 'To change a style, format a paragraph that has it the way you ' +
-    'want (with the Font, Paragraph and other Format commands), then choose ' +
-    'Update to match paragraph.  Every paragraph with that style changes.  ' +
-    'Edit > Undo takes back any change made here.';
+  Lbl.Caption := rsStylesHelp;
   Lbl.WordWrap := True;
   Lbl.AutoSize := False;
   Lbl.Font.Size := 8;
@@ -180,7 +173,7 @@ begin
   FList.Items.BeginUpdate;
   try
     FList.Items.Clear;
-    FList.Items.Add(BodyTextName);
+    FList.Items.Add(rsBodyText);
     for I := 0 to FDoc.StyleCount - 1 do
       FList.Items.Add(UTF8Encode(FDoc.Styles[I].Name));
   finally
@@ -241,16 +234,16 @@ var
 begin
   S := UTF8Encode(AName);
   repeat
-    Result := InputQuery(ACaption, 'Style name:', S);
+    Result := InputQuery(ACaption, rsStyleName, S);
     if not Result then
       Exit;
     S := Trim(S);
     AName := UTF8Decode(S);
     Other := FDoc.FindStyleByName(AName);
     if AName = '' then
-      MessageDlg(ACaption, 'A style needs a name.', mtInformation, [mbOK], 0)
-    else if SameText(S, BodyTextName) or ((Other <> nil) and (Other <> AStyle)) then
-      MessageDlg(ACaption, 'There is already a style called "' + S + '".',
+      MessageDlg(ACaption, rsStyleNeedsName, mtInformation, [mbOK], 0)
+    else if SameText(S, rsBodyText) or ((Other <> nil) and (Other <> AStyle)) then
+      MessageDlg(ACaption, Format(rsStyleExists, [S]),
         mtInformation, [mbOK], 0)
     else
       Exit(True);
@@ -262,7 +255,7 @@ var
   Name: UnicodeString;
 begin
   Name := '';
-  if not AskName('New Style', nil, Name) then
+  if not AskName(rsNewStyle, nil, Name) then
     Exit;
   FEditor.NewStyleFromParagraph(Name);
   FChanged := True;
@@ -281,11 +274,11 @@ begin
   if Cur <> St then
   begin
     if Cur = nil then
-      Msg := 'The paragraph at the cursor is body text.'
+      Msg := rsCursorBodyText
     else
-      Msg := 'The paragraph at the cursor has the style "' + UTF8Encode(Cur.Name) + '".';
-    if MessageDlg('Update Style', Msg + '  Make "' + UTF8Encode(St.Name) +
-      '" look like it, and give it that style?', mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+      Msg := Format(rsCursorHasStyle, [UTF8Encode(Cur.Name)]);
+    if MessageDlg(rsUpdateStyle, Format(rsUpdateStyleAsk, [Msg, UTF8Encode(St.Name)]),
+      mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
       Exit;
   end;
   FEditor.UpdateStyleFromParagraph(St);
@@ -303,7 +296,7 @@ begin
   if St = nil then
     Exit;
   Name := St.Name;
-  if not AskName('Rename Style', St, Name) then
+  if not AskName(rsRenameStyle, St, Name) then
     Exit;
   I := FList.ItemIndex;
   FEditor.RenameStyle(St, Name);
@@ -333,8 +326,8 @@ begin
   St := Selected;
   if (St = nil) or St.Builtin then
     Exit;
-  if MessageDlg('Delete Style', 'Delete the style "' + UTF8Encode(St.Name) +
-    '"?  Its paragraphs become body text.', mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+  if MessageDlg(rsDeleteStyle, Format(rsDeleteStyleAsk, [UTF8Encode(St.Name)]),
+    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
     Exit;
   I := FList.ItemIndex;
   FEditor.DeleteStyle(St);

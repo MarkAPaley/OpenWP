@@ -9,7 +9,7 @@ unit PageNumDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, DocumentTokens;
+  Classes, SysUtils, Forms, Controls, StdCtrls, DocumentTokens, UIStrings;
 
 { APosition and AStyle are shown and receive the choice.  AWholeDocument is
   shown when AAskScope (a new code; not when changing one in Reveal Codes)
@@ -37,14 +37,14 @@ begin
   Result := False;
   F := TForm.CreateNew(nil);
   try
-    F.Caption := 'Page Numbering';
+    F.Caption := rsPageNumbering;
     F.BorderStyle := bsDialog;
     F.Position := poScreenCenter;
     F.ClientWidth := 440;
 
     L1 := TLabel.Create(F);
     L1.Parent := F;
-    L1.Caption := 'Position:';
+    L1.Caption := rsPosition;
     L1.SetBounds(12, 18, 120, 20);
     PosBox := TComboBox.Create(F);
     PosBox.Parent := F;
@@ -56,7 +56,7 @@ begin
 
     L2 := TLabel.Create(F);
     L2.Parent := F;
-    L2.Caption := 'Numbers:';
+    L2.Caption := rsNumbers;
     L2.SetBounds(12, 54, 120, 20);
     StyleBox := TComboBox.Create(F);
     StyleBox.Parent := F;
@@ -70,8 +70,7 @@ begin
     Hint.Parent := F;
     Hint.AutoSize := False;
     Hint.WordWrap := True;
-    Hint.Caption := 'The number is printed in the middle of the top or bottom margin.  ' +
-      'Outside corner: on the right of odd pages and the left of even ones.';
+    Hint.Caption := rsPageNumberingHelp;
     Hint.SetBounds(12, 86, 416, 40);
 
     Y := 132;
@@ -81,11 +80,11 @@ begin
     begin
       Whole := TRadioButton.Create(F);
       Whole.Parent := F;
-      Whole.Caption := 'The whole document (a code at the very start)';
+      Whole.Caption := rsWholeDocumentCode;
       Whole.SetBounds(12, Y, 416, 22);
       Here := TRadioButton.Create(F);
       Here.Parent := F;
-      Here.Caption := 'From this page on (a code at the cursor)';
+      Here.Caption := rsFromThisPage;
       Here.SetBounds(12, Y + 26, 416, 22);
       Whole.Checked := AWholeDocument;
       Here.Checked := not AWholeDocument;
@@ -94,13 +93,13 @@ begin
 
     Ok := TButton.Create(F);
     Ok.Parent := F;
-    Ok.Caption := 'OK';
+    Ok.Caption := rsOK;
     Ok.Default := True;
     Ok.ModalResult := mrOk;
     Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
     Cancel := TButton.Create(F);
     Cancel.Parent := F;
-    Cancel.Caption := 'Cancel';
+    Cancel.Caption := rsCancel;
     Cancel.Cancel := True;
     Cancel.ModalResult := mrCancel;
     Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);

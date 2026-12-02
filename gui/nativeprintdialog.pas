@@ -44,7 +44,7 @@ implementation
 
 {$IFDEF LCLgtk2}
 uses
-  Printing, glib2, gtk2;
+  Printing, glib2, gtk2, UIStrings;
 
 const
   GtkLib = 'libgtk-x11-2.0.so';
@@ -182,7 +182,7 @@ begin
   if ADocName <> '' then
     Base := ChangeFileExt(ExtractFileName(ADocName), '')
   else
-    Base := 'Untitled';
+    Base := rsUntitled;
   gtk_print_settings_set(Settings, 'output-file-format', PGChar(Ext));
   gtk_print_settings_set(Settings, 'output-uri',
     PGChar(FileNameToUri(Folder + Base + '.' + Ext)));
@@ -215,10 +215,10 @@ begin
 
   if (AParent <> nil) and AParent.HandleAllocated then
     {$push}{$warn 4055 off}  { an LCL gtk2 handle is the widget pointer }
-    Dialog := gtk_print_unix_dialog_new('Print', PGtkWindow(Pointer(AParent.Handle)))
+    Dialog := gtk_print_unix_dialog_new(PGChar(rsPrint), PGtkWindow(Pointer(AParent.Handle)))
     {$pop}
   else
-    Dialog := gtk_print_unix_dialog_new('Print', nil);
+    Dialog := gtk_print_unix_dialog_new(PGChar(rsPrint), nil);
   try
     { What OpenWP does itself; it also limits "Print to File" to PDF and
       PostScript, the two formats it can write. }
@@ -269,8 +269,7 @@ begin
       end;
 
       if gtk_printer_is_virtual(Printer) then
-        raise EPrintError.Create('OpenWP cannot print through "' +
-          StrPas(gtk_printer_get_name(Printer)) + '"; choose a printer or Print to File.');
+        raise EPrintError.CreateFmt(rsCannotPrintThrough, [StrPas(gtk_printer_get_name(Printer))]);
 
       AChoice.Printer := StrPas(gtk_printer_get_name(Printer));
       All := TStringList.Create;

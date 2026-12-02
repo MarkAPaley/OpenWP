@@ -10,7 +10,7 @@ unit IndentDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, DocumentTokens;
+  Classes, SysUtils, Forms, Controls, StdCtrls, DocumentTokens, UIStrings;
 
 { APoints is the current first-line indent in points and receives the new one.
   AFromHere receives the scope.  Returns True on OK; the text typed is
@@ -34,14 +34,14 @@ begin
   Result := False;
   F := TForm.CreateNew(nil);
   try
-    F.Caption := 'First Line Indent';
+    F.Caption := rsFirstLineIndentTitle;
     F.BorderStyle := bsDialog;
     F.Position := poScreenCenter;
     F.ClientWidth := 440;
 
     Lbl := TLabel.Create(F);
     Lbl.Parent := F;
-    Lbl.Caption := 'First line indent:';
+    Lbl.Caption := rsFirstLineIndent;
     Lbl.SetBounds(12, 18, 150, 20);
     Amount := TEdit.Create(F);
     Amount.Parent := F;
@@ -49,27 +49,26 @@ begin
     Amount.Text := FormatFloat('0.####', APoints / 72) + '"';
     Hint := TLabel.Create(F);
     Hint.Parent := F;
-    Hint.Caption := 'inches (0.5), or with a unit: 36pt, 1.27cm, 12.7mm.  0 removes it; ' +
-      'a negative amount hangs the first line out to the left.';
+    Hint.Caption := rsFirstLineIndentHelp;
     Hint.AutoSize := False;
     Hint.WordWrap := True;
     Hint.SetBounds(12, 52, 416, 40);
 
     CbHere := TCheckBox.Create(F);
     CbHere.Parent := F;
-    CbHere.Caption := 'Every paragraph from here on (until another indent code)';
+    CbHere.Caption := rsIndentFromHere;
     CbHere.Checked := AFromHere;
     CbHere.SetBounds(12, 100, 416, 22);
 
     Ok := TButton.Create(F);
     Ok.Parent := F;
-    Ok.Caption := 'OK';
+    Ok.Caption := rsOK;
     Ok.Default := True;
     Ok.ModalResult := mrNone;       { set below, after the text is checked }
     Ok.SetBounds(F.ClientWidth - 180, 140, 80, 28);
     Cancel := TButton.Create(F);
     Cancel.Parent := F;
-    Cancel.Caption := 'Cancel';
+    Cancel.Caption := rsCancel;
     Cancel.ModalResult := mrCancel;
     Cancel.Cancel := True;
     Cancel.SetBounds(F.ClientWidth - 92, 140, 80, 28);
@@ -89,8 +88,7 @@ begin
         Result := True;
         Exit;
       end;
-      Application.MessageBox('That is not a length.  Use for example 0.5, 0.5", 36pt or 1.27cm.',
-        'First Line Indent', 0);
+      Application.MessageBox(PChar(rsNotALength), PChar(rsFirstLineIndentTitle), 0);
     until False;
   finally
     F.Free;

@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings;
 
 type
   TMainForm = class(TForm)
@@ -239,17 +239,10 @@ begin
   Result := string(UTF8Encode(S));
 end;
 
-const
-  TabSetHelp = 'Tab stops in decimal inches from the left margin, e.g.  0.5  1.5C  3R.  4.5D' +
-    LineEnding + 'Types: L left (default), C centre, R right, D decimal;  a final . adds a dot leader.' +
-    LineEnding + 'Add  every 0.5  for stops that repeat after the last one.  "default" clears the set.';
-  TabSetBadInput = 'Please enter positions in inches, each optionally followed by L, C, R or D ' +
-    'and a dot for a leader, for example:  0.5 1.5C 3R. every 0.5';
-
 constructor TMainForm.Create(TheOwner: TComponent);
 begin
   inherited CreateNew(TheOwner);
-  Caption := 'OpenWP';
+  Caption := AppName;
   Width := 900;
   Height := 700;
   Position := poScreenCenter;
@@ -491,7 +484,7 @@ begin
     SetAddressFont(UTF8Decode(Screen.Fonts[I]))
   else
     SetAddressFont('');
-  FMiAddressFont.Caption := '&Use address font (' + UTF8Encode(AddressFont) + ')';
+  FMiAddressFont.Caption := Format(rsMenuAddressFontNamed, [UTF8Encode(AddressFont)]);
   if AddressFont <> Before then
   begin
     FView.DocumentChanged;
@@ -648,159 +641,159 @@ begin
   Bar := TMainMenu.Create(Self);
   Menu := Bar;
 
-  M := Top('&File');
-  AddItem(M, '&New', @DoNew, VK_N, [ssCtrl]);
-  AddItem(M, '&Open...', @DoOpen, VK_O, [ssCtrl]);
-  AddItem(M, '&Save', @DoSave, VK_S, [ssCtrl]);
-  AddItem(M, 'Save &As...', @DoSaveAs);
-  AddItem(M, 'Export as OD&T...', @DoExportOdt);
-  AddItem(M, 'Export as Wor&d (.docx)...', @DoExportDocx);
-  AddItem(M, 'Export as &WordPerfect...', @DoExportWpd);
-  AddItem(M, 'Export as p&lain text...', @DoExportText);
-  AddItem(M, 'E&xport as PDF...', @DoExportPdf);
-  AddItem(M, '&Print...', @DoPrint, VK_P, [ssCtrl]);
+  M := Top(rsMenuFile);
+  AddItem(M, rsMenuNew, @DoNew, VK_N, [ssCtrl]);
+  AddItem(M, rsMenuOpen, @DoOpen, VK_O, [ssCtrl]);
+  AddItem(M, rsMenuSave, @DoSave, VK_S, [ssCtrl]);
+  AddItem(M, rsMenuSaveAs, @DoSaveAs);
+  AddItem(M, rsMenuExportOdt, @DoExportOdt);
+  AddItem(M, rsMenuExportDocx, @DoExportDocx);
+  AddItem(M, rsMenuExportWpd, @DoExportWpd);
+  AddItem(M, rsMenuExportText, @DoExportText);
+  AddItem(M, rsMenuExportPdf, @DoExportPdf);
+  AddItem(M, rsMenuPrint, @DoPrint, VK_P, [ssCtrl]);
   AddItem(M, '-', nil);
-  AddItem(M, 'Document &information...', @DoDocumentInfo);
-  AddItem(M, 'Document s&ettings...', @DoDocumentSettings);
-  AddItem(M, '&Backup settings...', @DoBackupSettings);
-  AddItem(M, 'Create des&ktop shortcut', @DoDesktopShortcut);
+  AddItem(M, rsMenuDocumentInfo, @DoDocumentInfo);
+  AddItem(M, rsMenuDocumentSettings, @DoDocumentSettings);
+  AddItem(M, rsMenuBackupSettings, @DoBackupSettings);
+  AddItem(M, rsMenuDesktopShortcut, @DoDesktopShortcut);
   AddItem(M, '-', nil);
-  AddItem(M, '&Quit', @DoQuit, VK_Q, [ssCtrl]);
+  AddItem(M, rsMenuQuit, @DoQuit, VK_Q, [ssCtrl]);
 
-  FMenuEdit := Top('&Edit');
+  FMenuEdit := Top(rsMenuEdit);
   FMenuEdit.OnClick := @UpdateEditMenu;
-  FMiUndo := AddItem(FMenuEdit, '&Undo', @DoUndo, VK_Z, [ssCtrl]);
-  FMiRedo := AddItem(FMenuEdit, '&Redo', @DoRedo, VK_Y, [ssCtrl]);
+  FMiUndo := AddItem(FMenuEdit, rsMenuUndo, @DoUndo, VK_Z, [ssCtrl]);
+  FMiRedo := AddItem(FMenuEdit, rsMenuRedo, @DoRedo, VK_Y, [ssCtrl]);
   AddItem(FMenuEdit, '-', nil);
-  AddItem(FMenuEdit, 'Cu&t', @DoCut, VK_X, [ssCtrl]);
-  AddItem(FMenuEdit, '&Copy', @DoCopy, VK_C, [ssCtrl]);
-  AddItem(FMenuEdit, '&Paste', @DoPaste, VK_V, [ssCtrl]);
+  AddItem(FMenuEdit, rsMenuCut, @DoCut, VK_X, [ssCtrl]);
+  AddItem(FMenuEdit, rsMenuCopy, @DoCopy, VK_C, [ssCtrl]);
+  AddItem(FMenuEdit, rsMenuPaste, @DoPaste, VK_V, [ssCtrl]);
   AddItem(FMenuEdit, '-', nil);
-  AddItem(FMenuEdit, '&Find and replace...', @DoFind, VK_F, [ssCtrl]);
-  AddItem(FMenuEdit, 'R&eplace...', @DoFind, VK_H, [ssCtrl]);
-  AddItem(FMenuEdit, 'Find &next', @DoFindNext, VK_F3);
-  AddItem(FMenuEdit, 'Find pre&vious', @DoFindPrevious, VK_F3, [ssShift]);
+  AddItem(FMenuEdit, rsMenuFindReplace, @DoFind, VK_F, [ssCtrl]);
+  AddItem(FMenuEdit, rsMenuReplace, @DoFind, VK_H, [ssCtrl]);
+  AddItem(FMenuEdit, rsMenuFindNext, @DoFindNext, VK_F3);
+  AddItem(FMenuEdit, rsMenuFindPrevious, @DoFindPrevious, VK_F3, [ssShift]);
   AddItem(FMenuEdit, '-', nil);
-  AddItem(FMenuEdit, '&Spelling...', @DoSpelling, VK_F7);
+  AddItem(FMenuEdit, rsMenuSpelling, @DoSpelling, VK_F7);
   AddItem(FMenuEdit, '-', nil);
-  AddItem(FMenuEdit, 'Select &All', @DoSelectAll, VK_A, [ssCtrl]);
+  AddItem(FMenuEdit, rsMenuSelectAll, @DoSelectAll, VK_A, [ssCtrl]);
 
-  M := Top('F&ormat');
-  AddItem(M, '&Bold', @DoBold, VK_B, [ssCtrl]);
-  AddItem(M, '&Italic', @DoItalic, VK_I, [ssCtrl]);
-  AddItem(M, '&Underline', @DoUnderline, VK_U, [ssCtrl]);
-  AddItem(M, '&Superscript', @DoSuperscript, VK_OEM_PLUS, [ssCtrl, ssShift]);
+  M := Top(rsMenuFormat);
+  AddItem(M, rsMenuBold, @DoBold, VK_B, [ssCtrl]);
+  AddItem(M, rsMenuItalic, @DoItalic, VK_I, [ssCtrl]);
+  AddItem(M, rsMenuUnderline, @DoUnderline, VK_U, [ssCtrl]);
+  AddItem(M, rsMenuSuperscript, @DoSuperscript, VK_OEM_PLUS, [ssCtrl, ssShift]);
   AddItem(M, '-', nil);
-  AddItem(M, '&Font...', @DoFont, VK_F9);
-  AddItem(M, 'Lan&guage...', @DoLanguage);
-  AddItem(M, '&Direction: left to right', @DoLtr);
-  AddItem(M, 'Direction: rig&ht to left', @DoRtl);
+  AddItem(M, rsMenuFont, @DoFont, VK_F9);
+  AddItem(M, rsMenuLanguage, @DoLanguage);
+  AddItem(M, rsMenuLtr, @DoLtr);
+  AddItem(M, rsMenuRtl, @DoRtl);
   AddItem(M, '-', nil);
-  AddItem(M, 'Align &left', @DoAlignLeft, VK_L, [ssCtrl]);
-  AddItem(M, 'Align &centre', @DoAlignCenter, VK_E, [ssCtrl]);
-  AddItem(M, 'Align &right', @DoAlignRight, VK_R, [ssCtrl]);
-  AddItem(M, '&Justify', @DoAlignJustify, VK_J, [ssCtrl]);
-  AddItem(M, 'Indent &more', @DoIndentMore, VK_M, [ssCtrl]);
-  AddItem(M, 'Indent l&ess', @DoIndentLess, VK_M, [ssCtrl, ssShift]);
-  AddItem(M, 'First line i&ndent...', @DoFirstLineIndent);
-  AddItem(M, '&Paragraph...', @DoParagraph);
-  AddItem(M, '&Tab Set...', @DoTabStops);
+  AddItem(M, rsMenuAlignLeft, @DoAlignLeft, VK_L, [ssCtrl]);
+  AddItem(M, rsMenuAlignCentre, @DoAlignCenter, VK_E, [ssCtrl]);
+  AddItem(M, rsMenuAlignRight, @DoAlignRight, VK_R, [ssCtrl]);
+  AddItem(M, rsMenuJustify, @DoAlignJustify, VK_J, [ssCtrl]);
+  AddItem(M, rsMenuIndentMore, @DoIndentMore, VK_M, [ssCtrl]);
+  AddItem(M, rsMenuIndentLess, @DoIndentLess, VK_M, [ssCtrl, ssShift]);
+  AddItem(M, rsMenuFirstLineIndent, @DoFirstLineIndent);
+  AddItem(M, rsMenuParagraph, @DoParagraph);
+  AddItem(M, rsMenuTabSet, @DoTabStops);
   AddItem(M, '-', nil);
-  FMiStyle := AddItem(M, 'Paragraph st&yle', nil);
+  FMiStyle := AddItem(M, rsMenuParagraphStyle, nil);
   AddItem(M, '-', nil);
-  AddItem(M, 'Remove redund&ant codes', @DoNormalize);
+  AddItem(M, rsMenuNormalize, @DoNormalize);
 
-  M := Top('Li&sts');
-  AddItem(M, '&Bulleted list', @DoBulletList, VK_L, [ssCtrl, ssShift]);
-  AddItem(M, '&Numbered list', @DoNumberList, VK_N, [ssCtrl, ssShift]);
-  AddItem(M, 'List level &in (Tab at start of item)', @DoListLevelIn);
-  AddItem(M, 'List level &out (Shift+Tab)', @DoListLevelOut);
-  AddItem(M, '&Start numbering at...', @DoListStart);
-  AddItem(M, 'Body &text in a list or outline', @DoListBody, VK_B, [ssCtrl, ssShift]);
-  AddItem(M, 'O&utline style...', @DoListScheme);
+  M := Top(rsMenuLists);
+  AddItem(M, rsMenuBulletList, @DoBulletList, VK_L, [ssCtrl, ssShift]);
+  AddItem(M, rsMenuNumberList, @DoNumberList, VK_N, [ssCtrl, ssShift]);
+  AddItem(M, rsMenuListLevelIn, @DoListLevelIn);
+  AddItem(M, rsMenuListLevelOut, @DoListLevelOut);
+  AddItem(M, rsMenuListStart, @DoListStart);
+  AddItem(M, rsMenuListBody, @DoListBody, VK_B, [ssCtrl, ssShift]);
+  AddItem(M, rsMenuListScheme, @DoListScheme);
 
-  M := Top('&Page');
-  AddItem(M, 'Insert &page break', @DoPageBreak, VK_RETURN, [ssCtrl]);
+  M := Top(rsMenuPage);
+  AddItem(M, rsMenuPageBreak, @DoPageBreak, VK_RETURN, [ssCtrl]);
   AddItem(M, '-', nil);
-  AddItem(M, 'Page nu&mbering...', @DoPageNumbering);
-  AddItem(M, '&New page number...', @DoNewPageNumber);
-  AddItem(M, '&Suppress page number (this page)', @DoSuppressPageNumber);
-  AddItem(M, 'Page set&up (whole document)...', @DoPageSetupAll);
-  AddItem(M, 'Page setup from &here on...', @DoPageSetupHere);
-  AddItem(M, '&Columns...', @DoColumns);
+  AddItem(M, rsMenuPageNumbering, @DoPageNumbering);
+  AddItem(M, rsMenuNewPageNumber, @DoNewPageNumber);
+  AddItem(M, rsMenuSuppressPageNumber, @DoSuppressPageNumber);
+  AddItem(M, rsMenuPageSetupAll, @DoPageSetupAll);
+  AddItem(M, rsMenuPageSetupHere, @DoPageSetupHere);
+  AddItem(M, rsMenuColumns, @DoColumns);
   AddItem(M, '-', nil);
-  AddItem(M, 'Block P&rotect (keep on one page)', @DoBlockProtect);
-  AddItem(M, 'Make It F&it...', @DoMakeItFit);
+  AddItem(M, rsMenuBlockProtect, @DoBlockProtect);
+  AddItem(M, rsMenuMakeItFit, @DoMakeItFit);
 
-  M := Top('&Insert');
-  AddItem(M, '&Header/Footer...', @DoHeaderFooter);
-  AddItem(M, '&Footnote...', @DoFootnote, VK_F7, [ssCtrl]);
-  AddItem(M, '&Edit footnote...', @DoEditFootnote, VK_F7, [ssCtrl, ssShift]);
+  M := Top(rsMenuInsert);
+  AddItem(M, rsMenuHeaderFooter, @DoHeaderFooter);
+  AddItem(M, rsMenuFootnote, @DoFootnote, VK_F7, [ssCtrl]);
+  AddItem(M, rsMenuEditFootnote, @DoEditFootnote, VK_F7, [ssCtrl, ssShift]);
   AddItem(M, '-', nil);
-  AddItem(M, '&Column break', @DoColumnBreak, VK_RETURN, [ssCtrl, ssShift]);
+  AddItem(M, rsMenuColumnBreak, @DoColumnBreak, VK_RETURN, [ssCtrl, ssShift]);
   AddItem(M, '-', nil);
-  AddItem(M, '&Date (as text)', @DoInsertDate, VK_D, [ssCtrl]);
+  AddItem(M, rsMenuDate, @DoInsertDate, VK_D, [ssCtrl]);
   AddItem(M, '-', nil);
-  AddItem(M, 'Hard &space (never breaks the line)', @DoHardSpace, VK_SPACE, [ssCtrl]);
-  AddItem(M, 'Hard h&yphen (never breaks the line)', @DoHardHyphen, VK_OEM_MINUS, [ssCtrl, ssShift]);
-  AddItem(M, 'S&oft hyphen (where a word may divide)', @DoSoftHyphen);
+  AddItem(M, rsMenuHardSpace, @DoHardSpace, VK_SPACE, [ssCtrl]);
+  AddItem(M, rsMenuHardHyphen, @DoHardHyphen, VK_OEM_MINUS, [ssCtrl, ssShift]);
+  AddItem(M, rsMenuSoftHyphen, @DoSoftHyphen);
 
-  M := Top('&Labels');
-  AddItem(M, '#10 &Envelope', @DoEnvelope);
-  AddItem(M, '&OL100 mailing labels (14 per sheet)', @DoLabelsOL100);
-  AddItem(M, 'OL&25 return address labels (80 per sheet)', @DoLabelsOL25);
-  AddItem(M, 'OL12&5 shipping labels (10 per sheet)', @DoLabelsOL125);
-  AddItem(M, 'OL125 shipping labels, &half sheet (5, one column)', @DoLabelsOL125Half);
-  AddItem(M, '&Custom label sheet...', @DoLabelsCustom);
+  M := Top(rsMenuLabels);
+  AddItem(M, rsMenuEnvelope, @DoEnvelope);
+  AddItem(M, rsMenuLabelsOL100, @DoLabelsOL100);
+  AddItem(M, rsMenuLabelsOL25, @DoLabelsOL25);
+  AddItem(M, rsMenuLabelsOL125, @DoLabelsOL125);
+  AddItem(M, rsMenuLabelsOL125Half, @DoLabelsOL125Half);
+  AddItem(M, rsMenuLabelsCustom, @DoLabelsCustom);
   AddItem(M, '-', nil);
-  AddItem(M, '&Normal pages (no labels)', @DoNormalPages);
+  AddItem(M, rsMenuNormalPages, @DoNormalPages);
   AddItem(M, '-', nil);
-  AddItem(M, 'Ne&xt label (page break)', @DoPageBreak);
+  AddItem(M, rsMenuNextLabel, @DoPageBreak);
   AddItem(M, '-', nil);
-  AddItem(M, 'Insert &PostNet barcode...', @DoPostNet, VK_P, [ssCtrl, ssShift]);
-  FMiAddressFont := AddItem(M, '&Use address font', @DoPostalFont);
+  AddItem(M, rsMenuPostNet, @DoPostNet, VK_P, [ssCtrl, ssShift]);
+  FMiAddressFont := AddItem(M, rsMenuAddressFont, @DoPostalFont);
 
-  M := Top('&Graphics');
-  AddItem(M, '&Insert graphic...', @DoInsertGraphic, VK_G, [ssCtrl]);
-  AddItem(M, 'Insert &page graphic...', @DoInsertPageGraphic, VK_G, [ssCtrl, ssShift]);
-  AddItem(M, 'Graphic p&roperties...', @DoGraphicProperties);
+  M := Top(rsMenuGraphics);
+  AddItem(M, rsMenuInsertGraphic, @DoInsertGraphic, VK_G, [ssCtrl]);
+  AddItem(M, rsMenuInsertPageGraphic, @DoInsertPageGraphic, VK_G, [ssCtrl, ssShift]);
+  AddItem(M, rsMenuGraphicProperties, @DoGraphicProperties);
 
-  M := Top('&Table');
-  AddItem(M, '&Create table...', @DoCreateTable, VK_F12);
+  M := Top(rsMenuTable);
+  AddItem(M, rsMenuCreateTable, @DoCreateTable, VK_F12);
   AddItem(M, '-', nil);
-  AddItem(M, 'Insert row &below', @DoRowBelow);
-  AddItem(M, 'Insert row &above', @DoRowAbove);
-  AddItem(M, '&Delete row', @DoDeleteRow);
+  AddItem(M, rsMenuRowBelow, @DoRowBelow);
+  AddItem(M, rsMenuRowAbove, @DoRowAbove);
+  AddItem(M, rsMenuDeleteRow, @DoDeleteRow);
   AddItem(M, '-', nil);
-  AddItem(M, 'Insert column &right', @DoColumnRight);
-  AddItem(M, 'Insert column &left', @DoColumnLeft);
-  AddItem(M, 'Delete colu&mn', @DoDeleteColumn);
+  AddItem(M, rsMenuColumnRight, @DoColumnRight);
+  AddItem(M, rsMenuColumnLeft, @DoColumnLeft);
+  AddItem(M, rsMenuDeleteColumn, @DoDeleteColumn);
   AddItem(M, '-', nil);
-  AddItem(M, '&Join cells (selected, or with the cell to the right)', @DoJoinCells);
-  AddItem(M, '&Split joined cell', @DoSplitCell);
+  AddItem(M, rsMenuJoinCells, @DoJoinCells);
+  AddItem(M, rsMenuSplitCell, @DoSplitCell);
   AddItem(M, '-', nil);
-  AddItem(M, 'Column &widths and lines...', @DoTableFormat);
-  AddItem(M, 'C&ell lines...', @DoCellLines);
+  AddItem(M, rsMenuTableFormat, @DoTableFormat);
+  AddItem(M, rsMenuCellLines, @DoCellLines);
   AddItem(M, '-', nil);
-  AddItem(M, 'Delete &table', @DoDeleteTable);
+  AddItem(M, rsMenuDeleteTable, @DoDeleteTable);
 
-  M := Top('&View');
-  FMiShowCodes := AddItem(M, 'Reveal &Codes', @DoToggleCodes, VK_F11);
+  M := Top(rsMenuView);
+  FMiShowCodes := AddItem(M, rsMenuRevealCodes, @DoToggleCodes, VK_F11);
   FMiShowCodes.Checked := True;
-  FMiPage := AddItem(M, '&Page view', @DoTogglePage, VK_F10);
+  FMiPage := AddItem(M, rsMenuPageView, @DoTogglePage, VK_F10);
   FMiPage.Checked := True;
   AddItem(M, '-', nil);
-  AddItem(M, 'Zoom &in', @DoZoomIn, VK_ADD, [ssCtrl]);
-  AddItem(M, 'Zoom &out', @DoZoomOut, VK_SUBTRACT, [ssCtrl]);
-  AddItem(M, '&Actual size', @DoZoomReset, VK_0, [ssCtrl]);
+  AddItem(M, rsMenuZoomIn, @DoZoomIn, VK_ADD, [ssCtrl]);
+  AddItem(M, rsMenuZoomOut, @DoZoomOut, VK_SUBTRACT, [ssCtrl]);
+  AddItem(M, rsMenuActualSize, @DoZoomReset, VK_0, [ssCtrl]);
 
-  M := Top('&Help');
-  AddItem(M, '&License...', @DoLicense);
-  AddItem(M, '&Privacy Policy...', @DoPrivacy);
+  M := Top(rsMenuHelp);
+  AddItem(M, rsMenuLicense, @DoLicense);
+  AddItem(M, rsMenuPrivacy, @DoPrivacy);
   AddItem(M, '-', nil);
-  AddItem(M, 'Edit &settings file (' + SettingsFileBaseName + ')...', @DoEditSettings);
+  AddItem(M, Format(rsMenuEditSettings, [SettingsFileBaseName]), @DoEditSettings);
   AddItem(M, '-', nil);
-  AddItem(M, '&About ' + AppName + '...', @DoAbout);
+  AddItem(M, Format(rsMenuAbout, [AppName]), @DoAbout);
 end;
 
 procedure TMainForm.UpdateEditMenu(Sender: TObject);
@@ -808,13 +801,13 @@ begin
   FMiUndo.Enabled := FEditor.CanUndo;
   FMiRedo.Enabled := FEditor.CanRedo;
   if FEditor.CanUndo then
-    FMiUndo.Caption := '&Undo ' + FEditor.UndoName
+    FMiUndo.Caption := Format(rsMenuUndoNamed, [FEditor.UndoName])
   else
-    FMiUndo.Caption := '&Undo';
+    FMiUndo.Caption := rsMenuUndo;
   if FEditor.CanRedo then
-    FMiRedo.Caption := '&Redo ' + FEditor.RedoName
+    FMiRedo.Caption := Format(rsMenuRedoNamed, [FEditor.RedoName])
   else
-    FMiRedo.Caption := '&Redo';
+    FMiRedo.Caption := rsMenuRedo;
 end;
 
 { ---- document ---- }
@@ -838,35 +831,36 @@ begin
   PaperPage(FPaper, Result);
 end;
 
-{ The welcome text is English; the document's language is the computer's
-  (see ApplyAppDefaults).  When they differ, the text is marked English and
-  the document's language follows it, for what the user types after it. }
+{ The welcome text is in the language rsWelcomeLanguage names (English until
+  it is translated); the document's language is the computer's (see
+  ApplyAppDefaults).  When they differ, the text is marked with its own
+  language and the document's language follows it, for what the user types
+  after it. }
 procedure TMainForm.BuildSampleDocument;
-const
-  SampleLanguage = 'en-US';
 var
+  SampleLanguage: UnicodeString;
   P: TParagraph;
   Mark: Boolean;
 begin
-  FDoc.Title := 'Welcome';
-  Mark := not SameText(string(FDoc.Defaults.Language), SampleLanguage);
+  SampleLanguage := UTF8Decode(rsWelcomeLanguage);
+  FDoc.Title := UTF8Decode(rsWelcomeTitle);
+  Mark := not SameText(U8(FDoc.Defaults.Language), rsWelcomeLanguage);
   P := FDoc.Paragraphs[0];
   if Mark then
     FDoc.AppendElement(P, TLanguageElement.Create(SampleLanguage));
   FDoc.AppendElement(P, TFontSizeElement.Create(RelativeSize(150)));
   FDoc.AppendElement(P, TToggleElement.Create(tgBold, True));
-  FDoc.AppendText(P, 'Welcome to OpenWP');
+  FDoc.AppendText(P, UTF8Decode(rsWelcomeHeading));
   FDoc.AppendElement(P, TToggleElement.Create(tgBold, False));
   FDoc.AppendElement(P, TFontSizeElement.Create(RelativeSize(100)));
   P := FDoc.AppendParagraph;
-  FDoc.AppendText(P, 'The formatting you see above is made of ');
+  FDoc.AppendText(P, UTF8Decode(rsWelcomeMadeOf));
   FDoc.AppendElement(P, TToggleElement.Create(tgItalic, True));
-  FDoc.AppendText(P, 'codes');
+  FDoc.AppendText(P, UTF8Decode(rsWelcomeCodes));
   FDoc.AppendElement(P, TToggleElement.Create(tgItalic, False));
-  FDoc.AppendText(P, '. Click into the lower pane to see them, delete one, ');
-  FDoc.AppendText(P, 'or double-click a code to change it.');
+  FDoc.AppendText(P, UTF8Decode(rsWelcomeClick));
   P := FDoc.AppendParagraph;
-  FDoc.AppendText(P, 'Ctrl+B, Ctrl+I, Ctrl+U format a selection. Ctrl+Z undoes. F11 hides the codes.');
+  FDoc.AppendText(P, UTF8Decode(rsWelcomeKeys));
   if Mark then
     FDoc.AppendElement(P, TLanguageElement.Create(FDoc.Defaults.Language));
 end;
@@ -898,9 +892,9 @@ procedure TMainForm.UpdateCaption;
 var
   N: string;
 begin
-  if FFileName = '' then N := 'Untitled' else N := ExtractFileName(FFileName);
+  if FFileName = '' then N := rsUntitled else N := ExtractFileName(FFileName);
   if FModified then N := N + ' *';
-  Caption := N + ' - OpenWP';
+  Caption := N + ' - ' + AppName;
 end;
 
 procedure TMainForm.UpdateStatus;
@@ -914,9 +908,10 @@ begin
   Info := ExplainProperty(FDoc, Pos, fpBold) + '   |   ' +
     ExplainProperty(FDoc, Pos, fpFontSize) + '   |   ' +
     ExplainProperty(FDoc, Pos, fpAlignment);
-  FStatus.SimpleText := Format('  %s   |   %d%%   |   Paragraph %d of %d, slot %d%s   |   ',
-    [SheetStatus, FView.ZoomPercent, C.Paragraph + 1,
-    FDoc.ParagraphCount, C.Slot, string(IfThen(FEditor.HasSelection, '   (selection)', ''))]) +
+  FStatus.SimpleText := Format('  %s   |   %d%%   |   %s%s   |   ',
+    [SheetStatus, FView.ZoomPercent,
+    Format(rsStatusParagraph, [C.Paragraph + 1, FDoc.ParagraphCount, C.Slot]),
+    string(IfThen(FEditor.HasSelection, '   ' + rsStatusSelection, ''))]) +
     U8(Info);
 end;
 
@@ -932,26 +927,26 @@ begin
     CC := SheetCellCount(Form);
     Cell := Pg mod CC;
     if Form.Cells[Cell].Name <> '' then
-      Result := Format('%s, sheet %d of %d', [U8(Form.Cells[Cell].Name), Pg div CC + 1,
+      Result := Format(rsStatusSheetCell, [U8(Form.Cells[Cell].Name), Pg div CC + 1,
         SheetsForPages(Form, FView.PageCountForStatus)])
     else
-      Result := Format('Label %d, sheet %d of %d', [Cell + 1, Pg div CC + 1,
+      Result := Format(rsStatusLabel, [Cell + 1, Pg div CC + 1,
         SheetsForPages(Form, FView.PageCountForStatus)]);
   end
   else
-    Result := Format('Page %d of %d', [Pg + 1, FView.PageCountForStatus]);
+    Result := Format(rsStatusPage, [Pg + 1, FView.PageCountForStatus]);
 end;
 
 procedure TMainForm.ReportError(const AMessage: string; E: Exception);
 begin
-  MessageDlg('OpenWP', AMessage + LineEnding + E.Message, mtError, [mbOK], 0);
+  MessageDlg(AppName, AMessage + LineEnding + E.Message, mtError, [mbOK], 0);
 end;
 
 function TMainForm.ConfirmDiscard: Boolean;
 begin
   if not FModified then
     Exit(True);
-  Result := MessageDlg('OpenWP', 'Discard the changes to this document?',
+  Result := MessageDlg(AppName, rsDiscardChanges,
     mtConfirmation, [mbYes, mbNo], 0) = mrYes;
 end;
 
@@ -1001,7 +996,7 @@ begin
   except
     on E: Exception do
     begin
-      ReportError('Cannot open ' + AFileName, E);
+      ReportError(Format(rsCannotOpen, [AFileName]), E);
       Exit;
     end;
   end;
@@ -1025,16 +1020,14 @@ begin
     if Report.Outcome = loRepaired then
     begin
       FFileName := AFileName;
-      MessageDlg('OpenWP', ExtractFileName(AFileName) + ' was damaged and has been ' +
-        'repaired.' + LineEnding + Report.Detail + LineEnding + LineEnding +
-        'Save the document to store the repaired copy.', mtWarning, [mbOK], 0);
+      MessageDlg(AppName, Format(rsRepaired, [ExtractFileName(AFileName)]) + LineEnding +
+        Report.Detail + LineEnding + LineEnding + rsRepairedSave, mtWarning, [mbOK], 0);
     end
     else
     begin
       FFileName := '';
-      MessageDlg('OpenWP', ExtractFileName(AFileName) + ' was damaged.  What could ' +
-        'be read has been recovered.' + LineEnding + Report.Detail + LineEnding + LineEnding +
-        'Check the document before saving it; Save will ask for a name.', mtWarning, [mbOK], 0);
+      MessageDlg(AppName, Format(rsRecovered, [ExtractFileName(AFileName)]) + LineEnding +
+        Report.Detail + LineEnding + LineEnding + rsRecoveredCheck, mtWarning, [mbOK], 0);
     end;
   end
   else if IsPreviousVersionName(AFileName) then
@@ -1073,15 +1066,15 @@ begin
   D := TOpenDialog.Create(Self);
   try
     D.InitialDir := FLastDir;
-    D.Filter := 'All supported documents|*' + PackageExtension + ';*' + OdtExtension +
+    D.Filter := rsFilterAllSupported + '|*' + PackageExtension + ';*' + OdtExtension +
       ';*' + WpdExtension + ';*' + TextExtension + ';*' + DocxExtension +
-      '|OpenWP documents (*' + PackageExtension + ')|*' + PackageExtension +
-      '|OpenDocument text (*' + OdtExtension + ')|*' + OdtExtension +
-      '|WordPerfect 5.x, 6 and later (*' + WpdExtension + ')|*' + WpdExtension +
-      '|Word (*' + DocxExtension + ')|*' + DocxExtension +
-      '|Plain text (*' + TextExtension + ')|*' + TextExtension +
-      '|Previous versions (*' + PackageExtension + '.bk1 ...)|*' + PackageExtension + '.bk*' +
-      '|All files|*';
+      '|' + Format(rsFilterOpenWP, [PackageExtension]) + '|*' + PackageExtension +
+      '|' + Format(rsFilterOdt, [OdtExtension]) + '|*' + OdtExtension +
+      '|' + Format(rsFilterWpdAll, [WpdExtension]) + '|*' + WpdExtension +
+      '|' + Format(rsFilterDocx, [DocxExtension]) + '|*' + DocxExtension +
+      '|' + Format(rsFilterText, [TextExtension]) + '|*' + TextExtension +
+      '|' + Format(rsFilterPrevious, [PackageExtension]) + '|*' + PackageExtension + '.bk*' +
+      '|' + rsFilterAllFiles + '|*';
     if RunDialog(D) then
       OpenFile(D.FileName);
   finally
@@ -1097,7 +1090,7 @@ begin
   except
     on E: Exception do
     begin
-      ReportError('Cannot save ' + AFileName, E);
+      ReportError(Format(rsCannotSave, [AFileName]), E);
       Exit;
     end;
   end;
@@ -1113,15 +1106,15 @@ begin
     try
       SaveDocumentCopy(FDoc, AFileName, FCopyFolder, FVersions);
       FCopyFailed := False;
-      FStatus.SimpleText := '  Saved, and copied to ' + CopyTargetFor(AFileName, FCopyFolder);
+      FStatus.SimpleText := '  ' + Format(rsSavedAndCopied, [CopyTargetFor(AFileName, FCopyFolder)]);
     except
       on E: Exception do
       begin
         if not FCopyFailed then
-          MessageDlg('OpenWP', 'The document was saved, but the copy in ' + FCopyFolder +
-            ' could not be made.' + LineEnding + E.Message, mtWarning, [mbOK], 0)
+          MessageDlg(AppName, Format(rsCopyFailed, [FCopyFolder]) + LineEnding + E.Message,
+            mtWarning, [mbOK], 0)
         else
-          FStatus.SimpleText := '  Saved, but not copied: ' + E.Message;
+          FStatus.SimpleText := '  ' + Format(rsSavedNotCopied, [E.Message]);
         FCopyFailed := True;
       end;
     end;
@@ -1137,7 +1130,7 @@ begin
   D := TSaveDialog.Create(Self);
   try
     D.InitialDir := FLastDir;
-    D.Filter := 'OpenWP documents (*' + PackageExtension + ')|*' + PackageExtension;
+    D.Filter := Format(rsFilterOpenWP, [PackageExtension]) + '|*' + PackageExtension;
     D.DefaultExt := Copy(PackageExtension, 2, MaxInt);
     D.Options := D.Options + [ofOverwritePrompt];
     if FSuggestedName <> '' then
@@ -1164,7 +1157,7 @@ begin
   D := TSaveDialog.Create(Self);
   try
     D.InitialDir := FLastDir;
-    D.Filter := 'PDF files (*.pdf)|*.pdf';
+    D.Filter := rsFilterPdf + '|*.pdf';
     D.DefaultExt := 'pdf';
     D.Options := D.Options + [ofOverwritePrompt];
     if FFileName <> '' then
@@ -1179,10 +1172,10 @@ begin
   try
     try
       Pages := ExportPdf(FDoc, Target);
-      FStatus.SimpleText := 'Exported ' + IntToStr(Pages) + ' page(s) to ' + Target;
+      FStatus.SimpleText := Format(rsExportedPdf, [Pages, Target]);
     except
       on E: Exception do
-        MessageDlg(AppName, 'The PDF could not be written: ' + E.Message, mtError, [mbOK], 0);
+        MessageDlg(AppName, Format(rsPdfFailed, [E.Message]), mtError, [mbOK], 0);
     end;
   finally
     Screen.Cursor := crDefault;
@@ -1197,7 +1190,7 @@ begin
   D := TSaveDialog.Create(Self);
   try
     D.InitialDir := FLastDir;
-    D.Filter := 'OpenDocument text (*' + OdtExtension + ')|*' + OdtExtension;
+    D.Filter := Format(rsFilterOdt, [OdtExtension]) + '|*' + OdtExtension;
     D.DefaultExt := Copy(OdtExtension, 2, MaxInt);
     D.Options := D.Options + [ofOverwritePrompt];
     if FFileName <> '' then
@@ -1210,10 +1203,10 @@ begin
   end;
   try
     SaveDocumentAsOdt(FDoc, Target);
-    FStatus.SimpleText := 'Exported to ' + Target;
+    FStatus.SimpleText := Format(rsExportedTo, [Target]);
   except
     on E: Exception do
-      ReportError('Cannot export ' + Target, E);
+      ReportError(Format(rsCannotExport, [Target]), E);
   end;
 end;
 
@@ -1225,7 +1218,7 @@ begin
   D := TSaveDialog.Create(Self);
   try
     D.InitialDir := FLastDir;
-    D.Filter := 'Word (*' + DocxExtension + ')|*' + DocxExtension;
+    D.Filter := Format(rsFilterDocx, [DocxExtension]) + '|*' + DocxExtension;
     D.DefaultExt := Copy(DocxExtension, 2, MaxInt);
     D.Options := D.Options + [ofOverwritePrompt];
     if FFileName <> '' then
@@ -1238,10 +1231,10 @@ begin
   end;
   try
     SaveDocumentAsDocx(FDoc, Target);
-    FStatus.SimpleText := 'Exported to ' + Target;
+    FStatus.SimpleText := Format(rsExportedTo, [Target]);
   except
     on E: Exception do
-      ReportError('Cannot export ' + Target, E);
+      ReportError(Format(rsCannotExport, [Target]), E);
   end;
 end;
 
@@ -1253,7 +1246,7 @@ begin
   D := TSaveDialog.Create(Self);
   try
     D.InitialDir := FLastDir;
-    D.Filter := 'Plain text (*' + TextExtension + ')|*' + TextExtension;
+    D.Filter := Format(rsFilterText, [TextExtension]) + '|*' + TextExtension;
     D.DefaultExt := Copy(TextExtension, 2, MaxInt);
     D.Options := D.Options + [ofOverwritePrompt];
     if FFileName <> '' then
@@ -1266,10 +1259,10 @@ begin
   end;
   try
     SaveDocumentAsText(FDoc, Target);
-    FStatus.SimpleText := 'Exported to ' + Target + ' (text only: formatting, page breaks and pictures are not written)';
+    FStatus.SimpleText := Format(rsExportedText, [Target]);
   except
     on E: Exception do
-      ReportError('Cannot export ' + Target, E);
+      ReportError(Format(rsCannotExport, [Target]), E);
   end;
 end;
 
@@ -1282,7 +1275,7 @@ begin
   D := TSaveDialog.Create(Self);
   try
     D.InitialDir := FLastDir;
-    D.Filter := 'WordPerfect 5.1 (*' + WpdExtension + ')|*' + WpdExtension;
+    D.Filter := Format(rsFilterWpd51, [WpdExtension]) + '|*' + WpdExtension;
     D.DefaultExt := Copy(WpdExtension, 2, MaxInt);
     D.Options := D.Options + [ofOverwritePrompt];
     if FFileName <> '' then
@@ -1296,13 +1289,12 @@ begin
   try
     Lost := SaveDocumentAsWpd(FDoc, Target);
     if Lost > 0 then
-      FStatus.SimpleText := 'Exported to ' + Target + ' (' + IntToStr(Lost) +
-        ' character(s) without a WordPerfect equivalent became "?")'
+      FStatus.SimpleText := Format(rsExportedWpdLost, [Target, Lost])
     else
-      FStatus.SimpleText := 'Exported to ' + Target;
+      FStatus.SimpleText := Format(rsExportedTo, [Target]);
   except
     on E: Exception do
-      ReportError('Cannot export ' + Target, E);
+      ReportError(Format(rsCannotExport, [Target]), E);
   end;
 end;
 
@@ -1375,7 +1367,7 @@ begin
   FMiStyle.Clear;
   FStyleMenuRevision := FDoc.StylesRevision;
   Used := ['B', 'T', '1', '2', '3', 'Q', 'E'];
-  Item := AddItem(FMiStyle, '&Body text (no style)', @DoStyleItem);
+  Item := AddItem(FMiStyle, rsMenuBodyTextNoStyle, @DoStyleItem);
   Item.Tag := -1;
   for I := 0 to FDoc.StyleCount - 1 do
   begin
@@ -1396,7 +1388,7 @@ begin
     Item.Tag := I;
   end;
   AddItem(FMiStyle, '-', nil);
-  AddItem(FMiStyle, '&Edit styles...', @DoEditStyles);
+  AddItem(FMiStyle, rsMenuEditStyles, @DoEditStyles);
 end;
 
 procedure TMainForm.DoStyleItem(Sender: TObject);
@@ -1439,7 +1431,7 @@ begin
     WriteTimedBackup(FDoc, BackupDir, FFileName);
     FUnbackedChanges := False;
     FBackupFailed := False;
-    FStatus.SimpleText := '  Timed backup made at ' + FormatDateTime('hh:nn', Now);
+    FStatus.SimpleText := '  ' + Format(rsTimedBackupMade, [FormatDateTime('hh:nn', Now)]);
   except
     on E: Exception do
     begin
@@ -1450,7 +1442,7 @@ begin
         FBackupFailed := True;
         FBackupTimer.Enabled := False;
         try
-          ReportError('The timed backup could not be made in ' + BackupDir, E);
+          ReportError(Format(rsTimedBackupFailed, [BackupDir]), E);
         finally
           FBackupTimer.Enabled := True;
         end;
@@ -1476,17 +1468,14 @@ begin
     if Found[I].Original <> '' then
       DocName := Found[I].Original
     else
-      DocName := 'an untitled document';
-    Msg := 'OpenWP did not close normally last time.  A timed backup of ' + DocName +
-      ' was made at ' + FormatDateTime('yyyy-mm-dd hh:nn', Found[I].Saved) + '.';
+      DocName := rsAnUntitledDocument;
+    Msg := Format(rsOrphanBackup, [DocName, FormatDateTime('yyyy-mm-dd hh:nn', Found[I].Saved)]);
     if Opened then
-      R := QuestionDlg('Timed backup', Msg + LineEnding + LineEnding +
-        'Another backup is open already.  Delete this one, or keep it for later?',
-        mtWarning, [mrNo, 'Delete it', mrCancel, 'Keep it for later'], 0)
+      R := QuestionDlg(rsTimedBackup, Msg + LineEnding + LineEnding + rsOrphanAnotherOpen,
+        mtWarning, [mrNo, rsDeleteIt, mrCancel, rsKeepForLater], 0)
     else
-      R := QuestionDlg('Timed backup', Msg + LineEnding + LineEnding +
-        'Open it now, delete it, or keep it for later?',
-        mtWarning, [mrYes, 'Open it', mrNo, 'Delete it', mrCancel, 'Keep it for later'], 0);
+      R := QuestionDlg(rsTimedBackup, Msg + LineEnding + LineEnding + rsOrphanAsk,
+        mtWarning, [mrYes, rsOpenIt, mrNo, rsDeleteIt, mrCancel, rsKeepForLater], 0);
     if R = mrYes then
     begin
       if not ConfirmDiscard then
@@ -1513,13 +1502,11 @@ function ShortcutDescription: string;
 begin
   case ShortcutKind of
     skLinux:
-      Result := 'It puts OpenWP in your applications menu and on your desktop.';
+      Result := rsShortcutLinux;
     skWine:
-      Result := 'OpenWP is running under Wine, so this makes a Linux shortcut ' +
-        '(in your applications menu and on your desktop) that starts this ' +
-        'Windows copy of OpenWP through Wine.';
+      Result := rsShortcutWine;
   else
-    Result := 'It puts an OpenWP shortcut on your desktop.';
+    Result := rsShortcutWindows;
   end;
 end;
 
@@ -1531,38 +1518,37 @@ var
 begin
   if IsPortable or not FSettings.ReadBool(SecShortcut, 'Offer', True) or HaveShortcut then
     Exit;
-  if QuestionDlg('Desktop shortcut',
-    'OpenWP has no desktop shortcut.  Create one now?' + LineEnding + LineEnding +
+  if QuestionDlg(rsDesktopShortcut,
+    rsShortcutOffer + LineEnding + LineEnding +
     ShortcutDescription + LineEnding + LineEnding +
-    'If you choose No, OpenWP will not ask again; File > Create desktop ' +
-    'shortcut makes one at any time.',
-    mtConfirmation, [mrYes, 'Yes', 'IsDefault', mrNo, 'No'], 0) <> mrYes then
+    rsShortcutNoAsk,
+    mtConfirmation, [mrYes, rsYes, 'IsDefault', mrNo, rsNo], 0) <> mrYes then
   begin
     FSettings.WriteBool(SecShortcut, 'Offer', False);
     FSettings.Save;
     Exit;
   end;
   if MakeShortcut(Report) then
-    MessageDlg('Desktop shortcut', 'The shortcut has been made.' + LineEnding + LineEnding +
+    MessageDlg(rsDesktopShortcut, rsShortcutMade + LineEnding + LineEnding +
       Report, mtInformation, [mbOK], 0)
   else
-    MessageDlg('Desktop shortcut', Report + LineEnding + LineEnding +
-      'You can try again from File > Create desktop shortcut.', mtError, [mbOK], 0);
+    MessageDlg(rsDesktopShortcut, Report + LineEnding + LineEnding +
+      rsShortcutTryAgain, mtError, [mbOK], 0);
 end;
 
 procedure TMainForm.DoDesktopShortcut(Sender: TObject);
 var
   Report: string;
 begin
-  if HaveShortcut and (QuestionDlg('Desktop shortcut',
-    'OpenWP already has a desktop shortcut.  Make it again?' + LineEnding + LineEnding +
-    ShortcutDescription, mtConfirmation, [mrYes, 'Make it again', 'IsDefault', mrCancel, 'Cancel'], 0) <> mrYes) then
+  if HaveShortcut and (QuestionDlg(rsDesktopShortcut,
+    rsShortcutExists + LineEnding + LineEnding +
+    ShortcutDescription, mtConfirmation, [mrYes, rsMakeItAgain, 'IsDefault', mrCancel, rsCancel], 0) <> mrYes) then
     Exit;
   if MakeShortcut(Report) then
-    MessageDlg('Desktop shortcut', 'The shortcut has been made.' + LineEnding + LineEnding +
+    MessageDlg(rsDesktopShortcut, rsShortcutMade + LineEnding + LineEnding +
       Report, mtInformation, [mbOK], 0)
   else
-    MessageDlg('Desktop shortcut', Report, mtError, [mbOK], 0);
+    MessageDlg(rsDesktopShortcut, Report, mtError, [mbOK], 0);
 end;
 
 procedure TMainForm.DoPageNumbering(Sender: TObject);
@@ -1584,11 +1570,11 @@ var
   N: Integer;
 begin
   S := '1';
-  if not InputQuery('New Page Number', 'Number this page (and count on from it):', S) then
+  if not InputQuery(rsNewPageNumber, rsNumberThisPage, S) then
     Exit;
   if not TryStrToInt(Trim(S), N) or (N < 1) then
   begin
-    ShowMessage('Please enter a whole number of 1 or more.');
+    ShowMessage(rsWholeNumber1);
     Exit;
   end;
   FEditor.InsertPageNumbering(TPageNumberingElement.CreateRestart(N), False);
@@ -1642,25 +1628,25 @@ var
   Msg: string;
 begin
   C := CountDocument(FDoc);
-  Msg := Line('Words', C.Body.Words) +
-    Line('Characters', C.Body.Characters) +
-    Line('Characters without spaces', C.Body.CharactersNoSpaces) +
-    Line('Paragraphs', C.Body.Paragraphs) +
-    Line('Pages', FView.PageCountForStatus);
+  Msg := Line(rsInfoWords, C.Body.Words) +
+    Line(rsInfoCharacters, C.Body.Characters) +
+    Line(rsInfoCharactersNoSpaces, C.Body.CharactersNoSpaces) +
+    Line(rsInfoParagraphs, C.Body.Paragraphs) +
+    Line(rsInfoPages, FView.PageCountForStatus);
   if C.NoteCount > 0 then
-    Msg := Msg + LineEnding + Line('Footnotes', C.NoteCount) +
-      Line('Words in footnotes', C.Notes.Words);
+    Msg := Msg + LineEnding + Line(rsInfoFootnotes, C.NoteCount) +
+      Line(rsInfoWordsInFootnotes, C.Notes.Words);
   if FEditor.HasSelection then
   begin
     S := CountText(FEditor.SelectedText);
-    Msg := Msg + LineEnding + 'In the selection:' + LineEnding +
-      Line('Words', S.Words) + Line('Characters', S.Characters);
+    Msg := Msg + LineEnding + rsInfoInSelection + LineEnding +
+      Line(rsInfoWords, S.Words) + Line(rsInfoCharacters, S.Characters);
   end;
   if FDoc.LegalFiling then
-    Msg := Msg + LineEnding + 'Marked as a legal filing: Make It Fit is off.' + LineEnding;
+    Msg := Msg + LineEnding + rsInfoLegalFiling + LineEnding;
   if FFileName <> '' then
     Msg := ExtractFileName(FFileName) + LineEnding + LineEnding + Msg;
-  MessageDlg('Document Information', Msg, mtInformation, [mbOK], 0);
+  MessageDlg(rsDocumentInformation, Msg, mtInformation, [mbOK], 0);
 end;
 
 procedure TMainForm.DoDocumentSettings(Sender: TObject);
@@ -1754,7 +1740,7 @@ begin
   if FEditor.Find(FFindForm.Needle, FFindForm.Options, ABackward) then
     FFindForm.SetStatus('')
   else
-    FFindForm.SetStatus('Not found');
+    FFindForm.SetStatus(rsNotFound);
 end;
 
 procedure TMainForm.DoFindNext(Sender: TObject);
@@ -1780,17 +1766,17 @@ begin
         if FFindForm.Needle = '' then
           Exit;
         if FEditor.ReplaceCurrent(FFindForm.Needle, FFindForm.Replacement, FFindForm.Options) then
-          FFindForm.SetStatus('Replaced')
+          FFindForm.SetStatus(rsReplaced)
         else if not FEditor.HasSelection then
-          FFindForm.SetStatus('Not found');
+          FFindForm.SetStatus(rsNotFound);
       end;
     fcReplaceAll:
       begin
         N := FEditor.ReplaceAll(FFindForm.Needle, FFindForm.Replacement, FFindForm.Options);
         if N = 0 then
-          FFindForm.SetStatus('Not found')
+          FFindForm.SetStatus(rsNotFound)
         else
-          FFindForm.SetStatus(IntToStr(N) + ' replaced');
+          FFindForm.SetStatus(Format(rsNReplaced, [N]));
       end;
   end;
 end;
@@ -1821,7 +1807,7 @@ begin
   Result := False;
   if not LoadHunspellLibrary(Err) then
   begin
-    MessageDlg('Spelling', Err, mtInformation, [mbOK], 0);
+    MessageDlg(rsSpelling, Err, mtInformation, [mbOK], 0);
     Exit;
   end;
   Names := TStringList.Create;
@@ -1829,10 +1815,8 @@ begin
     ListDictionaries(Names);
     if Names.Count = 0 then
     begin
-      MessageDlg('Spelling', 'No spelling dictionaries were found.  Put a pair of ' +
-        'Hunspell files (such as en_US.aff and en_US.dic) in a folder called "dict" ' +
-        'next to the program' {$IFNDEF WINDOWS} + ', or install a hunspell dictionary ' +
-        'package (such as hunspell-en-us)'{$ENDIF} + '.', mtInformation, [mbOK], 0);
+      MessageDlg(rsSpelling, {$IFDEF WINDOWS}rsNoDictionaries{$ELSE}rsNoDictionariesUnix{$ENDIF},
+        mtInformation, [mbOK], 0);
       Exit;
     end;
     Dict := AName;
@@ -1851,7 +1835,7 @@ begin
     except
       on E: Exception do
       begin
-        ReportError('The dictionary could not be loaded.', E);
+        ReportError(rsDictionaryNotLoaded, E);
         Exit;
       end;
     end;
@@ -1860,8 +1844,7 @@ begin
         NewSpeller.AddWord(W);
     except
       on E: Exception do
-        ReportError('The personal dictionary could not be read: ' +
-          PersonalDictionaryFile, E);
+        ReportError(Format(rsPersonalNotRead, [PersonalDictionaryFile]), E);
     end;
     if FSpellSession <> nil then
       FSpellSession.SwitchSpeller(NewSpeller);
@@ -1922,17 +1905,17 @@ begin
   else
   begin
     if FSpellSession.WordsChecked = 1 then
-      Msg := '1 word checked'
+      Msg := rsOneWordChecked
     else
-      Msg := IntToStr(FSpellSession.WordsChecked) + ' words checked';
+      Msg := Format(rsWordsChecked, [FSpellSession.WordsChecked]);
     if FSpellSession.WordsChanged = 1 then
-      Msg := Msg + ', 1 changed'
+      Msg := Msg + rsOneChanged
     else if FSpellSession.WordsChanged > 1 then
-      Msg := Msg + ', ' + IntToStr(FSpellSession.WordsChanged) + ' changed';
+      Msg := Msg + Format(rsNChangedSuffix, [FSpellSession.WordsChanged]);
     if FSpellSession.WholeDocument then
-      FSpellForm.ShowDone('Spelling check complete: ' + Msg + '.')
+      FSpellForm.ShowDone(Format(rsSpellingComplete, [Msg]))
     else
-      FSpellForm.ShowDone('Selection checked: ' + Msg + '.');
+      FSpellForm.ShowDone(Format(rsSelectionChecked, [Msg]));
   end;
 end;
 
@@ -1957,7 +1940,7 @@ begin
         N := FSpellSession.ChangeAll(FSpellForm.ChangeTo);
         SpellNext;
         if (N > 1) and FSpellSession.HasWord then
-          FSpellForm.SetStatus(IntToStr(N) + ' changed');
+          FSpellForm.SetStatus(Format(rsNChanged, [N]));
         Exit;
       end;
     scSkip:
@@ -1972,8 +1955,7 @@ begin
             AppendWordToList(PersonalDictionaryFile, W);
           except
             on E: Exception do
-              ReportError('The word could not be saved in the personal dictionary: ' +
-                PersonalDictionaryFile, E);
+              ReportError(Format(rsPersonalNotSaved, [PersonalDictionaryFile]), E);
           end;
       end;
     scLanguage:
@@ -2019,7 +2001,7 @@ begin
     except
       on E: Exception do
       begin
-        ReportError('Cannot print', E);
+        ReportError(rsCannotPrint, E);
         Exit;
       end;
     end;
@@ -2042,15 +2024,15 @@ begin
       begin
         Save := TSaveDialog.Create(Self);
         try
-          Save.Title := 'Print to File';
+          Save.Title := rsPrintToFile;
           Save.InitialDir := FLastDir;
-          Save.Filter := 'PDF file (*.pdf)|*.pdf|PostScript file (*.ps)|*.ps';
+          Save.Filter := rsFilterPdfFile + '|*.pdf|' + rsFilterPsFile + '|*.ps';
           Save.DefaultExt := 'pdf';
           Save.Options := Save.Options + [ofOverwritePrompt];
           if FFileName <> '' then
             Save.FileName := ChangeFileExt(ExtractFileName(FFileName), '.pdf')
           else
-            Save.FileName := 'Untitled.pdf';
+            Save.FileName := rsUntitled + '.pdf';
           if not RunDialog(Save) then
             Exit;
           Choice.FileName := Save.FileName;
@@ -2092,7 +2074,7 @@ begin
       ShowMessage(Msg);
     except
       on E: Exception do
-        ReportError('Cannot print', E);
+        ReportError(rsCannotPrint, E);
     end;
   finally
     Choice.Options.Free;
@@ -2167,10 +2149,10 @@ begin
   FLastSize := Size;
   if (Size <> OldSize) and not TryParseFontSize(UTF8Decode(Size), NewSize) then
   begin
-    ShowMessage('That is not a size. Use a number of points (14pt) or a percentage (150%).');
+    ShowMessage(rsNotASizeLong);
     Exit;
   end;
-  FEditor.BeginGroup('Font');
+  FEditor.BeginGroup(rsUndoFont);
   try
     if (Family <> '') and (Family <> OldFamily) then
       FEditor.SetFontFamily(UTF8Decode(Family));
@@ -2194,7 +2176,7 @@ begin
   Refusal := FitRefusal(FDoc);
   if Refusal <> '' then
   begin
-    MessageDlg('Make It Fit', Refusal, mtInformation, [mbOK], 0);
+    MessageDlg(rsMakeItFit, Refusal, mtInformation, [mbOK], 0);
     Exit;
   end;
   Provider := TPdfFontProvider.Create;
@@ -2216,7 +2198,7 @@ begin
       ShowMessage(Report.Message);
     except
       on E: Exception do
-        ReportError('Cannot make the document fit', E);
+        ReportError(rsCannotFit, E);
     end;
   finally
     Measurer.Free;
@@ -2229,7 +2211,7 @@ var
   S: string;
 begin
   S := U8(FEditor.FormattingAtCaret.Language);
-  if InputQuery('Language', 'Language tag, for example en-US or he-IL:', S) and
+  if InputQuery(rsLanguage, rsLanguageTagExample, S) and
     (Trim(S) <> '') then
     FEditor.SetLanguage(UTF8Decode(Trim(S)));
 end;
@@ -2249,7 +2231,7 @@ var
   N: Integer;
 begin
   N := FEditor.NormalizeDocument;
-  ShowMessage(Format('%d redundant code(s) removed.', [N]));
+  ShowMessage(Format(rsRedundantRemoved, [N]));
 end;
 
 procedure TMainForm.DoToggleCodes(Sender: TObject);
@@ -2315,13 +2297,11 @@ var
   N: Integer;
 begin
   S := '1';
-  if not InputQuery('Start numbering at',
-    'Number for this paragraph''s item (the items after it count on from there;' + LineEnding +
-    '0 removes a restart):', S) then
+  if not InputQuery(rsStartNumberingAt, rsStartNumberingPrompt, S) then
     Exit;
   if not TryStrToInt(Trim(S), N) or (N < 0) then
   begin
-    ShowMessage('Please enter a whole number, 0 or more.');
+    ShowMessage(rsWholeNumber0);
     Exit;
   end;
   FEditor.SetListStart(N);
@@ -2337,13 +2317,13 @@ var
   R: TModalResult;
   Scheme: TNumberScheme;
 begin
-  R := QuestionDlg('Outline style',
-    'How should the numbered items of this list or outline be numbered?' + LineEnding +
-    LineEnding +
-    'Paragraph:  1.  a.  i.  (1)  (a)  (i)  1)  a)  i)' + LineEnding +
-    'Outline:  I.  A.  1.  a.  (1)  (a)  i)  a)  1)' + LineEnding +
-    'Legal:  1   1.1   1.1.1   1.1.1.1 ...',
-    mtCustom, [mrYes, 'Paragraph', mrNo, 'Outline', mrAll, 'Legal', mrCancel, 'Cancel'], 0);
+  R := QuestionDlg(rsOutlineStyle,
+    rsOutlineStyleAsk + LineEnding + LineEnding +
+    rsOutlineParagraphSample + LineEnding +
+    rsOutlineOutlineSample + LineEnding +
+    rsOutlineLegalSample,
+    mtCustom, [mrYes, rsOutlineParagraph, mrNo, rsOutlineOutline, mrAll, rsOutlineLegal,
+    mrCancel, rsCancel], 0);
   case R of
     mrYes: Scheme := nsParagraph;
     mrNo: Scheme := nsOutline;
@@ -2352,8 +2332,7 @@ begin
     Exit;
   end;
   if not FEditor.SetListScheme(Scheme) then
-    ShowMessage('Put the cursor in a numbered list or outline first ' +
-      '(Lists > Numbered list starts one).');
+    ShowMessage(rsNotInNumberedList);
 end;
 
 procedure TMainForm.DoFirstLineIndent(Sender: TObject);
@@ -2369,7 +2348,7 @@ begin
     FEditor.SetFirstLineIndent(Points, FromHere);
   except
     on E: Exception do
-      ReportError('Cannot set the indent', E);
+      ReportError(rsCannotSetIndent, E);
   end;
 end;
 
@@ -2380,7 +2359,7 @@ var
   Blank: Boolean;
 begin
   Blank := (FDoc.ParagraphCount = 1) and (FDoc.Paragraphs[0].Count = 0);
-  FEditor.BeginGroup('Label or envelope form');
+  FEditor.BeginGroup(rsUndoLabelForm);
   try
     FDoc.Sheet := AForm;
     FEditor.SetPageSetup(SheetPageSetup(AForm), True);
@@ -2447,30 +2426,28 @@ begin
   V[6] := '0.15'; V[7] := '0.85';
   V[8] := '4.2';  V[9] := '1.33';
   V[10] := '0.1';
-  if not AskFields('Custom label sheet (inches)', ['Sheet width', 'Sheet height',
-    'Label width', 'Label height', 'Labels across', 'Labels down',
-    'Left margin (sheet edge to first label)', 'Top margin',
-    'Horizontal pitch (left edge to next left edge)',
-    'Vertical pitch (top edge to next top edge)',
-    'Space kept free inside every label'], V) then
+  if not AskFields(rsCustomLabelSheet, [rsSheetWidth, rsSheetHeight,
+    rsLabelWidth, rsLabelHeight, rsLabelsAcross, rsLabelsDown,
+    rsLabelLeftMargin, rsLabelTopMargin, rsLabelHPitch, rsLabelVPitch,
+    rsLabelInside], V) then
     Exit;
   for I := 0 to 10 do
     if not ParseNum(V[I], N[I]) or (N[I] < 0) then
     begin
-      ShowMessage('Please enter numbers (with a dot for decimals); none may be negative.');
+      ShowMessage(rsLabelsBadNumbers);
       Exit;
     end;
   if (N[4] < 1) or (N[5] < 1) or (N[4] * N[5] > 400) then
   begin
-    ShowMessage('Labels across and down must be whole numbers of at least 1.');
+    ShowMessage(rsLabelsBadCounts);
     Exit;
   end;
-  Form := GridSheet('Custom', UTF8Decode(Format('Custom labels %s" x %s"', [V[2], V[3]])),
+  Form := GridSheet('Custom', UTF8Decode(Format(rsCustomLabels, [V[2], V[3]])),
     N[0] * 72, N[1] * 72, N[2] * 72, N[3] * 72, Round(N[4]), Round(N[5]), N[6] * 72,
     N[7] * 72, N[8] * 72, N[9] * 72, N[10] * 72);
   if not SheetFormValid(Form) then
   begin
-    ShowMessage('Those measurements do not fit on the sheet.');
+    ShowMessage(rsLabelsDoNotFit);
     Exit;
   end;
   ApplySheet(Form);
@@ -2496,7 +2473,7 @@ begin
   D := TOpenDialog.Create(Self);
   try
     D.InitialDir := FLastDir;
-    D.Filter := 'Pictures|*.png;*.jpg;*.jpeg;*.gif;*.bmp|All files|*';
+    D.Filter := rsFilterPictures + '|*.png;*.jpg;*.jpeg;*.gif;*.bmp|' + rsFilterAllFiles + '|*';
     if RunDialog(D) then
       InsertGraphicFromFile(D.FileName, APlace);
   finally
@@ -2553,7 +2530,7 @@ begin
     Result := True;
   except
     on E: Exception do
-      ReportError('Cannot insert ' + AFileName, E);
+      ReportError(Format(rsCannotInsert, [AFileName]), E);
   end;
 end;
 
@@ -2606,7 +2583,7 @@ begin
       else
         Skipped := Skipped + LineEnding + ExtractFileName(FileNames[I]);
     if Skipped <> '' then
-      MessageDlg('OpenWP', 'OpenWP cannot open these files:' + Skipped,
+      MessageDlg(AppName, rsCannotOpenFiles + Skipped,
         mtInformation, [mbOK], 0);
     if Doc <> '' then
     begin
@@ -2665,19 +2642,18 @@ var
   Img: IWpImage;
 begin
   Vals[0] := GuessPostalDigits;
-  if not AskFields('Insert PostNet barcode',
-    ['ZIP, ZIP+4 or ZIP+4 and delivery point (5, 9 or 11 digits):'], Vals) then
+  if not AskFields(rsInsertPostNet, [rsPostNetDigits], Vals) then
     Exit;
   Digits := ExtractPostalDigits(UTF8Decode(Vals[0]));
   if not PostNetDigitsValid(Digits) then
   begin
-    ShowMessage('Enter 5, 9 or 11 digits, for example 90210 or 90210-1234.');
+    ShowMessage(rsPostNetBad);
     Exit;
   end;
   try
     Png := RenderPostNet(Digits, W, H);
     Img := CreateImage(Png);
-    FEditor.BeginGroup('Insert PostNet barcode');
+    FEditor.BeginGroup(rsUndoPostNet);
     try
       { The barcode goes on a line of its own below the caret's text. }
       if FDoc.Paragraphs[FEditor.Caret.Paragraph].PlainText <> '' then
@@ -2688,7 +2664,7 @@ begin
     end;
   except
     on E: Exception do
-      ReportError('Cannot insert the barcode', E);
+      ReportError(rsCannotInsertBarcode, E);
   end;
 end;
 
@@ -2706,7 +2682,7 @@ var
 begin
   if not FEditor.GraphicBeforeCaret(P, EI) then
   begin
-    ShowMessage('Put the caret just after a graphic first.');
+    ShowMessage(rsCaretAfterGraphic);
     Exit;
   end;
   E := TImageElement(FDoc.Paragraphs[P][EI]);
@@ -2730,18 +2706,17 @@ begin
   Vals[3] := NumText(St.SpaceBefore);
   Vals[4] := NumText(St.SpaceAfter);
   Vals[5] := NumText(St.LineSpacing);
-  if not AskFields('Paragraph', ['LeftInd indent (points)', 'RightInd indent (points)',
-    'FirstInd line indent (points, may be negative)', 'Space before (points)',
-    'Space after (points)', 'Line spacing (1 = single)'], Vals) then
+  if not AskFields(rsParagraph, [rsParaLeft, rsParaRight, rsParaFirst, rsParaBefore,
+    rsParaAfter, rsParaLineSpacing], Vals) then
     Exit;
   if not (ParseNum(Vals[0], LeftInd) and ParseNum(Vals[1], RightInd) and ParseNum(Vals[2], FirstInd) and
     ParseNum(Vals[3], Before) and ParseNum(Vals[4], After) and ParseNum(Vals[5], Line)) or
     (LeftInd < 0) or (RightInd < 0) or (Before < 0) or (After < 0) or (Line <= 0) then
   begin
-    ShowMessage('Please enter numbers (with a dot for decimals); indents and spacing cannot be negative and line spacing must be above zero.');
+    ShowMessage(rsParaBad);
     Exit;
   end;
-  FEditor.BeginGroup('Paragraph format');
+  FEditor.BeginGroup(rsUndoParagraphFormat);
   try
     FEditor.SetIndents(LeftInd, RightInd, FirstInd);
     FEditor.SetSpacing(Before, After, Line);
@@ -2756,11 +2731,11 @@ var
   Tabs: TTabSet;
 begin
   Vals[0] := U8(TabSetToText(FEditor.ParagraphFormatAtCaret.TabStops, True));
-  if not AskFields('Tab Set', [TabSetHelp], Vals) then
+  if not AskFields(rsTabSet, [rsTabSetHelp], Vals) then
     Exit;
   if not TryParseTabSet(UTF8Decode(Vals[0]), True, Tabs) then
   begin
-    ShowMessage(TabSetBadInput);
+    ShowMessage(rsTabSetBadInput);
     Exit;
   end;
   FEditor.SetTabSet(Tabs);
@@ -2798,13 +2773,12 @@ begin
   Vals[3] := MarginText(S.MarginRight);
   Vals[4] := MarginText(S.MarginTop);
   Vals[5] := MarginText(S.MarginBottom);
-  if not AskFields('Page setup', ['Paper (letter, a4, legal)', 'Orientation (portrait, landscape)',
-    'Left margin (inches, or with cm or mm)', 'Right margin', 'Top margin',
-    'Bottom margin'], Vals) then
+  if not AskFields(rsPageSetup, [rsPageSetupPaper, rsPageSetupOrientation,
+    rsPageSetupLeft, rsPageSetupRight, rsPageSetupTop, rsPageSetupBottom], Vals) then
     Exit;
   if not PaperPage(Vals[0], S) then
   begin
-    ShowMessage('Paper must be letter, a4 or legal.');
+    ShowMessage(rsPaperMustBe);
     Exit;
   end;
   if LowerCase(Trim(Vals[1])) = 'landscape' then
@@ -2816,13 +2790,13 @@ begin
   end
   else if LowerCase(Trim(Vals[1])) <> 'portrait' then
   begin
-    ShowMessage('Orientation must be portrait or landscape.');
+    ShowMessage(rsOrientationMustBe);
     Exit;
   end;
   if not (TryParseLength(UTF8Decode(Vals[2]), ML) and TryParseLength(UTF8Decode(Vals[3]), MR) and
     TryParseLength(UTF8Decode(Vals[4]), MT) and TryParseLength(UTF8Decode(Vals[5]), MB)) then
   begin
-    ShowMessage('Please enter each margin in inches (1), or with a unit: 2.5cm, 25mm, 72pt.');
+    ShowMessage(rsMarginsInches);
     Exit;
   end;
   S.MarginLeft := ML;
@@ -2831,7 +2805,7 @@ begin
   S.MarginBottom := MB;
   if not PageSetupValid(S) then
   begin
-    ShowMessage('The margins leave no room for text on that paper.');
+    ShowMessage(rsMarginsNoRoom);
     Exit;
   end;
   FEditor.SetPageSetup(S, AWholeDocument);
@@ -2878,23 +2852,22 @@ begin
     Vals[1] := '0.5';
   end;
   if ADef.Balanced then Vals[2] := 'yes' else Vals[2] := 'no';
-  if not AskFields('Columns', ['Number of columns (1 ends columns)',
-    'Space between columns (inches)', 'Balanced: even lengths at the end (yes, no)'], Vals) then
+  if not AskFields(rsColumns, [rsColumnsNumber, rsColumnsSpace, rsColumnsBalanced], Vals) then
     Exit;
   if not TryStrToInt(Trim(Vals[0]), N) or (N < 1) or (N > MaxColumns) then
   begin
-    ShowMessage(Format('Please enter a number of columns from 1 to %d.', [MaxColumns]));
+    ShowMessage(Format(rsColumnsRange, [MaxColumns]));
     Exit;
   end;
   if not ParseNum(Vals[1], Gap) or (Gap < 0) then
   begin
-    ShowMessage('Please enter the space between columns as a number of inches.');
+    ShowMessage(rsColumnsSpaceBad);
     Exit;
   end;
   Bal := LowerCase(Trim(Vals[2]));
   if (Bal <> 'yes') and (Bal <> 'no') and (Bal <> 'y') and (Bal <> 'n') then
   begin
-    ShowMessage('Please enter yes or no for balanced columns.');
+    ShowMessage(rsColumnsBalancedBad);
     Exit;
   end;
   ADef := MakeColumnDef(N, Gap * 72, (Bal = 'yes') or (Bal = 'y'));
@@ -2916,7 +2889,7 @@ function TMainForm.NeedTable: Boolean;
 begin
   Result := FEditor.InTableAtCaret;
   if not Result then
-    ShowMessage('Put the caret in a table cell first.');
+    ShowMessage(rsCaretInCell);
 end;
 
 procedure TMainForm.DoCreateTable(Sender: TObject);
@@ -2926,7 +2899,7 @@ var
 begin
   if FEditor.InTableAtCaret then
   begin
-    ShowMessage('The caret is in a table already; a table cannot go inside another.');
+    ShowMessage(rsTableInTable);
     Exit;
   end;
   if AskNewTable(NC, NR, Sides) then
@@ -3020,7 +2993,7 @@ end;
 
 procedure TMainForm.DoDeleteTable(Sender: TObject);
 begin
-  if NeedTable and (MessageDlg('Delete table', 'Delete the whole table and its text?',
+  if NeedTable and (MessageDlg(rsDeleteTable, rsDeleteTableAsk,
     mtConfirmation, [mbYes, mbNo], 0) = mrYes) then
     FEditor.DeleteTable;
 end;
@@ -3058,7 +3031,7 @@ begin
   {$ELSEIF DEFINED(LCLcocoa)}
   Result := 'Cocoa';
   {$ELSE}
-  Result := 'unknown widgetset';
+  Result := rsUnknownWidgetset;
   {$ENDIF}
 end;
 
@@ -3073,12 +3046,12 @@ end;
 
 procedure TMainForm.DoLicense(Sender: TObject);
 begin
-  ShowTextWindow(AppName + ' License', LicenseText);
+  ShowTextWindow(Format(rsLicenseTitle, [AppName]), LicenseText);
 end;
 
 procedure TMainForm.DoPrivacy(Sender: TObject);
 begin
-  ShowTextWindow(AppName + ' Privacy Policy', PrivacyText);
+  ShowTextWindow(Format(rsPrivacyTitle, [AppName]), PrivacyText);
 end;
 
 { Help > Edit settings file.  The settings in memory are written first, so
@@ -3089,7 +3062,7 @@ begin
   SaveSettings;
   if not FileExists(FSettings.FileName) then
   begin
-    MessageDlg('Settings file', 'The settings file could not be created:' +
+    MessageDlg(rsSettingsFile, rsSettingsNotCreated +
       LineEnding + FSettings.FileName, mtError, [mbOK], 0);
     Exit;
   end;
@@ -3113,17 +3086,14 @@ var
   Heap: TFPCHeapStatus;
 begin
   Heap := GetFPCHeapStatus;
-  MessageDlg('About ' + AppName,
+  MessageDlg(Format(rsAboutTitle, [AppName]),
     AppName + ' ' + AppVersion + BuildTag + LineEnding +
     AppTagline + LineEnding + LineEnding +
     'Copyright (C) 2026 Mark A Paley' + LineEnding + LineEnding +
-    'Inspired by WordPerfect: the formatting instructions are part of the document, ' +
-    'and Reveal Codes shows them.' + LineEnding + LineEnding +
-    'Built with Free Pascal ' + {$I %FPCVERSION%} + ' for ' + {$I %FPCTARGETCPU%} + '-' +
-    {$I %FPCTARGETOS%} + ' and the Lazarus LCL (' + WidgetSetName + ').' +
-    LineEnding + LineEnding +
-    'Total allocated memory: ' + FormatBytes(Heap.CurrHeapUsed) +
-    ' (heap obtained from the system: ' + FormatBytes(Heap.CurrHeapSize) + ')',
+    rsAboutInspired + LineEnding + LineEnding +
+    Format(rsAboutBuilt, [{$I %FPCVERSION%}, {$I %FPCTARGETCPU%} + '-' + {$I %FPCTARGETOS%},
+      WidgetSetName]) + LineEnding + LineEnding +
+    Format(rsAboutMemory, [FormatBytes(Heap.CurrHeapUsed), FormatBytes(Heap.CurrHeapSize)]),
     mtInformation, [mbOK], 0);
 end;
 
@@ -3135,7 +3105,7 @@ end;
 
 { Direct code modification: double-click a code in the Reveal Codes pane. }
 const
-  HFNames: array[THeaderFooterKind] of string = ('Header A', 'Header B', 'Footer A', 'Footer B');
+  HFNames: array[THeaderFooterKind] of string = (rsHeaderA, rsHeaderB, rsFooterA, rsFooterB);
 
 procedure TMainForm.EditHeaderFooterAt(AParagraph, AElement: Integer);
 var
@@ -3146,7 +3116,7 @@ begin
   H := THeaderFooterElement(FDoc.Paragraphs[AParagraph][AElement]);
   if H.Occurrence = hoDiscontinue then
   begin
-    ShowMessage(HFNames[H.Which] + ' is discontinued here; delete the code to print it again.');
+    ShowMessage(Format(rsHFDiscontinued, [HFNames[H.Which]]));
     Exit;
   end;
   Occ := H.Occurrence;
@@ -3162,7 +3132,7 @@ var
   NewDoc: TDocument;
 begin
   Occ := hoEveryPage;
-  if EditContent('Footnote', ckFootnote,
+  if EditContent(rsFootnote, ckFootnote,
     TFootnoteElement(FDoc.Paragraphs[AParagraph][AElement]).Content, Occ, NewDoc) then
     FEditor.ReplaceCode(AParagraph, AElement, TFootnoteElement.Create(NewDoc));
   if FView.CanFocus then
@@ -3186,7 +3156,7 @@ begin
     for K := Low(THeaderFooterKind) to High(THeaderFooterKind) do
       Items.Add(HFNames[K]);
     Choice := HFNames[hfHeaderA];
-    if not AskChoice('Header/Footer', 'Which header or footer:', Items, Choice) then
+    if not AskChoice(rsHeaderFooter, rsWhichHeaderFooter, Items, Choice) then
       Exit;
     Which := hfHeaderA;
     for K := Low(THeaderFooterKind) to High(THeaderFooterKind) do
@@ -3197,14 +3167,12 @@ begin
   end;
   if FEditor.FindHeaderFooter(Which, P, E) and
     (THeaderFooterElement(FDoc.Paragraphs[P][E]).Occurrence <> hoDiscontinue) then
-    R := QuestionDlg(HFNames[Which], HFNames[Which] + ' is already in the document.  ' +
-      'Edit it, start a new one at the cursor, or stop printing it from the cursor on?',
-      mtConfirmation, [mrYes, 'Edit', mrNo, 'New here', mrAbort, 'Discontinue here',
-      mrCancel, 'Cancel'], 0)
+    R := QuestionDlg(HFNames[Which], Format(rsHFAlready, [HFNames[Which]]),
+      mtConfirmation, [mrYes, rsHFEdit, mrNo, rsHFNewHere, mrAbort, rsHFDiscontinueHere,
+      mrCancel, rsCancel], 0)
   else
-    R := QuestionDlg(HFNames[Which], 'Create ' + HFNames[Which] + ' at the cursor?  It prints ' +
-      'from this page on, or from the next page when text comes before it on this page.',
-      mtConfirmation, [mrNo, 'Create', mrCancel, 'Cancel'], 0);
+    R := QuestionDlg(HFNames[Which], Format(rsHFCreateAsk, [HFNames[Which]]),
+      mtConfirmation, [mrNo, rsHFCreate, mrCancel, rsCancel], 0);
   case R of
     mrYes:
       EditHeaderFooterAt(P, E);
@@ -3236,7 +3204,7 @@ begin
         Src.ShareStyles(FDoc);
   try
     Occ := hoEveryPage;
-    if EditContent('Footnote', ckFootnote, Src, Occ, NewDoc) then
+    if EditContent(rsFootnote, ckFootnote, Src, Occ, NewDoc) then
       FEditor.InsertFootnote(NewDoc);
   finally
     Src.Free;
@@ -3252,7 +3220,7 @@ begin
   if FEditor.FootnoteNearCaret(P, E) then
     EditFootnoteAt(P, E)
   else
-    ShowMessage('There is no footnote in this paragraph.');
+    ShowMessage(rsNoFootnoteHere);
 end;
 
 procedure TMainForm.EditCodeRequested(Sender: TObject; AParagraph, AElement: Integer);
@@ -3286,52 +3254,52 @@ begin
       begin
         T := TToggleElement(E).Toggle;
         if TToggleElement(E).IsOn then S := 'on' else S := 'off';
-        if InputQuery('Change code', U8(ToggleName(T)) + ' (on or off):', S) then
+        if InputQuery(rsChangeCode, Format(rsOnOff, [U8(ToggleName(T))]), S) then
         begin
           S := LowerCase(Trim(S));
           if (S = 'on') or (S = 'off') then
             NewCode := TToggleElement.Create(T, S = 'on')
           else
-            ShowMessage('Please enter "on" or "off".');
+            ShowMessage(rsEnterOnOff);
         end;
       end;
     ikFontFamily:
       begin
         S := U8(TFontFamilyElement(E).Family);
-        if InputQuery('Change code', 'Font family:', S) and (Trim(S) <> '') then
+        if InputQuery(rsChangeCode, rsFontFamily, S) and (Trim(S) <> '') then
           NewCode := TFontFamilyElement.Create(UTF8Decode(Trim(S)));
       end;
     ikFontSize:
       begin
         S := U8(FontSizeToStr(TFontSizeElement(E).Size));
-        if InputQuery('Change code', 'Size (14pt or 150%):', S) then
+        if InputQuery(rsChangeCode, rsSizeShort, S) then
         begin
           if TryParseFontSize(UTF8Decode(S), Size) then
             NewCode := TFontSizeElement.Create(Size)
           else
-            ShowMessage('That is not a size.');
+            ShowMessage(rsNotASize);
         end;
       end;
     ikAlignment:
       begin
         S := U8(AlignmentName(TAlignmentElement(E).Align));
-        if InputQuery('Change code', 'Alignment (start, left, center, right, justify):', S) then
+        if InputQuery(rsChangeCode, rsAlignmentPrompt, S) then
         begin
           if TryAlignmentFromName(UTF8Decode(LowerCase(Trim(S))), AlignValue) then
             NewCode := TAlignmentElement.Create(AlignValue)
           else
-            ShowMessage('Please enter start, left, center, right or justify.');
+            ShowMessage(rsAlignmentBad);
         end;
       end;
     ikTabSet:
       begin
         S := U8(TabSetToText(TTabSetElement(E).Tabs, True));
-        if InputQuery('Change Tab Set', TabSetHelp, S) then
+        if InputQuery(rsChangeTabSet, rsTabSetHelp, S) then
         begin
           if TryParseTabSet(UTF8Decode(S), True, Tabs) then
             NewCode := TTabSetElement.Create(Tabs)
           else
-            ShowMessage(TabSetBadInput);
+            ShowMessage(rsTabSetBadInput);
         end;
       end;
     ikImage:
@@ -3362,42 +3330,36 @@ begin
           NewCode := TTableCellElement.Create(CellOwn, CellSides);
       end;
     ikTableRow, ikTableOff:
-      ShowMessage('This table code has nothing to change. Use the Table menu to add or ' +
-        'remove rows and columns.');
+      ShowMessage(rsTableCodeNothing);
     ikIndent, ikSpacing, ikPageSetup:
-      ShowMessage('Use the Format menu (Paragraph, Page setup) to change this code, ' +
-        'or delete it in the Reveal Codes pane.');
+      ShowMessage(rsUseFormatMenu);
     ikLanguage:
       begin
         S := U8(TLanguageElement(E).Tag);
-        if InputQuery('Change code', 'Language tag:', S) and (Trim(S) <> '') then
+        if InputQuery(rsChangeCode, rsLanguageTag, S) and (Trim(S) <> '') then
           NewCode := TLanguageElement.Create(UTF8Decode(Trim(S)));
       end;
     ikDirection:
       begin
         S := U8(DirectionName(TDirectionElement(E).Direction));
-        if InputQuery('Change code', 'Direction (ltr or rtl):', S) then
+        if InputQuery(rsChangeCode, rsDirectionPrompt, S) then
         begin
           if TryDirectionFromName(UTF8Decode(LowerCase(Trim(S))), Dir) then
             NewCode := TDirectionElement.Create(Dir)
           else
-            ShowMessage('Please enter "ltr" or "rtl".');
+            ShowMessage(rsDirectionBad);
         end;
       end;
     ikList:
       begin
         S := U8(ListCodeText(TListElement(E).Style, TListElement(E).Level, TListElement(E).Start,
           TListElement(E).Scheme));
-        if InputQuery('Change list code',
-          'List: "bullet 1", "number 2", "body 2" (style and level 1 to 9),' + LineEnding +
-          '"number 1 legal" (scheme: paragraph, outline or legal),' + LineEnding +
-          '"number 1 start 5" (restart at 5) or "none" (end the list):', S) then
+        if InputQuery(rsChangeListCode, rsListCodePrompt, S) then
         begin
           if TryParseListCode(UTF8Decode(S), LStyle, LLevel, LStart, LScheme) then
             NewCode := TListElement.Create(LStyle, LLevel, LStart, LScheme)
           else
-            ShowMessage('Please enter for example "bullet 1", "number 2 outline", ' +
-              '"number 1 start 5", "body 2" or "none".');
+            ShowMessage(rsListCodeBad);
         end;
       end;
     ikHeaderFooter:
@@ -3405,7 +3367,7 @@ begin
     ikFootnote:
       EditFootnoteAt(AParagraph, AElement);
     ikPageNumber:
-      ShowMessage('A page number code has nothing to change. Delete it to remove the number.');
+      ShowMessage(rsPageNumberNothing);
     ikPageNumbering:
       case TPageNumberingElement(E).Action of
         pnaFormat:
@@ -3419,22 +3381,22 @@ begin
         pnaRestart:
           begin
             S := IntToStr(TPageNumberingElement(E).Number);
-            if InputQuery('New Page Number', 'Number this page (and count on from it):', S) then
+            if InputQuery(rsNewPageNumber, rsNumberThisPage, S) then
               if TryStrToInt(Trim(S), PnNum) and (PnNum >= 1) then
                 NewCode := TPageNumberingElement.CreateRestart(PnNum)
               else
-                ShowMessage('Please enter a whole number of 1 or more.');
+                ShowMessage(rsWholeNumber1);
           end;
       else
-        ShowMessage('This code has nothing to change. Delete it to print the number again.');
+        ShowMessage(rsCodeNothingPrint);
       end;
   else
     if E.Kind = ikPageBreak then
-      ShowMessage('A page break has nothing to change. Delete it to remove the break.')
+      ShowMessage(rsPageBreakNothing)
     else if E.Kind = ikColumnBreak then
-      ShowMessage('A column break has nothing to change. Delete it to remove the break.')
+      ShowMessage(rsColumnBreakNothing)
     else
-      ShowMessage('This code comes from a newer version and cannot be edited here.');
+      ShowMessage(rsNewerCode);
   end;
   if NewCode <> nil then
     FEditor.ReplaceCode(AParagraph, AElement, NewCode);

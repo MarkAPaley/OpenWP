@@ -9,7 +9,7 @@ unit GraphicDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, DocumentTokens;
+  Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, DocumentTokens, UIStrings;
 
 { AWidth is the width in points (0 fits) and receives the new one; APlace
   receives the anchor and position.  Returns True on OK; the width typed is
@@ -53,24 +53,24 @@ begin
   Result := False;
   F := TGraphicForm.CreateNew(nil);
   try
-    F.Caption := 'Graphic Properties';
+    F.Caption := rsGraphicProperties;
     F.BorderStyle := bsDialog;
     F.Position := poScreenCenter;
     F.ClientWidth := 460;
 
     Lbl := TLabel.Create(F);
     Lbl.Parent := F;
-    Lbl.Caption := 'Graphic: ' + AName;
+    Lbl.Caption := Format(rsGraphicName, [AName]);
     Lbl.AutoSize := False;
     Lbl.SetBounds(12, 12, 436, 20);
 
     Para := TRadioButton.Create(F);
     Para.Parent := F;
-    Para.Caption := 'Anchor to paragraph (in the line of text, taking room there)';
+    Para.Caption := rsAnchorParagraph;
     Para.SetBounds(12, 40, 436, 22);
     F.FPage := TRadioButton.Create(F);
     F.FPage.Parent := F;
-    F.FPage.Caption := 'Anchor to page (placed on the page; text runs over it)';
+    F.FPage.Caption := rsAnchorPage;
     F.FPage.SetBounds(12, 66, 436, 22);
     F.FPage.Checked := APlace.Anchor = iaPage;
     Para.Checked := APlace.Anchor <> iaPage;
@@ -78,33 +78,33 @@ begin
 
     F.FHLabel := TLabel.Create(F);
     F.FHLabel.Parent := F;
-    F.FHLabel.Caption := 'Horizontal position:';
+    F.FHLabel.Caption := rsHorizontalPosition;
     F.FHLabel.SetBounds(36, 102, 150, 20);
     F.FHBox := TComboBox.Create(F);
     F.FHBox.Parent := F;
     F.FHBox.Style := csDropDownList;
-    F.FHBox.Items.Add('Left');
-    F.FHBox.Items.Add('Center');
-    F.FHBox.Items.Add('Right');
+    F.FHBox.Items.Add(rsPosLeft);
+    F.FHBox.Items.Add(rsPosCenter);
+    F.FHBox.Items.Add(rsPosRight);
     F.FHBox.ItemIndex := Ord(APlace.HPos);
     F.FHBox.SetBounds(200, 98, 140, 28);
 
     F.FVLabel := TLabel.Create(F);
     F.FVLabel.Parent := F;
-    F.FVLabel.Caption := 'Vertical position:';
+    F.FVLabel.Caption := rsVerticalPosition;
     F.FVLabel.SetBounds(36, 138, 150, 20);
     F.FVBox := TComboBox.Create(F);
     F.FVBox.Parent := F;
     F.FVBox.Style := csDropDownList;
-    F.FVBox.Items.Add('Top');
-    F.FVBox.Items.Add('Middle');
-    F.FVBox.Items.Add('Bottom');
+    F.FVBox.Items.Add(rsPosTop);
+    F.FVBox.Items.Add(rsPosMiddle);
+    F.FVBox.Items.Add(rsPosBottom);
     F.FVBox.ItemIndex := Ord(APlace.VPos);
     F.FVBox.SetBounds(200, 134, 140, 28);
 
     Lbl := TLabel.Create(F);
     Lbl.Parent := F;
-    Lbl.Caption := 'Width:';
+    Lbl.Caption := rsWidth;
     Lbl.SetBounds(12, 182, 150, 20);
     Width := TEdit.Create(F);
     Width.Parent := F;
@@ -115,21 +115,19 @@ begin
       Width.Text := FormatFloat('0.####', AWidth / 72) + '"';
     Hint := TLabel.Create(F);
     Hint.Parent := F;
-    Hint.Caption := '"fit": a paragraph picture fills the width of the text; a page picture ' +
-      'is made as large as fits inside the text area of the page (for a label, ' +
-      'inside its margin).  Otherwise inches (1.5) or with a unit: 108pt, 3.8cm.';
+    Hint.Caption := rsGraphicWidthHelp;
     Hint.AutoSize := False;
     Hint.WordWrap := True;
     Hint.SetBounds(12, 214, 436, 84);
 
     Ok := TButton.Create(F);
     Ok.Parent := F;
-    Ok.Caption := 'OK';
+    Ok.Caption := rsOK;
     Ok.Default := True;
     Ok.SetBounds(F.ClientWidth - 180, 310, 80, 28);
     Cancel := TButton.Create(F);
     Cancel.Parent := F;
-    Cancel.Caption := 'Cancel';
+    Cancel.Caption := rsCancel;
     Cancel.ModalResult := mrCancel;
     Cancel.Cancel := True;
     Cancel.SetBounds(F.ClientWidth - 92, 310, 80, 28);
@@ -149,8 +147,7 @@ begin
       else if not (TryParseLength(UTF8Decode(Txt), Value) and (Value > 0) and
         (Value <= 72 * 40)) then
       begin
-        Application.MessageBox('That is not a width.  Use "fit", or for example 1.5, 1.5", ' +
-          '108pt or 3.8cm.', 'Graphic Properties', 0);
+        Application.MessageBox(PChar(rsNotAWidth), PChar(rsGraphicProperties), 0);
         Continue;
       end;
       AWidth := Value;

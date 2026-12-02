@@ -11,7 +11,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, ComCtrls, Dialogs,
-  LCLType, Settings;
+  LCLType, Settings, UIStrings;
 
 { Shows AFileName for editing.  True when the user saved a changed file. }
 function EditSettingsFile(const AFileName: string): Boolean;
@@ -43,7 +43,7 @@ var
 begin
   inherited CreateNew(nil);
   FFileName := AFileName;
-  Caption := 'Settings file - ' + AFileName;
+  Caption := Format(rsSettingsCaption, [AFileName]);
   BorderStyle := bsSizeable;
   Position := poScreenCenter;
   Width := 680;
@@ -63,14 +63,14 @@ begin
   Bar.BevelOuter := bvNone;
   Cancel := TButton.Create(Self);
   Cancel.Parent := Bar;
-  Cancel.Caption := 'Cancel';
+  Cancel.Caption := rsCancel;
   Cancel.ModalResult := mrCancel;
   Cancel.Cancel := True;
   Cancel.SetBounds(Bar.Width - 96, 10, 84, 28);
   Cancel.Anchors := [akRight, akBottom];
   Save := TButton.Create(Self);
   Save.Parent := Bar;
-  Save.Caption := '&Save';
+  Save.Caption := rsSettingsSave;
   Save.OnClick := @SaveClick;
   Save.SetBounds(Bar.Width - 188, 10, 84, 28);
   Save.Anchors := [akRight, akBottom];
@@ -85,9 +85,7 @@ begin
   Note.BorderSpacing.Around := 8;
   Note.WordWrap := True;
   Note.AutoSize := True;
-  Note.Caption := 'This is the file where OpenWP remembers its settings.  ' +
-    'Changes take effect when you press Save (Ctrl+S).  The window''s size ' +
-    'and place, the zoom and the view are written again when OpenWP closes.';
+  Note.Caption := rsSettingsNote;
 
   FMemo := TMemo.Create(Self);
   FMemo.Parent := Self;
@@ -113,7 +111,7 @@ procedure TSettingsEditorForm.UpdateStatus;
 begin
   { The mark goes first: a long path is cut off at the right. }
   if FMemo.Modified then
-    FStatus.SimpleText := 'Changed - ' + FFileName
+    FStatus.SimpleText := Format(rsSettingsChanged, [FFileName])
   else
     FStatus.SimpleText := FFileName;
 end;
@@ -133,7 +131,7 @@ begin
     UpdateStatus;
   end
   else
-    MessageDlg('Settings file', 'The settings file could not be saved:' +
+    MessageDlg(rsSettingsFile, rsSettingsNotSaved +
       LineEnding + FFileName, mtError, [mbOK], 0);
 end;
 
@@ -157,7 +155,7 @@ procedure TSettingsEditorForm.FormCloseQuery(Sender: TObject; var CanClose: Bool
 begin
   if not FMemo.Modified then
     Exit;
-  case MessageDlg('Settings file', 'Save the changes to the settings file?',
+  case MessageDlg(rsSettingsFile, rsSettingsSaveAsk,
     mtConfirmation, [mbYes, mbNo, mbCancel], 0) of
     mrYes: CanClose := SaveFile;
     mrNo: CanClose := True;

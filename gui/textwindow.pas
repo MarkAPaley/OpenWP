@@ -9,7 +9,7 @@ unit TextWindow;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls;
+  Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, UIStrings;
 
 procedure ShowTextWindow(const ACaption: string; const AText: UnicodeString);
 
@@ -36,7 +36,7 @@ begin
     Bar.BevelOuter := bvNone;
     Close := TButton.Create(F);
     Close.Parent := Bar;
-    Close.Caption := 'Close';
+    Close.Caption := rsClose;
     Close.ModalResult := mrOk;
     Close.Cancel := True;
     Close.Default := True;

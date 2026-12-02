@@ -9,7 +9,7 @@ unit MakeFitDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, Spin, Dialogs, DocumentTokens, MakeFit;
+  Classes, SysUtils, Forms, Controls, StdCtrls, Spin, Dialogs, DocumentTokens, MakeFit, UIStrings;
 
 { ACurrentPages is only shown.  AOptions holds the starting choices and
   receives the chosen ones.  Returns True on "Make It Fit". }
@@ -46,7 +46,7 @@ var
   begin
     L := TLabel.Create(F);
     L.Parent := F;
-    L.Caption := 'not below';
+    L.Caption := rsNotBelow;
     L.SetBounds(336, Y - 26 + 2, 70, 20);
     Result := TEdit.Create(F);
     Result.Parent := F;
@@ -67,7 +67,7 @@ begin
   Result := False;
   F := TForm.CreateNew(nil);
   try
-    F.Caption := 'Make It Fit';
+    F.Caption := rsMakeItFit;
     F.BorderStyle := bsDialog;
     F.Position := poScreenCenter;
     F.ClientWidth := 530;
@@ -76,15 +76,15 @@ begin
     Lbl := TLabel.Create(F);
     Lbl.Parent := F;
     if ACurrentPages = 1 then
-      Lbl.Caption := 'The document now takes 1 page.'
+      Lbl.Caption := rsFitOnePage
     else
-      Lbl.Caption := 'The document now takes ' + IntToStr(ACurrentPages) + ' pages.';
+      Lbl.Caption := Format(rsFitPages, [ACurrentPages]);
     Lbl.SetBounds(12, Y, 400, 20);
     Inc(Y, 30);
 
     Lbl := TLabel.Create(F);
     Lbl.Parent := F;
-    Lbl.Caption := 'Number of pages wanted:';
+    Lbl.Caption := rsFitPagesWanted;
     Lbl.SetBounds(12, Y + 4, 200, 20);
     Pages := TSpinEdit.Create(F);
     Pages.Parent := F;
@@ -96,38 +96,38 @@ begin
 
     Lbl := TLabel.Create(F);
     Lbl.Parent := F;
-    Lbl.Caption := 'What may be adjusted:';
+    Lbl.Caption := rsFitWhat;
     Lbl.SetBounds(12, Y, 300, 20);
     Inc(Y, 26);
-    CbFont := Check('Font size (down to 70%)', AOptions.FontSize);
-    EdFont := Minimum(AOptions.MinFontSize, 'points');
-    CbLine := Check('Line spacing (down to 90%)', AOptions.LineSpacing);
-    EdLine := Minimum(AOptions.MinLineSpacing, 'lines');
-    CbSides := Check('Left and right margins (down to 60%)', AOptions.SideMargins);
-    EdMargin := Minimum(AOptions.MinMargin / 72, 'inches');
-    CbTopBottom := Check('Top and bottom margins (down to 60%)', AOptions.TopBottomMargins);
+    CbFont := Check(rsFitFontSize, AOptions.FontSize);
+    EdFont := Minimum(AOptions.MinFontSize, rsFitPoints);
+    CbLine := Check(rsFitLineSpacing, AOptions.LineSpacing);
+    EdLine := Minimum(AOptions.MinLineSpacing, rsFitLines);
+    CbSides := Check(rsFitSides, AOptions.SideMargins);
+    EdMargin := Minimum(AOptions.MinMargin / 72, rsFitInches);
+    CbTopBottom := Check(rsFitTopBottom, AOptions.TopBottomMargins);
     Lbl := TLabel.Create(F);
     Lbl.Parent := F;
-    Lbl.Caption := '(the margin minimum is for all four margins)';
+    Lbl.Caption := rsFitMarginNote;
     Lbl.SetBounds(336, Y - 26 + 2, 190, 20);
     Lbl.Font.Size := 8;
     Lbl := TLabel.Create(F);
     Lbl.Parent := F;
-    Lbl.Caption := 'For a court filing, enter what the rules require, e.g. 12 points, 2 lines, 1 inch.';
+    Lbl.Caption := rsFitCourt;
     Lbl.SetBounds(28, Y, 490, 20);
     Inc(Y, 30);
-    CbEnlarge := Check('Enlarge the text when the document is too short', AOptions.AllowEnlarge);
+    CbEnlarge := Check(rsFitEnlarge, AOptions.AllowEnlarge);
     Inc(Y, 12);
 
     Ok := TButton.Create(F);
     Ok.Parent := F;
-    Ok.Caption := 'Make It Fit';
+    Ok.Caption := rsMakeItFit;
     Ok.ModalResult := mrOk;
     Ok.Default := True;
     Ok.SetBounds(F.ClientWidth - 200, Y, 100, 28);
     Cancel := TButton.Create(F);
     Cancel.Parent := F;
-    Cancel.Caption := 'Cancel';
+    Cancel.Caption := rsCancel;
     Cancel.ModalResult := mrCancel;
     Cancel.Cancel := True;
     Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);
@@ -151,7 +151,7 @@ begin
         Problem := CheckFitMinimums(Chosen);
       end
       else
-        Problem := 'Please enter the minimums as numbers (with a dot for decimals).';
+        Problem := rsFitMinimumsBad;
       if Problem = '' then
       begin
         AOptions := Chosen;

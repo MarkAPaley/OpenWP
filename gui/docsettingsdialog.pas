@@ -9,7 +9,7 @@ unit DocSettingsDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls;
+  Classes, SysUtils, Forms, Controls, StdCtrls, UIStrings;
 
 { ATitle and ALegalFiling hold the current settings and receive the chosen
   ones.  Returns True on OK. }
@@ -32,7 +32,7 @@ begin
   Result := False;
   F := TForm.CreateNew(nil);
   try
-    F.Caption := 'Document Settings';
+    F.Caption := rsDocumentSettings;
     F.BorderStyle := bsDialog;
     F.Position := poScreenCenter;
     F.ClientWidth := 460;
@@ -40,7 +40,7 @@ begin
 
     Lbl := TLabel.Create(F);
     Lbl.Parent := F;
-    Lbl.Caption := 'Title:';
+    Lbl.Caption := rsTitle;
     Lbl.SetBounds(12, Y + 4, 60, 20);
     EdTitle := TEdit.Create(F);
     EdTitle.Parent := F;
@@ -50,14 +50,13 @@ begin
 
     CbLegal := TCheckBox.Create(F);
     CbLegal.Parent := F;
-    CbLegal.Caption := 'Legal filing';
+    CbLegal.Caption := rsLegalFiling;
     CbLegal.Checked := ALegalFiling;
     CbLegal.SetBounds(12, Y, 300, 22);
     Inc(Y, 26);
     Lbl := TLabel.Create(F);
     Lbl.Parent := F;
-    Lbl.Caption := 'Turns Make It Fit off.  Some courts fix the font, the font size, ' +
-      'the line spacing, the margins and even the word count of what is filed.';
+    Lbl.Caption := rsLegalFilingHelp;
     Lbl.WordWrap := True;
     Lbl.AutoSize := False;
     Lbl.SetBounds(32, Y, F.ClientWidth - 44, 40);
@@ -66,13 +65,13 @@ begin
 
     Ok := TButton.Create(F);
     Ok.Parent := F;
-    Ok.Caption := 'OK';
+    Ok.Caption := rsOK;
     Ok.ModalResult := mrOk;
     Ok.Default := True;
     Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
     Cancel := TButton.Create(F);
     Cancel.Parent := F;
-    Cancel.Caption := 'Cancel';
+    Cancel.Caption := rsCancel;
     Cancel.ModalResult := mrCancel;
     Cancel.Cancel := True;
     Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);

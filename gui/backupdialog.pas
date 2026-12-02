@@ -10,7 +10,7 @@ unit BackupDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, Spin, Dialogs;
+  Classes, SysUtils, Forms, Controls, StdCtrls, Spin, Dialogs, UIStrings;
 
 { AMinutes (0 = no timed backup), AVersions (0 = none kept) and ACopyFolder
   ('' = no copy) are shown and receive the new values.  AFolder is where
@@ -37,7 +37,7 @@ var
 begin
   D := TSelectDirectoryDialog.Create(nil);
   try
-    D.Title := 'Folder for a copy of every saved document';
+    D.Title := rsBackupCopyFolder;
     if Edit.Text <> '' then
       D.InitialDir := Edit.Text;
     if D.Execute then
@@ -66,14 +66,14 @@ begin
   Result := False;
   F := TForm.CreateNew(nil);
   try
-    F.Caption := 'Backup Settings';
+    F.Caption := rsBackupSettings;
     F.BorderStyle := bsDialog;
     F.Position := poScreenCenter;
     F.ClientWidth := 480;
 
     L1 := TLabel.Create(F);
     L1.Parent := F;
-    L1.Caption := 'Timed backup every';
+    L1.Caption := rsBackupEvery;
     L1.SetBounds(12, 18, 200, 20);
     Minutes := TSpinEdit.Create(F);
     Minutes.Parent := F;
@@ -85,13 +85,12 @@ begin
     H1.Parent := F;
     H1.AutoSize := False;
     H1.WordWrap := True;
-    H1.Caption := 'minutes (0 turns it off).  While the document has unsaved changes, a copy ' +
-      'is kept in ' + AFolder + ' and offered back if OpenWP does not close normally.';
+    H1.Caption := Format(rsBackupMinutes, [AFolder]);
     H1.SetBounds(12, 48, 456, 56);
 
     L2 := TLabel.Create(F);
     L2.Parent := F;
-    L2.Caption := 'Previous versions to keep';
+    L2.Caption := rsBackupVersions;
     L2.SetBounds(12, 118, 200, 20);
     Versions := TSpinEdit.Create(F);
     Versions.Parent := F;
@@ -103,13 +102,12 @@ begin
     H2.Parent := F;
     H2.AutoSize := False;
     H2.WordWrap := True;
-    H2.Caption := 'Saving keeps the file as it was before as letter.owp.bk1, the one before ' +
-      'that as .bk2, and so on.  Open them with File > Open.';
+    H2.Caption := rsBackupVersionsHelp;
     H2.SetBounds(12, 148, 456, 40);
 
     L3 := TLabel.Create(F);
     L3.Parent := F;
-    L3.Caption := 'Also save a copy in:';
+    L3.Caption := rsBackupAlsoCopy;
     L3.SetBounds(12, 200, 456, 20);
     CopyEdit := TEdit.Create(F);
     CopyEdit.Parent := F;
@@ -118,33 +116,30 @@ begin
     Handlers.Edit := CopyEdit;
     BrowseBtn := TButton.Create(F);
     BrowseBtn.Parent := F;
-    BrowseBtn.Caption := 'Browse...';
+    BrowseBtn.Caption := rsBrowse;
     BrowseBtn.OnClick := @Handlers.Browse;
     BrowseBtn.SetBounds(300, 224, 80, 28);
     ClearBtn := TButton.Create(F);
     ClearBtn.Parent := F;
-    ClearBtn.Caption := 'None';
+    ClearBtn.Caption := rsBackupNone;
     ClearBtn.OnClick := @Handlers.Clear;
     ClearBtn.SetBounds(388, 224, 80, 28);
     H3 := TLabel.Create(F);
     H3.Parent := F;
     H3.AutoSize := False;
     H3.WordWrap := True;
-    H3.Caption := 'Every time a document is saved, a copy with the same name goes to this ' +
-      'folder, best on another drive (a USB stick, a network drive), with its own previous ' +
-      'versions.  If the folder is not there when you save, the document is still saved and ' +
-      'you are told.  Documents with the same name in different folders share one copy.';
+    H3.Caption := rsBackupCopyHelp;
     H3.SetBounds(12, 258, 456, 72);
 
     Ok := TButton.Create(F);
     Ok.Parent := F;
-    Ok.Caption := 'OK';
+    Ok.Caption := rsOK;
     Ok.Default := True;
     Ok.ModalResult := mrOk;
     Ok.SetBounds(F.ClientWidth - 180, 342, 80, 28);
     Cancel := TButton.Create(F);
     Cancel.Parent := F;
-    Cancel.Caption := 'Cancel';
+    Cancel.Caption := rsCancel;
     Cancel.Cancel := True;
     Cancel.ModalResult := mrCancel;
     Cancel.SetBounds(F.ClientWidth - 92, 342, 80, 28);

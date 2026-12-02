@@ -13,7 +13,7 @@ unit PrintDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, Spin;
+  Classes, SysUtils, Forms, Controls, StdCtrls, Spin, UIStrings;
 
 { APrinters: the printer names to offer; ADefault: the system's default one
   ('' if unknown).  APrinter is the name to preselect ('' for the system
@@ -26,9 +26,6 @@ implementation
 
 uses
   DialogFit;
-
-const
-  PrintToFileItem = 'Print to file (PDF or PostScript)...';
 
 function AskPrint(APrinters: TStrings; const ADefault: string;
   var APrinter: string; var ACopies: Integer; out AToFile: Boolean): Boolean;
@@ -45,7 +42,7 @@ begin
   AToFile := False;
   F := TForm.CreateNew(nil);
   try
-    F.Caption := 'Print';
+    F.Caption := rsPrint;
     F.BorderStyle := bsDialog;
     F.Position := poScreenCenter;
     F.ClientWidth := 440;
@@ -53,11 +50,11 @@ begin
 
     Lbl := TLabel.Create(F);
     Lbl.Parent := F;
-    Lbl.Caption := 'Printer:';
+    Lbl.Caption := rsPrinter;
     Lbl.SetBounds(12, Y, 400, 20);
     Inc(Y, 22);
 
-    First := 'System default';
+    First := rsSystemDefault;
     if ADefault <> '' then
       First := First + ' (' + ADefault + ')';
     Box := TComboBox.Create(F);
@@ -72,7 +69,7 @@ begin
       if (APrinter <> '') and (APrinters[I] = APrinter) then
         Sel := I + 1;
     end;
-    Box.Items.Add(PrintToFileItem);
+    Box.Items.Add(rsPrintToFileItem);
     Box.ItemIndex := Sel;
     Inc(Y, 38);
 
@@ -81,15 +78,14 @@ begin
       Note := TLabel.Create(F);
       Note.Parent := F;
       Note.WordWrap := True;
-      Note.Caption := 'No printers were found.  Choose Print to file, or the ' +
-        'system default (if there is no print command the PDF opens in your viewer).';
+      Note.Caption := rsNoPrinters;
       Note.SetBounds(12, Y, 416, 40);
       Inc(Y, 48);
     end;
 
     Lbl := TLabel.Create(F);
     Lbl.Parent := F;
-    Lbl.Caption := 'Copies:';
+    Lbl.Caption := rsCopies;
     Lbl.SetBounds(12, Y + 4, 80, 20);
     Copies := TSpinEdit.Create(F);
     Copies.Parent := F;
@@ -101,13 +97,13 @@ begin
 
     Ok := TButton.Create(F);
     Ok.Parent := F;
-    Ok.Caption := 'Print';
+    Ok.Caption := rsPrint;
     Ok.ModalResult := mrOk;
     Ok.Default := True;
     Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
     Cancel := TButton.Create(F);
     Cancel.Parent := F;
-    Cancel.Caption := 'Cancel';
+    Cancel.Caption := rsCancel;
     Cancel.ModalResult := mrCancel;
     Cancel.Cancel := True;
     Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);

@@ -8,7 +8,7 @@ unit FieldsDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, Graphics;
+  Classes, SysUtils, Forms, Controls, StdCtrls, Graphics, UIStrings;
 
 { Shows one labelled edit box per label.  AValues holds the initial values and
   receives the edited ones.  Returns True on OK. }
@@ -101,13 +101,13 @@ begin
     Inc(Y, 4);
     Ok := TButton.Create(F);
     Ok.Parent := F;
-    Ok.Caption := 'OK';
+    Ok.Caption := rsOK;
     Ok.ModalResult := mrOk;
     Ok.Default := True;
     Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
     Cancel := TButton.Create(F);
     Cancel.Parent := F;
-    Cancel.Caption := 'Cancel';
+    Cancel.Caption := rsCancel;
     Cancel.ModalResult := mrCancel;
     Cancel.Cancel := True;
     Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);
@@ -157,13 +157,13 @@ begin
     Box.Text := AValue;
     Ok := TButton.Create(F);
     Ok.Parent := F;
-    Ok.Caption := 'OK';
+    Ok.Caption := rsOK;
     Ok.ModalResult := mrOk;
     Ok.Default := True;
     Ok.SetBounds(F.ClientWidth - 180, 100, 80, 28);
     Cancel := TButton.Create(F);
     Cancel.Parent := F;
-    Cancel.Caption := 'Cancel';
+    Cancel.Caption := rsCancel;
     Cancel.ModalResult := mrCancel;
     Cancel.Cancel := True;
     Cancel.SetBounds(F.ClientWidth - 92, 100, 80, 28);

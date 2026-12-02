@@ -9,7 +9,7 @@ unit FindDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, Graphics, LCLType, TextSearch;
+  Classes, SysUtils, Forms, Controls, StdCtrls, Graphics, LCLType, TextSearch, UIStrings;
 
 type
   TFindCommand = (fcFindNext, fcFindPrevious, fcReplace, fcReplaceAll);
@@ -41,8 +41,8 @@ type
 implementation
 
 const
-  Captions: array[TFindCommand] of string = ('Find &next', 'Find &previous',
-    '&Replace', 'Replace &all');
+  Captions: array[TFindCommand] of string = (rsFindNext, rsFindPrevious,
+    rsFindReplaceBtn, rsFindReplaceAll);
 
 constructor TFindForm.Create(AOwner: TComponent);
 var
@@ -51,7 +51,7 @@ var
   C: TFindCommand;
 begin
   inherited CreateNew(AOwner);
-  Caption := 'Find and replace';
+  Caption := rsFindReplace;
   BorderStyle := bsDialog;
   FormStyle := fsStayOnTop;
   Position := poMainFormCenter;
@@ -61,7 +61,7 @@ begin
 
   L := TLabel.Create(Self);
   L.Parent := Self;
-  L.Caption := 'Find:';
+  L.Caption := rsFindFind;
   L.SetBounds(12, 16, 80, 20);
   FFind := TEdit.Create(Self);
   FFind.Parent := Self;
@@ -69,7 +69,7 @@ begin
 
   L := TLabel.Create(Self);
   L.Parent := Self;
-  L.Caption := 'Replace with:';
+  L.Caption := rsFindReplaceWith;
   L.SetBounds(12, 50, 84, 20);
   FReplace := TEdit.Create(Self);
   FReplace.Parent := Self;
@@ -77,11 +77,11 @@ begin
 
   FCase := TCheckBox.Create(Self);
   FCase.Parent := Self;
-  FCase.Caption := 'Match &case';
+  FCase.Caption := rsFindMatchCase;
   FCase.SetBounds(96, 84, 130, 22);
   FWord := TCheckBox.Create(Self);
   FWord.Parent := Self;
-  FWord.Caption := '&Whole word';
+  FWord.Caption := rsFindWholeWord;
   FWord.SetBounds(230, 84, 130, 22);
 
   FStatus := TLabel.Create(Self);
@@ -102,7 +102,7 @@ begin
   end;
   B := TButton.Create(Self);
   B.Parent := Self;
-  B.Caption := 'Close';
+  B.Caption := rsClose;
   B.Cancel := True;
   B.ModalResult := mrCancel;
   B.SetBounds(372, 10 + 4 * 32, 136, 28);

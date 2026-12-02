@@ -11,7 +11,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, Graphics, Dialogs,
-  DocumentTokens, DocumentModel, Editor, EditorViews, TableDialogs;
+  DocumentTokens, DocumentModel, Editor, EditorViews, TableDialogs, UIStrings;
 
 type
   TContentKind = (ckHeaderFooter, ckFootnote);
@@ -90,28 +90,28 @@ begin
   Bar.Height := 40;
   Bar.BevelOuter := bvNone;
   X := 8;
-  AddButton(Bar, 'Bold', @DoBold, X);
-  AddButton(Bar, 'Italic', @DoItalic, X);
-  AddButton(Bar, 'Underline', @DoUnderline, X);
-  AddButton(Bar, 'Left', @DoLeft, X);
-  AddButton(Bar, 'Centre', @DoCentre, X);
-  AddButton(Bar, 'Right', @DoRight, X);
-  AddButton(Bar, 'Table', @DoTable, X);
+  AddButton(Bar, rsBtnBold, @DoBold, X);
+  AddButton(Bar, rsBtnItalic, @DoItalic, X);
+  AddButton(Bar, rsBtnUnderline, @DoUnderline, X);
+  AddButton(Bar, rsBtnLeft, @DoLeft, X);
+  AddButton(Bar, rsBtnCentre, @DoCentre, X);
+  AddButton(Bar, rsBtnRight, @DoRight, X);
+  AddButton(Bar, rsBtnTable, @DoTable, X);
   FKind := AKind;
   if AKind = ckHeaderFooter then
   begin
-    AddButton(Bar, 'Page number', @DoPageNumber, X);
+    AddButton(Bar, rsBtnPageNumber, @DoPageNumber, X);
     Lbl := TLabel.Create(Self);
     Lbl.Parent := Bar;
-    Lbl.Caption := 'Print on:';
+    Lbl.Caption := rsPrintOn;
     Lbl.Left := X + 6;
     Lbl.Top := 12;
     FOcc := TComboBox.Create(Self);
     FOcc.Parent := Bar;
     FOcc.Style := csDropDownList;
-    FOcc.Items.Add('Every page');
-    FOcc.Items.Add('Odd pages');
-    FOcc.Items.Add('Even pages');
+    FOcc.Items.Add(rsEveryPage);
+    FOcc.Items.Add(rsOddPages);
+    FOcc.Items.Add(rsEvenPages);
     if AOccurrence in [hoEveryPage, hoOddPages, hoEvenPages] then
       FOcc.ItemIndex := Ord(AOccurrence)
     else
@@ -129,14 +129,14 @@ begin
   Bottom.BevelOuter := bvNone;
   Ok := TButton.Create(Self);
   Ok.Parent := Bottom;
-  Ok.Caption := 'OK';
+  Ok.Caption := rsOK;
   Ok.ModalResult := mrOk;
   Ok.TabStop := False;
   Ok.Anchors := [akTop, akRight];
   Ok.SetBounds(Bottom.ClientWidth - 180, 8, 80, 28);
   Cancel := TButton.Create(Self);
   Cancel.Parent := Bottom;
-  Cancel.Caption := 'Cancel';
+  Cancel.Caption := rsCancel;
   Cancel.ModalResult := mrCancel;
   Cancel.TabStop := False;
   Cancel.Anchors := [akTop, akRight];
@@ -224,7 +224,7 @@ var
 begin
   if FEditor.InTableAtCaret then
   begin
-    ShowMessage('The caret is in a table already; a table cannot go inside another.');
+    ShowMessage(rsTableInTable);
     Exit;
   end;
   if not AskNewTable(NC, NR, Sides) then

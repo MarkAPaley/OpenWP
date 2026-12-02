@@ -15,7 +15,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, StdCtrls, Graphics, Types, LCLType,
-  DocumentTokens, Settings;
+  DocumentTokens, Settings, UIStrings;
 
 type
   { Where the dialog was last put, in pixels.  (Unlike the main window, this
@@ -83,7 +83,7 @@ var
 begin
   inherited CreateNew(nil);
   FUpdating := True;
-  Caption := 'Font';
+  Caption := rsFont;
   BorderStyle := bsSizeable;
   BorderIcons := [biSystemMenu, biMaximize];
   Position := poScreenCenter;
@@ -92,7 +92,7 @@ begin
   Lbl := TLabel.Create(Self);
   Lbl.Parent := Self;
   FFamilyLabel := Lbl;
-  Lbl.Caption := 'Font (type to jump to a name):';
+  Lbl.Caption := rsFontType;
   Lbl.SetBounds(12, 12, 300, 20);
   FFamilyEdit := TEdit.Create(Self);
   FFamilyEdit.Parent := Self;
@@ -112,7 +112,7 @@ begin
   Lbl := TLabel.Create(Self);
   Lbl.Parent := Self;
   FSizeLabel := Lbl;
-  Lbl.Caption := 'Size (e.g. 10.25pt, 150%):';
+  Lbl.Caption := rsFontSize;
   Lbl.SetBounds(12, 66 + RowHeight * 8 + 16, 170, 20);
   FSize := TComboBox.Create(Self);
   FSize.Parent := Self;
@@ -132,20 +132,20 @@ begin
   FPreview.AutoSize := False;
   FPreview.Alignment := taCenter;
   FPreview.Layout := tlCenter;
-  FPreview.Caption := 'AaBbYyZz  0123456789';
+  FPreview.Caption := rsFontPreview;
   FPreview.SetBounds(190, 66 + RowHeight * 8 + 16, 268, 62);
   FPreview.Color := clWindow;
   FPreview.Transparent := False;
 
   Ok := TButton.Create(Self);
   Ok.Parent := Self;
-  Ok.Caption := 'OK';
+  Ok.Caption := rsOK;
   Ok.ModalResult := mrOk;
   Ok.Default := True;
   Ok.SetBounds(ClientWidth - 180, 66 + RowHeight * 8 + 96, 80, 28);
   Cancel := TButton.Create(Self);
   Cancel.Parent := Self;
-  Cancel.Caption := 'Cancel';
+  Cancel.Caption := rsCancel;
   Cancel.ModalResult := mrCancel;
   Cancel.Cancel := True;
   FOk := Ok;

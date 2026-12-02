@@ -10,7 +10,7 @@ unit SpellDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, Graphics, LCLType, SpellCheck;
+  Classes, SysUtils, Forms, Controls, StdCtrls, Graphics, LCLType, SpellCheck, UIStrings;
 
 type
   TSpellCommand = (scChange, scChangeAll, scSkip, scSkipAll, scAdd, scLanguage,
@@ -62,8 +62,8 @@ type
 implementation
 
 const
-  Captions: array[scChange..scAdd] of string = ('&Change', 'Change a&ll', '&Skip',
-    'Skip all', '&Add to dictionary');
+  Captions: array[scChange..scAdd] of string = (rsSpellChange, rsSpellChangeAll, rsSpellSkip,
+    rsSpellSkipAll, rsSpellAdd);
 
 constructor TSpellForm.Create(AOwner: TComponent);
 var
@@ -72,7 +72,7 @@ var
   C: TSpellCommand;
 begin
   inherited CreateNew(AOwner);
-  Caption := 'Spelling';
+  Caption := rsSpelling;
   BorderStyle := bsDialog;
   FormStyle := fsStayOnTop;
   Position := poMainFormCenter;
@@ -82,7 +82,7 @@ begin
 
   FWordLabel := TLabel.Create(Self);
   FWordLabel.Parent := Self;
-  FWordLabel.Caption := 'Not in dictionary:';
+  FWordLabel.Caption := rsNotInDictionary;
   FWordLabel.SetBounds(12, 14, 120, 20);
   FWord := TLabel.Create(Self);
   FWord.Parent := Self;
@@ -91,7 +91,7 @@ begin
 
   L := TLabel.Create(Self);
   L.Parent := Self;
-  L.Caption := 'Change &to:';
+  L.Caption := rsChangeTo;
   L.SetBounds(12, 46, 120, 20);
   FChangeTo := TEdit.Create(Self);
   FChangeTo.Parent := Self;
@@ -100,7 +100,7 @@ begin
 
   L := TLabel.Create(Self);
   L.Parent := Self;
-  L.Caption := 'Suggestio&ns:';
+  L.Caption := rsSuggestions;
   L.SetBounds(12, 78, 120, 20);
   FList := TListBox.Create(Self);
   FList.Parent := Self;
@@ -123,14 +123,14 @@ begin
   end;
   B := TButton.Create(Self);
   B.Parent := Self;
-  B.Caption := 'Close';
+  B.Caption := rsClose;
   B.Cancel := True;
   B.OnClick := @CloseClick;
   B.SetBounds(372, 10 + 5 * 32, 136, 28);
 
   L := TLabel.Create(Self);
   L.Parent := Self;
-  L.Caption := '&Dictionary:';
+  L.Caption := rsDictionary;
   L.SetBounds(12, 224, 120, 20);
   FLanguage := TComboBox.Create(Self);
   FLanguage.Parent := Self;
@@ -141,7 +141,7 @@ begin
 
   FCapitals := TCheckBox.Create(Self);
   FCapitals.Parent := Self;
-  FCapitals.Caption := 'Skip words in CA&PITALS';
+  FCapitals.Caption := rsSkipCapitals;
   FCapitals.SetBounds(290, 222, 220, 22);
   FCapitals.OnClick := @CapitalsClick;
 
@@ -255,9 +255,9 @@ var
   C: TSpellCommand;
 begin
   if AWhere = '' then
-    FWordLabel.Caption := 'Not in dictionary:'
+    FWordLabel.Caption := rsNotInDictionary
   else
-    FWordLabel.Caption := 'In ' + AWhere + ':';
+    FWordLabel.Caption := Format(rsSpellIn, [AWhere]);
   FWord.Caption := UTF8Encode(AWord);
   FList.Items.BeginUpdate;
   try
@@ -287,7 +287,7 @@ procedure TSpellForm.ShowDone(const AText: string);
 var
   C: TSpellCommand;
 begin
-  FWordLabel.Caption := 'Not in dictionary:';
+  FWordLabel.Caption := rsNotInDictionary;
   FWord.Caption := '';
   FChangeTo.Text := '';
   FList.Items.Clear;

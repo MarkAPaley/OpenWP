@@ -49,7 +49,7 @@ implementation
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   {$IFDEF WINDOWS}Windows, ActiveX, ComObj, ShlObj, Settings,{$ENDIF}
-  Classes, SysUtils, Process, DesktopEntry, AppIcon;
+  Classes, SysUtils, Process, DesktopEntry, AppIcon, UIStrings;
 
 const
   AppTitle = 'OpenWP';
@@ -95,7 +95,7 @@ begin
   AError := '';
   try
     if not MakeFolder(ExtractFileDir(AFileName)) then
-      raise Exception.Create('cannot create the folder');
+      raise Exception.Create(rsCannotCreateFolder);
     F := TFileStream.Create(AFileName, fmCreate);
     try
       if Length(ABytes) > 0 then
@@ -506,13 +506,13 @@ begin
   AReport := '';
   if UnixHome = '' then
   begin
-    AReport := 'Your home folder could not be found.';
+    AReport := rsShortcutNoHome;
     Exit;
   end;
   Prog := UnixProgram;
   if Prog = '' then
   begin
-    AReport := 'The program''s own location could not be found.';
+    AReport := rsShortcutNoProgram;
     Exit;
   end;
   Written := '';
@@ -527,7 +527,7 @@ begin
   Menu := MenuFolder + '/' + EntryFileName;
   if not WriteText(LocalName(Menu), Text, Err) then
   begin
-    AReport := 'The shortcut could not be written.' + LineEnding + Err;
+    AReport := rsShortcutNotWritten + LineEnding + Err;
     Exit;
   end;
   MakeLaunchable(Menu);
@@ -543,7 +543,7 @@ begin
       Written := LineEnding + '  ' + Desk + Written;
     end;
   end;
-  AReport := 'Written:' + Written;
+  AReport := rsShortcutWritten + Written;
   Result := True;
 end;
 
@@ -611,7 +611,7 @@ begin
   Lnk := LinkFileName;
   if Lnk = '' then
   begin
-    AReport := 'The desktop folder could not be found.';
+    AReport := rsShortcutNoDesktop;
     Exit;
   end;
   Written := '';
@@ -634,14 +634,14 @@ begin
         Link.SetIconLocation(PWideChar(UTF8Decode(ProgramFile)), 0);
       if Succeeded((Obj as IPersistFile).Save(PWideChar(UTF8Decode(Lnk)), True)) then
       begin
-        AReport := 'Written:' + LineEnding + '  ' + Lnk + Written;
+        AReport := rsShortcutWritten + LineEnding + '  ' + Lnk + Written;
         Result := True;
       end
       else
-        AReport := 'The shortcut could not be saved on the desktop:' + LineEnding + Lnk;
+        AReport := rsShortcutNotSaved + LineEnding + Lnk;
     except
       on E: Exception do
-        AReport := 'The shortcut could not be made: ' + E.Message;
+        AReport := Format(rsShortcutNotMade, [E.Message]);
     end;
   finally
     Link := nil;
@@ -673,7 +673,7 @@ begin
   except
     on E: Exception do
     begin
-      AReport := 'The shortcut could not be made: ' + E.Message;
+      AReport := Format(rsShortcutNotMade, [E.Message]);
       Result := False;
     end;
   end;
