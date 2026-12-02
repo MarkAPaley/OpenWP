@@ -303,9 +303,13 @@ msgstr "&Encabezado/pie..."
 msgid "&Footnote..."
 msgstr "&Nota al pie..."
 
+#: uistrings.rsmenuendnote
+msgid "E&ndnote..."
+msgstr "Nota al fina&l..."
+
 #: uistrings.rsmenueditfootnote
-msgid "&Edit footnote..."
-msgstr "Editar no&ta al pie..."
+msgid "&Edit note (footnote or endnote)..."
+msgstr "Editar no&ta (al pie o al final)..."
 
 #: uistrings.rsmenucolumnbreak
 msgid "&Column break"
@@ -938,12 +942,12 @@ msgid "Pages"
 msgstr "Páginas"
 
 #: uistrings.rsinfofootnotes
-msgid "Footnotes"
-msgstr "Notas al pie"
+msgid "Footnotes and endnotes"
+msgstr "Notas al pie y al final"
 
 #: uistrings.rsinfowordsinfootnotes
-msgid "Words in footnotes"
-msgstr "Palabras en notas al pie"
+msgid "Words in notes"
+msgstr "Palabras en notas"
 
 #: uistrings.rsinfoinselection
 msgid "In the selection:"
@@ -1595,6 +1599,10 @@ msgstr "%s se interrumpe aquí; borre el código para volver a imprimirlo."
 msgid "Footnote"
 msgstr "Nota al pie"
 
+#: uistrings.rsendnote
+msgid "Endnote"
+msgstr "Nota al final"
+
 #: uistrings.rsheaderfooter
 msgid "Header/Footer"
 msgstr "Encabezado/pie"
@@ -1630,8 +1638,8 @@ msgid "Create"
 msgstr "Crear"
 
 #: uistrings.rsnofootnotehere
-msgid "There is no footnote in this paragraph."
-msgstr "No hay ninguna nota al pie en este párrafo."
+msgid "There is no footnote or endnote in this paragraph."
+msgstr "No hay ninguna nota al pie ni al final en este párrafo."
 
 #: uistrings.rschangecode
 msgctxt "uistrings.rschangecode"
@@ -2187,6 +2195,10 @@ msgstr "Insertar gráfico"
 #: corestrings.rsundoinsertfootnote
 msgid "Insert footnote"
 msgstr "Insertar nota al pie"
+
+#: corestrings.rsundoinsertendnote
+msgid "Insert endnote"
+msgstr "Insertar nota al final"
 
 #: corestrings.rsundoinsertpagenumber
 msgid "Insert page number"

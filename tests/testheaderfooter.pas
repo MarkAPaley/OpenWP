@@ -25,6 +25,7 @@ type
     procedure AddHeader(P: TParagraph; AWhich: THeaderFooterKind;
       AOcc: THFOccurrence; const AText: UnicodeString);
     procedure AddNote(P: TParagraph; const AText: UnicodeString);
+    procedure AddEndnote(P: TParagraph; const AText: UnicodeString);
     procedure Make;
     function FirstY(APage: Integer): Double;
     function LinesOn(APage: Integer): Integer;
@@ -49,6 +50,10 @@ type
     procedure SuppressHidesHeaderAndGivesItsRoom;
     procedure SuppressAfterTextIsForTheNextPage;
     procedure SuppressCodesSaveAndLoad;
+    procedure EndnotesGoAfterTheText;
+    procedure EndnotesFlowOntoNewPages;
+    procedure EndnotePagesKeepTheHeaders;
+    procedure EndnotesSaveLoadAndRenumber;
   end;
 
 implementation
@@ -100,6 +105,12 @@ procedure THeaderFooterTests.AddHeader(P: TParagraph; AWhich: THeaderFooterKind;
   AOcc: THFOccurrence; const AText: UnicodeString);
 begin
   Doc.AppendElement(P, THeaderFooterElement.Create(AWhich, AOcc, Content(AText)));
+end;
+
+procedure THeaderFooterTests.AddEndnote(P: TParagraph; const AText: UnicodeString);
+begin
+  Doc.AppendElement(P, TFootnoteElement.Create(Content(AText), True));
+  Doc.AppendText(P, WideChar(ObjectCharacter));
 end;
 
 procedure THeaderFooterTests.AddNote(P: TParagraph; const AText: UnicodeString);
@@ -455,6 +466,131 @@ begin
     B.Free;
     S.Free;
   end;
+end;
+
+{ Endnotes are numbered i, ii, iii on their own, take no room at the foot
+  and are printed after the last line. }
+procedure THeaderFooterTests.EndnotesGoAfterTheText;
+var
+  P: TParagraph;
+  Fr: TLayoutFragment;
+  Ln: TLayoutLine;
+  I: Integer;
+  Marks: UnicodeString;
+  D: TPageDecor;
+begin
+  P := AddPara(1);
+  AddEndnote(P, 'One');
+  P := AddPara(1);
+  AddEndnote(P, 'Two');
+  AddNote(P, 'Foot');
+  Make;
+  Marks := '';
+  for I := 0 to L.ParagraphCount - 1 do
+    for Ln in L.Paragraphs[I].Lines do
+      for Fr in Ln.Fragments do
+        if Fr.Mark <> '' then
+          Marks := Marks + Fr.Mark + ' ';
+  AssertU('own numbers', 'i ii 1 ', Marks);
+  AssertEquals('one page', 1, L.PageCount);
+  D := L.PageDecor(0);
+  AssertEquals('two endnotes and a footnote', 3, Length(D.Blocks));
+  AssertU('first endnote', 'i', D.Blocks[0].Mark);
+  AssertU('second', 'ii', D.Blocks[1].Mark);
+  AssertU('the footnote', '1', D.Blocks[2].Mark);
+  AssertTrue('after the text, with room', D.Blocks[0].Y >= 28 + 12 - 1e-6);
+  AssertEquals('one under the other', 12.0 + 4, D.Blocks[1].Y - D.Blocks[0].Y, 1e-6);
+  AssertTrue('above the footnote', D.Blocks[1].Y + 12 <= D.SepY);
+end;
+
+procedure THeaderFooterTests.EndnotesFlowOntoNewPages;
+var
+  P: TParagraph;
+  I: Integer;
+  D: TPageDecor;
+begin
+  { Six one-line paragraphs fill page 1; the first three hold a note each. }
+  for I := 1 to 6 do
+  begin
+    P := AddPara(0);
+    Doc.AppendText(P, 'aaaa');
+    if I <= 3 then
+      AddEndnote(P, 'Note');
+  end;
+  Doc.AppendElement(Doc.Paragraphs[0], TPageNumberingElement.CreateFormat(ppBottomCenter, psArabic));
+  Make;
+  AssertEquals('the text fills page 1', 6, LinesOn(0));
+  AssertEquals('a page for the notes', 2, L.PageCount);
+  AssertEquals('none on page 1', 0, Length(L.PageDecor(0).Blocks));
+  D := L.PageDecor(1);
+  AssertEquals('all three on page 2', 3, Length(D.Blocks));
+  AssertEquals('from the top', 0.0, D.Blocks[0].Y, 1e-6);
+  AssertU('in order', 'iii', D.Blocks[2].Mark);
+  AssertEquals('page 2 is numbered', 2, L.PageNumInfo(1).Number);
+  AssertTrue('and shows it', D.HasNumber);
+end;
+
+procedure THeaderFooterTests.EndnotePagesKeepTheHeaders;
+var
+  P: TParagraph;
+  I: Integer;
+  D: TPageDecor;
+begin
+  P := AddPara(0);
+  AddHeader(P, hfHeaderA, hoEveryPage, 'Head');
+  Doc.AppendText(P, Words(1));
+  for I := 1 to 4 do
+  begin
+    P := AddPara(0);
+    Doc.AppendText(P, 'aaaa');
+    AddEndnote(P, 'Note');
+  end;
+  Make;
+  AssertEquals('the text on page 1', 5, LinesOn(0));
+  AssertEquals('the notes on page 2', 2, L.PageCount);
+  D := L.PageDecor(1);
+  AssertTrue('a header on the notes page', (Length(D.Blocks) > 0) and (D.Blocks[0].Mark = ''));
+  AssertEquals('notes below it', 12.0 + Gap, D.Blocks[1].Y, 1e-6);
+end;
+
+procedure THeaderFooterTests.EndnotesSaveLoadAndRenumber;
+var
+  P: TParagraph;
+  S: TMemoryStream;
+  B: TDocument;
+  Fresh: TDocumentLayout;
+begin
+  P := AddPara(1);
+  AddEndnote(P, 'Late');
+  AddNote(P, 'Foot');
+  AssertU('label', 'ENDNOTE: "Late"', P[1].CodeLabel);
+  S := TMemoryStream.Create;
+  B := TDocument.Create;
+  try
+    SaveDocumentXml(Doc, S);
+    S.Position := 0;
+    LoadDocumentXml(B, S);
+    AssertTrue('same document', ContentsEqual(Doc, B));
+    AssertTrue('still an endnote', TFootnoteElement(B.Paragraphs[0][1]).Endnote);
+    AssertFalse('and a footnote', TFootnoteElement(B.Paragraphs[0][3]).Endnote);
+  finally
+    B.Free;
+    S.Free;
+  end;
+  { One put in front renumbers the other, as a fresh layout does. }
+  Make;
+  Doc.InsertCode(DocPos(0, 0, 0), TFootnoteElement.Create(Content('Early'), True));
+  Doc.InsertText(DocPos(0, 1, 0), WideChar(ObjectCharacter));
+  L.Update;
+  Fresh := TDocumentLayout.Create(Doc, M, 100, 4);
+  try
+    Fresh.PageHeight := 100;
+    Fresh.Build;
+    AssertTrue('same as a fresh layout', LayoutsEqual(L, Fresh));
+  finally
+    Fresh.Free;
+  end;
+  AssertU('renumbered', 'ii', L.PageDecor(0).Blocks[1].Mark);
 end;
 
 procedure THeaderFooterTests.ClonesAreIndependent;

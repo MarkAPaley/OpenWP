@@ -102,7 +102,8 @@ resourcestring
   rsMenuInsert = '&Insert';
   rsMenuHeaderFooter = '&Header/Footer...';
   rsMenuFootnote = '&Footnote...';
-  rsMenuEditFootnote = '&Edit footnote...';
+  rsMenuEndnote = 'E&ndnote...';
+  rsMenuEditFootnote = '&Edit note (footnote or endnote)...';
   rsMenuColumnBreak = '&Column break';
   rsMenuDate = '&Date (as text)';
   rsMenuHardSpace = 'Hard &space (never breaks the line)';
@@ -276,8 +277,8 @@ resourcestring
   rsInfoCharactersNoSpaces = 'Characters without spaces';
   rsInfoParagraphs = 'Paragraphs';
   rsInfoPages = 'Pages';
-  rsInfoFootnotes = 'Footnotes';
-  rsInfoWordsInFootnotes = 'Words in footnotes';
+  rsInfoFootnotes = 'Footnotes and endnotes';
+  rsInfoWordsInFootnotes = 'Words in notes';
   rsInfoInSelection = 'In the selection:';
   rsInfoLegalFiling = 'Marked as a legal filing: Make It Fit is off.';
 
@@ -458,6 +459,7 @@ resourcestring
   rsFooterB = 'Footer B';
   rsHFDiscontinued = '%s is discontinued here; delete the code to print it again.';
   rsFootnote = 'Footnote';
+  rsEndnote = 'Endnote';
   rsHeaderFooter = 'Header/Footer';
   rsWhichHeaderFooter = 'Which header or footer:';
   rsHFAlready = '%s is already in the document.  Edit it, start a new one at the cursor, ' +
@@ -468,7 +470,7 @@ resourcestring
   rsHFCreateAsk = 'Create %s at the cursor?  It prints from this page on, or from the next ' +
     'page when text comes before it on this page.';
   rsHFCreate = 'Create';
-  rsNoFootnoteHere = 'There is no footnote in this paragraph.';
+  rsNoFootnoteHere = 'There is no footnote or endnote in this paragraph.';
 
   { ---- Changing a code (double-click in Reveal Codes) ---- }
   rsChangeCode = 'Change code';

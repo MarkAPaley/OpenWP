@@ -287,17 +287,21 @@ type
 
   { [Footnote]: the note's text; its number is drawn at the object character
     (U+FFFC) that follows the code, and the note at the foot of that page.
-    Notes are numbered in document order. }
+    Notes are numbered in document order.  With Endnote it is an [Endnote]:
+    numbered i, ii, iii on their own, and printed after the document's
+    text instead. }
   TFootnoteElement = class(TInlineElement)
   private
     FContent: TDocument;
+    FEndnote: Boolean;
   public
-    constructor Create(AContent: TDocument);
+    constructor Create(AContent: TDocument; AEndnote: Boolean = False);
     destructor Destroy; override;
     function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
     property Content: TDocument read FContent;
+    property Endnote: Boolean read FEndnote;
   end;
 
 function DocPos(AParagraph, AElement, AOffset: Integer): TDocumentPosition;
@@ -1324,7 +1328,8 @@ begin
       (THeaderFooterElement(A).Which = THeaderFooterElement(B).Which) and
       (THeaderFooterElement(A).Occurrence = THeaderFooterElement(B).Occurrence) and
       ContentsEqual(THeaderFooterElement(A).Content, THeaderFooterElement(B).Content);
-    ikFootnote: Result := ContentsEqual(TFootnoteElement(A).Content, TFootnoteElement(B).Content);
+    ikFootnote: Result := (TFootnoteElement(A).Endnote = TFootnoteElement(B).Endnote) and
+      ContentsEqual(TFootnoteElement(A).Content, TFootnoteElement(B).Content);
     ikPageNumber: Result := True;
     ikPageNumbering: Result :=
       (TPageNumberingElement(A).Action = TPageNumberingElement(B).Action) and
@@ -1490,9 +1495,10 @@ end;
 
 { TFootnoteElement }
 
-constructor TFootnoteElement.Create(AContent: TDocument);
+constructor TFootnoteElement.Create(AContent: TDocument; AEndnote: Boolean);
 begin
   inherited Create;
+  FEndnote := AEndnote;
   FContent := AContent;
   if FContent = nil then
     FContent := TDocument.Create;
@@ -1511,7 +1517,7 @@ end;
 
 function TFootnoteElement.Clone: TInlineElement;
 begin
-  Result := TFootnoteElement.Create(CopyDocument(FContent));
+  Result := TFootnoteElement.Create(CopyDocument(FContent), FEndnote);
   Result.ID := ID;
 end;
 
@@ -1519,7 +1525,10 @@ function TFootnoteElement.CodeLabel: UnicodeString;
 var
   Pre: UnicodeString;
 begin
-  Result := 'FOOTNOTE';
+  if FEndnote then
+    Result := 'ENDNOTE'
+  else
+    Result := 'FOOTNOTE';
   Pre := ContentPreview(FContent);
   if Pre <> '' then
     Result := Result + ': "' + Pre + '"';

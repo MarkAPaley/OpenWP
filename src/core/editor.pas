@@ -229,7 +229,8 @@ type
     function GraphicBeforeCaret(out AParagraph, AElement: Integer): Boolean;
     { Inserts a [Footnote] code holding AContent (taken over) and the object
       character its number is drawn at. }
-    procedure InsertFootnote(AContent: TDocument);
+    { A footnote (or with AEndnote an endnote) at the caret, owning AContent. }
+    procedure InsertFootnote(AContent: TDocument; AEndnote: Boolean = False);
     { Inserts a [Page Number] code and its object character. }
     procedure InsertPageNumber;
     { The footnote nearest the caret in its paragraph (before it first). }
@@ -1710,12 +1711,15 @@ begin
   end;
 end;
 
-procedure TEditor.InsertFootnote(AContent: TDocument);
+procedure TEditor.InsertFootnote(AContent: TDocument; AEndnote: Boolean);
 begin
-  BeginAction(rsUndoInsertFootnote, False);
+  if AEndnote then
+    BeginAction(rsUndoInsertEndnote, False)
+  else
+    BeginAction(rsUndoInsertFootnote, False);
   try
     DeleteSelectionInAction;
-    InsertCodeAtInAction(FCaret, TFootnoteElement.Create(AContent));
+    InsertCodeAtInAction(FCaret, TFootnoteElement.Create(AContent, AEndnote));
     Inc(FCaret.Slot);
     Exec(TInsertTextCommand.Create(FDoc, PosOf(FCaret), UnicodeString(WideChar(ObjectCharacter))));
     Inc(FCaret.Slot);

@@ -39,6 +39,7 @@ unit DocxExport;
   text down, as OpenWP's does; one with only a page number sits in the
   middle of the margin.  Pictures in headers and footers are left out.
 
+  Endnotes go to word/endnotes.xml the same way (numbered i, ii, iii).
   Footnotes go to word/footnotes.xml (with Word's separator and
   continuation separator notes), each referred to by a footnote reference
   at the character OpenWP draws the number at; Word numbers them.  Their
@@ -183,6 +184,7 @@ type
     FFirstIsPage: Boolean;        { the object character to come is a page number }
     FPendingNote: TFootnoteElement;   { ... or this footnote's number }
     FNotes: array of UnicodeString;   { footnote xml, id = index + 1 }
+    FEndnotes: array of UnicodeString;  { endnote xml, the same way }
     { Tables: what is open, and the tags gathered for the next paragraph. }
     FTblOpen, FRowOpen, FCellOpen: Boolean;
     FTblCols, FRowCells: Integer;
@@ -196,7 +198,7 @@ type
     procedure CloseCell;
     procedure CloseRow;
     procedure CloseTable;
-    function FootnotesXml: UnicodeString;
+    function FootnotesXml(AEndnotes: Boolean): UnicodeString;
     function NoteRefXml(ANote: TFootnoteElement; const ARPr: UnicodeString): UnicodeString;
     function HeaderPart(const ALook: TPageLook; AFooter: Boolean): Integer;
     function HeaderRel(AIndex: Integer): UnicodeString;
@@ -1041,35 +1043,56 @@ begin
   end;
 end;
 
-{ The reference to a footnote in the text (its number, raised), the note
-  itself kept for footnotes.xml. }
+{ The reference to a footnote or endnote in the text (its number, raised),
+  the note itself kept for footnotes.xml or endnotes.xml. }
 function TDocxExporter.NoteRefXml(ANote: TFootnoteElement; const ARPr: UnicodeString): UnicodeString;
 var
-  Id: UnicodeString;
-  Mark: UnicodeString;
+  Id, Tag, Mark: UnicodeString;
 begin
-  SetLength(FNotes, Length(FNotes) + 1);
-  Id := UnicodeString(IntToStr(Length(FNotes)));
-  Mark := '<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteRef/></w:r>' +
+  if ANote.Endnote then
+  begin
+    Tag := 'endnote';
+    SetLength(FEndnotes, Length(FEndnotes) + 1);
+    Id := UnicodeString(IntToStr(Length(FEndnotes)));
+  end
+  else
+  begin
+    Tag := 'footnote';
+    SetLength(FNotes, Length(FNotes) + 1);
+    Id := UnicodeString(IntToStr(Length(FNotes)));
+  end;
+  Mark := '<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:' + Tag + 'Ref/></w:r>' +
     '<w:r><w:t xml:space="preserve"> </w:t></w:r>';
-  FNotes[High(FNotes)] := '<w:footnote w:id="' + Id + '">' +
-    ContentParasXml(ANote.Content, Mark) + '</w:footnote>';
-  Result := '<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteReference w:id="' +
-    Id + '"/></w:r>';
+  Mark := '<w:' + Tag + ' w:id="' + Id + '">' + ContentParasXml(ANote.Content, Mark) +
+    '</w:' + Tag + '>';
+  if ANote.Endnote then
+    FEndnotes[High(FEndnotes)] := Mark
+  else
+    FNotes[High(FNotes)] := Mark;
+  Result := '<w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:' + Tag +
+    'Reference w:id="' + Id + '"/></w:r>';
 end;
 
-function TDocxExporter.FootnotesXml: UnicodeString;
+{ footnotes.xml or endnotes.xml, with Word's separator (-1) and
+  continuation separator (0) notes. }
+function TDocxExporter.FootnotesXml(AEndnotes: Boolean): UnicodeString;
 var
   I: Integer;
+  Tag: UnicodeString;
 begin
-  Result := XmlHead + '<w:footnotes xmlns:w="' + NsW + '" xmlns:r="' + NsR + '">' +
-    '<w:footnote w:type="separator" w:id="-1"><w:p><w:pPr><w:spacing w:after="0" ' +
-    'w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:separator/></w:r></w:p></w:footnote>' +
-    '<w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:pPr><w:spacing w:after="0" ' +
-    'w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>';
-  for I := 0 to High(FNotes) do
-    Result := Result + FNotes[I];
-  Result := Result + '</w:footnotes>';
+  if AEndnotes then Tag := 'endnote' else Tag := 'footnote';
+  Result := XmlHead + '<w:' + Tag + 's xmlns:w="' + NsW + '" xmlns:r="' + NsR + '">' +
+    '<w:' + Tag + ' w:type="separator" w:id="-1"><w:p><w:pPr><w:spacing w:after="0" ' +
+    'w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:separator/></w:r></w:p></w:' + Tag + '>' +
+    '<w:' + Tag + ' w:type="continuationSeparator" w:id="0"><w:p><w:pPr><w:spacing w:after="0" ' +
+    'w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:continuationSeparator/></w:r></w:p></w:' + Tag + '>';
+  if AEndnotes then
+    for I := 0 to High(FEndnotes) do
+      Result := Result + FEndnotes[I]
+  else
+    for I := 0 to High(FNotes) do
+      Result := Result + FNotes[I];
+  Result := Result + '</w:' + Tag + 's>';
 end;
 
 function TDocxExporter.HeaderPartXml(const ALook: TPageLook; AFooter: Boolean): UnicodeString;
@@ -1290,10 +1313,13 @@ begin
     EvenOdd := '<w:evenAndOddHeaders/>'
   else
     EvenOdd := '';
+  NotePr := '';
   if Length(FNotes) > 0 then
-    NotePr := '<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>'
-  else
-    NotePr := '';
+    NotePr := '<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>';
+  { Endnotes numbered i, ii, iii (Word's own default), at the end. }
+  if Length(FEndnotes) > 0 then
+    NotePr := NotePr + '<w:endnotePr><w:pos w:val="docEnd"/><w:numFmt w:val="lowerRoman"/>' +
+      '<w:endnote w:id="-1"/><w:endnote w:id="0"/></w:endnotePr>';
   Result := XmlHead + '<w:settings xmlns:w="' + NsW + '">' +
     '<w:defaultTabStop w:val="' + Twips(FDef.DefaultTabInterval) + '"/>' +
     EvenOdd + NotePr +
@@ -1312,6 +1338,9 @@ begin
   if Length(FNotes) > 0 then
     NoteType := '<Override PartName="/word/footnotes.xml" ContentType="' + Ooxml +
       'wordprocessingml.footnotes+xml"/>';
+  if Length(FEndnotes) > 0 then
+    NoteType := NoteType + '<Override PartName="/word/endnotes.xml" ContentType="' + Ooxml +
+      'wordprocessingml.endnotes+xml"/>';
   HeaderTypes := '';
   for I := 0 to High(FHdrParts) do
     if FHdrParts[I].Footer then
@@ -1356,6 +1385,9 @@ begin
   if Length(FNotes) > 0 then
     Result := Result + '<Relationship Id="rIdNotes" Type="' + RelBase +
       'footnotes" Target="footnotes.xml"/>';
+  if Length(FEndnotes) > 0 then
+    Result := Result + '<Relationship Id="rIdEndnotes" Type="' + RelBase +
+      'endnotes" Target="endnotes.xml"/>';
   Result := Result + '</Relationships>';
 end;
 
@@ -1407,7 +1439,9 @@ begin
   for I := 0 to High(FHdrParts) do
     PutPart(Parts, 'word/' + string(HeaderPartName(I)), FHdrParts[I].Xml);
   if Length(FNotes) > 0 then
-    PutPart(Parts, 'word/footnotes.xml', FootnotesXml);
+    PutPart(Parts, 'word/footnotes.xml', FootnotesXml(False));
+  if Length(FEndnotes) > 0 then
+    PutPart(Parts, 'word/endnotes.xml', FootnotesXml(True));
   PutPart(Parts, '[Content_Types].xml', ContentTypesXml);
   PutPart(Parts, '_rels/.rels', PackageRelsXml);
   PutPart(Parts, 'word/styles.xml', StylesXml);

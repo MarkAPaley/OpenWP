@@ -287,6 +287,7 @@ var
     P: TParagraph;
     E: TInlineElement;
     PI, EI, K: Integer;
+    Tag: UnicodeString;
   begin
     for PI := 0 to ADoc.ParagraphCount - 1 do
     begin
@@ -406,9 +407,13 @@ var
             WriteHeaderFooter(THeaderFooterElement(E), AIndent);
           ikFootnote:
             begin
-              SB.Append(UnicodeString('<footnote>' + #10));
+              if TFootnoteElement(E).Endnote then
+                Tag := 'endnote'
+              else
+                Tag := 'footnote';
+              SB.Append(UnicodeString('<' + Tag + '>' + #10));
               WriteParagraphs(TFootnoteElement(E).Content, AIndent + '    ');
-              SB.Append(AIndent + UnicodeString('  </footnote>'));
+              SB.Append(AIndent + UnicodeString('  </' + Tag + '>'));
             end;
           ikPageNumber:
             SB.Append(UnicodeString('<pagenumber/>'));
@@ -757,7 +762,7 @@ var
                   end;
                   ADoc.AppendElement(P, THeaderFooterElement.Create(THeaderFooterKind(K), Occ, Content));
                 end
-                else if Name = 'footnote' then
+                else if (Name = 'footnote') or (Name = 'endnote') then
                 begin
                   Content := NewContentDocument(ADoc.Defaults);
                   Content.ShareStyles(Doc);
@@ -767,7 +772,7 @@ var
                     Content.Free;
                     raise;
                   end;
-                  ADoc.AppendElement(P, TFootnoteElement.Create(Content));
+                  ADoc.AppendElement(P, TFootnoteElement.Create(Content, Name = 'endnote'));
                 end
                 else if Name = 'pagenumber' then
                   ADoc.AppendElement(P, TPageNumberElement.Create)

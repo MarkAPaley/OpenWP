@@ -303,9 +303,13 @@ msgstr "Верхний/нижний &колонтитул..."
 msgid "&Footnote..."
 msgstr "&Сноска..."
 
+#: uistrings.rsmenuendnote
+msgid "E&ndnote..."
+msgstr "Концевая сн&оска..."
+
 #: uistrings.rsmenueditfootnote
-msgid "&Edit footnote..."
-msgstr "&Изменить сноску..."
+msgid "&Edit note (footnote or endnote)..."
+msgstr "&Изменить сноску (обычную или концевую)..."
 
 #: uistrings.rsmenucolumnbreak
 msgid "&Column break"
@@ -938,11 +942,11 @@ msgid "Pages"
 msgstr "Страницы"
 
 #: uistrings.rsinfofootnotes
-msgid "Footnotes"
-msgstr "Сноски"
+msgid "Footnotes and endnotes"
+msgstr "Сноски и концевые сноски"
 
 #: uistrings.rsinfowordsinfootnotes
-msgid "Words in footnotes"
+msgid "Words in notes"
 msgstr "Слова в сносках"
 
 #: uistrings.rsinfoinselection
@@ -1595,6 +1599,10 @@ msgstr "%s здесь прекращается; удалите код, чтоб�
 msgid "Footnote"
 msgstr "Сноска"
 
+#: uistrings.rsendnote
+msgid "Endnote"
+msgstr "Концевая сноска"
+
 #: uistrings.rsheaderfooter
 msgid "Header/Footer"
 msgstr "Колонтитул"
@@ -1630,8 +1638,8 @@ msgid "Create"
 msgstr "Создать"
 
 #: uistrings.rsnofootnotehere
-msgid "There is no footnote in this paragraph."
-msgstr "В этом абзаце нет сноски."
+msgid "There is no footnote or endnote in this paragraph."
+msgstr "В этом абзаце нет ни сноски, ни концевой сноски."
 
 #: uistrings.rschangecode
 msgctxt "uistrings.rschangecode"
@@ -2187,6 +2195,10 @@ msgstr "Вставка изображения"
 #: corestrings.rsundoinsertfootnote
 msgid "Insert footnote"
 msgstr "Вставка сноски"
+
+#: corestrings.rsundoinsertendnote
+msgid "Insert endnote"
+msgstr "Вставка концевой сноски"
 
 #: corestrings.rsundoinsertpagenumber
 msgid "Insert page number"

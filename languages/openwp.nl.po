@@ -303,9 +303,13 @@ msgstr "&Koptekst/voettekst..."
 msgid "&Footnote..."
 msgstr "&Voetnoot..."
 
+#: uistrings.rsmenuendnote
+msgid "E&ndnote..."
+msgstr "&Eindnoot..."
+
 #: uistrings.rsmenueditfootnote
-msgid "&Edit footnote..."
-msgstr "Voetnoot &bewerken..."
+msgid "&Edit note (footnote or endnote)..."
+msgstr "Noot &bewerken (voetnoot of eindnoot)..."
 
 #: uistrings.rsmenucolumnbreak
 msgid "&Column break"
@@ -938,12 +942,12 @@ msgid "Pages"
 msgstr "Pagina's"
 
 #: uistrings.rsinfofootnotes
-msgid "Footnotes"
-msgstr "Voetnoten"
+msgid "Footnotes and endnotes"
+msgstr "Voetnoten en eindnoten"
 
 #: uistrings.rsinfowordsinfootnotes
-msgid "Words in footnotes"
-msgstr "Woorden in voetnoten"
+msgid "Words in notes"
+msgstr "Woorden in noten"
 
 #: uistrings.rsinfoinselection
 msgid "In the selection:"
@@ -1595,6 +1599,10 @@ msgstr "%s stopt hier; verwijder de code om hem weer af te drukken."
 msgid "Footnote"
 msgstr "Voetnoot"
 
+#: uistrings.rsendnote
+msgid "Endnote"
+msgstr "Eindnoot"
+
 #: uistrings.rsheaderfooter
 msgid "Header/Footer"
 msgstr "Koptekst/voettekst"
@@ -1630,8 +1638,8 @@ msgid "Create"
 msgstr "Maken"
 
 #: uistrings.rsnofootnotehere
-msgid "There is no footnote in this paragraph."
-msgstr "Er staat geen voetnoot in deze alinea."
+msgid "There is no footnote or endnote in this paragraph."
+msgstr "Deze alinea heeft geen voetnoot of eindnoot."
 
 #: uistrings.rschangecode
 msgctxt "uistrings.rschangecode"
@@ -2187,6 +2195,10 @@ msgstr "Afbeelding invoegen"
 #: corestrings.rsundoinsertfootnote
 msgid "Insert footnote"
 msgstr "Voetnoot invoegen"
+
+#: corestrings.rsundoinsertendnote
+msgid "Insert endnote"
+msgstr "Eindnoot invoegen"
 
 #: corestrings.rsundoinsertpagenumber
 msgid "Insert page number"

@@ -139,6 +139,7 @@ type
     procedure DoHeaderFooter(Sender: TObject);
     procedure DoFootnote(Sender: TObject);
     procedure DoEditFootnote(Sender: TObject);
+    procedure DoEndnote(Sender: TObject);
     procedure EditHeaderFooterAt(AParagraph, AElement: Integer);
     procedure EditFootnoteAt(AParagraph, AElement: Integer);
     procedure DoInsertPageGraphic(Sender: TObject);
@@ -735,6 +736,7 @@ begin
   M := Top(rsMenuInsert);
   AddItem(M, rsMenuHeaderFooter, @DoHeaderFooter);
   AddItem(M, rsMenuFootnote, @DoFootnote, VK_F7, [ssCtrl]);
+  AddItem(M, rsMenuEndnote, @DoEndnote);
   AddItem(M, rsMenuEditFootnote, @DoEditFootnote, VK_F7, [ssCtrl, ssShift]);
   AddItem(M, '-', nil);
   AddItem(M, rsMenuColumnBreak, @DoColumnBreak, VK_RETURN, [ssCtrl, ssShift]);
@@ -3148,11 +3150,17 @@ procedure TMainForm.EditFootnoteAt(AParagraph, AElement: Integer);
 var
   Occ: THFOccurrence;
   NewDoc: TDocument;
+  Note: TFootnoteElement;
+  Title: string;
 begin
   Occ := hoEveryPage;
-  if EditContent(rsFootnote, ckFootnote,
-    TFootnoteElement(FDoc.Paragraphs[AParagraph][AElement]).Content, Occ, NewDoc) then
-    FEditor.ReplaceCode(AParagraph, AElement, TFootnoteElement.Create(NewDoc));
+  Note := TFootnoteElement(FDoc.Paragraphs[AParagraph][AElement]);
+  if Note.Endnote then
+    Title := rsEndnote
+  else
+    Title := rsFootnote;
+  if EditContent(Title, ckFootnote, Note.Content, Occ, NewDoc) then
+    FEditor.ReplaceCode(AParagraph, AElement, TFootnoteElement.Create(NewDoc, Note.Endnote));
   if FView.CanFocus then
     FView.SetFocus;
 end;
@@ -3224,6 +3232,24 @@ begin
     Occ := hoEveryPage;
     if EditContent(rsFootnote, ckFootnote, Src, Occ, NewDoc) then
       FEditor.InsertFootnote(NewDoc);
+  finally
+    Src.Free;
+  end;
+  if FView.CanFocus then
+    FView.SetFocus;
+end;
+
+procedure TMainForm.DoEndnote(Sender: TObject);
+var
+  Src, NewDoc: TDocument;
+  Occ: THFOccurrence;
+begin
+  Src := NewContentDocument(FDoc.Defaults);
+  Src.ShareStyles(FDoc);
+  try
+    Occ := hoEveryPage;
+    if EditContent(rsEndnote, ckFootnote, Src, Occ, NewDoc) then
+      FEditor.InsertFootnote(NewDoc, True);
   finally
     Src.Free;
   end;

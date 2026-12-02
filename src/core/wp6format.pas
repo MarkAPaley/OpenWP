@@ -23,9 +23,9 @@ unit wp6format;
       columns becomes a joined cell ([CELL:SPAN n]).  Tables
       in headers, footers and notes are read too.  A line break inside a
       paragraph style starts a new paragraph.
-    * Headers, footers and footnotes are read from their text packets
-      (endnotes as footnotes; a page number display in a header or footer
-      becomes a page number code).
+    * Headers, footers, footnotes and endnotes are read from their text
+      packets (a page number display in a header or footer becomes a page
+      number code).
     * Newspaper columns (plain and balanced) become column codes, and a
       hard end of column inside them a column break; parallel columns are
       read as plain paragraphs.
@@ -299,7 +299,7 @@ type
     procedure ReadPrefix;
     procedure EmitFormatting;
     procedure HeaderFooterGroup(ASub, ADataStart: Integer);
-    procedure NoteOn;
+    procedure NoteOn(AEndnote: Boolean);
     procedure DisplayNumber(ASub: Integer);
     function TextHidden: Boolean;
     function LineStart: Boolean;
@@ -713,10 +713,10 @@ begin
   end;
 end;
 
-{ A footnote (or endnote, read as a footnote): its code and the object
+{ A footnote or endnote (note group 0 or 2): its code and the object
   character its number is drawn at; the number WordPerfect stored in the
   text is skipped. }
-procedure TWp6Reader.NoteOn;
+procedure TWp6Reader.NoteOn(AEndnote: Boolean);
 var
   Content: TDocument;
 begin
@@ -729,7 +729,7 @@ begin
   FlushText;
   OpenParagraph;
   EmitFormatting;
-  FDoc.AppendElement(FPar, TFootnoteElement.Create(Content));
+  FDoc.AppendElement(FPar, TFootnoteElement.Create(Content, AEndnote));
   FDoc.AppendText(FPar, WideChar($FFFC));
 end;
 
@@ -1780,7 +1780,7 @@ begin
                 0, 2:
                   begin
                     if FNoteDepth = 0 then
-                      NoteOn;
+                      NoteOn(Sub = 2);
                     Inc(FNoteDepth);
                   end;
                 1, 3: if FNoteDepth > 0 then Dec(FNoteDepth);

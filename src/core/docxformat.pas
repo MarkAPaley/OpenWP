@@ -21,7 +21,7 @@ unit DocxFormat;
   has different even pages.  A PAGE field in them becomes [Page Number], and
   a header or footer paragraph that holds only one becomes the page
   numbering, in the section's number style (pgNumType), with its restart.
-  Footnotes and endnotes become [Footnote] codes.
+  Footnotes and endnotes become [Footnote] and [Endnote] codes.
 
   Numbered and bulleted paragraphs become [List] codes.  A Word list defines
   its own format for each level, OpenWP has three schemes, so the nearest is
@@ -1612,7 +1612,7 @@ begin
         else
           NoteRun := AParaRun;
         AddCodePiece(TFootnoteElement.Create(NoteContent(Name = 'w:endnoteReference',
-          A8(TDOMElement(C), 'w:id'))), NoteRun);
+          A8(TDOMElement(C), 'w:id')), Name = 'w:endnoteReference'), NoteRun);
       end
       else if (Name = 'w:tab') or (Name = 'w:ptab') then
         Text := Text + #9

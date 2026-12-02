@@ -301,8 +301,12 @@ msgstr ""
 msgid "&Footnote..."
 msgstr ""
 
+#: uistrings.rsmenuendnote
+msgid "E&ndnote..."
+msgstr ""
+
 #: uistrings.rsmenueditfootnote
-msgid "&Edit footnote..."
+msgid "&Edit note (footnote or endnote)..."
 msgstr ""
 
 #: uistrings.rsmenucolumnbreak
@@ -936,11 +940,11 @@ msgid "Pages"
 msgstr ""
 
 #: uistrings.rsinfofootnotes
-msgid "Footnotes"
+msgid "Footnotes and endnotes"
 msgstr ""
 
 #: uistrings.rsinfowordsinfootnotes
-msgid "Words in footnotes"
+msgid "Words in notes"
 msgstr ""
 
 #: uistrings.rsinfoinselection
@@ -1588,6 +1592,10 @@ msgstr ""
 msgid "Footnote"
 msgstr ""
 
+#: uistrings.rsendnote
+msgid "Endnote"
+msgstr ""
+
 #: uistrings.rsheaderfooter
 msgid "Header/Footer"
 msgstr ""
@@ -1623,7 +1631,7 @@ msgid "Create"
 msgstr ""
 
 #: uistrings.rsnofootnotehere
-msgid "There is no footnote in this paragraph."
+msgid "There is no footnote or endnote in this paragraph."
 msgstr ""
 
 #: uistrings.rschangecode
@@ -2176,6 +2184,10 @@ msgstr ""
 
 #: corestrings.rsundoinsertfootnote
 msgid "Insert footnote"
+msgstr ""
+
+#: corestrings.rsundoinsertendnote
+msgid "Insert endnote"
 msgstr ""
 
 #: corestrings.rsundoinsertpagenumber

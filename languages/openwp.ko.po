@@ -303,9 +303,13 @@ msgstr "머리글/바닥글(&H)..."
 msgid "&Footnote..."
 msgstr "각주(&F)..."
 
+#: uistrings.rsmenuendnote
+msgid "E&ndnote..."
+msgstr "미주(&N)..."
+
 #: uistrings.rsmenueditfootnote
-msgid "&Edit footnote..."
-msgstr "각주 편집(&E)..."
+msgid "&Edit note (footnote or endnote)..."
+msgstr "주석 편집 (각주 또는 미주)(&E)..."
 
 #: uistrings.rsmenucolumnbreak
 msgid "&Column break"
@@ -938,12 +942,12 @@ msgid "Pages"
 msgstr "페이지"
 
 #: uistrings.rsinfofootnotes
-msgid "Footnotes"
-msgstr "각주"
+msgid "Footnotes and endnotes"
+msgstr "각주와 미주"
 
 #: uistrings.rsinfowordsinfootnotes
-msgid "Words in footnotes"
-msgstr "각주 속 단어"
+msgid "Words in notes"
+msgstr "주석 속 단어"
 
 #: uistrings.rsinfoinselection
 msgid "In the selection:"
@@ -1595,6 +1599,10 @@ msgstr "%s은(는) 여기서 중단됩니다. 다시 인쇄하려면 코드를 �
 msgid "Footnote"
 msgstr "각주"
 
+#: uistrings.rsendnote
+msgid "Endnote"
+msgstr "미주"
+
 #: uistrings.rsheaderfooter
 msgid "Header/Footer"
 msgstr "머리글/바닥글"
@@ -1630,8 +1638,8 @@ msgid "Create"
 msgstr "만들기"
 
 #: uistrings.rsnofootnotehere
-msgid "There is no footnote in this paragraph."
-msgstr "이 문단에는 각주가 없습니다."
+msgid "There is no footnote or endnote in this paragraph."
+msgstr "이 단락에 각주나 미주가 없습니다."
 
 #: uistrings.rschangecode
 msgctxt "uistrings.rschangecode"
@@ -2187,6 +2195,10 @@ msgstr "그림 삽입"
 #: corestrings.rsundoinsertfootnote
 msgid "Insert footnote"
 msgstr "각주 삽입"
+
+#: corestrings.rsundoinsertendnote
+msgid "Insert endnote"
+msgstr "미주 삽입"
 
 #: corestrings.rsundoinsertpagenumber
 msgid "Insert page number"

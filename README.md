@@ -90,7 +90,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       uistrings.pas      the GUI's text, as resource strings
       uitranslation.pas  loads the chosen .po files at start-up
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (721 tests)
+    tests/               FPCUnit suite (725 tests)
     languages/           translations: openwp.pot (template), openwp.xx.po,
                          lclstrconsts.xx.po (the LCL's, from Lazarus)
     tools/make_pot.py    writes languages/openwp.pot from the .rsj files
@@ -228,7 +228,7 @@ On Windows without the shell scripts, the equivalent for the tests is
   changes into page setup codes and "break before" into page breaks, turns
   lists into `LIST` codes (see Bulleted and numbered lists), reads tables
   (see Tables), keeps pictures (see below), reads headers, footers, page
-  numbers and footnotes (endnotes as footnotes), and skips text frames and
+  numbers, footnotes and endnotes, and skips text frames and
   tracked changes.
   `tests/odf_lo_check.sh` checks both directions against LibreOffice when it is
   installed.
@@ -250,8 +250,9 @@ On Windows without the shell scripts, the equivalent for the tests is
 * **Headers, footers and footnotes** (Insert menu), the WordPerfect way: each is
   a code in the text ([Header A], [Header B], [Footer A], [Footer B],
   [Footnote]) that holds its own formatted text, edited in a window of its own
-  (Insert > Header/Footer, Insert > Footnote or Ctrl+F7, Insert > Edit footnote or
-  Ctrl+Shift+F7, or a double click on the code in Reveal Codes).  A header or
+  (Insert > Header/Footer, Insert > Footnote or Ctrl+F7, Insert > Endnote,
+  Insert > Edit note or Ctrl+Shift+F7, or a double click on the code in Reveal
+  Codes).  A header or
   footer prints on every page, odd pages or even pages, from the page its code
   is on (when no text comes before it there) or from the next page, until
   another code for the same one replaces or discontinues it; it takes room in
@@ -259,9 +260,15 @@ On Windows without the shell scripts, the equivalent for the tests is
   has a Page number button that puts a [Page Number] code in.  Footnotes are
   numbered in document order; the number is raised in the text, and the note
   goes to the foot of the page its number is on, under a 2" separator line (a
-  line whose note does not fit moves to the next page with it).  Deleting the
-  number deletes the note.  Shown in page view and in the PDF, saved in .owp,
-  and read from WordPerfect 6+ files.
+  line whose note does not fit moves to the next page with it).  Endnotes
+  ([Endnote]) are numbered i, ii, iii on their own and printed after the last
+  line of the document, a blank line below it, carrying on to new pages that
+  keep the last page's headers, footers and numbering.  Deleting the number
+  deletes the note.  Shown in page view and in the PDF, saved in .owp, carried
+  to and from Word, ODT and WordPerfect 5.1, and read from WordPerfect 6+
+  files.  LibreOffice puts the endnotes of an ODT or WordPerfect file on a
+  page of their own (its usual endnote page); from Word it prints them right
+  after the text, as OpenWP does.
 * **Graphics** (Graphics > Insert graphic, Ctrl+G): PNG and JPEG are stored
   as they are, GIF and BMP are converted to PNG.  A picture is a [Graphic]
   code followed by one object character, so it is a single position that the
@@ -728,8 +735,8 @@ On Windows without the shell scripts, the equivalent for the tests is
   footnotes (with the page number in a header or footer), and the common accented, typographic, Greek,
   Hebrew and Cyrillic characters.  On import, [Center], flush-right and
   [Indent] codes at the start of a line become alignment and indent codes;
-  endnotes are read as footnotes; graphics are skipped.  LibreOffice reads the
-  written headers, footers and footnotes but leaves out the page number.  `tests/wpd_lo_check.sh`
+  graphics are skipped.  LibreOffice reads the written headers, footers,
+  footnotes and endnotes but leaves out the page number.  `tests/wpd_lo_check.sh`
   checks the output against LibreOffice's WordPerfect import.
 * **WordPerfect 6 and later** (opened the same way): carries text, bold,
   italic, underline, relative sizes, font face and point size, line spacing,
@@ -775,7 +782,7 @@ pages), written where they change; a PAGE field in them becomes [Page Number],
 and a header or footer paragraph holding only one becomes the page numbering,
 in the section's number style and with its restart.  First-page headers are
 not read, and paragraph styles inside headers and notes arrive as codes.
-Footnotes and endnotes become footnotes.  Word chooses odd and even headers by
+Footnotes and endnotes are kept apart.  Word chooses odd and even headers by
 the page number, OpenWP by the page itself: after a restart on an even page
 the two disagree, and the imported file keeps Word's choice.
 
@@ -798,7 +805,7 @@ shipping label): the words matched LibreOffice's reading except for the
 paragraph numbers, where LibreOffice's own renumbering was wrong and ours
 matched WordPerfect's.  Headers, footers and footnotes are read (page numbers
 in headers and footers become [Page Number] codes; endnotes come in as
-footnotes; watermarks are skipped); in the samples the running headers and the
+endnotes; watermarks are skipped); in the samples the running headers and the
 footer matched what LibreOffice shows.  None of the sample files had
 footnotes, so the footnote import was tried only on files built in the tests.
 Not read from WordPerfect 6+ files: comments, graphics and text boxes, label
@@ -820,8 +827,9 @@ There is no ruler: tabs are set only with the [Tab Set] code.  No parallel colum
 keep-with-next or direct printing yet (use PDF export and print the PDF).
 Headers, footers and footnotes: they show only in page view (not in draft view
 or on label sheets); a footnote is never split across pages, and one too long
-for any page runs past the foot; endnotes are not there yet (read ones
-become footnotes); a first-page header or footer with text of its own in a
+for any page runs past the foot, and the same goes for an endnote; endnotes
+always go at the end of the document (there is no endnote placement code),
+and their numbers are always i, ii, iii; a first-page header or footer with text of its own in a
 Word or ODT file is left out (the others are used on that page too); a
 [Page Number] code in the body shows "#" (WordPerfect 5.1 export leaves
 that one out).  On screen the text is drawn in whole pixels, so sizes
@@ -852,7 +860,7 @@ codes keeps them as unknown elements and writes them back unchanged.
 
 ## Not yet implemented
 
-Tables, parallel columns, text wrapped around graphics, named styles, endnotes, headers, footers, page numbers, footnotes and columns in WordPerfect export,
+Tables, parallel columns, text wrapped around graphics, named styles, page numbers and columns in WordPerfect export,
 lists as real lists in exported ODT and Word files (they are written as text),
 paragraph numbers in WordPerfect files as `LIST` codes,
 a special-character picker.  Input methods (composing accents, CJK) go through

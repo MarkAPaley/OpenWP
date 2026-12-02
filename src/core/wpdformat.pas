@@ -27,7 +27,7 @@ unit wpdformat;
       bring their newspaper columns in (see Wp6Format).
     * Headers, footers and footnotes both ways ([Header A] .. [Footer B]
       with their occurrence, after libwpd's WP5HeaderFooterGroup and
-      WP5FootnoteEndnoteGroup); endnotes are read as footnotes.  Their text
+      WP5FootnoteEndnoteGroup), endnotes too.  Their text
       is written as WordPerfect keeps it inside the code, with ^B for the page
       number in a header or footer.  LibreOffice (libwpd) reads them all
       back but skips ^B, so its headers show no page number.
@@ -111,6 +111,7 @@ const
     after the first (0) and 2 * (that + 1) + 9 more. }
   HFTextAt = 18;
   NoteTextAt = 15;
+  EndnoteTextAt = 7;            { flags, number, 4 bytes, then the text }
   PageNumberChar = $02;   { ^B: the page number, in a header or footer }
 
   AttrExtraLarge = 0;   { 1 very large, 2 large, 3 small: not used }
@@ -165,6 +166,7 @@ type
     FTblCols, FTblCol: Integer;
     FSub: Boolean;                { the text of a header, footer or note }
     FNoteNumber: Integer;
+    FEndNumber: Integer;
     procedure PutByte(AValue: Integer);
     function SubDocumentBytes(AContent: TDocument): TBytes;
     procedure WriteHeaderFooter(E: THeaderFooterElement);
@@ -782,24 +784,37 @@ begin
 end;
 
 { [Footnote]: flags (0: the number is a number), the note's number, no
-  further pages, 11 bytes, the text.  The object character after the code,
-  where the number is drawn, is not written (PutCodePoint drops U+FFFC). }
+  further pages, 11 bytes, the text.  [Endnote] (subgroup 1): flags, number,
+  4 bytes, the text.  The object character after the code, where the number
+  is drawn, is not written (PutCodePoint drops U+FFFC). }
 procedure TWpdWriter.WriteFootnote(E: TFootnoteElement);
 var
   Text, D: TBytes;
+  At, N: Integer;
 begin
-  Inc(FNoteNumber);
+  if E.Endnote then
+  begin
+    Inc(FEndNumber);
+    N := FEndNumber;
+    At := EndnoteTextAt;
+  end
+  else
+  begin
+    Inc(FNoteNumber);
+    N := FNoteNumber;
+    At := NoteTextAt;
+  end;
   Text := SubDocumentBytes(E.Content);
-  if NoteTextAt + Length(Text) + 4 > $FFFF then
+  if At + Length(Text) + 4 > $FFFF then
     Exit;
   D := nil;
-  SetLength(D, NoteTextAt + Length(Text));
-  FillChar(D[0], NoteTextAt, 0);
-  D[1] := FNoteNumber and $FF;
-  D[2] := (FNoteNumber shr 8) and $FF;
+  SetLength(D, At + Length(Text));
+  FillChar(D[0], At, 0);
+  D[1] := N and $FF;
+  D[2] := (N shr 8) and $FF;
   if Length(Text) > 0 then
-    Move(Text[0], D[NoteTextAt], Length(Text));
-  PutGroup(GrpNote, 0, D);
+    Move(Text[0], D[At], Length(Text));
+  PutGroup(GrpNote, Ord(E.Endnote), D);
 end;
 
 procedure TWpdWriter.Run;
@@ -1588,7 +1603,7 @@ begin
   end;
 end;
 
-{ A footnote, or an endnote read as one (libwpd's WP5FootnoteEndnoteGroup):
+{ A footnote or an endnote (libwpd's WP5FootnoteEndnoteGroup):
   flags and number (3 bytes); a footnote then has the count of further pages
   it runs on, 2 * (that + 1) + 9 bytes, an endnote 4 bytes; then the text.
   The number is drawn by OpenWP at the object character after the code. }
@@ -1602,14 +1617,14 @@ begin
   if ASub = 0 then
     At := 4 + 2 * (U8(ADataStart + 3) + 1) + 9
   else
-    At := 7;
+    At := EndnoteTextAt;
   Content := ReadSubDocument(ADataStart + At, ADataLen - At);
   if Content = nil then
     Content := NewContentDocument(FDoc.Defaults);
   FlushText;
   OpenParagraph;
   EmitFormatting;
-  FDoc.AppendElement(FPar, TFootnoteElement.Create(Content));
+  FDoc.AppendElement(FPar, TFootnoteElement.Create(Content, ASub = 1));
   FDoc.AppendText(FPar, WideChar($FFFC));
 end;
 

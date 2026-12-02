@@ -321,8 +321,8 @@ for Header A, Header B, Footer A, Footer B: 7 bytes, the occurrence byte (1
 every page, 2 odd, 4 even, 0 discontinue), 10 bytes, then the text.  Group
 0xD6, sub 0 footnote: flags (0x80: the number is a letter), the number
 (U16), the count of further pages the note runs on, 2 * (count + 1) + 9
-bytes, the text; sub 1 endnote: flags, number, 4 bytes, the text (read as a
-footnote).  The text is an ordinary 5.x body with no file header, ending
+bytes, the text; sub 1 endnote: flags, number, 4 bytes, the text (an
+[Endnote] both ways since 2026-12-02).  The text is an ordinary 5.x body with no file header, ending
 without a hard return; ^B (0x02) in it is the page number.  It is written by
 a nested `TWpdWriter` (FSub) that starts from the page, margins, alignment,
 spacing and tabs as they are, so it writes only what the text changes, and
@@ -495,7 +495,7 @@ first shown (found by testing: the window grew 4% per start at 100 dpi).
 * Indent markers in a ruler (read-only display, if at all: tabs stay in the
   Tab Set code by design).
 * Direct printing through the same layout (PDF export is done).
-* Endnotes and page numbering options.
+* Page numbering options; endnote placement and number styles.
 * Fill a sheet with copies of one label; pictures in ODT and as floating boxes.
 * Word-wise movement and selection, find and replace, grapheme-aware movement.
 * Shaping through a library (HarfBuzz or Pango) and a split caret.
@@ -1102,6 +1102,40 @@ it knows pages only from WordPerfect's own page codes, and OpenWP writes no
 soft page breaks: a suppressed header is gone up to the next hard page
 break.  A title page that ends in a hard page break comes out right
 (checked: no header on page 1, the header from page 2).
+
+## Endnotes (2026-12-02)
+
+An endnote is the footnote element with `Endnote` set (`TFootnoteElement.
+Create(AContent, True)`), so everything that walks note content (spelling,
+document info, media, the editor's note commands) takes both.  Its label is
+`ENDNOTE`; .owp writes `<endnote>` instead of `<footnote>`.  Insert >
+Endnote... uses the note window; Insert > Edit note edits either kind.
+
+Layout: `AddSegment` numbers endnotes with their own counter (`FEndNo`, in
+the cache entry as `StartEnd`/`EndEnd` like the footnote numbers), drawn
+i, ii, iii; `AddNote` files them in `TLayoutParagraph.EndNotes`, so they take
+no room at the foot.  After the body is placed, `PlaceEndnotes` carries on
+from the final page state: below the last line (columns: the longest), above
+the last page's footnotes and footer, a blank line first (`EndnoteGapPt`),
+4 pt between notes; a note that does not fit starts a new page made with
+`StateNewPage`, so pending header codes and suppress codes apply as on any
+page; the page is appended to `FGeoms`, `FPages` and `FPageNums` (numbered on
+from the last).  A note is never split.  `PageDecor` draws the endnotes
+placed on the page (`FEnds`) with their marks, before the footnotes;
+`NoteBlock` builds both kinds of block.  Pages past the body have no lines;
+a click there puts the caret at the end of the text.
+
+Formats: ODT `text:note-class="endnote"` (ids `edn`, citation in roman) and
+`text:notes-configuration` for both classes in styles.xml; Word
+`word/endnotes.xml` with its own separators, `w:endnoteReference`, and
+`w:endnotePr` (docEnd, lowerRoman) in settings; WordPerfect 5.1 note group
+sub 1 both ways; WordPerfect 6 note group sub 2 is read as one.  Checked
+with LibreOffice: our three formats print i and ii with the right texts,
+and LibreOffice's own .docx and .odt of them, and its .odt of our .wpd,
+come back with endnotes and footnotes apart.
+
+Found on the way, not changed: a line holding nothing but a note mark gets
+no height (a mark that wraps past the right margin sits on an empty line).
 
 ## Spelling (2026-11-29)
 

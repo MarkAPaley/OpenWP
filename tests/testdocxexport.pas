@@ -654,9 +654,17 @@ begin
     D.AppendText(C.AppendParagraph, 'Second');
     D.AppendElement(P, TFootnoteElement.Create(C));
     D.AppendText(P, Obj + ' after');
+    C := NewContentDocument(D.Defaults);
+    D.AppendText(C.Paragraphs[0], 'Late note');
+    D.AppendElement(P, TFootnoteElement.Create(C, True));
+    D.AppendText(P, Obj);
     R := Through(D);
     try
-      AssertU('text', 'Body' + Obj + ' after', R.Paragraphs[0].PlainText);
+      AssertU('text', 'Body' + Obj + ' after' + Obj, R.Paragraphs[0].PlainText);
+      N := TFootnoteElement(FindCode(R.Paragraphs[0], ikFootnote, 1));
+      AssertTrue('an endnote', (N <> nil) and N.Endnote);
+      AssertU('its text', 'Late note', N.Content.Paragraphs[0].PlainText);
+      AssertFalse('the footnote is not', TFootnoteElement(FindCode(R.Paragraphs[0], ikFootnote)).Endnote);
       H := THeaderFooterElement(FindCode(R.Paragraphs[0], ikHeaderFooter));
       AssertTrue('header A', (H <> nil) and (H.Which = hfHeaderA) and (H.Occurrence = hoEveryPage));
       AssertU('header', 'Head text', H.Content.Paragraphs[0].PlainText);

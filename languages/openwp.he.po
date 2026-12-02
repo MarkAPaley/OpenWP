@@ -303,9 +303,13 @@ msgstr "&כותרת עליונה/תחתונה..."
 msgid "&Footnote..."
 msgstr "&הערת שוליים..."
 
+#: uistrings.rsmenuendnote
+msgid "E&ndnote..."
+msgstr "הערת &סיום..."
+
 #: uistrings.rsmenueditfootnote
-msgid "&Edit footnote..."
-msgstr "&עריכת הערת שוליים..."
+msgid "&Edit note (footnote or endnote)..."
+msgstr "&עריכת הערה (שוליים או סיום)..."
 
 #: uistrings.rsmenucolumnbreak
 msgid "&Column break"
@@ -938,12 +942,12 @@ msgid "Pages"
 msgstr "עמודים"
 
 #: uistrings.rsinfofootnotes
-msgid "Footnotes"
-msgstr "הערות שוליים"
+msgid "Footnotes and endnotes"
+msgstr "הערות שוליים והערות סיום"
 
 #: uistrings.rsinfowordsinfootnotes
-msgid "Words in footnotes"
-msgstr "מילים בהערות שוליים"
+msgid "Words in notes"
+msgstr "מילים בהערות"
 
 #: uistrings.rsinfoinselection
 msgid "In the selection:"
@@ -1595,6 +1599,10 @@ msgstr "%s מופסקת כאן; מחקו את הקוד כדי להדפיס או�
 msgid "Footnote"
 msgstr "הערת שוליים"
 
+#: uistrings.rsendnote
+msgid "Endnote"
+msgstr "הערת סיום"
+
 #: uistrings.rsheaderfooter
 msgid "Header/Footer"
 msgstr "כותרת עליונה/תחתונה"
@@ -1630,8 +1638,8 @@ msgid "Create"
 msgstr "יצירה"
 
 #: uistrings.rsnofootnotehere
-msgid "There is no footnote in this paragraph."
-msgstr "אין הערת שוליים בפסקה הזו."
+msgid "There is no footnote or endnote in this paragraph."
+msgstr "אין הערת שוליים או הערת סיום בפסקה זו."
 
 #: uistrings.rschangecode
 msgctxt "uistrings.rschangecode"
@@ -2187,6 +2195,10 @@ msgstr "הוספת תמונה"
 #: corestrings.rsundoinsertfootnote
 msgid "Insert footnote"
 msgstr "הוספת הערת שוליים"
+
+#: corestrings.rsundoinsertendnote
+msgid "Insert endnote"
+msgstr "הוספת הערת סיום"
 
 #: corestrings.rsundoinsertpagenumber
 msgid "Insert page number"

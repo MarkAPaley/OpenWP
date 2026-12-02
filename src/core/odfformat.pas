@@ -27,8 +27,9 @@ unit OdfFormat;
   OpenWP; one with only a page number sits in the middle of the margin.
   Their paragraph and text styles are written to styles.xml.  Pictures in
   them are left out.
-  Footnotes become text:note elements at the character OpenWP draws the
-  number at, numbered in order, with the note's text (pictures left out).
+  Footnotes and endnotes become text:note elements at the character OpenWP
+  draws the number at, numbered in order (endnotes i, ii, iii), with the
+  note's text (pictures left out).
   Pictures are stored once each under Pictures/ and drawn as frames: a
   paragraph-anchored picture as a character in the line, a page-anchored one
   anchored to its paragraph but placed on the page's text area, behind the
@@ -164,6 +165,7 @@ type
     FPendingNote: TFootnoteElement;   { ... or this footnote's number }
     FInNote: Boolean;                 { writing a note's text (styles stay in content.xml) }
     FNoteCount: Integer;
+    FEndnoteCount: Integer;
     FNumFormat: UnicodeString;        { style:num-format of page numbers being written }
     FPrevSetup: TPageSetup;
     FHaveSetup: Boolean;
@@ -1175,16 +1177,27 @@ begin
   end;
 end;
 
-{ A footnote in the text: its number and its text. }
+{ A footnote or endnote in the text: its number and its text. }
 function TOdfExporter.NoteXml(ANote: TFootnoteElement): UnicodeString;
 var
   N: UnicodeString;
 begin
-  Inc(FNoteCount);
-  N := UnicodeString(IntToStr(FNoteCount));
-  Result := '<text:note text:id="ftn' + N + '" text:note-class="footnote">' +
-    '<text:note-citation>' + N + '</text:note-citation><text:note-body>' +
-    ContentParasXml(ANote.Content, True) + '</text:note-body></text:note>';
+  if ANote.Endnote then
+  begin
+    Inc(FEndnoteCount);
+    N := UnicodeString(IntToStr(FEndnoteCount));
+    Result := '<text:note text:id="edn' + N + '" text:note-class="endnote">' +
+      '<text:note-citation>' + FormatPageNumber(FEndnoteCount, psLowerRoman) + '</text:note-citation>';
+  end
+  else
+  begin
+    Inc(FNoteCount);
+    N := UnicodeString(IntToStr(FNoteCount));
+    Result := '<text:note text:id="ftn' + N + '" text:note-class="footnote">' +
+      '<text:note-citation>' + N + '</text:note-citation>';
+  end;
+  Result := Result + '<text:note-body>' + ContentParasXml(ANote.Content, True) +
+    '</text:note-body></text:note>';
 end;
 
 { A header's (or footer's) content for a look: the texts and the page
@@ -1352,7 +1365,12 @@ begin
     { The parent of the frames that hold a footnote's tables. }
     SB.Append(UnicodeString('<style:style style:name="Frame" style:family="graphic">' +
       '<style:graphic-properties draw:fill="none" fo:border="none" fo:padding="0pt"/>' +
-      '</style:style></office:styles>'));
+      '</style:style>' +
+      { Notes numbered as OpenWP numbers them. }
+      '<text:notes-configuration text:note-class="footnote" style:num-format="1" ' +
+      'text:start-value="0" text:footnotes-position="page" text:start-numbering-at="document"/>' +
+      '<text:notes-configuration text:note-class="endnote" style:num-format="i" ' +
+      'text:start-value="0"/></office:styles>'));
     SB.Append(UnicodeString('<office:automatic-styles>'));
     { The styles of header and footer text, and of the page number. }
     for I := 0 to FHTextSigs.Count - 1 do
@@ -2694,8 +2712,8 @@ begin
             CollectInline(E, AProps)      { a link around a frame }
           else if Name = 'text:note' then
           begin
-            { A footnote (an endnote too, read as one): its body's text; the
-              citation is drawn by OpenWP. }
+            { A footnote or an endnote: its body's text; the citation is
+              drawn by OpenWP. }
             D := E.FirstChild;
             while (D <> nil) and not ((D.NodeType = ELEMENT_NODE) and (D.NodeName = 'text:note-body')) do
               D := D.NextSibling;
@@ -2709,7 +2727,8 @@ begin
               AddRun(WideChar($FFFC), False, FRuns[FRunCount - 1].Props)
             else
               AddRun(WideChar($FFFC), False, AProps);
-            FRuns[FRunCount - 1].Code := TFootnoteElement.Create(Content);
+            FRuns[FRunCount - 1].Code := TFootnoteElement.Create(Content,
+              E.GetAttribute('text:note-class') = 'endnote');
             FPrevSpace := False;
           end
           else if (Name = 'text:page-number') and FSub then

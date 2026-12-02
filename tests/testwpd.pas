@@ -919,10 +919,18 @@ begin
     D.AppendElement(P, THeaderFooterElement.Create(hfFooterB, hoOddPages, C));
     D.AppendElement(P, THeaderFooterElement.Create(hfHeaderB, hoDiscontinue, nil));
     D.AppendText(P, 'End');
+    { And an endnote. }
+    C := NewContentDocument(D.Defaults);
+    D.AppendText(C.Paragraphs[0], 'Late note');
+    D.AppendElement(P, TFootnoteElement.Create(C, True));
+    D.AppendText(P, WideChar($FFFC));
     R := Through(D, Lost);
     try
       AssertEquals(0, Lost);
-      AssertU('text', 'Body' + WideChar($FFFC) + ' after'#10'End', Plain(R));
+      AssertU('text', 'Body' + WideChar($FFFC) + ' after'#10'End' + WideChar($FFFC), Plain(R));
+      N := TFootnoteElement(FindKind(R.Paragraphs[1], ikFootnote));
+      AssertTrue('an endnote', (N <> nil) and N.Endnote);
+      AssertU('its text', 'Late note', Plain(N.Content));
       AssertEquals(Dump(D), Dump(R));
       AssertInvariants('read', R);
       H := THeaderFooterElement(FindKind(R.Paragraphs[0], ikHeaderFooter));
@@ -1004,6 +1012,8 @@ begin
         Break;
       end;
     AssertTrue('endnote', (N <> nil) and (N <> FindKind(D.Paragraphs[0], ikFootnote)));
+    AssertTrue('read as one', N.Endnote);
+    AssertFalse('the footnote is not', TFootnoteElement(FindKind(D.Paragraphs[0], ikFootnote)).Endnote);
     AssertU('endnote text', 'End'#10'note', Plain(N.Content));
     AssertInvariants('read', D);
   finally

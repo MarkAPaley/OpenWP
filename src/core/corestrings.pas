@@ -27,6 +27,7 @@ resourcestring
   rsUndoPageNumbering = 'Page numbering';
   rsUndoInsertGraphic = 'Insert graphic';
   rsUndoInsertFootnote = 'Insert footnote';
+  rsUndoInsertEndnote = 'Insert endnote';
   rsUndoInsertPageNumber = 'Insert page number';
   rsUndoPageBreak = 'Page break';
   rsUndoColumnBreak = 'Column break';

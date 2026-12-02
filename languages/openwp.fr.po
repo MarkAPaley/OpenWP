@@ -303,9 +303,13 @@ msgstr "&En-tête/pied de page..."
 msgid "&Footnote..."
 msgstr "&Note de bas de page..."
 
+#: uistrings.rsmenuendnote
+msgid "E&ndnote..."
+msgstr "Note de &fin..."
+
 #: uistrings.rsmenueditfootnote
-msgid "&Edit footnote..."
-msgstr "&Modifier la note de bas de page..."
+msgid "&Edit note (footnote or endnote)..."
+msgstr "&Modifier la note (de bas de page ou de fin)..."
 
 #: uistrings.rsmenucolumnbreak
 msgid "&Column break"
@@ -938,12 +942,12 @@ msgid "Pages"
 msgstr "Pages"
 
 #: uistrings.rsinfofootnotes
-msgid "Footnotes"
-msgstr "Notes de bas de page"
+msgid "Footnotes and endnotes"
+msgstr "Notes de bas de page et de fin"
 
 #: uistrings.rsinfowordsinfootnotes
-msgid "Words in footnotes"
-msgstr "Mots dans les notes de bas de page"
+msgid "Words in notes"
+msgstr "Mots dans les notes"
 
 #: uistrings.rsinfoinselection
 msgid "In the selection:"
@@ -1595,6 +1599,10 @@ msgstr "%s est interrompu ici ; supprimez le code pour l'imprimer à nouveau."
 msgid "Footnote"
 msgstr "Note de bas de page"
 
+#: uistrings.rsendnote
+msgid "Endnote"
+msgstr "Note de fin"
+
 #: uistrings.rsheaderfooter
 msgid "Header/Footer"
 msgstr "En-tête/pied de page"
@@ -1630,8 +1638,8 @@ msgid "Create"
 msgstr "Créer"
 
 #: uistrings.rsnofootnotehere
-msgid "There is no footnote in this paragraph."
-msgstr "Il n'y a pas de note de bas de page dans ce paragraphe."
+msgid "There is no footnote or endnote in this paragraph."
+msgstr "Ce paragraphe n’a ni note de bas de page ni note de fin."
 
 #: uistrings.rschangecode
 msgctxt "uistrings.rschangecode"
@@ -2187,6 +2195,10 @@ msgstr "Insertion d'image"
 #: corestrings.rsundoinsertfootnote
 msgid "Insert footnote"
 msgstr "Insertion de note de bas de page"
+
+#: corestrings.rsundoinsertendnote
+msgid "Insert endnote"
+msgstr "Insertion de note de fin"
 
 #: corestrings.rsundoinsertpagenumber
 msgid "Insert page number"

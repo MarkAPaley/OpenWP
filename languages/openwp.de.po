@@ -303,9 +303,13 @@ msgstr "&Kopf-/Fußzeile..."
 msgid "&Footnote..."
 msgstr "&Fußnote..."
 
+#: uistrings.rsmenuendnote
+msgid "E&ndnote..."
+msgstr "&Endnote..."
+
 #: uistrings.rsmenueditfootnote
-msgid "&Edit footnote..."
-msgstr "Fußnote &bearbeiten..."
+msgid "&Edit note (footnote or endnote)..."
+msgstr "Notiz &bearbeiten (Fuß- oder Endnote)..."
 
 #: uistrings.rsmenucolumnbreak
 msgid "&Column break"
@@ -938,12 +942,12 @@ msgid "Pages"
 msgstr "Seiten"
 
 #: uistrings.rsinfofootnotes
-msgid "Footnotes"
-msgstr "Fußnoten"
+msgid "Footnotes and endnotes"
+msgstr "Fuß- und Endnoten"
 
 #: uistrings.rsinfowordsinfootnotes
-msgid "Words in footnotes"
-msgstr "Wörter in Fußnoten"
+msgid "Words in notes"
+msgstr "Wörter in Fuß- und Endnoten"
 
 #: uistrings.rsinfoinselection
 msgid "In the selection:"
@@ -1595,6 +1599,10 @@ msgstr "%s endet hier; löschen Sie den Code, um sie wieder zu drucken."
 msgid "Footnote"
 msgstr "Fußnote"
 
+#: uistrings.rsendnote
+msgid "Endnote"
+msgstr "Endnote"
+
 #: uistrings.rsheaderfooter
 msgid "Header/Footer"
 msgstr "Kopf-/Fußzeile"
@@ -1630,8 +1638,8 @@ msgid "Create"
 msgstr "Erstellen"
 
 #: uistrings.rsnofootnotehere
-msgid "There is no footnote in this paragraph."
-msgstr "In diesem Absatz ist keine Fußnote."
+msgid "There is no footnote or endnote in this paragraph."
+msgstr "In diesem Absatz ist keine Fuß- oder Endnote."
 
 #: uistrings.rschangecode
 msgctxt "uistrings.rschangecode"
@@ -2187,6 +2195,10 @@ msgstr "Grafik einfügen"
 #: corestrings.rsundoinsertfootnote
 msgid "Insert footnote"
 msgstr "Fußnote einfügen"
+
+#: corestrings.rsundoinsertendnote
+msgid "Insert endnote"
+msgstr "Endnote einfügen"
 
 #: corestrings.rsundoinsertpagenumber
 msgid "Insert page number"
