@@ -441,6 +441,41 @@ works out N from the layout: the label must sit on one logical page P (a
 label that overflows is refused), and N = cells - 1 - P mod cells; the last
 label of a sheet gets a message instead.
 
+## Floating pictures (2026-12-02, stage 1)
+
+`TImagePlacement.Anchor = iaFloat` with `HPos` left or right
+(`FloatPlacement`); .owp `anchor="float" hpos=`.  Sizing (`AddFloat` in
+`BuildParagraph`, and `PictureFrameSize` for exporters): width "fit" is
+`FloatFitShare` (40%) of the column, at most `FloatMaxShare` (75%), height
+in proportion, never taller than the page's text area.  The object character
+is a zero-size segment like a page picture's.
+
+Wrapping is done while lines are built, without knowing pages: the layout
+carries a `TFloatCarry` (per side: Bottom, measured from where the next
+paragraph's first line starts, and Width, box plus `FloatGapPt`) from
+paragraph to paragraph, lowered by each paragraph's space before, height,
+space after and the paragraph gap.  A float in a paragraph is stacked at its
+side's current Bottom (0 when free) and raises it.  `LeftEdgeFor` /
+`RightEdgeFor` keep Width clear for a line whose top (the heights of the
+lines before it) is above Bottom.  The carry is part of the cache key
+(`StartFloat`/`EndFloat`), so adding or moving a float re-lays the
+paragraphs it reaches.  A table paragraph clears the carry, as does a hard
+page or column break at a paragraph's end.
+
+Placement keeps it whole: a paragraph with floats whose reach (top + height)
+does not fit in what is left of the column starts in the next one, when it
+fits on a page at all.  This is what makes building lines without pages
+safe: the lines beside a picture land on its page.  `TPageState.FloatBottom`
+(page Y below the floats in the column being filled, reset by a new page or
+column, compared in `PageStateEquals`) moves a table row or an endnote run
+below them.  `FloatObjects(Page)` returns the boxes like `PageObjects`
+(relative to the text area, at the first line's column); the view draws
+them in page and draft view, the PDF with the page pictures.
+
+Known limits: block protect or widow control moving a paragraph beside a
+float onto the next page leaves its lines narrowed there; the picture is
+not drawn in the reveal pane; Word/ODT export puts it in line (stage 2).
+
 ## Grapheme clusters (2026-12-02)
 
 `Graphemes` decides cluster boundaries over code points, 0 standing for a
@@ -521,7 +556,8 @@ first shown (found by testing: the window grew 4% per start at 100 dpi).
 (Brought up to date 2026-12-02.  Done since this list began: direct
 printing, page numbering options, find and replace, word-wise movement and
 selection, inline pictures in ODT both ways.)
-* Pictures as floating boxes (they are inline only).
+* Floating pictures in Word and ODT files (stage 2: wrapped frames both
+  ways; they are exported in line for now).
 * Shaping through a library (HarfBuzz or Pango) and a split caret.
 * Indent markers in a ruler (read-only display, if at all: tabs stay in the
   Tab Set code by design).

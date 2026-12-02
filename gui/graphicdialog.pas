@@ -1,8 +1,10 @@
 unit GraphicDialog;
 
-{ The Graphic Properties dialog: what a picture is attached to (its paragraph
-  or its page), how big it is, and, for a page-anchored picture, where on the
-  page's text area it sits.  Built in code, so it needs no form resource. }
+{ The Graphic Properties dialog: what a picture is attached to (its line of
+  text, a margin with the text wrapping beside it, or its page), how big it
+  is, and where it sits: the side for a floating picture, the place on the
+  page's text area for a page-anchored one.  Built in code, so it needs no
+  form resource. }
 
 {$I defines.inc}
 
@@ -20,14 +22,14 @@ function AskGraphic(const AName: string; var AWidth: Double;
 implementation
 
 uses
-  DialogFit;
+  Math, DialogFit;
 
 type
   TGraphicForm = class(TForm)
   private
-    FPage: TRadioButton;
-    FHBox, FVBox: TComboBox;
-    FHLabel, FVLabel: TLabel;
+    FPage, FFloat: TRadioButton;
+    FHBox, FVBox, FSideBox: TComboBox;
+    FHLabel, FVLabel, FSideLabel: TLabel;
     procedure AnchorChanged(Sender: TObject);
   end;
 
@@ -37,6 +39,8 @@ begin
   FVBox.Enabled := FPage.Checked;
   FHLabel.Enabled := FPage.Checked;
   FVLabel.Enabled := FPage.Checked;
+  FSideBox.Enabled := FFloat.Checked;
+  FSideLabel.Enabled := FFloat.Checked;
 end;
 
 function AskGraphic(const AName: string; var AWidth: Double;
@@ -49,6 +53,7 @@ var
   Ok, Cancel: TButton;
   Value: Double;
   Txt: string;
+  Inner: Integer;
 begin
   Result := False;
   F := TGraphicForm.CreateNew(nil);
@@ -56,30 +61,52 @@ begin
     F.Caption := rsGraphicProperties;
     F.BorderStyle := bsDialog;
     F.Position := poScreenCenter;
-    F.ClientWidth := 460;
+    { Wide enough for the longest choice (measured: translations differ). }
+    F.ClientWidth := Max(460, 24 + 36 + Max(F.Canvas.TextWidth(rsAnchorParagraph),
+      Max(F.Canvas.TextWidth(rsAnchorFloat), F.Canvas.TextWidth(rsAnchorPage))));
+    Inner := F.ClientWidth - 24;
 
     Lbl := TLabel.Create(F);
     Lbl.Parent := F;
     Lbl.Caption := Format(rsGraphicName, [AName]);
     Lbl.AutoSize := False;
-    Lbl.SetBounds(12, 12, 436, 20);
+    Lbl.SetBounds(12, 12, Inner, 20);
 
     Para := TRadioButton.Create(F);
     Para.Parent := F;
     Para.Caption := rsAnchorParagraph;
-    Para.SetBounds(12, 40, 436, 22);
+    Para.SetBounds(12, 40, Inner, 22);
+
+    F.FFloat := TRadioButton.Create(F);
+    F.FFloat.Parent := F;
+    F.FFloat.Caption := rsAnchorFloat;
+    F.FFloat.SetBounds(12, 66, Inner, 22);
+    F.FSideLabel := TLabel.Create(F);
+    F.FSideLabel.Parent := F;
+    F.FSideLabel.Caption := rsFloatSide;
+    F.FSideLabel.SetBounds(36, 102, 150, 20);
+    F.FSideBox := TComboBox.Create(F);
+    F.FSideBox.Parent := F;
+    F.FSideBox.Style := csDropDownList;
+    F.FSideBox.Items.Add(rsPosLeft);
+    F.FSideBox.Items.Add(rsPosRight);
+    F.FSideBox.ItemIndex := Ord(APlace.HPos = ihRight);
+    F.FSideBox.SetBounds(200, 98, 140, 28);
+
     F.FPage := TRadioButton.Create(F);
     F.FPage.Parent := F;
     F.FPage.Caption := rsAnchorPage;
-    F.FPage.SetBounds(12, 66, 436, 22);
+    F.FPage.SetBounds(12, 138, Inner, 22);
     F.FPage.Checked := APlace.Anchor = iaPage;
-    Para.Checked := APlace.Anchor <> iaPage;
+    F.FFloat.Checked := APlace.Anchor = iaFloat;
+    Para.Checked := APlace.Anchor = iaParagraph;
     F.FPage.OnChange := @F.AnchorChanged;
+    F.FFloat.OnChange := @F.AnchorChanged;
 
     F.FHLabel := TLabel.Create(F);
     F.FHLabel.Parent := F;
     F.FHLabel.Caption := rsHorizontalPosition;
-    F.FHLabel.SetBounds(36, 102, 150, 20);
+    F.FHLabel.SetBounds(36, 174, 150, 20);
     F.FHBox := TComboBox.Create(F);
     F.FHBox.Parent := F;
     F.FHBox.Style := csDropDownList;
@@ -87,12 +114,12 @@ begin
     F.FHBox.Items.Add(rsPosCenter);
     F.FHBox.Items.Add(rsPosRight);
     F.FHBox.ItemIndex := Ord(APlace.HPos);
-    F.FHBox.SetBounds(200, 98, 140, 28);
+    F.FHBox.SetBounds(200, 170, 140, 28);
 
     F.FVLabel := TLabel.Create(F);
     F.FVLabel.Parent := F;
     F.FVLabel.Caption := rsVerticalPosition;
-    F.FVLabel.SetBounds(36, 138, 150, 20);
+    F.FVLabel.SetBounds(36, 210, 150, 20);
     F.FVBox := TComboBox.Create(F);
     F.FVBox.Parent := F;
     F.FVBox.Style := csDropDownList;
@@ -100,15 +127,15 @@ begin
     F.FVBox.Items.Add(rsPosMiddle);
     F.FVBox.Items.Add(rsPosBottom);
     F.FVBox.ItemIndex := Ord(APlace.VPos);
-    F.FVBox.SetBounds(200, 134, 140, 28);
+    F.FVBox.SetBounds(200, 206, 140, 28);
 
     Lbl := TLabel.Create(F);
     Lbl.Parent := F;
     Lbl.Caption := rsWidth;
-    Lbl.SetBounds(12, 182, 150, 20);
+    Lbl.SetBounds(12, 254, 150, 20);
     Width := TEdit.Create(F);
     Width.Parent := F;
-    Width.SetBounds(200, 178, 140, 28);
+    Width.SetBounds(200, 250, 140, 28);
     if AWidth <= 0 then
       Width.Text := 'fit'
     else
@@ -118,20 +145,20 @@ begin
     Hint.Caption := rsGraphicWidthHelp;
     Hint.AutoSize := False;
     Hint.WordWrap := True;
-    Hint.SetBounds(12, 214, 436, 84);
+    Hint.SetBounds(12, 286, Inner, 84);
 
     Ok := TButton.Create(F);
     Ok.Parent := F;
     Ok.Caption := rsOK;
     Ok.Default := True;
-    Ok.SetBounds(F.ClientWidth - 180, 310, 80, 28);
+    Ok.SetBounds(F.ClientWidth - 180, 382, 80, 28);
     Cancel := TButton.Create(F);
     Cancel.Parent := F;
     Cancel.Caption := rsCancel;
     Cancel.ModalResult := mrCancel;
     Cancel.Cancel := True;
-    Cancel.SetBounds(F.ClientWidth - 92, 310, 80, 28);
-    F.ClientHeight := 352;
+    Cancel.SetBounds(F.ClientWidth - 92, 382, 80, 28);
+    F.ClientHeight := 424;
     F.AnchorChanged(nil);
     F.ActiveControl := Width;
     Width.SelectAll;
@@ -153,6 +180,13 @@ begin
       AWidth := Value;
       if F.FPage.Checked then
         APlace := PagePlacement(TImageHPos(F.FHBox.ItemIndex), TImageVPos(F.FVBox.ItemIndex))
+      else if F.FFloat.Checked then
+      begin
+        if F.FSideBox.ItemIndex = 1 then
+          APlace := FloatPlacement(ihRight)
+        else
+          APlace := FloatPlacement(ihLeft);
+      end
       else
         APlace := InlinePlacement;
       Result := True;

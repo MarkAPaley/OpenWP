@@ -537,7 +537,18 @@ begin
     else
       MaxH := TextH;
   end;
-  if (AState.ImageWidth <= 0) or (AState.ImageWidth > Avail) then
+  if AState.ImagePlace.Anchor = iaFloat then
+  begin
+    { As the layout sizes a floating picture. }
+    if AState.ImageWidth <= 0 then
+      AWidth := TextW * FloatFitShare
+    else
+      AWidth := AState.ImageWidth;
+    if AWidth > TextW * FloatMaxShare then
+      AWidth := TextW * FloatMaxShare;
+    MaxH := TextH;
+  end
+  else if (AState.ImageWidth <= 0) or (AState.ImageWidth > Avail) then
     AWidth := Avail
   else
     AWidth := AState.ImageWidth;

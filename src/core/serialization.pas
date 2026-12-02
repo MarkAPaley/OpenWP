@@ -405,7 +405,10 @@ var
             if TImageElement(E).Placement.Anchor = iaPage then
               SB.Append(UnicodeString(' anchor="page" hpos="' +
                 UnicodeString(ImageHPosName(TImageElement(E).Placement.HPos)) + '" vpos="' +
-                UnicodeString(ImageVPosName(TImageElement(E).Placement.VPos)) + '"'));
+                UnicodeString(ImageVPosName(TImageElement(E).Placement.VPos)) + '"'))
+            else if TImageElement(E).Placement.Anchor = iaFloat then
+              SB.Append(UnicodeString(' anchor="float" hpos="' +
+                UnicodeString(ImageHPosName(TImageElement(E).Placement.HPos)) + '"'));
             SB.Append(UnicodeString('/>'));
             end;
           ikHeaderFooter:
@@ -734,6 +737,13 @@ var
                     if XE.HasAttribute('vpos') and
                       not TryImageVPosFromName(string(UTF8Encode(XE.GetAttribute('vpos'))), Place.VPos) then
                       raise EDocumentFormatError.Create(rsErrInvalidPicturePosition);
+                  end
+                  else if XE.GetAttribute('anchor') = 'float' then
+                  begin
+                    if not TryImageHPosFromName(string(UTF8Encode(XE.GetAttribute('hpos'))), Place.HPos) or
+                      (Place.HPos = ihCenter) then
+                      raise EDocumentFormatError.Create(rsErrInvalidPicturePosition);
+                    Place := FloatPlacement(Place.HPos);
                   end;
                   ADoc.AppendElement(P, TImageElement.CreatePlaced(Img, V, XE.GetAttribute('name'), Place));
                 end

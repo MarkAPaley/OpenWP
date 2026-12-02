@@ -551,6 +551,8 @@ resourcestring
   rsGraphicName = 'Graphic: %s';
   rsAnchorParagraph = 'Anchor to paragraph (in the line of text, taking room there)';
   rsAnchorPage = 'Anchor to page (placed on the page; text runs over it)';
+  rsAnchorFloat = 'Float beside the text (the text wraps around it)';
+  rsFloatSide = 'Side:';
   rsHorizontalPosition = 'Horizontal position:';
   rsPosLeft = 'Left';
   rsPosCenter = 'Center';
@@ -560,7 +562,8 @@ resourcestring
   rsPosMiddle = 'Middle';
   rsPosBottom = 'Bottom';
   rsWidth = 'Width:';
-  rsGraphicWidthHelp = '"fit": a paragraph picture fills the width of the text; a page picture ' +
+  rsGraphicWidthHelp = '"fit": a paragraph picture fills the width of the text; a floating ' +
+    'picture takes 40 percent of it; a page picture ' +
     'is made as large as fits inside the text area of the page (for a label, ' +
     'inside its margin).  Otherwise inches (1.5) or with a unit: 108pt, 3.8cm.';
   rsNotAWidth = 'That is not a width.  Use "fit", or for example 1.5, 1.5", 108pt or 3.8cm.';

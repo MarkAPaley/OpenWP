@@ -264,6 +264,24 @@ type
     TextWidth, TextHeight: Double;
   end;
 
+  { A floating picture of a paragraph: against the left or right edge of
+    its column, Top measured from the top of the paragraph's first line. }
+  TFloatBox = record
+    Image: IWpImage;
+    Right: Boolean;
+    Top, W, H: Double;
+  end;
+
+  { The room floating pictures take on one side, as the text goes on down
+    the page: lines whose top is above Bottom (measured from where the next
+    paragraph's first line will start) keep Width clear on that side. }
+  TFloatSide = record
+    Bottom, Width: Double;
+  end;
+  TFloatCarry = record
+    L, R: TFloatSide;
+  end;
+
   TLayoutParagraph = record
     Top, Height: Double;           { Top: continuous position, no pages }
     SpaceBefore, SpaceAfter: Double;
@@ -298,6 +316,7 @@ type
     HFCodes: array of THFCode;
     PNCodes: array of TPageNumCode;
     Levels: TByteDynArray;         { bidi level of every character }
+    Floats: array of TFloatBox;
     Lines: array of TLayoutLine;
   end;
 
@@ -321,6 +340,7 @@ type
     Top: Double;                   { header room: where the text starts }
     Bottom: Double;                { footer room at the foot }
     NoteH: Double;                 { footnote room used, separator included }
+    FloatBottom: Double;           { below the floating pictures in this column }
   end;
 
   { One cached paragraph.  Internal to the layout, public only so that the
@@ -343,6 +363,7 @@ type
     StartPS, EndPS: TPageState;
     StartNote, EndNote: Integer;   { footnote numbers before and after }
     StartEnd, EndEnd: Integer;     { endnote numbers before and after }
+    StartFloat, EndFloat: TFloatCarry;   { floating pictures' room before and after }
     FootStyle, EndStyle: TPageNumStyle;   { how the notes were numbered }
     StartList, EndList: TListCounters;   { list numbers before and after }
     PageStarts: array of TPageStart;
@@ -375,6 +396,7 @@ type
     FRelaid, FPlaced: Integer;
     FNoteNo: Integer;
     FEndNo: Integer;
+    FFloat: TFloatCarry;
     FEnds: array of record          { endnotes placed after the text }
       Page: Integer;
       Y: Double;
@@ -441,6 +463,9 @@ type
     function PageGeometry(APage: Integer): TPageGeometry;
     { The page-anchored pictures of a page, in the order of the text. }
     function PageObjects(APage: Integer): TPageObjectArray;
+    { The floating pictures of a page (in draft view, page 0), measured like
+      PageObjects. }
+    function FloatObjects(APage: Integer): TPageObjectArray;
     { The ruled lines of the tables on a page. }
     function PageRules(APage: Integer): TRuleArray;
     { Up and Down in a table: the line above or below (ADelta -1 or 1) the
@@ -634,6 +659,30 @@ begin
   Result := (A.ID = B.ID) and (A.Occ = B.Occ) and (Abs(A.Height - B.Height) < 0.001);
 end;
 
+function FloatCarryEquals(const A, B: TFloatCarry): Boolean;
+begin
+  Result := (Abs(A.L.Bottom - B.L.Bottom) < 0.001) and (Abs(A.L.Width - B.L.Width) < 0.001) and
+    (Abs(A.R.Bottom - B.R.Bottom) < 0.001) and (Abs(A.R.Width - B.R.Width) < 0.001);
+end;
+
+{ The text goes AHeight further down: the floats' room shrinks by it. }
+procedure LowerFloats(var C: TFloatCarry; AHeight: Double);
+
+  procedure Side(var F: TFloatSide);
+  begin
+    F.Bottom := F.Bottom - AHeight;
+    if F.Bottom <= 0.001 then
+    begin
+      F.Bottom := 0;
+      F.Width := 0;
+    end;
+  end;
+
+begin
+  Side(C.L);
+  Side(C.R);
+end;
+
 function PageStateEquals(const A, B: TPageState): Boolean;
 var
   K: THeaderFooterKind;
@@ -653,6 +702,8 @@ begin
     (Abs(A.NoteH - B.NoteH) > 0.001)) then
     Exit(False);
   if A.Page <> B.Page then
+    Exit(False);
+  if Abs(A.FloatBottom - B.FloatBottom) > 0.001 then
     Exit(False);
   if A.HasSetup <> B.HasSetup then
     Exit(False);
@@ -1301,6 +1352,36 @@ begin
   end;
 end;
 
+function TDocumentLayout.FloatObjects(APage: Integer): TPageObjectArray;
+var
+  I, K, N: Integer;
+  O: TPageObject;
+begin
+  Result := nil;
+  N := 0;
+  for I := 0 to High(FOrder) do
+    with FOrder[I].Para do
+    begin
+      if (Length(Floats) = 0) or (Length(Lines) = 0) or (Lines[0].Page <> APage) then
+        Continue;
+      for K := 0 to High(Floats) do
+      begin
+        O.Page := APage;
+        O.W := Floats[K].W;
+        O.H := Floats[K].H;
+        O.Image := Floats[K].Image;
+        if Floats[K].Right then
+          O.X := Lines[0].ColX + ColW - O.W
+        else
+          O.X := Lines[0].ColX;
+        O.Y := Lines[0].PageY + Floats[K].Top;
+        SetLength(Result, N + 1);
+        Result[N] := O;
+        Inc(N);
+      end;
+    end;
+end;
+
 { The space before paragraph I + 1 of AOrder, or 0 after the last. }
 function NextBefore(const AOrder: array of TLayoutEntry; I: Integer): Double;
 begin
@@ -1396,6 +1477,7 @@ begin
   FPlaced := 0;
   FNoteNo := 0;
   FEndNo := 0;
+  FFloat := Default(TFloatCarry);
   FEnds := nil;
   Pending := nil;
   ResetListCounters(FListNo);
@@ -1423,7 +1505,8 @@ begin
       (Abs(E.LayoutWidth - FWidth) < 1e-9) and (E.UsePageSetup = FUsePageSetup) and
       (Abs(E.UnitsPerPoint - FUnitsPerPoint) < 1e-9) and
       LayoutStateEquals(E.StartState, State) and (E.StartNote = FNoteNo) and
-      (E.StartEnd = FEndNo) and (E.FootStyle = FDoc.FootnoteStyle) and
+      (E.StartEnd = FEndNo) and FloatCarryEquals(E.StartFloat, FFloat) and
+      (E.FootStyle = FDoc.FootnoteStyle) and
       (E.EndStyle = FDoc.EndnoteStyle) and
       ListCountersEqual(E.StartList, FListNo);
     if Reuse then
@@ -1431,6 +1514,7 @@ begin
       State := E.EndState;
       FNoteNo := E.EndNote;
       FEndNo := E.EndEnd;
+      FFloat := E.EndFloat;
       FListNo := E.EndList;
     end
     else
@@ -1445,11 +1529,13 @@ begin
       E.ClearNotes;
       E.StartNote := FNoteNo;
       E.StartEnd := FEndNo;
+      E.StartFloat := FFloat;
       E.StartList := FListNo;
       BuildParagraph(P, State, E.Para);
       EndParagraph(State);
       E.EndNote := FNoteNo;
       E.EndEnd := FEndNo;
+      E.EndFloat := FFloat;
       E.FootStyle := FDoc.FootnoteStyle;
       E.EndStyle := FDoc.EndnoteStyle;
       E.EndList := FListNo;
@@ -1679,6 +1765,7 @@ begin
     Exit;
   if S.Cols.Count > 1 then
     S.Y := Max(S.Y, S.ColMaxY);
+  S.Y := Max(S.Y, S.FloatBottom);
   S.Cols := NoColumns;
   S.Col := 0;
   if AAppend then
@@ -1769,6 +1856,7 @@ begin
   S.ColTop := S.Top;
   S.ColMaxY := S.Top;
   S.NoteH := 0;
+  S.FloatBottom := 0;
 end;
 
 { The top of the next column, or of the next page after the last one. }
@@ -1779,6 +1867,7 @@ begin
     S.ColMaxY := Max(S.ColMaxY, S.Y);
     Inc(S.Col);
     S.Y := S.ColTop;
+    S.FloatBottom := 0;
   end
   else
     StateNewPage(S, APaged);
@@ -1795,6 +1884,7 @@ var
   ForcedStop, StopCol: Boolean;
   NewCols: TColumnDef;
   CellOff: Double;
+  FloatNeed: Double;
 
   { The protected run starting at line A: its height, when it fits on a page
     at all (a run taller than a page is laid out as if not protected). }
@@ -1970,6 +2060,10 @@ begin
   if HasContent then
     S.Y := S.Y + E.Para.SpaceBefore;
   N := Length(E.Para.Lines);
+  { How far down the paragraph's floating pictures reach. }
+  FloatNeed := 0;
+  for I := 0 to High(E.Para.Floats) do
+    FloatNeed := Max(FloatNeed, E.Para.Floats[I].Top + E.Para.Floats[I].H);
   I := 0;
   while I < N do
   begin
@@ -1982,6 +2076,16 @@ begin
     if Paged and HasContent and E.Para.Lines[I].Protected and
       ((I = 0) or not E.Para.Lines[I - 1].Protected) and RunFits(I, LN) and
       (S.Y + LN > PH - S.Bottom - Max(0.0, S.NoteH) + Eps) then
+    begin
+      NextColumn;
+      Continue;
+    end;
+    { A floating picture is never cut: its paragraph starts in the next
+      column when the picture does not fit in what is left of this one (and
+      fits on a page at all). }
+    if Paged and (I = 0) and HasContent and (FloatNeed > 0) and
+      (FloatNeed <= PH - S.Top - S.Bottom + Eps) and
+      (S.Y + FloatNeed > PH - S.Bottom - Max(0.0, S.NoteH) + Eps) then
     begin
       NextColumn;
       Continue;
@@ -2086,6 +2190,10 @@ begin
   begin
     E.Para.FirstPage := E.Para.Lines[0].Page;
     E.Para.LastPage := E.Para.Lines[N - 1].Page;
+    { Tables and endnotes below go under the paragraph's floating pictures
+      (when the column it started in is still the one being filled). }
+    if (FloatNeed > 0) and (E.Para.Lines[0].Page = S.Page) and (E.Para.Lines[0].Col = S.Col) then
+      S.FloatBottom := Max(S.FloatBottom, E.Para.Lines[0].PageY + FloatNeed + FloatGapPt * U);
   end;
   S.Y := S.Y + E.Para.SpaceAfter + FParaGap;
   if Paged and E.Para.PageBreakAfter then
@@ -2184,6 +2292,9 @@ begin
   if Paged and S.ForceCol and HasContent then
     StateNextColumn(S, Paged);
   S.ForceCol := False;
+  { A table does not wrap: it starts below any floating picture. }
+  if S.Y < S.FloatBottom then
+    S.Y := S.FloatBottom;
 
   { The cells: runs of paragraphs, each begun by a cell start. }
   CellFrom := nil;
@@ -2585,11 +2696,25 @@ var
   CellLines: TCellSides;
   OwnLines: Boolean;
 
+  { The top of line ALine, from the paragraph's first line (a line not
+    built yet starts below those that are). }
+  function LineTop(ALine: Integer): Double;
+  var
+    Q: Integer;
+  begin
+    Result := 0;
+    for Q := 0 to Min(ALine, Length(Lay.Lines)) - 1 do
+      Result := Result + Lay.Lines[Q].Height;
+  end;
+
   function LeftEdgeFor(ALine: Integer): Double;
   begin
     Result := LeftInd;
     if (ALine = 0) and not RTL then
       Result := Result + FirstInd;
+    { Beside a floating picture on the left. }
+    if (FFloat.L.Width > 0) and (LineTop(ALine) < FFloat.L.Bottom - 0.001) then
+      Result := Max(Result, FFloat.L.Width);
   end;
 
   function RightEdgeFor(ALine: Integer): Double;
@@ -2597,6 +2722,43 @@ var
     Result := W - RightInd;
     if (ALine = 0) and RTL then
       Result := Result - FirstInd;
+    if (FFloat.R.Width > 0) and (LineTop(ALine) < FFloat.R.Bottom - 0.001) then
+      Result := Min(Result, W - FFloat.R.Width);
+  end;
+
+  { A floating picture: sized against the column, stacked below one already
+    on its side, and the room it takes from the lines beside it. }
+  procedure AddFloat(const APiece: TPiece);
+  var
+    B: TFloatBox;
+    Aspect, Gap: Double;
+    Side: ^TFloatSide;
+  begin
+    Aspect := APiece.Image.PixelHeight / APiece.Image.PixelWidth;
+    if APiece.ImageWidth <= 0 then
+      B.W := W * FloatFitShare
+    else
+      B.W := APiece.ImageWidth * U;
+    if B.W > W * FloatMaxShare then
+      B.W := W * FloatMaxShare;
+    B.H := B.W * Aspect;
+    if (PageTextH > 0) and (B.H > PageTextH) then
+    begin
+      B.H := PageTextH;
+      B.W := B.H / Aspect;
+    end;
+    B.Image := APiece.Image;
+    B.Right := APiece.ImagePlace.HPos = ihRight;
+    if B.Right then
+      Side := @FFloat.R
+    else
+      Side := @FFloat.L;
+    Gap := FloatGapPt * U;
+    B.Top := Side^.Bottom;
+    Side^.Bottom := B.Top + B.H + Gap;
+    Side^.Width := Max(Side^.Width, B.W + Gap);
+    SetLength(Lay.Floats, Length(Lay.Floats) + 1);
+    Lay.Floats[High(Lay.Floats)] := B;
   end;
 
   function AvailFor(ALine: Integer): Double;
@@ -2706,6 +2868,12 @@ var
       S.PageImage := APiece.Image;
       S.PagePlace := APiece.ImagePlace;
       S.PageWidth := APiece.ImageWidth * U;
+      Exit;
+    end;
+    { A float takes no room in the line (in a table cell it is in line). }
+    if (APiece.ImagePlace.Anchor = iaFloat) and not Lay.InTable then
+    begin
+      AddFloat(APiece);
       Exit;
     end;
     S.Image := APiece.Image;
@@ -3228,6 +3396,7 @@ begin
   Lay.Notes := nil;
   Lay.EndNotes := nil;
   Lay.EndPlaces := nil;
+  Lay.Floats := nil;
   PlaceAt := 0;
   Lay.HFCodes := nil;
   Lay.PNCodes := nil;
@@ -3336,6 +3505,12 @@ begin
   FirstInd := Fmt.FirstLineIndent * U;
   Lay.SpaceBefore := Fmt.SpaceBefore * U;
   Lay.SpaceAfter := Fmt.SpaceAfter * U;
+  { Floating pictures do not reach into tables (a table starts below them);
+    otherwise their room counts from this paragraph's first line. }
+  if Lay.InTable then
+    FFloat := Default(TFloatCarry)
+  else
+    LowerFloats(FFloat, Lay.SpaceBefore);
   LineMult := Fmt.LineSpacing;
   if LineMult < 0.1 then
     LineMult := 1.0;
@@ -3598,6 +3773,12 @@ begin
     Lay.Lines[I].Top := Lay.Height;
     Lay.Height := Lay.Height + Lay.Lines[I].Height;
   end;
+  { The floats' room for the paragraphs after this one; a hard page or
+    column break ends it (the pictures stay behind). }
+  if Lay.PageBreakAfter or Lay.ColBreakAfter then
+    FFloat := Default(TFloatCarry)
+  else
+    LowerFloats(FFloat, Lay.Height + Lay.SpaceAfter + FParaGap);
 
   { 6. The lines that header and footer codes and footnotes belong to. }
   for I := 0 to High(Lay.HFCodes) do
@@ -3911,8 +4092,12 @@ begin
       (PA.ColBreakAfter <> PB.ColBreakAfter) or not ColumnDefEquals(PA.Columns, PB.Columns) or
       (not Near(PA.SpaceBefore, PB.SpaceBefore)) or (not Near(PA.SpaceAfter, PB.SpaceAfter)) or
       not PageSetupEquals(PA.Setup, PB.Setup) or
-      (Length(PA.Lines) <> Length(PB.Lines)) then
+      (Length(PA.Lines) <> Length(PB.Lines)) or (Length(PA.Floats) <> Length(PB.Floats)) then
       Exit;
+    for LI := 0 to High(PA.Floats) do
+      if (PA.Floats[LI].Right <> PB.Floats[LI].Right) or not Near(PA.Floats[LI].Top, PB.Floats[LI].Top) or
+        not Near(PA.Floats[LI].W, PB.Floats[LI].W) or not Near(PA.Floats[LI].H, PB.Floats[LI].H) then
+        Exit;
     for LI := 0 to High(PA.Lines) do
     begin
       LA := PA.Lines[LI];

@@ -444,14 +444,23 @@ type
 
 const
   SuppressAll = [spHeaderA, spHeaderB, spFooterA, spFooterB, spPageNumber];
+  { A floating picture of width "fit" takes this share of the column (at
+    most FloatMaxShare), and keeps FloatGapPt points between itself and the
+    text beside and below it. }
+  FloatFitShare = 0.4;
+  FloatMaxShare = 0.75;
+  FloatGapPt = 9;
 
 type
   { What a picture is attached to.  A paragraph-anchored picture sits in the
     line, at its object character, and takes up room there.  A page-anchored
     one is placed on the page that holds its object character, at a position
     on that page's text area; it takes no room in the text, which runs over it
-    (as with a WordPerfect graphics box that is anchored to the page). }
-  TImageAnchor = (iaParagraph, iaPage);
+    (as with a WordPerfect graphics box that is anchored to the page).  A
+    floating one stands against the left or right edge of the column (HPos),
+    its top level with its paragraph's first line, and the text of that
+    paragraph and those after it wraps down the other side while it lasts. }
+  TImageAnchor = (iaParagraph, iaPage, iaFloat);
   TImageHPos = (ihLeft, ihCenter, ihRight);
   TImageVPos = (ivTop, ivMiddle, ivBottom);
 
@@ -563,6 +572,7 @@ type
 
 function InlinePlacement: TImagePlacement;
 function PagePlacement(AH: TImageHPos; AV: TImageVPos): TImagePlacement;
+function FloatPlacement(AH: TImageHPos): TImagePlacement;
 function PlacementEquals(const A, B: TImagePlacement): Boolean;
 function ImageHPosName(A: TImageHPos): string;
 function ImageVPosName(A: TImageVPos): string;
@@ -2034,7 +2044,9 @@ begin
     Result := 'GRAPHIC:' + FName + ' ' + FormatNumber(FWidth / 72) + '"';
   if FPlacement.Anchor = iaPage then
     Result := Result + ' @page ' + UnicodeString(ImageHPosName(FPlacement.HPos)) + ' ' +
-      UnicodeString(ImageVPosName(FPlacement.VPos));
+      UnicodeString(ImageVPosName(FPlacement.VPos))
+  else if FPlacement.Anchor = iaFloat then
+    Result := Result + ' float ' + UnicodeString(ImageHPosName(FPlacement.HPos));
 end;
 
 { ---- picture placement ---- }
@@ -2053,12 +2065,27 @@ begin
   Result.VPos := AV;
 end;
 
+function FloatPlacement(AH: TImageHPos): TImagePlacement;
+begin
+  Result.Anchor := iaFloat;
+  if AH = ihRight then
+    Result.HPos := ihRight
+  else
+    Result.HPos := ihLeft;
+  Result.VPos := ivTop;
+end;
+
 function PlacementEquals(const A, B: TImagePlacement): Boolean;
 begin
   if A.Anchor <> B.Anchor then
     Exit(False);
-  { Position only matters for a page anchor. }
-  Result := (A.Anchor = iaParagraph) or ((A.HPos = B.HPos) and (A.VPos = B.VPos));
+  { Position only matters for a page anchor, the side for a float. }
+  case A.Anchor of
+    iaPage: Result := (A.HPos = B.HPos) and (A.VPos = B.VPos);
+    iaFloat: Result := A.HPos = B.HPos;
+  else
+    Result := True;
+  end;
 end;
 
 function ImageHPosName(A: TImageHPos): string;

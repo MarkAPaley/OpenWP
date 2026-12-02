@@ -1891,6 +1891,14 @@ msgstr "문단에 고정 (텍스트 줄 안에서 공간을 차지)"
 msgid "Anchor to page (placed on the page; text runs over it)"
 msgstr "페이지에 고정 (페이지 위에 배치되며 텍스트가 그 위로 흐름)"
 
+#: uistrings.rsanchorfloat
+msgid "Float beside the text (the text wraps around it)"
+msgstr "텍스트 옆에 띄우기 (텍스트가 그림을 둘러쌈)"
+
+#: uistrings.rsfloatside
+msgid "Side:"
+msgstr "방향:"
+
 #: uistrings.rshorizontalposition
 msgid "Horizontal position:"
 msgstr "가로 위치:"
@@ -1930,8 +1938,8 @@ msgid "Width:"
 msgstr "너비:"
 
 #: uistrings.rsgraphicwidthhelp
-msgid "\"fit\": a paragraph picture fills the width of the text; a page picture is made as large as fits inside the text area of the page (for a label, inside its margin).  Otherwise inches (1.5) or with a unit: 108pt, 3.8cm."
-msgstr "\"fit\": 문단 그림은 텍스트 너비를 채우고, 페이지 그림은 페이지 텍스트 영역(레이블은 그 여백 안쪽)에 들어가는 최대 크기가 됩니다.  그 밖에는 인치(1.5) 또는 단위: 108pt, 3.8cm."
+msgid "\"fit\": a paragraph picture fills the width of the text; a floating picture takes 40 percent of it; a page picture is made as large as fits inside the text area of the page (for a label, inside its margin).  Otherwise inches (1.5) or with a unit: 108pt, 3.8cm."
+msgstr "\"fit\": 문단 그림은 텍스트 너비를 채우고, 떠 있는 그림은 그 너비의 40퍼센트를 차지하며, 페이지 그림은 페이지 텍스트 영역(레이블은 그 여백 안쪽)에 들어가는 최대 크기가 됩니다.  그 밖에는 인치(1.5) 또는 단위: 108pt, 3.8cm."
 
 #: uistrings.rsnotawidth
 msgid "That is not a width.  Use \"fit\", or for example 1.5, 1.5\", 108pt or 3.8cm."

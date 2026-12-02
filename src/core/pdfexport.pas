@@ -391,7 +391,7 @@ var
   Rules: TRuleArray;
   Form: TSheetForm;
   CellsPer, Slot, Cell, LogPages: Integer;
-  Objs: TPageObjectArray;
+  Objs, Floats: TPageObjectArray;
   ImgSeen: array of IWpImage;
   ImgIdx: array of Integer;
   UsedNames: TStringList;
@@ -600,10 +600,17 @@ begin
       Pages[I] := Pg;
     end;
 
-    { Page-anchored pictures go first, so that the text lies over them. }
+    { Page-anchored pictures go first, so that the text lies over them, then
+      the floating ones (the text is beside those). }
     for PageNo := 0 to LogPages - 1 do
     begin
       Objs := Layout.PageObjects(PageNo);
+      Floats := Layout.FloatObjects(PageNo);
+      for K := 0 to High(Floats) do
+      begin
+        SetLength(Objs, Length(Objs) + 1);
+        Objs[High(Objs)] := Floats[K];
+      end;
       if Objs = nil then
         Continue;
       Geo := Layout.PageGeometry(PageNo);

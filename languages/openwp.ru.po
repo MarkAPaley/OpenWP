@@ -1891,6 +1891,14 @@ msgstr "Привязать к абзацу (в строке текста, зан
 msgid "Anchor to page (placed on the page; text runs over it)"
 msgstr "Привязать к странице (размещается на странице; текст идёт поверх)"
 
+#: uistrings.rsanchorfloat
+msgid "Float beside the text (the text wraps around it)"
+msgstr "Обтекание текстом (изображение у поля, текст идёт рядом)"
+
+#: uistrings.rsfloatside
+msgid "Side:"
+msgstr "Сторона:"
+
 #: uistrings.rshorizontalposition
 msgid "Horizontal position:"
 msgstr "Положение по горизонтали:"
@@ -1930,8 +1938,8 @@ msgid "Width:"
 msgstr "Ширина:"
 
 #: uistrings.rsgraphicwidthhelp
-msgid "\"fit\": a paragraph picture fills the width of the text; a page picture is made as large as fits inside the text area of the page (for a label, inside its margin).  Otherwise inches (1.5) or with a unit: 108pt, 3.8cm."
-msgstr "\"fit\": изображение абзаца занимает ширину текста; изображение страницы делается настолько большим, насколько помещается в текстовую область страницы (для наклейки — внутри её поля).  Иначе дюймы (1.5) или единица: 108pt, 3.8cm."
+msgid "\"fit\": a paragraph picture fills the width of the text; a floating picture takes 40 percent of it; a page picture is made as large as fits inside the text area of the page (for a label, inside its margin).  Otherwise inches (1.5) or with a unit: 108pt, 3.8cm."
+msgstr "\"fit\": изображение абзаца занимает ширину текста; обтекаемое изображение — 40 процентов её; изображение страницы делается настолько большим, насколько помещается в текстовую область страницы (для наклейки — внутри её поля).  Иначе дюймы (1.5) или единица: 108pt, 3.8cm."
 
 #: uistrings.rsnotawidth
 msgid "That is not a width.  Use \"fit\", or for example 1.5, 1.5\", 108pt or 3.8cm."

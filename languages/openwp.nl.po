@@ -1891,6 +1891,14 @@ msgstr "Verankeren aan alinea (in de tekstregel, neemt daar ruimte in)"
 msgid "Anchor to page (placed on the page; text runs over it)"
 msgstr "Verankeren aan pagina (op de pagina geplaatst; de tekst loopt eroverheen)"
 
+#: uistrings.rsanchorfloat
+msgid "Float beside the text (the text wraps around it)"
+msgstr "Zwevend naast de tekst (de tekst loopt eromheen)"
+
+#: uistrings.rsfloatside
+msgid "Side:"
+msgstr "Kant:"
+
 #: uistrings.rshorizontalposition
 msgid "Horizontal position:"
 msgstr "Horizontale positie:"
@@ -1930,8 +1938,8 @@ msgid "Width:"
 msgstr "Breedte:"
 
 #: uistrings.rsgraphicwidthhelp
-msgid "\"fit\": a paragraph picture fills the width of the text; a page picture is made as large as fits inside the text area of the page (for a label, inside its margin).  Otherwise inches (1.5) or with a unit: 108pt, 3.8cm."
-msgstr "\"fit\": een alinea-afbeelding vult de tekstbreedte; een pagina-afbeelding wordt zo groot als in het tekstgebied van de pagina past (bij een etiket binnen de marge).  Anders inches (1.5) of een eenheid: 108pt, 3.8cm."
+msgid "\"fit\": a paragraph picture fills the width of the text; a floating picture takes 40 percent of it; a page picture is made as large as fits inside the text area of the page (for a label, inside its margin).  Otherwise inches (1.5) or with a unit: 108pt, 3.8cm."
+msgstr "\"fit\": een alinea-afbeelding vult de tekstbreedte; een zwevende afbeelding neemt er 40 procent van in; een pagina-afbeelding wordt zo groot als in het tekstgebied van de pagina past (bij een etiket binnen de marge).  Anders inches (1.5) of een eenheid: 108pt, 3.8cm."
 
 #: uistrings.rsnotawidth
 msgid "That is not a width.  Use \"fit\", or for example 1.5, 1.5\", 108pt or 3.8cm."

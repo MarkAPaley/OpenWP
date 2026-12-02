@@ -1891,6 +1891,14 @@ msgstr "Anclar al párrafo (en la línea de texto, ocupando sitio en ella)"
 msgid "Anchor to page (placed on the page; text runs over it)"
 msgstr "Anclar a la página (colocado en la página; el texto pasa por encima)"
 
+#: uistrings.rsanchorfloat
+msgid "Float beside the text (the text wraps around it)"
+msgstr "Flotar junto al texto (el texto lo rodea)"
+
+#: uistrings.rsfloatside
+msgid "Side:"
+msgstr "Lado:"
+
 #: uistrings.rshorizontalposition
 msgid "Horizontal position:"
 msgstr "Posición horizontal:"
@@ -1930,8 +1938,8 @@ msgid "Width:"
 msgstr "Ancho:"
 
 #: uistrings.rsgraphicwidthhelp
-msgid "\"fit\": a paragraph picture fills the width of the text; a page picture is made as large as fits inside the text area of the page (for a label, inside its margin).  Otherwise inches (1.5) or with a unit: 108pt, 3.8cm."
-msgstr "\"fit\": una imagen de párrafo ocupa el ancho del texto; una imagen de página se hace tan grande como quepa en el área de texto de la página (en una etiqueta, dentro de su margen).  Si no, pulgadas (1.5) o con una unidad: 108pt, 3.8cm."
+msgid "\"fit\": a paragraph picture fills the width of the text; a floating picture takes 40 percent of it; a page picture is made as large as fits inside the text area of the page (for a label, inside its margin).  Otherwise inches (1.5) or with a unit: 108pt, 3.8cm."
+msgstr "\"fit\": una imagen de párrafo ocupa el ancho del texto; una imagen flotante ocupa el 40 por ciento de él; una imagen de página se hace tan grande como quepa en el área de texto de la página (en una etiqueta, dentro de su margen).  Si no, pulgadas (1.5) o con una unidad: 108pt, 3.8cm."
 
 #: uistrings.rsnotawidth
 msgid "That is not a width.  Use \"fit\", or for example 1.5, 1.5\", 108pt or 3.8cm."

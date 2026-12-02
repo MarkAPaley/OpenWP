@@ -90,7 +90,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       uistrings.pas      the GUI's text, as resource strings
       uitranslation.pas  loads the chosen .po files at start-up
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (743 tests)
+    tests/               FPCUnit suite (753 tests)
     languages/           translations: openwp.pot (template), openwp.xx.po,
                          lclstrconsts.xx.po (the LCL's, from Lazarus)
     tools/make_pot.py    writes languages/openwp.pot from the .rsj files
@@ -303,8 +303,20 @@ On Windows without the shell scripts, the equivalent for the tests is
   right and top / middle / bottom of that text area.  To put the same picture
   on every label, copy it (the code and its object character) and paste it
   after each page break.  Reveal Codes shows it as `GRAPHIC:name fit @page
-  center middle`.  Not yet: an exact offset from the page edge, text wrapping
-  around the picture, sending it behind or in front of the text.
+  center middle`.  Not yet: an exact offset from the page edge, sending it
+  behind or in front of the text.
+* **Floating graphics** (Graphics > Graphic properties, "Float beside the
+  text"): the picture stands against the left or right margin of the column,
+  its top level with the first line of the paragraph that holds its code,
+  and the text of that paragraph and the ones after it wraps down the other
+  side, 1/8" away, until it is past the picture.  "fit" makes it 40 percent
+  of the column wide; at most it takes three quarters.  Two on one side stack.
+  A floating picture is never cut: when it does not fit in what is left of
+  the page, its paragraph starts on the next one.  A table starts below it, a
+  hard page break ends the wrapping, and in a table cell the picture stays in
+  the line.  Reveal Codes shows `GRAPHIC:name 2" float left`.  Saved in .owp
+  and drawn in the PDF; Word and ODT export still put it in the line of text
+  for now, and WordPerfect files leave pictures out.
 * **PostNet barcodes** (Labels > Insert PostNet barcode, Ctrl+Shift+P): asks
   for a ZIP, ZIP+4 or ZIP+4 plus delivery point (5, 9 or 11 digits), already
   filled in from the selection or the ZIP at the end of the address above the

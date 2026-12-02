@@ -1891,6 +1891,14 @@ msgstr "עיגון לפסקה (בשורת הטקסט, תופסת בה מקום)"
 msgid "Anchor to page (placed on the page; text runs over it)"
 msgstr "עיגון לעמוד (ממוקמת על העמוד; הטקסט עובר מעליה)"
 
+#: uistrings.rsanchorfloat
+msgid "Float beside the text (the text wraps around it)"
+msgstr "צפה לצד הטקסט (הטקסט עוטף אותה)"
+
+#: uistrings.rsfloatside
+msgid "Side:"
+msgstr "צד:"
+
 #: uistrings.rshorizontalposition
 msgid "Horizontal position:"
 msgstr "מיקום אופקי:"
@@ -1930,8 +1938,8 @@ msgid "Width:"
 msgstr "רוחב:"
 
 #: uistrings.rsgraphicwidthhelp
-msgid "\"fit\": a paragraph picture fills the width of the text; a page picture is made as large as fits inside the text area of the page (for a label, inside its margin).  Otherwise inches (1.5) or with a unit: 108pt, 3.8cm."
-msgstr "\"fit\": תמונת פסקה ממלאת את רוחב הטקסט; תמונת עמוד גדולה ככל שנכנסת באזור הטקסט של העמוד (בתווית, בתוך השוליים שלה).  אחרת אינצ'ים (1.5) או יחידה: 108pt, 3.8cm."
+msgid "\"fit\": a paragraph picture fills the width of the text; a floating picture takes 40 percent of it; a page picture is made as large as fits inside the text area of the page (for a label, inside its margin).  Otherwise inches (1.5) or with a unit: 108pt, 3.8cm."
+msgstr "\"fit\": תמונת פסקה ממלאת את רוחב הטקסט; תמונה צפה תופסת 40 אחוז ממנו; תמונת עמוד גדולה ככל שנכנסת באזור הטקסט של העמוד (בתווית, בתוך השוליים שלה).  אחרת אינצ'ים (1.5) או יחידה: 108pt, 3.8cm."
 
 #: uistrings.rsnotawidth
 msgid "That is not a width.  Use \"fit\", or for example 1.5, 1.5\", 108pt or 3.8cm."

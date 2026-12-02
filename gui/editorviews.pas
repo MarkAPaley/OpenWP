@@ -1438,6 +1438,21 @@ begin
       end;
     end;
 
+  { Floating pictures, beside their text (in draft view too). }
+  for Pg := FirstPg to LastPg do
+  begin
+    Objs := FLayout.FloatObjects(Pg);
+    for PO := 0 to High(Objs) do
+    begin
+      Pic := PictureFor(Objs[PO].Image);
+      if Pic <> nil then
+        Canvas.StretchDraw(Rect(TextOriginX(Pg) + Round(Objs[PO].X) - Sx,
+          LineScreenY(Pg, Objs[PO].Y) - Sy,
+          TextOriginX(Pg) + Round(Objs[PO].X + Objs[PO].W) - Sx,
+          LineScreenY(Pg, Objs[PO].Y + Objs[PO].H) - Sy), Pic);
+    end;
+  end;
+
   { The ruled lines of tables. }
   if FPageMode then
   begin

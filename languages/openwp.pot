@@ -1881,6 +1881,14 @@ msgstr ""
 msgid "Anchor to page (placed on the page; text runs over it)"
 msgstr ""
 
+#: uistrings.rsanchorfloat
+msgid "Float beside the text (the text wraps around it)"
+msgstr ""
+
+#: uistrings.rsfloatside
+msgid "Side:"
+msgstr ""
+
 #: uistrings.rshorizontalposition
 msgid "Horizontal position:"
 msgstr ""
@@ -1920,7 +1928,7 @@ msgid "Width:"
 msgstr ""
 
 #: uistrings.rsgraphicwidthhelp
-msgid "\"fit\": a paragraph picture fills the width of the text; a page picture is made as large as fits inside the text area of the page (for a label, inside its margin).  Otherwise inches (1.5) or with a unit: 108pt, 3.8cm."
+msgid "\"fit\": a paragraph picture fills the width of the text; a floating picture takes 40 percent of it; a page picture is made as large as fits inside the text area of the page (for a label, inside its margin).  Otherwise inches (1.5) or with a unit: 108pt, 3.8cm."
 msgstr ""
 
 #: uistrings.rsnotawidth
