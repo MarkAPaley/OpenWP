@@ -27,6 +27,7 @@ type
     procedure PicturesAreStoredOnceAndFramed;
     procedure PicturesSurviveARoundTrip;
     procedure RightToLeftIndentsAreStartAndEnd;
+    procedure HeadersFootersAndNotesSurviveARoundTrip;
   end;
 
   TOdfImportTests = class(TTestCase)
@@ -57,6 +58,7 @@ type
     procedure PicturesAreImported;
     procedure RightToLeftMarginsAreStartAndEnd;
     procedure TabsFromTheMarginWhenTheDocumentSaysSo;
+    procedure HeadersFootersAndNumbersFromMasterPages;
   end;
 
 implementation
@@ -73,6 +75,20 @@ const
     'office:version="1.2">';
 
 { ---- round trips ---- }
+
+function FindCode(P: TParagraph; AKind: TInlineKind; ASkip: Integer = 0): TInlineElement;
+var
+  I: Integer;
+begin
+  for I := 0 to P.Count - 1 do
+    if P[I].Kind = AKind then
+    begin
+      if ASkip = 0 then
+        Exit(P[I]);
+      Dec(ASkip);
+    end;
+  Result := nil;
+end;
 
 function TOdfRoundTripTests.Rich: TDocument;
 var
@@ -153,6 +169,62 @@ begin
     end;
   finally
     Parts.Free;
+  end;
+end;
+
+{ OpenWP's headers and footers become master pages and its page numbering a
+  number paragraph in one; reading them back gives the same codes. }
+procedure TOdfRoundTripTests.HeadersFootersAndNotesSurviveARoundTrip;
+var
+  D, R, C: TDocument;
+  P: TParagraph;
+  H: THeaderFooterElement;
+  N: TFootnoteElement;
+  Pn: TPageNumberingElement;
+begin
+  D := TDocument.Create;
+  try
+    P := D.Paragraphs[0];
+    C := NewContentDocument(D.Defaults);
+    D.AppendText(C.Paragraphs[0], 'Head text');
+    D.AppendElement(P, THeaderFooterElement.Create(hfHeaderA, hoEveryPage, C));
+    C := NewContentDocument(D.Defaults);
+    D.AppendText(C.Paragraphs[0], 'Page ');
+    D.AppendElement(C.Paragraphs[0], TPageNumberElement.Create);
+    D.AppendText(C.Paragraphs[0], WideChar($FFFC));
+    D.AppendElement(P, THeaderFooterElement.Create(hfFooterA, hoEveryPage, C));
+    D.AppendElement(P, TPageNumberingElement.CreateFormat(ppTopRight, psLowerRoman));
+    D.AppendText(P, 'Body');
+    C := NewContentDocument(D.Defaults);
+    D.AppendText(C.Paragraphs[0], 'First note line');
+    D.AppendText(C.AppendParagraph, 'Second');
+    D.AppendElement(P, TFootnoteElement.Create(C));
+    D.AppendText(P, WideChar($FFFC) + ' after');
+    R := Through(D);
+    try
+      AssertU('text', 'Body' + WideChar($FFFC) + ' after', R.Paragraphs[0].PlainText);
+      H := THeaderFooterElement(FindCode(R.Paragraphs[0], ikHeaderFooter));
+      AssertTrue('header A', (H <> nil) and (H.Which = hfHeaderA) and (H.Occurrence = hoEveryPage));
+      AssertU('header', 'Head text', H.Content.Paragraphs[0].PlainText);
+      AssertEquals('number paragraph taken out', 1, H.Content.ParagraphCount);
+      H := THeaderFooterElement(FindCode(R.Paragraphs[0], ikHeaderFooter, 1));
+      AssertTrue('footer A', (H <> nil) and (H.Which = hfFooterA));
+      AssertU('footer', 'Page ' + WideChar($FFFC), H.Content.Paragraphs[0].PlainText);
+      AssertTrue('page number in the footer', FindCode(H.Content.Paragraphs[0], ikPageNumber) <> nil);
+      AssertTrue('nothing else', FindCode(R.Paragraphs[0], ikHeaderFooter, 2) = nil);
+      Pn := TPageNumberingElement(FindCode(R.Paragraphs[0], ikPageNumbering));
+      AssertTrue('page numbering', (Pn <> nil) and (Pn.Position = ppTopRight) and
+        (Pn.Style = psLowerRoman));
+      N := TFootnoteElement(FindCode(R.Paragraphs[0], ikFootnote));
+      AssertTrue('footnote', N <> nil);
+      AssertEquals('note paragraphs', 2, N.Content.ParagraphCount);
+      AssertU('note', 'Second', N.Content.Paragraphs[1].PlainText);
+      AssertInvariants('read', R);
+    finally
+      R.Free;
+    end;
+  finally
+    D.Free;
   end;
 end;
 
@@ -847,7 +919,9 @@ begin
     '<table:table><table:table-row><table:table-cell><text:p>cell</text:p></table:table-cell></table:table-row></table:table>' +
     '<text:p><draw:frame><draw:text-box><text:p>BOX</text:p></draw:text-box></draw:frame>tail</text:p>');
   try
-    AssertU('note text skipped', 'before after', D.Paragraphs[0].PlainText);
+    AssertU('note in the text', 'before' + WideChar($FFFC) + ' after', D.Paragraphs[0].PlainText);
+    AssertTrue('footnote code', D.Paragraphs[0][1].Kind = ikFootnote);
+    AssertU('note text', 'NOTE', TFootnoteElement(D.Paragraphs[0][1]).Content.Paragraphs[0].PlainText);
     AssertU('table cell paragraph kept', 'cell', D.Paragraphs[1].PlainText);
     AssertU('frame text skipped', 'tail', D.Paragraphs[2].PlainText);
     AssertEquals('nothing else', 3, D.ParagraphCount);
@@ -1016,6 +1090,67 @@ begin
     AssertEquals('margin', 36.0, S.PageSetup.MarginLeft, 1e-6);
     AssertTrue('only the second paragraph has the code',
       (D.Paragraphs[0].Count = 1) and (D.Paragraphs[1][0].Kind = ikPageSetup));
+  finally
+    D.Free;
+  end;
+end;
+
+{ Standard: a header with a page number in its text, and a footer that is
+  different on left pages.  Wide: no header, and a footer that is only a
+  centred page number, which becomes the page numbering. }
+procedure TOdfImportTests.HeadersFootersAndNumbersFromMasterPages;
+var
+  D: TDocument;
+  H: THeaderFooterElement;
+  Pn: TPageNumberingElement;
+  P: TParagraph;
+begin
+  D := Load(Head + '<office:automatic-styles>' +
+    '<style:style style:name="P2" style:family="paragraph" style:master-page-name="Wide"/>' +
+    '</office:automatic-styles><office:body><office:text>' +
+    '<text:p>one</text:p><text:p text:style-name="P2">two</text:p></office:text></office:body></office:document-content>',
+    '<?xml version="1.0"?><office:document-styles ' +
+    'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" ' +
+    'xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" ' +
+    'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" ' +
+    'xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0">' +
+    '<office:automatic-styles>' +
+    '<style:style style:name="MC" style:family="paragraph"><style:paragraph-properties fo:text-align="center"/></style:style>' +
+    '<style:page-layout style:name="PL1"><style:page-layout-properties fo:page-width="8.5in" fo:page-height="11in"/></style:page-layout>' +
+    '</office:automatic-styles><office:master-styles>' +
+    '<style:master-page style:name="Standard" style:page-layout-name="PL1">' +
+    '<style:header><text:p>Page <text:page-number>3</text:page-number> of the brief</text:p></style:header>' +
+    '<style:footer><text:p>Right foot</text:p></style:footer>' +
+    '<style:footer-left><text:p>Left foot</text:p></style:footer-left></style:master-page>' +
+    '<style:master-page style:name="Wide" style:page-layout-name="PL1">' +
+    '<style:header style:display="false"><text:p>hidden</text:p></style:header>' +
+    '<style:footer><text:p text:style-name="MC"> <text:page-number style:num-format="I">1</text:page-number></text:p></style:footer>' +
+    '</style:master-page></office:master-styles></office:document-styles>');
+  try
+    P := D.Paragraphs[0];
+    H := THeaderFooterElement(FindCode(P, ikHeaderFooter));
+    AssertTrue('header A', (H <> nil) and (H.Which = hfHeaderA) and (H.Occurrence = hoEveryPage));
+    AssertU('header text', 'Page ' + WideChar($FFFC) + ' of the brief', H.Content.Paragraphs[0].PlainText);
+    AssertTrue('page number code', FindCode(H.Content.Paragraphs[0], ikPageNumber) <> nil);
+    H := THeaderFooterElement(FindCode(P, ikHeaderFooter, 1));
+    AssertTrue('footer A on odd pages', (H.Which = hfFooterA) and (H.Occurrence = hoOddPages));
+    AssertU('odd footer', 'Right foot', H.Content.Paragraphs[0].PlainText);
+    H := THeaderFooterElement(FindCode(P, ikHeaderFooter, 2));
+    AssertTrue('footer B on even pages', (H.Which = hfFooterB) and (H.Occurrence = hoEvenPages));
+    AssertU('even footer', 'Left foot', H.Content.Paragraphs[0].PlainText);
+    AssertTrue('no numbering at first', FindCode(P, ikPageNumbering) = nil);
+    P := D.Paragraphs[1];
+    H := THeaderFooterElement(FindCode(P, ikHeaderFooter));
+    AssertTrue('header A ends', (H.Which = hfHeaderA) and (H.Occurrence = hoDiscontinue));
+    H := THeaderFooterElement(FindCode(P, ikHeaderFooter, 1));
+    AssertTrue('footer A ends', (H.Which = hfFooterA) and (H.Occurrence = hoDiscontinue));
+    H := THeaderFooterElement(FindCode(P, ikHeaderFooter, 2));
+    AssertTrue('footer B ends', (H.Which = hfFooterB) and (H.Occurrence = hoDiscontinue));
+    AssertTrue('three codes', FindCode(P, ikHeaderFooter, 3) = nil);
+    Pn := TPageNumberingElement(FindCode(P, ikPageNumbering));
+    AssertTrue('numbering at the foot', (Pn <> nil) and (Pn.Position = ppBottomCenter) and
+      (Pn.Style = psUpperRoman));
+    AssertInvariants('read', D);
   finally
     D.Free;
   end;

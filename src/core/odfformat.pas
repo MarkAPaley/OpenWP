@@ -1708,6 +1708,22 @@ type
     Image: IWpImage;                 { a picture, shown by the object character in Text }
     ImgWidth: Double;
     ImgPlace: TImagePlacement;
+    Code: TInlineElement;            { a footnote or page number before Text (owned) }
+  end;
+
+  { A master page's header and footer elements (in styles.xml, alive while
+    the file is read); nil when it has none, or one that is not shown. }
+  TOdfMaster = record
+    Name: string;
+    Header, HeaderLeft, Footer, FooterLeft: TDOMElement;
+  end;
+
+  { The header or footer of one kind in effect: its occurrence and text (owned
+    by its code in the document); Active False when there is none. }
+  TOdfHFState = record
+    Active: Boolean;
+    Occ: THFOccurrence;
+    Content: TDocument;
   end;
 
   TOdfPicture = record
@@ -1754,6 +1770,26 @@ type
     FStyledFrom: Integer;
     FBeforeStyle: TFormattingState;
     FInTbl: Boolean;                 { reading a table (one inside it is read as paragraphs) }
+    { Headers, footers and notes. }
+    FMasterEls: array of TOdfMaster;
+    FSub: Boolean;                   { reading a header, footer or note's text }
+    FBorrowed: Boolean;              { the style tables are the parent's }
+    FSkip: TDOMNode;                 { a paragraph not to read (a page number one) }
+    FHFDone: Boolean;
+    FHFMaster: string;               { the master page whose headers are in effect }
+    FHF: array[THeaderFooterKind] of TOdfHFState;
+    FNumPos: TPageNumPosition;
+    FNumStyle: TPageNumStyle;
+    function ImportContent(ANode, ASkip: TDOMNode): TDocument;
+    procedure FinishBlocks;
+    function MasterOf(const AName: string): TOdfMaster;
+    function NumberParagraph(AEl: TDOMElement; AFooter: Boolean; out AAlign: Integer;
+      out AStyle: TPageNumStyle): TDOMNode;
+    procedure SetHF(APar: TParagraph; AKind: THeaderFooterKind; AOcc: THFOccurrence;
+      AContent: TDocument);
+    procedure PlaceSide(APar: TParagraph; AOdd, AEven: TDOMElement; AKindA, AKindB: THeaderFooterKind;
+      AFooter: Boolean);
+    procedure ApplyMasterHF(APar: TParagraph);
     function ImportedStyle(const AName: string; AOutline: Integer): IParagraphStyle;
     procedure GiveStyleCodes(const AStyle: IParagraphStyle; const AName: string);
     procedure StartStyled(APar: TParagraph);
@@ -1787,6 +1823,7 @@ type
     function SetupFor(const AMaster: string): TPageSetup;
   public
     constructor Create(ADoc: TDocument);
+    constructor CreateChild(AParent: TOdfImporter; ADoc: TDocument);
     destructor Destroy; override;
     procedure Load(Parts: TPackageParts);
   end;
@@ -1876,6 +1913,37 @@ begin
   FListKinds := TStringList.Create;
   FListKinds.CaseSensitive := True;
   ResetListCounters(FListNo);
+  FNumPos := ppNone;
+  FNumStyle := psArabic;
+end;
+
+{ An importer for the text of a header, footer or note, into ADoc: it uses
+  the parent's styles, fonts and pages, and makes no paragraph styles (the
+  text keeps its formatting as codes). }
+constructor TOdfImporter.CreateChild(AParent: TOdfImporter; ADoc: TDocument);
+begin
+  Create(ADoc);
+  FListKinds.Free;
+  FMasters.Free;
+  FLayouts.Free;
+  FFonts.Free;
+  FDefaultProps.Free;
+  FStyles.Free;
+  FBorrowed := True;
+  FSub := True;
+  FStyles := AParent.FStyles;
+  FDefaultProps := AParent.FDefaultProps;
+  FFonts := AParent.FFonts;
+  FLayouts := AParent.FLayouts;
+  FLayoutSetups := AParent.FLayoutSetups;
+  FMasters := AParent.FMasters;
+  FListKinds := AParent.FListKinds;
+  FParts := AParent.FParts;
+  FTabsFromIndent := AParent.FTabsFromIndent;
+  FCurMaster := AParent.FCurMaster;
+  FState := DefaultFormattingState(ADoc.Defaults);
+  FWantCols := NoColumns;
+  FFirstParagraph := True;
 end;
 
 destructor TOdfImporter.Destroy;
@@ -1883,15 +1951,21 @@ var
   I: Integer;
 begin
   for I := 0 to High(FRuns) do
+  begin
     FRuns[I].Props.Free;
+    FRuns[I].Code.Free;
+  end;
   for I := 0 to High(FPendTbl) do
     FPendTbl[I].Free;
-  FListKinds.Free;
-  FMasters.Free;
-  FLayouts.Free;
-  FFonts.Free;
-  FDefaultProps.Free;
-  FStyles.Free;
+  if not FBorrowed then
+  begin
+    FListKinds.Free;
+    FMasters.Free;
+    FLayouts.Free;
+    FFonts.Free;
+    FDefaultProps.Free;
+    FStyles.Free;
+  end;
   inherited Destroy;
 end;
 
@@ -2224,6 +2298,27 @@ begin
       else if E.NodeName = 'style:master-page' then
       begin
         FMasters.Values[A8(E, 'style:name')] := A8(E, 'style:page-layout-name');
+        SetLength(FMasterEls, Length(FMasterEls) + 1);
+        with FMasterEls[High(FMasterEls)] do
+        begin
+          Name := A8(E, 'style:name');
+          D := E.FirstChild;
+          while D <> nil do
+          begin
+            if (D.NodeType = ELEMENT_NODE) and (A8(TDOMElement(D), 'style:display') <> 'false') then
+            begin
+              if D.NodeName = 'style:header' then
+                Header := TDOMElement(D)
+              else if D.NodeName = 'style:header-left' then
+                HeaderLeft := TDOMElement(D)
+              else if D.NodeName = 'style:footer' then
+                Footer := TDOMElement(D)
+              else if D.NodeName = 'style:footer-left' then
+                FooterLeft := TDOMElement(D);
+            end;
+            D := D.NextSibling;
+          end;
+        end;
         if FFirstMaster = '' then
           FFirstMaster := A8(E, 'style:name');
         if (A8(E, 'style:name') = 'Standard') then
@@ -2302,6 +2397,7 @@ begin
   FRuns[FRunCount].Text := AText;
   FRuns[FRunCount].IsBreak := ABreak;
   FRuns[FRunCount].Image := nil;
+  FRuns[FRunCount].Code := nil;
   R := TStringList.Create;
   R.CaseSensitive := True;
   R.Assign(AProps);
@@ -2510,6 +2606,8 @@ var
   M: string;
   Spaces: UnicodeString;
   Pic: TOdfPicture;
+  D: TDOMNode;
+  Content: TDocument;
 begin
   C := Node.FirstChild;
   while C <> nil do
@@ -2549,7 +2647,33 @@ begin
           end
           else if Name = 'draw:a' then
             CollectInline(E, AProps)      { a link around a frame }
-          else if (Name = 'text:note') or (Name = 'text:annotation') or
+          else if Name = 'text:note' then
+          begin
+            { A footnote (an endnote too, read as one): its body's text; the
+              citation is drawn by OpenWP. }
+            D := E.FirstChild;
+            while (D <> nil) and not ((D.NodeType = ELEMENT_NODE) and (D.NodeName = 'text:note-body')) do
+              D := D.NextSibling;
+            if D <> nil then
+              Content := ImportContent(D, nil)
+            else
+              Content := NewContentDocument(FDoc.Defaults);
+            { The number takes the look of the text before it (a note is
+              often outside the span its word is in). }
+            if FRunCount > 0 then
+              AddRun(WideChar($FFFC), False, FRuns[FRunCount - 1].Props)
+            else
+              AddRun(WideChar($FFFC), False, AProps);
+            FRuns[FRunCount - 1].Code := TFootnoteElement.Create(Content);
+            FPrevSpace := False;
+          end
+          else if (Name = 'text:page-number') and FSub then
+          begin
+            AddRun(WideChar($FFFC), False, AProps);
+            FRuns[FRunCount - 1].Code := TPageNumberElement.Create;
+            FPrevSpace := False;
+          end
+          else if (Name = 'text:annotation') or
             (Name = 'text:soft-page-break') or (Name = 'text:bookmark') or
             (Name = 'text:bookmark-start') or (Name = 'text:bookmark-end') or
             (Name = 'text:change') or (Name = 'text:change-start') or
@@ -2631,7 +2755,7 @@ var
 begin
   { Page setup: a different master page starts a new section. }
   Mp := AMaster;
-  if (Mp <> '') and (Mp <> FCurMaster) and (FMasters.IndexOfName(Mp) >= 0) then
+  if (Mp <> '') and (Mp <> FCurMaster) and (FMasters.IndexOfName(Mp) >= 0) and not FSub then
   begin
     NewSetup := SetupFor(Mp);
     FCurMaster := Mp;
@@ -2851,6 +2975,8 @@ begin
     ;
   if ARun.Image <> nil then
     FDoc.AppendElement(Par, TImageElement.CreatePlaced(ARun.Image, ARun.ImgWidth, '', ARun.ImgPlace));
+  if ARun.Code <> nil then
+    FDoc.AppendElement(Par, ARun.Code);
   FDoc.AppendText(Par, ARun.Text);
 end;
 
@@ -2894,9 +3020,14 @@ var
       FDoc.AppendElement(Par, TDirectionElement.Create(Dir));
       FState.Direction := Dir;
     end;
+    if AFirstChunk and not FSub then
+      ApplyMasterHF(Par);
     for K := AFrom to ATo - 1 do
       if (FRuns[K].Text <> '') and not FRuns[K].IsBreak then
+      begin
         EmitRun(FRuns[K]);
+        FRuns[K].Code := nil;     { now the document's }
+      end;
   end;
 
 begin
@@ -2909,7 +3040,10 @@ begin
     StyleName := A8(El, 'text:style-name');
     FParaStyle := ImportedStyle(StyleName, StrToIntDef(A8(El, 'text:outline-level'), 0));
     for I := 0 to High(FRuns) do
+    begin
       FreeAndNil(FRuns[I].Props);
+      FreeAndNil(FRuns[I].Code);
+    end;
     FRunCount := 0;
     FPrevSpace := True;
     Props.Assign(FDefaultProps);
@@ -2975,6 +3109,8 @@ var
   Depth: Integer;
 begin
   Result := nil;
+  if FSub then
+    Exit;
   N := AName;
   for Depth := 0 to 20 do
   begin
@@ -3131,7 +3267,7 @@ begin
   C := Node.FirstChild;
   while C <> nil do
   begin
-    if C.NodeType = ELEMENT_NODE then
+    if (C.NodeType = ELEMENT_NODE) and (C <> FSkip) then
     begin
       E := TDOMElement(C);
       Name := string(UTF8Encode(E.NodeName));
@@ -3483,12 +3619,291 @@ begin
   end;
 end;
 
+{ A table at the very end: the empty paragraph after it ends it. }
+procedure TOdfImporter.FinishBlocks;
+var
+  I: Integer;
+begin
+  if Length(FPendTbl) = 0 then
+    Exit;
+  if FFirstParagraph then
+    FFirstParagraph := False
+  else
+  begin
+    FinishStyled;
+    FDoc.AppendParagraph;
+  end;
+  for I := 0 to High(FPendTbl) do
+    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], FPendTbl[I]);
+  FPendTbl := nil;
+end;
+
+{ The blocks under ANode (a header, footer or note body) as a document of
+  their own, leaving out ASkip. }
+function TOdfImporter.ImportContent(ANode, ASkip: TDOMNode): TDocument;
+var
+  X: TOdfImporter;
+begin
+  Result := NewContentDocument(FDoc.Defaults);
+  try
+    X := TOdfImporter.CreateChild(Self, Result);
+    try
+      X.FSkip := ASkip;
+      X.WalkBlocks(ANode);
+      X.FinishBlocks;
+    finally
+      X.Free;
+    end;
+    Result.Normalize;
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
+function TOdfImporter.MasterOf(const AName: string): TOdfMaster;
+var
+  I: Integer;
+begin
+  for I := 0 to High(FMasterEls) do
+    if FMasterEls[I].Name = AName then
+      Exit(FMasterEls[I]);
+  Result := Default(TOdfMaster);
+end;
+
+{ The paragraph of a header (its first) or footer (its last) that holds
+  only a page number, as OpenWP's own export writes a page numbering code:
+  its alignment (0 left, 1 centre, 2 right) and number style.  nil when
+  there is none. }
+function TOdfImporter.NumberParagraph(AEl: TDOMElement; AFooter: Boolean; out AAlign: Integer;
+  out AStyle: TPageNumStyle): TDOMNode;
+var
+  C, Par, Num: TDOMNode;
+  Props: TStringList;
+  Tabs: TTabSet;
+  HasTabs, Ok: Boolean;
+  Master, S: string;
+
+  procedure Scan(N: TDOMNode);
+  var
+    K: TDOMNode;
+  begin
+    K := N.FirstChild;
+    while (K <> nil) and Ok do
+    begin
+      case K.NodeType of
+        TEXT_NODE, CDATA_SECTION_NODE:
+          if Trim(K.NodeValue) <> '' then
+            Ok := False;
+        ELEMENT_NODE:
+          if K.NodeName = 'text:page-number' then
+          begin
+            if Num <> nil then
+              Ok := False;
+            Num := K;
+          end
+          else if K.NodeName = 'text:span' then
+            Scan(K)
+          else if (K.NodeName <> 'text:s') and (K.NodeName <> 'text:soft-page-break') then
+            Ok := False;
+      end;
+      K := K.NextSibling;
+    end;
+  end;
+
+begin
+  Result := nil;
+  AAlign := 0;
+  AStyle := psArabic;
+  if AEl = nil then
+    Exit;
+  Par := nil;
+  C := AEl.FirstChild;
+  while C <> nil do
+  begin
+    if C.NodeType = ELEMENT_NODE then
+    begin
+      if not AFooter then
+      begin
+        Par := C;
+        Break;
+      end;
+      Par := C;
+    end;
+    C := C.NextSibling;
+  end;
+  if (Par = nil) or (Par.NodeName <> 'text:p') then
+    Exit;
+  Num := nil;
+  Ok := True;
+  Scan(Par);
+  if not Ok or (Num = nil) or (A8(TDOMElement(Num), 'text:select-page') = 'previous') or
+    (A8(TDOMElement(Num), 'text:select-page') = 'next') then
+    Exit;
+  Props := TStringList.Create;
+  try
+    Props.CaseSensitive := True;
+    Props.Assign(FDefaultProps);
+    Tabs := EmptyTabSet;
+    HasTabs := False;
+    Master := '';
+    MergeStyle('paragraph', A8(TDOMElement(Par), 'text:style-name'), Props, Tabs, HasTabs, Master, 0);
+    S := Props.Values['fo:text-align'];
+    if S = 'center' then
+      AAlign := 1
+    else if (S = 'end') or (S = 'right') then
+      AAlign := 2;
+  finally
+    Props.Free;
+  end;
+  S := A8(TDOMElement(Num), 'style:num-format');
+  if S = 'i' then AStyle := psLowerRoman
+  else if S = 'I' then AStyle := psUpperRoman
+  else if S = 'a' then AStyle := psLowerLetter
+  else if S = 'A' then AStyle := psUpperLetter;
+  Result := Par;
+end;
+
+function ContentIsEmpty(D: TDocument): Boolean;
+var
+  I: Integer;
+begin
+  if D = nil then
+    Exit(True);
+  for I := 0 to D.ParagraphCount - 1 do
+    if D.Paragraphs[I].Count > 0 then
+      Exit(False);
+  Result := True;
+end;
+
+{ Puts AContent in effect for AKind (nil or empty: none), with a code in
+  APar only when that changes what is printed.  Takes AContent. }
+procedure TOdfImporter.SetHF(APar: TParagraph; AKind: THeaderFooterKind; AOcc: THFOccurrence;
+  AContent: TDocument);
+var
+  H: THeaderFooterElement;
+begin
+  if ContentIsEmpty(AContent) then
+  begin
+    AContent.Free;
+    if FHF[AKind].Active then
+    begin
+      FDoc.AppendElement(APar, THeaderFooterElement.Create(AKind, hoDiscontinue, nil));
+      FHF[AKind].Active := False;
+    end;
+    Exit;
+  end;
+  if FHF[AKind].Active and (FHF[AKind].Occ = AOcc) and ContentsEqual(FHF[AKind].Content, AContent) then
+  begin
+    AContent.Free;
+    Exit;
+  end;
+  H := THeaderFooterElement.Create(AKind, AOcc, AContent);
+  FDoc.AppendElement(APar, H);
+  FHF[AKind].Active := True;
+  FHF[AKind].Occ := AOcc;
+  FHF[AKind].Content := H.Content;
+end;
+
+{ A master page's header (or footer): with a different left (even) page
+  version, A on odd and B on even pages; otherwise A on every page.  A page
+  number paragraph becomes the page numbering, when the header has not
+  taken it and both versions have one at the same place (or mirrored: the
+  outside corner). }
+procedure TOdfImporter.PlaceSide(APar: TParagraph; AOdd, AEven: TDOMElement;
+  AKindA, AKindB: THeaderFooterKind; AFooter: Boolean);
+const
+  Fixed: array[Boolean, 0..2] of TPageNumPosition = (
+    (ppTopLeft, ppTopCenter, ppTopRight), (ppBottomLeft, ppBottomCenter, ppBottomRight));
+  Outside: array[Boolean] of TPageNumPosition = (ppTopOutside, ppBottomOutside);
+var
+  NumOdd, NumEven: TDOMNode;
+  AlOdd, AlEven: Integer;
+  StOdd, StEven: TPageNumStyle;
+  OddDoc, EvenDoc: TDocument;
+begin
+  NumOdd := nil;
+  NumEven := nil;
+  if FNumPos = ppNone then
+  begin
+    NumOdd := NumberParagraph(AOdd, AFooter, AlOdd, StOdd);
+    if NumOdd <> nil then
+    begin
+      if AEven = nil then
+        FNumPos := Fixed[AFooter, AlOdd]
+      else
+      begin
+        NumEven := NumberParagraph(AEven, AFooter, AlEven, StEven);
+        if (NumEven = nil) or (StEven <> StOdd) then
+          NumOdd := nil
+        else if AlEven = AlOdd then
+          FNumPos := Fixed[AFooter, AlOdd]
+        else if (AlOdd = 2) and (AlEven = 0) then
+          FNumPos := Outside[AFooter]
+        else
+          NumOdd := nil;
+      end;
+      if NumOdd = nil then
+        NumEven := nil
+      else
+        FNumStyle := StOdd;
+    end;
+  end;
+  OddDoc := nil;
+  EvenDoc := nil;
+  try
+    if AOdd <> nil then
+      OddDoc := ImportContent(AOdd, NumOdd);
+    if AEven <> nil then
+      EvenDoc := ImportContent(AEven, NumEven);
+  except
+    OddDoc.Free;
+    EvenDoc.Free;
+    raise;
+  end;
+  if (EvenDoc = nil) or (ContentIsEmpty(OddDoc) = ContentIsEmpty(EvenDoc)) and
+    (ContentIsEmpty(OddDoc) or ContentsEqual(OddDoc, EvenDoc)) then
+  begin
+    EvenDoc.Free;
+    SetHF(APar, AKindA, hoEveryPage, OddDoc);
+    SetHF(APar, AKindB, hoEveryPage, nil);
+  end
+  else
+  begin
+    SetHF(APar, AKindA, hoOddPages, OddDoc);
+    SetHF(APar, AKindB, hoEvenPages, EvenDoc);
+  end;
+end;
+
+{ At the first paragraph and where the master page changes: the codes for
+  the new master's headers, footers and page numbering, as far as they
+  differ from those in effect. }
+procedure TOdfImporter.ApplyMasterHF(APar: TParagraph);
+var
+  M: TOdfMaster;
+  OldPos: TPageNumPosition;
+  OldStyle: TPageNumStyle;
+begin
+  if FHFDone and (FCurMaster = FHFMaster) then
+    Exit;
+  FHFDone := True;
+  FHFMaster := FCurMaster;
+  M := MasterOf(FCurMaster);
+  OldPos := FNumPos;
+  OldStyle := FNumStyle;
+  FNumPos := ppNone;
+  FNumStyle := psArabic;
+  PlaceSide(APar, M.Header, M.HeaderLeft, hfHeaderA, hfHeaderB, False);
+  PlaceSide(APar, M.Footer, M.FooterLeft, hfFooterA, hfFooterB, True);
+  if (FNumPos <> OldPos) or ((FNumPos <> ppNone) and (FNumStyle <> OldStyle)) then
+    FDoc.AppendElement(APar, TPageNumberingElement.CreateFormat(FNumPos, FNumStyle));
+end;
+
 procedure TOdfImporter.Load(Parts: TPackageParts);
 var
   M: TMemoryStream;
   Content, Styles, Meta, Settings: TXMLDocument;
   Root, Body, T: TDOMNode;
-  PI: Integer;
 
   function Parse(const AName: string; ARequired: Boolean): TXMLDocument;
   var
@@ -3574,20 +3989,7 @@ begin
     if T = nil then
       raise EOdfError.Create(rsErrThisOpenDocumentFileIsNotA);
     WalkBlocks(T);
-    if Length(FPendTbl) > 0 then
-    begin
-      { A table at the very end: the empty paragraph after it ends it. }
-      if FFirstParagraph then
-        FFirstParagraph := False
-      else
-      begin
-        FinishStyled;
-        FDoc.AppendParagraph;
-      end;
-      for PI := 0 to High(FPendTbl) do
-        FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], FPendTbl[PI]);
-      FPendTbl := nil;
-    end;
+    FinishBlocks;
     if Meta <> nil then
     begin
       Root := Meta.DocumentElement;

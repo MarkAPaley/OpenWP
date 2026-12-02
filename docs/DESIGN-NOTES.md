@@ -495,8 +495,7 @@ first shown (found by testing: the window grew 4% per start at 100 dpi).
 * Indent markers in a ruler (read-only display, if at all: tabs stay in the
   Tab Set code by design).
 * Direct printing through the same layout (PDF export is done).
-* Endnotes and page numbering options; headers, footers and
-  footnotes in ODT import.
+* Endnotes and page numbering options.
 * Fill a sheet with copies of one label; pictures in ODT and as floating boxes.
 * Word-wise movement and selection, find and replace, grapheme-aware movement.
 * Shaping through a library (HarfBuzz or Pango) and a split caret.
@@ -980,8 +979,8 @@ exports with LibreOffice against OpenWP's PDF (title page bare, roman
 preface, chapter restarting at 1 with odd/even footers): the same text and
 numbers on every page.
 
-Not done: pictures in headers and footers, footnotes, and headers, footers
-and page numbers in WordPerfect export.
+Not done: pictures in headers and footers, footnotes.  (WordPerfect 5.1
+export of headers, footers and footnotes was added on 2026-12-01.)
 
 ## Footnotes in Word and ODT export (2026-11-29)
 
@@ -1002,6 +1001,34 @@ the notes themselves, in the same order as OpenWP.  Checked against
 LibreOffice: both exports print the same notes at the same places as
 OpenWP's PDF; LibreOffice puts an ODT note's number tight against its text
 where OpenWP indents the text a little (cosmetic).
+
+## Headers, footers and footnotes in ODT import (2026-12-01)
+
+The reverse of the export above.  `ReadStyleElements` keeps each master
+page's `style:header`, `header-left`, `footer` and `footer-left` elements
+(one with `style:display="false"` counts as none); they live in styles.xml's
+DOM, which stays alive through `Load`.  Their text, and a `text:note`'s
+`text:note-body`, is read by a child `TOdfImporter` (`CreateChild`) into a
+document of its own: it borrows the parent's style, font, layout and list
+tables (`FBorrowed`), makes no paragraph styles (`FSub`: `ImportedStyle`
+gives nil, so the formatting arrives as codes) and ignores master pages.
+In a sub-document `text:page-number` becomes `[Page Number]` and its object
+character; in the body it stays the text it holds.
+
+Where the master page changes (and at the first paragraph), `ApplyMasterHF`
+writes, after the paragraph codes and any page break, only what changes: per
+kind the occurrence and text in effect are kept (`FHF`), an equal one is not
+written again, and one that ends gets a discontinue code.  A header with a
+differing left version gives A on odd and B on even pages; otherwise A on
+every page and B ended.  A first (header) or last (footer) paragraph holding
+nothing but a page number, as OpenWP's export writes a page numbering code,
+is left out of the text and becomes `[Page Numbering]` (left, centre or right
+by its alignment; left on even and right on odd pages is the outside corner;
+the style from `style:num-format`); the header has first claim.  A note's
+object character takes the formatting of the text before it, since
+LibreOffice puts the note outside the span of the word it follows.  Checked
+on LibreOffice's re-save of an exported file with odd/even headers, an
+outside page number and a note: the same codes come back.
 
 ## Spelling (2026-11-29)
 

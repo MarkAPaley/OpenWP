@@ -90,7 +90,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       uistrings.pas      the GUI's text, as resource strings
       uitranslation.pas  loads the chosen .po files at start-up
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (712 tests)
+    tests/               FPCUnit suite (714 tests)
     languages/           translations: openwp.pot (template), openwp.xx.po,
                          lclstrconsts.xx.po (the LCL's, from Lazarus)
     tools/make_pot.py    writes languages/openwp.pot from the .rsj files
@@ -227,7 +227,8 @@ On Windows without the shell scripts, the equivalent for the tests is
   hierarchy (including percent sizes and complex-script fonts), turns master-page
   changes into page setup codes and "break before" into page breaks, turns
   lists into `LIST` codes (see Bulleted and numbered lists), reads tables
-  (see Tables), keeps pictures (see below), and skips text frames, notes and
+  (see Tables), keeps pictures (see below), reads headers, footers, page
+  numbers and footnotes (endnotes as footnotes), and skips text frames and
   tracked changes.
   `tests/odf_lo_check.sh` checks both directions against LibreOffice when it is
   installed.
@@ -744,9 +745,14 @@ the paragraph in the exported file; a tab stop at or before the start indent
 (OpenDocument measures from that indent) and is dropped; import measures stops
 from the margin instead when the file says so (LibreOffice's
 TabsRelativeToIndent, false in documents that came from Word);
-importing turns a soft line break into a new paragraph; footnotes, headers, footers and the list styles' own
+importing turns a soft line break into a new paragraph; the list styles' own
 number formats and bullets are not imported; export writes headers, footers,
-page numbers (master pages) and footnotes (text:note).  In a right-to-left paragraph fo:margin-left is the start margin (on the
+page numbers (master pages) and footnotes (text:note), and import reads them
+back: a master page's header becomes [Header A] (A on odd and B on even pages
+when its left-page version differs), and a header or footer paragraph that
+holds only a page number becomes the page numbering; a first-page header
+(ODF 1.3) is not read, and paragraph styles inside headers and notes arrive as
+codes.  In a right-to-left paragraph fo:margin-left is the start margin (on the
 right), as LibreOffice takes it; export and import swap the two margins there.
 
 DOCX export: font sizes are rounded to the half point; repeating tab stops other
