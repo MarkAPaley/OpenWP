@@ -64,7 +64,7 @@ function IsStockOdfStyle(const AName: UnicodeString): Boolean;
 implementation
 
 uses
-  SysUtils;
+  SysUtils, CoreStrings;
 
 function StyleState(const AStyle: IParagraphStyle; const ADefaults: TDocumentDefaults;
   out ASet: TFormattingProperties): TFormattingState;
@@ -209,19 +209,19 @@ end;
 function NewBuiltinStyle(const AId: UnicodeString): IParagraphStyle;
 begin
   if AId = StyleTitle then
-    Result := Make(StyleTitle, 'Title', [TFontSizeElement.Create(RelativeSize(200)),
+    Result := Make(StyleTitle, UTF8Decode(rsStyleTitle), [TFontSizeElement.Create(RelativeSize(200)),
       TToggleElement.Create(tgBold, True), TAlignmentElement.Create(paCenter)])
   else if AId = StyleHeading1 then
-    Result := Make(StyleHeading1, 'Heading 1', [TFontSizeElement.Create(RelativeSize(150)),
+    Result := Make(StyleHeading1, UTF8Decode(rsStyleHeading1), [TFontSizeElement.Create(RelativeSize(150)),
       TToggleElement.Create(tgBold, True)])
   else if AId = StyleHeading2 then
-    Result := Make(StyleHeading2, 'Heading 2', [TFontSizeElement.Create(RelativeSize(125)),
+    Result := Make(StyleHeading2, UTF8Decode(rsStyleHeading2), [TFontSizeElement.Create(RelativeSize(125)),
       TToggleElement.Create(tgBold, True)])
   else if AId = StyleHeading3 then
-    Result := Make(StyleHeading3, 'Heading 3', [TToggleElement.Create(tgBold, True),
+    Result := Make(StyleHeading3, UTF8Decode(rsStyleHeading3), [TToggleElement.Create(tgBold, True),
       TToggleElement.Create(tgItalic, True)])
   else if AId = StyleQuote then
-    Result := Make(StyleQuote, 'Quote', [TIndentElement.Create(36, 36, 0),
+    Result := Make(StyleQuote, UTF8Decode(rsStyleQuote), [TIndentElement.Create(36, 36, 0),
       TToggleElement.Create(tgItalic, True)])
   else
     Result := nil;

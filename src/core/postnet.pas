@@ -43,6 +43,9 @@ function PostNetWidthPoints(const ADigits: string): Double;
 
 implementation
 
+
+uses
+  CoreStrings;
 const
   { Five bars per digit, '1' = tall.  Index = digit. }
   Patterns: array[0..9] of string = ('11000', '00011', '00101', '00110', '01001',
@@ -157,7 +160,7 @@ var
   All: string;
 begin
   if not PostNetDigitsValid(ADigits) then
-    raise EConvertError.Create('A POSTNET barcode needs 5, 9 or 11 digits.');
+    raise EConvertError.Create(rsErrAPOSTNETBarcodeNeeds59);
   All := ADigits + PostNetCheckDigit(ADigits);
   Result := '1';
   for I := 1 to Length(All) do

@@ -51,6 +51,9 @@ function ExplainProperty(Doc: TDocument; const Pos: TDocumentPosition;
 
 implementation
 
+
+uses
+  CoreStrings;
 function SpecialCharLabel(CP: Cardinal): UnicodeString;
 begin
   case CP of
@@ -153,15 +156,14 @@ begin
   Src := State.Sources[P];
   Result := FormattingPropertyName(P) + ' = ' + PropertyValueText(State, P);
   if Src.Origin = poDefault then
-    Result := Result + ', document default'
+    Result := Result + UTF8Decode(rsExplainDefault)
   else
   begin
     E := FindElementByID(Doc, Src.ElementID);
     if E <> nil then
-      Result := Result + ', set by [' + E.CodeLabel + '] (id ' +
-        UnicodeString(IntToStr(Src.ElementID)) + ')'
+      Result := Result + UTF8Decode(Format(rsExplainSetBy, [UTF8Encode(E.CodeLabel), Src.ElementID]))
     else
-      Result := Result + ', set by a code that no longer exists';
+      Result := Result + UTF8Decode(rsExplainGone);
   end;
 end;
 

@@ -168,7 +168,7 @@ procedure AppendWordToList(const AFileName: string; const AWord: UnicodeString);
 implementation
 
 uses
-  UnicodeUtils;
+  UnicodeUtils, CoreStrings;
 
 { ---- TListSpeller ---- }
 
@@ -572,7 +572,7 @@ begin
     BodySkip;
     Exit;
   end;
-  FEditor.BeginGroup('Spelling');
+  FEditor.BeginGroup(rsUndoSpelling);
   try
     Delta := ApplyChange(FEditor, FParagraph, FCurrent, S);
   finally
@@ -696,7 +696,7 @@ begin
   end;
   SubBefore := 0;
   SubOwn := 0;
-  FEditor.BeginGroup('Spelling: change all');
+  FEditor.BeginGroup(rsUndoSpellingChangeAll);
   try
     Inc(Result, ChangeAllIn(FEditor, FOptions, Target, S, CurPara, CurFrom, Before, Own));
     if FWithContents then
@@ -1008,7 +1008,8 @@ begin
 end;
 
 const
-  HFNames: array[THeaderFooterKind] of string = ('Header A', 'Header B', 'Footer A', 'Footer B');
+  HFNames: array[THeaderFooterKind] of string = (rsSpellHeaderA, rsSpellHeaderB, rsSpellFooterA,
+    rsSpellFooterB);
 
 { Starts the check of the current code's content at (AParagraph, AColumn) of
   a fresh copy.  False when the code is gone. }
@@ -1031,7 +1032,7 @@ begin
       for I := 0 to FEditor.Document.Paragraphs[PI].Count - 1 do
         if ((PI < P) or (I <= E)) and (FEditor.Document.Paragraphs[PI][I].Kind = ikFootnote) then
           Inc(N);
-    FWhere := 'Footnote ' + IntToStr(N);
+    FWhere := Format(rsSpellFootnote, [N]);
   end;
   FSubDoc := CopyDocument(ContentOf(Code));
   FSubEditor := TEditor.Create(FSubDoc);
@@ -1093,7 +1094,7 @@ begin
     Exit;
   Old := FEditor.Document.Paragraphs[P][E].ID;
   NewCode := WithContent(FEditor.Document.Paragraphs[P][E], CopyDocument(FSubDoc));
-  FEditor.BeginGroup('Spelling');
+  FEditor.BeginGroup(rsUndoSpelling);
   try
     FEditor.ReplaceCode(P, E, NewCode);
   finally

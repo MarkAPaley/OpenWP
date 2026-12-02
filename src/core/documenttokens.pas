@@ -679,6 +679,9 @@ function FormatPageNumber(N: Integer; S: TPageNumStyle): UnicodeString;
 
 implementation
 
+
+uses
+  CoreStrings;
 function FormatNumber(V: Double): UnicodeString;
 var
   FS: TFormatSettings;
@@ -2217,7 +2220,13 @@ begin
   Result := C;
 end;
 
+{ The label stays English, as all code labels do; PageNumPositionCaption is
+  the translated caption for the Page Numbering window. }
 function TPageNumberingElement.CodeLabel: UnicodeString;
+const
+  PositionCaptions: array[TPageNumPosition] of UnicodeString = ('None', 'Top left',
+    'Top center', 'Top right', 'Top, outside corner', 'Bottom left', 'Bottom center',
+    'Bottom right', 'Bottom, outside corner');
 begin
   case FAction of
     pnaRestart: Result := 'NEW PAGE NUMBER: ' + UnicodeString(IntToStr(FNumber));
@@ -2226,7 +2235,7 @@ begin
     if FPosition = ppNone then
       Result := 'PAGE NUMBERING: NONE'
     else
-      Result := 'PAGE NUMBERING: ' + UpperCase(PageNumPositionCaption(FPosition)) + ', ' +
+      Result := 'PAGE NUMBERING: ' + UpperCase(PositionCaptions[FPosition]) + ', ' +
         UpperCase(PageNumStyleCaption(FStyle));
   end;
 end;
@@ -2235,9 +2244,6 @@ const
   PositionNames: array[TPageNumPosition] of UnicodeString = ('none', 'top-left',
     'top-center', 'top-right', 'top-outside', 'bottom-left', 'bottom-center',
     'bottom-right', 'bottom-outside');
-  PositionCaptions: array[TPageNumPosition] of UnicodeString = ('None', 'Top left',
-    'Top center', 'Top right', 'Top, outside corner', 'Bottom left', 'Bottom center',
-    'Bottom right', 'Bottom, outside corner');
   StyleNames: array[TPageNumStyle] of UnicodeString = ('arabic', 'lower-roman',
     'upper-roman', 'lower-letter', 'upper-letter');
   StyleCaptions: array[TPageNumStyle] of UnicodeString = ('1, 2, 3', 'i, ii, iii',
@@ -2264,7 +2270,18 @@ end;
 
 function PageNumPositionCaption(P: TPageNumPosition): UnicodeString;
 begin
-  Result := PositionCaptions[P];
+  case P of
+    ppTopLeft: Result := UTF8Decode(rsPosTopLeft);
+    ppTopCenter: Result := UTF8Decode(rsPosTopCenter);
+    ppTopRight: Result := UTF8Decode(rsPosTopRight);
+    ppTopOutside: Result := UTF8Decode(rsPosTopOutside);
+    ppBottomLeft: Result := UTF8Decode(rsPosBottomLeft);
+    ppBottomCenter: Result := UTF8Decode(rsPosBottomCenter);
+    ppBottomRight: Result := UTF8Decode(rsPosBottomRight);
+    ppBottomOutside: Result := UTF8Decode(rsPosBottomOutside);
+  else
+    Result := UTF8Decode(rsPosNone);
+  end;
 end;
 
 function PageNumStyleName(S: TPageNumStyle): UnicodeString;

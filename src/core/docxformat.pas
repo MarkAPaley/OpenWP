@@ -51,7 +51,7 @@ implementation
 
 uses
   Math, Types, DOM, XMLRead, DocumentTokens, Formatting, Bidi,
-  WpImage, ImageImport, ListNumbering, ParagraphStyles;
+  WpImage, ImageImport, ListNumbering, ParagraphStyles, CoreStrings;
 
 const
   Unset = -1;
@@ -2219,7 +2219,7 @@ procedure TDocxImporter.Load(Parts: TPackageParts);
     if not Parts.Has(AName) then
     begin
       if ARequired then
-        raise EDocxError.CreateFmt('The file has no %s', [AName]);
+        raise EDocxError.CreateFmt(rsErrTheFileHasNoS, [AName]);
       Exit;
     end;
     Stream := Parts.OpenPart(AName);
@@ -2236,7 +2236,7 @@ procedure TDocxImporter.Load(Parts: TPackageParts);
           begin
             FreeAndNil(Result);
             if ARequired then
-              raise EDocxError.CreateFmt('%s is not valid XML (%s)', [AName, E.Message])
+              raise EDocxError.CreateFmt(rsErrSIsNotValidXMLS, [AName, E.Message])
             else
               Exit;
           end;
@@ -2256,7 +2256,7 @@ var
   Last: TDOMElement;
 begin
   if not Parts.Has('word/document.xml') then
-    raise EDocxError.Create('Not a Word document (no word/document.xml)');
+    raise EDocxError.Create(rsErrNotAWordDocumentNoWord);
   Main := nil;
   Styles := nil;
   Numbering := nil;
@@ -2286,7 +2286,7 @@ begin
       ReadSettings(Settings.DocumentElement);
     Body := ChildEl(Main.DocumentElement, 'w:body');
     if Body = nil then
-      raise EDocxError.Create('document.xml has no w:body');
+      raise EDocxError.Create(rsErrDocumentXmlHasNoWBody);
     { The page setup of the first section is the document's; every later
       section whose setup differs gets a page setup code. }
     ScanSections(Body);

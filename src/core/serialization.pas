@@ -54,7 +54,7 @@ procedure LoadMetadataXml(Doc: TDocument; AStream: TStream);
 implementation
 
 uses
-  DOM, XMLRead, XMLWrite, base64, ParagraphStyles;
+  DOM, XMLRead, XMLWrite, base64, ParagraphStyles, CoreStrings;
 
 function NumToStr(V: Double): UnicodeString;
 var
@@ -99,7 +99,7 @@ begin
         begin
           { A failed parse can leave a partial document behind. }
           FreeAndNil(Result);
-          raise EDocumentFormatError.Create('Malformed XML: ' + AnsiString(UnicodeString(E.Message)));
+          raise EDocumentFormatError.CreateFmt(rsErrMalformedXml, [AnsiString(UnicodeString(E.Message))]);
         end;
       end;
     finally
@@ -117,14 +117,13 @@ var
 begin
   Root := XDoc.DocumentElement;
   if (Root = nil) or (Root.NodeName <> AName) then
-    raise EDocumentFormatError.CreateFmt('Expected a <%s> root element', [AName]);
+    raise EDocumentFormatError.CreateFmt(rsErrExpectedASRootElement, [AName]);
   if not TryStrToInt(AnsiString(Root.GetAttribute('format')), Ver) then
-    raise EDocumentFormatError.CreateFmt('<%s> has no valid format version', [AName]);
+    raise EDocumentFormatError.CreateFmt(rsErrSHasNoValidFormatVersion, [AName]);
   if Ver > CurrentFormatVersion then
-    raise EDocumentFormatError.CreateFmt(
-      'The file uses format version %d; this program reads up to %d', [Ver, CurrentFormatVersion]);
+    raise EDocumentFormatError.CreateFmt(rsErrFileVersion, [Ver, CurrentFormatVersion]);
   if Ver < 1 then
-    raise EDocumentFormatError.CreateFmt('Invalid format version %d', [Ver]);
+    raise EDocumentFormatError.CreateFmt(rsErrInvalidFormatVersionD, [Ver]);
 end;
 
 { ---- document.xml ---- }
@@ -496,13 +495,13 @@ var
     for I := 0 to High(Parts) do
     begin
       if not StrToNum(UnicodeString(Parts[I]), V) then
-        raise EDocumentFormatError.Create('Invalid table definition');
+        raise EDocumentFormatError.Create(rsErrInvalidTableDefinition);
       Result.Widths[N] := V;
       Inc(N);
     end;
     if not TryCellSidesFromKey(XE.GetAttribute('lines'), Result.Lines) or
       not TableDefValid(Result) then
-      raise EDocumentFormatError.Create('Invalid table definition');
+      raise EDocumentFormatError.Create(rsErrInvalidTableDefinition);
   end;
 
   { The <paragraph> children of AParent into ADoc, which is empty. }
@@ -563,11 +562,11 @@ var
                 else if Name = 'toggle' then
                 begin
                   if not TryToggleFromName(XE.GetAttribute('name'), Toggle) then
-                    raise EDocumentFormatError.Create('Unknown toggle name "' +
-                      AnsiString(XE.GetAttribute('name')) + '"');
+                    raise EDocumentFormatError.CreateFmt(rsErrUnknownToggle,
+                      [AnsiString(XE.GetAttribute('name'))]);
                   Attr := XE.GetAttribute('on');
                   if (Attr <> 'true') and (Attr <> 'false') then
-                    raise EDocumentFormatError.Create('Toggle "on" must be true or false');
+                    raise EDocumentFormatError.Create(rsErrToggleOnMustBeTrueOr);
                   On_ := Attr = 'true';
                   ADoc.AppendElement(P, TToggleElement.Create(Toggle, On_));
                 end
@@ -577,13 +576,13 @@ var
                 begin
                   Attr := XE.GetAttribute('mode');
                   if not StrToNum(XE.GetAttribute('value'), V) or (V <= 0) then
-                    raise EDocumentFormatError.Create('Invalid font size value');
+                    raise EDocumentFormatError.Create(rsErrInvalidFontSizeValue);
                   if Attr = 'absolute' then
                     Size := AbsoluteSize(V)
                   else if Attr = 'relative' then
                     Size := RelativeSize(V)
                   else
-                    raise EDocumentFormatError.Create('Font size mode must be absolute or relative');
+                    raise EDocumentFormatError.Create(rsErrFontSizeModeMustBeAbsolute);
                   ADoc.AppendElement(P, TFontSizeElement.Create(Size));
                 end
                 else if Name = 'language' then
@@ -591,27 +590,27 @@ var
                 else if Name = 'align' then
                 begin
                   if not TryAlignmentFromName(XE.GetAttribute('value'), Align) then
-                    raise EDocumentFormatError.Create('Unknown paragraph alignment');
+                    raise EDocumentFormatError.Create(rsErrUnknownParagraphAlignment);
                   ADoc.AppendElement(P, TAlignmentElement.Create(Align));
                 end
                 else if Name = 'indent' then
                 begin
                   if not (StrToNum(XE.GetAttribute('left'), V1) and StrToNum(XE.GetAttribute('right'), V2) and
                     StrToNum(XE.GetAttribute('first'), V3)) or (V1 < 0) or (V2 < 0) then
-                    raise EDocumentFormatError.Create('Invalid indent');
+                    raise EDocumentFormatError.Create(rsErrInvalidIndent);
                   ADoc.AppendElement(P, TIndentElement.Create(V1, V2, V3));
                 end
                 else if Name = 'spacing' then
                 begin
                   if not (StrToNum(XE.GetAttribute('before'), V1) and StrToNum(XE.GetAttribute('after'), V2) and
                     StrToNum(XE.GetAttribute('line'), V3)) or (V1 < 0) or (V2 < 0) or (V3 <= 0) then
-                    raise EDocumentFormatError.Create('Invalid paragraph spacing');
+                    raise EDocumentFormatError.Create(rsErrInvalidParagraphSpacing);
                   ADoc.AppendElement(P, TSpacingElement.Create(V1, V2, V3));
                 end
                 else if Name = 'tabs' then
                 begin
                   if not TryParseTabSet(XE.GetAttribute('stops'), False, Stops) then
-                    raise EDocumentFormatError.Create('Invalid tab stops');
+                    raise EDocumentFormatError.Create(rsErrInvalidTabStops);
                   ADoc.AppendElement(P, TTabSetElement.Create(Stops));
                 end
                 else if Name = 'style' then
@@ -620,7 +619,7 @@ var
                     missing there is kept as an empty one of that name. }
                   Attr := XE.GetAttribute('ref');
                   if Attr = '' then
-                    raise EDocumentFormatError.Create('Style code without a style');
+                    raise EDocumentFormatError.Create(rsErrStyleCodeWithoutAStyle);
                   PStyle := Doc.FindStyle(Attr);
                   if PStyle = nil then
                   begin
@@ -634,15 +633,15 @@ var
                   if not TryListStyleFromName(XE.GetAttribute('style'), LStyle) or
                     not TryStrToInt(string(XE.GetAttribute('level')), LLevel) or
                     (LLevel < 1) or (LLevel > MaxListLevel) then
-                    raise EDocumentFormatError.Create('Invalid list code');
+                    raise EDocumentFormatError.Create(rsErrInvalidListCode);
                   LStart := 0;
                   if XE.HasAttribute('start') and
                     (not TryStrToInt(string(XE.GetAttribute('start')), LStart) or (LStart < 0)) then
-                    raise EDocumentFormatError.Create('Invalid list start');
+                    raise EDocumentFormatError.Create(rsErrInvalidListStart);
                   LScheme := nsParagraph;
                   if XE.HasAttribute('scheme') and
                     not TryNumberSchemeFromName(XE.GetAttribute('scheme'), LScheme) then
-                    raise EDocumentFormatError.Create('Invalid list scheme');
+                    raise EDocumentFormatError.Create(rsErrInvalidListScheme);
                   ADoc.AppendElement(P, TListElement.Create(LStyle, LLevel, LStart, LScheme));
                 end
                 else if Name = 'page' then
@@ -655,7 +654,7 @@ var
                     StrToNum(XE.GetAttribute('top'), Setup.MarginTop) and
                     StrToNum(XE.GetAttribute('bottom'), Setup.MarginBottom)) or
                     not PageSetupValid(Setup) then
-                    raise EDocumentFormatError.Create('Invalid page setup');
+                    raise EDocumentFormatError.Create(rsErrInvalidPageSetup);
                   ADoc.AppendElement(P, TPageSetupElement.Create(Setup));
                 end
                 else if Name = 'pagebreak' then
@@ -665,10 +664,10 @@ var
                   Cols := NoColumns;
                   if not TryStrToInt(string(XE.GetAttribute('count')), Cols.Count) or
                     not StrToNum(XE.GetAttribute('gap'), Cols.Gap) then
-                    raise EDocumentFormatError.Create('Invalid columns code');
+                    raise EDocumentFormatError.Create(rsErrInvalidColumnsCode);
                   Cols.Balanced := XE.GetAttribute('balanced') = 'true';
                   if not ColumnDefValid(Cols) then
-                    raise EDocumentFormatError.Create('Invalid columns code');
+                    raise EDocumentFormatError.Create(rsErrInvalidColumnsCode);
                   ADoc.AppendElement(P, TColumnsElement.Create(MakeColumnDef(Cols.Count,
                     Cols.Gap, Cols.Balanced)));
                 end
@@ -683,11 +682,11 @@ var
                   CellSpan := 1;
                   if XE.HasAttribute('span') and (not TryStrToInt(string(XE.GetAttribute('span')),
                     CellSpan) or (CellSpan < 1) or (CellSpan > MaxTableColumns)) then
-                    raise EDocumentFormatError.Create('Invalid cell code');
+                    raise EDocumentFormatError.Create(rsErrInvalidCellCode);
                   if XE.HasAttribute('lines') then
                   begin
                     if not TryCellSidesFromKey(XE.GetAttribute('lines'), Sides) then
-                      raise EDocumentFormatError.Create('Invalid cell code');
+                      raise EDocumentFormatError.Create(rsErrInvalidCellCode);
                     ADoc.AppendElement(P, TTableCellElement.Create(True, Sides, CellSpan));
                   end
                   else
@@ -704,24 +703,24 @@ var
                   V := 0;
                   if (Img = nil) or (XE.HasAttribute('width') and
                     not StrToNum(XE.GetAttribute('width'), V)) or (V < 0) then
-                    raise EDocumentFormatError.Create('Invalid picture reference');
+                    raise EDocumentFormatError.Create(rsErrInvalidPictureReference);
                   Place := InlinePlacement;
                   if XE.GetAttribute('anchor') = 'page' then
                   begin
                     Place.Anchor := iaPage;
                     if XE.HasAttribute('hpos') and
                       not TryImageHPosFromName(string(UTF8Encode(XE.GetAttribute('hpos'))), Place.HPos) then
-                      raise EDocumentFormatError.Create('Invalid picture position');
+                      raise EDocumentFormatError.Create(rsErrInvalidPicturePosition);
                     if XE.HasAttribute('vpos') and
                       not TryImageVPosFromName(string(UTF8Encode(XE.GetAttribute('vpos'))), Place.VPos) then
-                      raise EDocumentFormatError.Create('Invalid picture position');
+                      raise EDocumentFormatError.Create(rsErrInvalidPicturePosition);
                   end;
                   ADoc.AppendElement(P, TImageElement.CreatePlaced(Img, V, XE.GetAttribute('name'), Place));
                 end
                 else if Name = 'direction' then
                 begin
                   if not TryDirectionFromName(XE.GetAttribute('value'), Dir) then
-                    raise EDocumentFormatError.Create('Direction must be ltr or rtl');
+                    raise EDocumentFormatError.Create(rsErrDirectionMustBeLtrOrRtl);
                   ADoc.AppendElement(P, TDirectionElement.Create(Dir));
                 end
                 else if (Name = 'header') or (Name = 'footer') then
@@ -730,7 +729,7 @@ var
                   if Attr = 'A' then K := 0
                   else if Attr = 'B' then K := 1
                   else
-                    raise EDocumentFormatError.Create('A header or footer must be A or B');
+                    raise EDocumentFormatError.Create(rsErrAHeaderOrFooterMustBe);
                   if Name = 'footer' then
                     Inc(K, 2);
                   Attr := XE.GetAttribute('occurs');
@@ -739,7 +738,7 @@ var
                   else if Attr = 'even' then Occ := hoEvenPages
                   else if Attr = 'discontinue' then Occ := hoDiscontinue
                   else
-                    raise EDocumentFormatError.Create('Unknown header or footer occurrence');
+                    raise EDocumentFormatError.Create(rsErrUnknownHeaderOrFooterOccurrence);
                   Content := NewContentDocument(ADoc.Defaults);
                   Content.ShareStyles(Doc);
                   try
@@ -770,7 +769,7 @@ var
                   begin
                     if not TryStrToInt(string(XE.GetAttribute('restart')), LStart) or
                       (LStart < 1) then
-                      raise EDocumentFormatError.Create('Invalid new page number');
+                      raise EDocumentFormatError.Create(rsErrInvalidNewPageNumber);
                     ADoc.AppendElement(P, TPageNumberingElement.CreateRestart(LStart));
                   end
                   else if XE.GetAttribute('suppress') = 'true' then
@@ -779,7 +778,7 @@ var
                   begin
                     if not TryPageNumPositionFromName(XE.GetAttribute('position'), PnPos) or
                       not TryPageNumStyleFromName(XE.GetAttribute('style'), PnStyle) then
-                      raise EDocumentFormatError.Create('Invalid page numbering');
+                      raise EDocumentFormatError.Create(rsErrInvalidPageNumbering);
                     ADoc.AppendElement(P, TPageNumberingElement.CreateFormat(PnPos, PnStyle));
                   end;
                 end
@@ -814,7 +813,7 @@ begin
           Img := CreateImage(RawBytes);
         except
           on E: Exception do
-            raise EDocumentFormatError.Create('A picture in the document cannot be read');
+            raise EDocumentFormatError.Create(rsErrAPictureInTheDocumentCannot);
         end;
         SetLength(MediaKeys, Length(MediaKeys) + 1);
         MediaKeys[High(MediaKeys)] := TDOMElement(Node).GetAttribute('id');
@@ -969,7 +968,7 @@ begin
   if not E.HasAttribute(AName) then
     Exit;
   if not StrToNum(E.GetAttribute(AName), V) then
-    raise EDocumentFormatError.Create('Invalid number in styles: ' + AnsiString(AName));
+    raise EDocumentFormatError.CreateFmt(rsErrStyleNumber, [AnsiString(AName)]);
   AValue := V;
 end;
 
@@ -1002,15 +1001,15 @@ begin
         begin
           D.FontFamily := GetAttribute('fontFamily');
           if not StrToNum(GetAttribute('baseFontSize'), V) or (V <= 0) then
-            raise EDocumentFormatError.Create('Invalid base font size');
+            raise EDocumentFormatError.Create(rsErrInvalidBaseFontSize);
           D.BaseFontSize := V;
           D.Language := GetAttribute('language');
           if not TryDirectionFromName(GetAttribute('direction'), Dir) then
-            raise EDocumentFormatError.Create('Invalid default direction');
+            raise EDocumentFormatError.Create(rsErrInvalidDefaultDirection);
           D.Direction := Dir;
           { Paragraph and page defaults are optional (older files lack them). }
           if HasAttribute('alignment') and not TryAlignmentFromName(GetAttribute('alignment'), D.Alignment) then
-            raise EDocumentFormatError.Create('Invalid default alignment');
+            raise EDocumentFormatError.Create(rsErrInvalidDefaultAlignment);
           ReadNum(TDOMElement(Node), 'leftIndent', D.LeftIndent);
           ReadNum(TDOMElement(Node), 'rightIndent', D.RightIndent);
           ReadNum(TDOMElement(Node), 'firstLineIndent', D.FirstLineIndent);
@@ -1019,7 +1018,7 @@ begin
           ReadNum(TDOMElement(Node), 'lineSpacing', D.LineSpacing);
           ReadNum(TDOMElement(Node), 'defaultTabInterval', D.DefaultTabInterval);
           if HasAttribute('tabStops') and not TryParseTabSet(GetAttribute('tabStops'), False, D.TabStops) then
-            raise EDocumentFormatError.Create('Invalid default tab stops');
+            raise EDocumentFormatError.Create(rsErrInvalidDefaultTabStops);
           ReadNum(TDOMElement(Node), 'pageWidth', D.PageSetup.Width);
           ReadNum(TDOMElement(Node), 'pageHeight', D.PageSetup.Height);
           ReadNum(TDOMElement(Node), 'marginLeft', D.PageSetup.MarginLeft);
@@ -1029,14 +1028,14 @@ begin
           if (D.LineSpacing <= 0) or (D.DefaultTabInterval <= 0) or
             (D.LeftIndent < 0) or (D.RightIndent < 0) or (D.SpaceBefore < 0) or
             (D.SpaceAfter < 0) or not PageSetupValid(D.PageSetup) then
-            raise EDocumentFormatError.Create('Invalid paragraph or page defaults');
+            raise EDocumentFormatError.Create(rsErrInvalidParagraphOrPageDefaults);
         end;
         Found := True;
       end;
       Node := Node.NextSibling;
     end;
     if not Found then
-      raise EDocumentFormatError.Create('styles.xml has no <defaults> element');
+      raise EDocumentFormatError.Create(rsErrStylesXmlHasNoDefaultsElement);
     Doc.Defaults := D;
     Form := NoSheet;
     Node := XDoc.DocumentElement.FirstChild;
@@ -1067,7 +1066,7 @@ begin
           Cell := Cell.NextSibling;
         end;
         if not SheetFormValid(Form) then
-          raise EDocumentFormatError.Create('Invalid label or envelope definition');
+          raise EDocumentFormatError.Create(rsErrInvalidLabelOrEnvelopeDefinition);
       end;
       Node := Node.NextSibling;
     end;
@@ -1082,7 +1081,7 @@ begin
       begin
         Id := TDOMElement(Node).GetAttribute('id');
         if Id = '' then
-          raise EDocumentFormatError.Create('Paragraph style without an id');
+          raise EDocumentFormatError.Create(rsErrParagraphStyleWithoutAnId);
         StName := TDOMElement(Node).GetAttribute('name');
         if StName = '' then
           StName := Id;

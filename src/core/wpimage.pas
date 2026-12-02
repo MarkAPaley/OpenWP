@@ -52,6 +52,9 @@ function ImageExtension(AFormat: TImageFormat): string;
 
 implementation
 
+
+uses
+  CoreStrings;
 type
   TWpImage = class(TInterfacedObject, IWpImage)
   private
@@ -183,7 +186,7 @@ var
   W, H: Integer;
 begin
   if not SniffImage(AData, F, W, H) then
-    raise EImageError.Create('Not a readable PNG or JPEG picture');
+    raise EImageError.Create(rsErrNotAReadablePNGOrJPEG);
   Result := TWpImage.Create(AData, F, W, H);
 end;
 

@@ -54,7 +54,7 @@ procedure LoadDocumentFromWpd(Doc: TDocument; const AFileName: string);
 implementation
 
 uses
-  Math, DocumentTokens, Formatting, WpdCharset, SheetForms, Wp6Format, ListNumbering;
+  Math, DocumentTokens, Formatting, WpdCharset, SheetForms, Wp6Format, ListNumbering, CoreStrings;
 
 type
   TGroupBytes8 = array[0..7] of Byte;
@@ -1321,7 +1321,7 @@ begin
   Start := Integer(Cardinal(FData[4]) or (Cardinal(FData[5]) shl 8) or
     (Cardinal(FData[6]) shl 16) or (Cardinal(FData[7]) shl 24));
   if (Start < 16) or (Start >= FEnd) then
-    raise EWpdError.Create('The WordPerfect file has no document area');
+    raise EWpdError.Create(rsErrTheWordPerfectFileHasNoDocument);
 
   FDoc.ClearContent;
   FDoc.Sheet := NoSheet;
@@ -1433,14 +1433,13 @@ begin
     AStream.ReadBuffer(Data[0], Length(Data));
   if (Length(Data) < 16) or (Data[0] <> $FF) or (Data[1] <> Ord('W')) or
     (Data[2] <> Ord('P')) or (Data[3] <> Ord('C')) then
-    raise EWpdError.Create('Not a WordPerfect document');
+    raise EWpdError.Create(rsErrNotAWordPerfectDocument);
   if Data[9] <> $0A then
-    raise EWpdError.Create('This WordPerfect file is not a document');
+    raise EWpdError.Create(rsErrThisWordPerfectFileIsNotA);
   if not (Data[10] in [0, 2]) then
-    raise EWpdError.Create('This WordPerfect version is not supported. ' +
-      'Save the file as WordPerfect 5.1 (or as OpenDocument) from WordPerfect first.');
+    raise EWpdError.Create(rsErrWpdVersion);
   if (Data[12] <> 0) or (Data[13] <> 0) then
-    raise EWpdError.Create('This WordPerfect file is password-protected');
+    raise EWpdError.Create(rsErrThisWordPerfectFileIsPasswordProtected);
   if Data[10] = 2 then
   begin
     LoadDocumentFromWp6Data(Doc, Data);

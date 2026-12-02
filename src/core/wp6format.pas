@@ -52,7 +52,7 @@ procedure LoadDocumentFromWp6Data(Doc: TDocument; const AData: TBytes);
 implementation
 
 uses
-  Math, DocumentTokens, Formatting, SheetForms, Wp6Charset, WpdFormat;
+  Math, DocumentTokens, Formatting, SheetForms, Wp6Charset, WpdFormat, CoreStrings;
 
 const
   WpuPerInch = 1200;
@@ -1686,7 +1686,7 @@ var
 begin
   Start := Integer(U32(4));
   if (Start < 16) or (Start > FEnd) then
-    raise EWpdError.Create('The WordPerfect file has no document area');
+    raise EWpdError.Create(rsErrTheWordPerfectFileHasNoDocument);
   FDoc.ClearContent;
   FDoc.Sheet := NoSheet;
   FDoc.Defaults := StandardDefaults;

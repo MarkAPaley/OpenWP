@@ -104,6 +104,9 @@ function MakeItFit(AEditor: TEditor; AMeasurer: TTextMeasurer;
 
 implementation
 
+
+uses
+  CoreStrings;
 const
   MaxShrinkFont = 0.30;        { font x 0.70 at T = 1, x 1.30 at T = -1 }
   MaxShrinkSpacing = 0.10;
@@ -164,11 +167,11 @@ function CheckFitMinimums(const AOptions: TFitOptions): string;
 begin
   Result := '';
   if (AOptions.MinFontSize < MinFontPoints) or (AOptions.MinFontSize > 200) then
-    Result := 'The smallest font size must be between 4 and 200 points.'
+    Result := rsFitBadFontSize
   else if (AOptions.MinLineSpacing <= 0) or (AOptions.MinLineSpacing > 10) then
-    Result := 'The smallest line spacing must be above 0 and at most 10.'
+    Result := rsFitBadLineSpacing
   else if (AOptions.MinMargin < 0) or (AOptions.MinMargin > 6 * 72) then
-    Result := 'The smallest margin must be between 0 and 6 inches.';
+    Result := rsFitBadMargin;
 end;
 
 { The floor for a value when shrinking: the minimum, or the value itself when
@@ -458,7 +461,7 @@ begin
   begin
     if I = MaxListed then
     begin
-      Result := Result + ', and others';
+      Result := Result + rsFitAndOthers;
       Break;
     end;
     if I > 0 then
@@ -470,7 +473,7 @@ begin
         AText(AList.New[I]);
   end;
   if not Any then
-    Result := Result + ' (unchanged)';
+    Result := Result + rsFitUnchanged;
   Result := Result + LineEnding;
 end;
 
@@ -512,10 +515,10 @@ begin
       fkLine: AddPair(Lines, FItems[I].Line, NewLine(FItems[I], T));
       fkPaper: AddSetup(FItems[I].Setup, NewSetup(FItems[I].Setup, T));
     end;
-  Result := PairLine('Font size', Fonts, @PointsText) +
-    PairLine('Line spacing', Lines, @LinesText) +
-    PairLine('Left and right margins', Sides, @InchesText) +
-    PairLine('Top and bottom margins', Ends, @InchesText);
+  Result := PairLine(rsFitFontSize, Fonts, @PointsText) +
+    PairLine(rsFitLineSpacing, Lines, @LinesText) +
+    PairLine(rsFitSideMargins, Sides, @InchesText) +
+    PairLine(rsFitEndMargins, Ends, @InchesText);
   Result := TrimRight(Result);
 end;
 
@@ -535,20 +538,17 @@ end;
 function Plural(N: Integer): string;
 begin
   if N = 1 then
-    Result := '1 page'
+    Result := rsFitOnePage
   else
-    Result := IntToStr(N) + ' pages';
+    Result := Format(rsFitPages, [N]);
 end;
 
 function FitRefusal(ADoc: TDocument): string;
 begin
   if ADoc.LegalFiling then
-    Result := 'Make It Fit is turned off for legal filings, whose court rules ' +
-      'may fix the font, the font size, the line spacing, the margins and ' +
-      'the word count.' + LineEnding + LineEnding +
-      'To use it anyway, clear "Legal filing" in File > Document settings.'
+    Result := rsFitLegal + LineEnding + LineEnding + rsFitLegalHow
   else if ADoc.Sheet.Active then
-    Result := 'Make It Fit is not available for labels and envelopes.'
+    Result := rsFitLabels
   else
     Result := '';
 end;
@@ -592,7 +592,7 @@ begin
     if not State.Changes then
     begin
       Result.Outcome := foNothingChosen;
-      Result.Message := 'Choose at least one thing to adjust.';
+      Result.Message := rsFitNothingChosen;
       Exit;
     end;
     Result.PagesBefore := PageCountOf(Doc, AMeasurer);
@@ -600,8 +600,8 @@ begin
     Shrinking := AOptions.Pages < Result.PagesBefore;
     if (not Shrinking) and not AOptions.AllowEnlarge then
     begin
-      Result.Message := 'The document already fits in ' + Plural(AOptions.Pages) +
-        ' (it takes ' + Plural(Result.PagesBefore) + ').';
+      Result.Message := Format(rsFitAlreadyFits, [Plural(AOptions.Pages),
+        Plural(Result.PagesBefore)]);
       Exit;
     end;
 
@@ -616,9 +616,7 @@ begin
       Result.Outcome := foCannotFit;
       Result.Amount := 1;
       Result.PagesAfter := Result.PagesBefore;
-      Result.Message := 'Even with every chosen adjustment at its limit (or its ' +
-        'minimum) the document still needs ' + Plural(Pages) + ', not ' +
-        Plural(AOptions.Pages) + '.';
+      Result.Message := Format(rsFitCannotFit, [Plural(Pages), Plural(AOptions.Pages)]);
       Exit;
     end;
 
@@ -659,14 +657,13 @@ begin
       end;
       if T = 0 then
       begin
-        Result.Message := 'The text cannot be enlarged without needing more than ' +
-          Plural(AOptions.Pages) + '.';
+        Result.Message := Format(rsFitCannotEnlarge, [Plural(AOptions.Pages)]);
         Exit;
       end;
     end;
 
     { Apply it as one undo step. }
-    AEditor.BeginGroup('Make It Fit');
+    AEditor.BeginGroup(rsUndoMakeItFit);
     try
       AEditor.SetDefaults(State.NewDefaults(T));
       { Last code first, so that no index changes under the ones still to do. }
@@ -694,11 +691,10 @@ begin
     Result.Changes := State.Describe(T);
     Result.PagesAfter := PageCountOf(Doc, AMeasurer);
     if T > 0 then
-      Result.Message := 'The document now takes ' + Plural(Result.PagesAfter) +
-        ' (was ' + Plural(Result.PagesBefore) + ').'
+      Result.Message := Format(rsFitDone, [Plural(Result.PagesAfter), Plural(Result.PagesBefore)])
     else
-      Result.Message := 'The text was enlarged: the document now takes ' +
-        Plural(Result.PagesAfter) + ' (was ' + Plural(Result.PagesBefore) + ').';
+      Result.Message := Format(rsFitEnlarged, [Plural(Result.PagesAfter),
+        Plural(Result.PagesBefore)]);
     if Result.Changes <> '' then
       Result.Message := Result.Message + LineEnding + LineEnding + Result.Changes;
   finally

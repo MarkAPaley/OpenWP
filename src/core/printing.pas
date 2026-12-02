@@ -92,7 +92,7 @@ implementation
 
 uses
   Process, Pipes
-  {$IFDEF MSWINDOWS}, Windows, ShellApi, Registry{$ENDIF};
+  {$IFDEF MSWINDOWS}, Windows, ShellApi, Registry{$ENDIF}, CoreStrings;
 
 function BuildLpCommand(const ALp, AFileName, APrinter: string; ACopies: Integer): TPrintJob;
 begin
@@ -597,18 +597,16 @@ var
   Src, Dst: TFileStream;
 begin
   if not FileExists(APdf) then
-    raise EPrintError.Create('There is nothing to print.');
+    raise EPrintError.Create(rsErrThereIsNothingToPrint);
   if AOutput = '' then
-    raise EPrintError.Create('No output file was chosen.');
+    raise EPrintError.Create(rsErrNoOutputFileWasChosen);
   if (AFormat <> 'pdf') and (AFormat <> 'ps') then
-    raise EPrintError.Create('OpenWP cannot print to a ' + UpperCase(AFormat) +
-      ' file; choose PDF or PostScript.');
+    raise EPrintError.CreateFmt(rsErrPrintFormat, [UpperCase(AFormat)]);
   if APageRanges <> '' then
   begin
     Tool := FindGhostscript;
     if Tool = '' then
-      raise EPrintError.Create('Printing only some pages to a file needs ' +
-        'Ghostscript (gs).  Install it, or print all pages.');
+      raise EPrintError.Create(rsErrPagesNeedGs);
     Job := BuildGsExtract(Tool, APdf, AOutput, AFormat, APageRanges);
   end
   else if AFormat = 'pdf' then
@@ -627,9 +625,9 @@ begin
       end;
     except
       on E: Exception do
-        raise EPrintError.Create('Cannot write ' + AOutput + ': ' + E.Message);
+        raise EPrintError.CreateFmt(rsErrCannotWriteMsg, [AOutput, E.Message]);
     end;
-    Exit('Printed to ' + AOutput + '.');
+    Exit(Format(rsPrintedTo, [AOutput]));
   end
   else
   begin
@@ -637,13 +635,12 @@ begin
     if Tool = '' then Tool := FindProgram('pdftocairo');
     if Tool = '' then Tool := FindGhostscript;
     if Tool = '' then
-      raise EPrintError.Create('Printing to a PostScript file needs pdftops ' +
-        '(poppler-utils) or Ghostscript.');
+      raise EPrintError.Create(rsErrPsNeedsTool);
     Job := BuildPsConversion(Tool, APdf, AOutput);
   end;
   if not RunCapture(Job.Command, Job.Args, True, Msg) then
-    raise EPrintError.Create('Cannot write ' + AOutput + ': ' + Msg);
-  Result := 'Printed to ' + AOutput + '.';
+    raise EPrintError.CreateFmt(rsErrCannotWriteMsg, [AOutput, Msg]);
+  Result := Format(rsPrintedTo, [AOutput]);
 end;
 
 function PrintPdfFile(const AFileName, APrinter: string; ACopies: Integer): string;
@@ -659,7 +656,7 @@ var
   Job, Conv: TPrintJob;
 begin
   if not FileExists(AFileName) then
-    raise EPrintError.Create('There is nothing to print.');
+    raise EPrintError.Create(rsErrThereIsNothingToPrint);
   if ACopies < 1 then
     ACopies := 1;
   Lp := FindProgram('lp');
@@ -671,52 +668,49 @@ begin
     if not RunJob(Job, Msg) then
     begin
       if not IsUnsupportedFormatMessage(Msg) then
-        raise EPrintError.Create('The print command failed: ' + Msg);
+        raise EPrintError.CreateFmt(rsErrPrintCommand, [Msg]);
       { The queue has no PDF filter: give it PostScript instead. }
       Ps := ChangeFileExt(AFileName, '.ps');
       Tool := FindProgram('pdftops');
       if Tool = '' then Tool := FindProgram('pdftocairo');
       if Tool = '' then Tool := FindProgram('gs');
       if Tool = '' then
-        raise EPrintError.Create('This printer queue cannot take PDF files (' + Msg +
-          ') and no PDF-to-PostScript converter was found.' + LineEnding +
-          'Install cups-filters, or poppler-utils (pdftops), or ghostscript.');
+        raise EPrintError.Create(Format(rsErrQueueNoPdf, [Msg]) + LineEnding +
+          rsErrQueueNoPdfHelp);
       Conv := BuildPsConversion(Tool, AFileName, Ps);
       try
         if not RunJob(Conv, Msg) then
-          raise EPrintError.Create('Converting the PDF to PostScript failed: ' + Msg);
+          raise EPrintError.CreateFmt(rsErrPsConversion, [Msg]);
         Job := MakeJob(Lp, Ps, APrinter, ACopies, AOptions);
         if not RunJob(Job, Msg) then
         begin
           { Neither PDF nor PostScript: a text-only queue such as the
             braille embosser (CUPS-BRF-Printer) that cups-filters installs. }
           if IsUnsupportedFormatMessage(Msg) then
-            raise EPrintError.Create('The printer "' + APrinter +
-              '" accepts neither PDF nor PostScript; it is probably a ' +
-              'text-only or braille queue.  Choose a different printer.' +
+            raise EPrintError.Create(Format(rsErrTextOnlyQueue, [APrinter]) +
               LineEnding + LineEnding + Msg);
-          raise EPrintError.Create('The print command failed: ' + Msg);
+          raise EPrintError.CreateFmt(rsErrPrintCommand, [Msg]);
         end;
       finally
         DeleteFile(Ps);
       end;
     end;
     if APrinter <> '' then
-      Result := 'Sent to printer ' + APrinter + '.'
+      Result := Format(rsSentToPrinter, [APrinter])
     else
-      Result := 'Sent to the default printer.';
+      Result := rsSentToDefault;
     Exit;
   end;
   if OpenWithViewer(AFileName) then
-    Exit('No print command was found, so the PDF was opened in your PDF viewer: print it from there.');
-  raise EPrintError.Create('No print command (lp) and no PDF viewer were found.');
+    Exit(rsOpenedInViewer);
+  raise EPrintError.Create(rsErrNoPrintCommandLpAndNo);
 end;
 {$ELSE}
 var
   R: PtrUInt;
 begin
   if not FileExists(AFileName) then
-    raise EPrintError.Create('There is nothing to print.');
+    raise EPrintError.Create(rsErrThereIsNothingToPrint);
   if APrinter <> '' then
     { "printto" prints on a named printer; Adobe Reader and most PDF
       programs support it. }
@@ -728,13 +722,13 @@ begin
   begin
     R := ShellExecuteW(0, 'open', PWideChar(UnicodeString(UTF8Decode(AFileName))), nil, nil, SW_SHOWNORMAL);
     if R <= 32 then
-      raise EPrintError.Create('Windows has no program to print or open PDF files.');
-    Exit('No program is set to print PDF files, so the PDF was opened: print it from there.');
+      raise EPrintError.Create(rsErrWindowsHasNoProgramToPrint);
+    Exit(rsOpenedWindows);
   end;
   if APrinter <> '' then
-    Result := 'Sent to printer ' + APrinter + ' through your PDF program.'
+    Result := Format(rsSentToPrinterProgram, [APrinter])
   else
-    Result := 'Sent to the default printer through your PDF program.';
+    Result := rsSentToDefaultProgram;
 end;
 {$ENDIF}
 

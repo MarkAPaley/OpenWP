@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings;
 
 type
   TMainForm = class(TForm)
@@ -2068,7 +2068,7 @@ begin
           Msg := PrintPdfFileEx(Temp, Choice.Printer, Choice.Copies, Choice.Options);
       finally
         { The spooler has its own copy once the print command has returned. }
-        if FileExists(Temp) and (Pos('opened', Msg) = 0) then
+        if FileExists(Temp) and (Msg <> rsOpenedInViewer) and (Msg <> rsOpenedWindows) then
           DeleteFile(Temp);
       end;
       ShowMessage(Msg);

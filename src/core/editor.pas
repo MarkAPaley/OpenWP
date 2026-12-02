@@ -401,7 +401,7 @@ type
 implementation
 
 uses
-  Math, ParagraphStyles;
+  Math, ParagraphStyles, CoreStrings;
 
 { True when the paragraph holds a table code. }
 function HasTableCode(P: TParagraph): Boolean;
@@ -848,7 +848,7 @@ begin
   B.Slot := ContentSlotAtColumn(AParagraph, ATillCol);
   if Cmp(A, B) >= 0 then
     Exit;
-  BeginAction('Delete', False);
+  BeginAction(rsUndoDelete, False);
   try
     DeleteRangeCmd(A, B);
     FCaret := A;
@@ -1123,7 +1123,7 @@ begin
   end;
   if N = 0 then
     Exit;
-  BeginGroup('Replace all');
+  BeginGroup(rsUndoReplaceAll);
   try
     { Last match first, so the positions of the earlier ones do not move. }
     for K := N - 1 downto 0 do
@@ -1291,7 +1291,7 @@ begin
   Lines[High(Lines)] := Cur;
 
   Typing := (Length(Lines) = 1);
-  BeginAction('Typing', Typing);
+  BeginAction(rsUndoTyping, Typing);
   try
     DeleteSelectionInAction;
     SkipTableCodes;
@@ -1336,7 +1336,7 @@ begin
       Exit;
     end;
   end;
-  BeginAction('New paragraph', False);
+  BeginAction(rsUndoNewParagraph, False);
   try
     DeleteSelectionInAction;
     SkipTableCodes;
@@ -1356,7 +1356,7 @@ procedure TEditor.DeleteSelection;
 begin
   if not HasSelection then
     Exit;
-  BeginAction('Delete', False);
+  BeginAction(rsUndoDelete, False);
   try
     DeleteSelectionInAction;
     FGoal := -1;
@@ -1457,7 +1457,7 @@ begin
       Exit;
     end;
   end;
-  BeginAction('Delete', False);
+  BeginAction(rsUndoDelete, False);
   try
     I := -1;
     if FMode = cmCodes then
@@ -1511,7 +1511,7 @@ begin
     DeleteSelection;
     Exit;
   end;
-  BeginAction('Delete', False);
+  BeginAction(rsUndoDelete, False);
   try
     I := -1;
     if FMode = cmCodes then
@@ -1555,7 +1555,7 @@ procedure TEditor.SetDocumentSettings(const ATitle: UnicodeString;
 begin
   if (ATitle = FDoc.Title) and (ALegalFiling = FDoc.LegalFiling) then
     Exit;
-  BeginAction('Document settings', False);
+  BeginAction(rsUndoDocumentSettings, False);
   try
     Exec(TSetDocumentSettingsCommand.Create(FDoc, ATitle, ALegalFiling));
     EndAction;
@@ -1567,7 +1567,7 @@ end;
 
 procedure TEditor.SetDefaults(const ANew: TDocumentDefaults);
 begin
-  BeginAction('Document defaults', False);
+  BeginAction(rsUndoDocumentDefaults, False);
   try
     Exec(TSetDefaultsCommand.Create(FDoc, ANew));
     EndAction;
@@ -1600,7 +1600,7 @@ begin
       Inc(Slot, CodePointLength(TTextElement(P[I]).Text))
     else
       Inc(Slot);
-  BeginAction('Change code', False);
+  BeginAction(rsUndoChangeCode, False);
   try
     Exec(TRemoveElementCommand.Create(FDoc, AParagraph, AElementIndex));
     Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(AParagraph, Slot), ANewCode));
@@ -1618,7 +1618,7 @@ end;
 
 procedure TEditor.InsertCode(ACode: TInlineElement);
 begin
-  BeginAction('Insert code', False);
+  BeginAction(rsUndoInsertCode, False);
   try
     DeleteSelectionInAction;
     InsertCodeAtInAction(FCaret, ACode);
@@ -1662,7 +1662,7 @@ begin
   end
   else
     At := FCaret;
-  BeginAction('Page numbering', False);
+  BeginAction(rsUndoPageNumbering, False);
   try
     InsertCodeAtInAction(At, ACode);
     if not AWholeDocument then
@@ -1694,7 +1694,7 @@ end;
 procedure TEditor.InsertGraphic(const AImage: IWpImage; const AName: UnicodeString;
   AWidth: Double; const APlace: TImagePlacement);
 begin
-  BeginAction('Insert graphic', False);
+  BeginAction(rsUndoInsertGraphic, False);
   try
     DeleteSelectionInAction;
     InsertCodeAtInAction(FCaret, TImageElement.CreatePlaced(AImage, AWidth, AName, APlace));
@@ -1712,7 +1712,7 @@ end;
 
 procedure TEditor.InsertFootnote(AContent: TDocument);
 begin
-  BeginAction('Insert footnote', False);
+  BeginAction(rsUndoInsertFootnote, False);
   try
     DeleteSelectionInAction;
     InsertCodeAtInAction(FCaret, TFootnoteElement.Create(AContent));
@@ -1730,7 +1730,7 @@ end;
 
 procedure TEditor.InsertPageNumber;
 begin
-  BeginAction('Insert page number', False);
+  BeginAction(rsUndoInsertPageNumber, False);
   try
     DeleteSelectionInAction;
     InsertCodeAtInAction(FCaret, TPageNumberElement.Create);
@@ -1853,12 +1853,12 @@ end;
 
 procedure TEditor.InsertPageBreak;
 begin
-  InsertHardBreak(TPageBreakElement.Create, 'Page break');
+  InsertHardBreak(TPageBreakElement.Create, rsUndoPageBreak);
 end;
 
 procedure TEditor.InsertColumnBreak;
 begin
-  InsertHardBreak(TColumnBreakElement.Create, 'Column break');
+  InsertHardBreak(TColumnBreakElement.Create, rsUndoColumnBreak);
 end;
 
 procedure TEditor.InsertHardBreak(ACode: TInlineElement; const AName: string);
@@ -1916,7 +1916,7 @@ var
   Reversed, SameParagraph: Boolean;
   Closing: TInlineElement;
 begin
-  BeginAction('Formatting', False);
+  BeginAction(rsUndoFormatting, False);
   try
     if HasSelection then
     begin
@@ -2047,7 +2047,7 @@ begin
   Redundant := FDoc.RedundantCodes;
   if Length(Redundant) = 0 then
     Exit;
-  BeginAction('Normalize', False);
+  BeginAction(rsUndoNormalize, False);
   try
     { Backwards, so earlier indices stay valid while text re-joins. }
     for I := High(Redundant) downto 0 do
@@ -2248,7 +2248,7 @@ begin
   end;
   OrigEnd := FDoc.GetFormattingAt(FDoc.SlotToPosition(B, FDoc.SlotCount(B)));
   EndParagraph(OrigEnd);
-  BeginAction('Paragraph format', False);
+  BeginAction(rsUndoParagraphFormat, False);
   try
     { Replace the codes of this kind in the paragraphs concerned. }
     for PI := B downto A do
@@ -2296,7 +2296,7 @@ end;
 procedure TEditor.SetIndents(ALeft, ARight, AFirst: Double);
 begin
   if (ALeft < 0) or (ARight < 0) then
-    raise EDocumentError.Create('Indents cannot be negative');
+    raise EDocumentError.Create(rsErrIndentsCannotBeNegative);
   ApplyParagraphCode(TIndentElement.Create(ALeft, ARight, AFirst), fpIndents, True, False, False);
 end;
 
@@ -2377,8 +2377,8 @@ begin
   end;
   S := FDoc.GetFormattingAt(FDoc.SlotToPosition(A, FDoc.SlotCount(A)));
   if S.LeftIndent + AFirst < 0 then
-    raise EDocumentError.Create('A negative first-line indent cannot be larger than the left indent');
-  BeginGroup('First line indent');
+    raise EDocumentError.Create(rsErrANegativeFirstLineIndentCannot);
+  BeginGroup(rsUndoFirstLineIndent);
   try
     ApplyParagraphCode(TIndentElement.Create(S.LeftIndent, S.RightIndent, AFirst), fpIndents,
       not AFromHere, False, AFromHere);
@@ -2404,7 +2404,7 @@ end;
 procedure TEditor.SetSpacing(ABefore, AAfter, ALine: Double);
 begin
   if (ABefore < 0) or (AAfter < 0) or (ALine <= 0) then
-    raise EDocumentError.Create('Invalid paragraph spacing');
+    raise EDocumentError.Create(rsErrInvalidParagraphSpacing);
   ApplyParagraphCode(TSpacingElement.Create(ABefore, AAfter, ALine), fpSpacing, True, False, False);
 end;
 
@@ -2441,7 +2441,7 @@ var
   P: TParagraph;
 begin
   ParagraphRange(A, B);
-  BeginAction('Paragraph style', False);
+  BeginAction(rsUndoParagraphStyle, False);
   try
     for PI := B downto A do
     begin
@@ -2622,7 +2622,7 @@ begin
     for I := 0 to High(Codes) do
       Codes[I].Free;
   end;
-  BeginAction('New style', False);
+  BeginAction(rsUndoNewStyle, False);
   try
     Exec(TStyleListCommand.Create(FDoc, Result, False));
     PutStyleOnParagraphInAction(Result);
@@ -2640,7 +2640,7 @@ var
 begin
   Codes := ParagraphStyleCodes(FCaret.Paragraph);
   try
-    BeginAction('Update style', False);
+    BeginAction(rsUndoUpdateStyle, False);
     try
       Exec(TSetStyleCommand.Create(FDoc, AStyle, AStyle.Name, Codes));
       PutStyleOnParagraphInAction(AStyle);
@@ -2670,7 +2670,7 @@ procedure TEditor.RenameStyle(const AStyle: IParagraphStyle; const AName: Unicod
 begin
   if AName = AStyle.Name then
     Exit;
-  BeginAction('Rename style', False);
+  BeginAction(rsUndoRenameStyle, False);
   try
     Exec(TSetStyleCommand.Create(FDoc, AStyle, AName, StyleCodes(AStyle)));
     EndAction;
@@ -2687,7 +2687,7 @@ begin
   Orig := NewBuiltinStyle(AStyle.Id);
   if Orig = nil then
     Exit;
-  BeginAction('Reset style', False);
+  BeginAction(rsUndoResetStyle, False);
   try
     Exec(TSetStyleCommand.Create(FDoc, AStyle, Orig.Name, StyleCodes(Orig)));
     EndAction;
@@ -2761,8 +2761,8 @@ var
   E, NewE: TInlineElement;
 begin
   if AStyle.Builtin then
-    raise EDocumentError.Create('A built-in style cannot be deleted');
-  BeginAction('Delete style', False);
+    raise EDocumentError.Create(rsErrABuiltInStyleCannotBe);
+  BeginAction(rsUndoDeleteStyle, False);
   try
     for PI := FDoc.ParagraphCount - 1 downto 0 do
     begin
@@ -2912,10 +2912,10 @@ begin
     else
       Styles[I] := AStyle;
   case AStyle of
-    lsBullet: SetListRange(A, B, Styles, Levels, 'Bulleted list');
-    lsBody: SetListRange(A, B, Styles, Levels, 'Body text');
+    lsBullet: SetListRange(A, B, Styles, Levels, rsUndoBulletedList);
+    lsBody: SetListRange(A, B, Styles, Levels, rsUndoBodyText);
   else
-    SetListRange(A, B, Styles, Levels, 'Numbered list');
+    SetListRange(A, B, Styles, Levels, rsUndoNumberedList);
   end;
 end;
 
@@ -2942,7 +2942,7 @@ begin
       end;
     end;
   if Changed then
-    SetListRange(A, B, Styles, Levels, 'List level');
+    SetListRange(A, B, Styles, Levels, rsUndoListLevel);
 end;
 
 procedure TEditor.SetListStart(AStart: Integer);
@@ -2968,7 +2968,7 @@ begin
     end;
   if (AStart = 0) and (Fmt.ListStyle = lsNumber) then
     Exit;
-  BeginAction('List numbering', False);
+  BeginAction(rsUndoListNumbering, False);
   try
     Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(PI, 0),
       TListElement.Create(lsNumber, Fmt.ListLevel, AStart, Fmt.ListScheme)));
@@ -3031,7 +3031,7 @@ begin
   end;
   if Length(Codes) = 0 then
     Exit;
-  BeginGroup('Outline style');
+  BeginGroup(rsUndoOutlineStyle);
   try
     for EI := 0 to High(Codes) do
     begin
@@ -3073,7 +3073,7 @@ end;
 procedure TEditor.SetPageSetup(const ASetup: TPageSetup; AWholeDocument: Boolean);
 begin
   if not PageSetupValid(ASetup) then
-    raise EDocumentError.Create('The margins leave no room for text on that paper');
+    raise EDocumentError.Create(rsErrTheMarginsLeaveNoRoomFor);
   ApplyParagraphCode(TPageSetupElement.Create(ASetup), fpPageSetup, False,
     AWholeDocument, not AWholeDocument);
 end;
@@ -3081,8 +3081,7 @@ end;
 procedure TEditor.SetColumns(const ADef: TColumnDef);
 begin
   if not ColumnDefValid(ADef) then
-    raise EDocumentError.Create('Columns need a count from 1 to ' + IntToStr(MaxColumns) +
-      ' and a gap that is not negative');
+    raise EDocumentError.CreateFmt(rsErrColumnsDef, [MaxColumns]);
   ApplyParagraphCode(TColumnsElement.Create(MakeColumnDef(ADef.Count, ADef.Gap, ADef.Balanced)),
     fpColumns, HasSelection, False, not HasSelection);
 end;
@@ -3408,10 +3407,9 @@ var
   First, R: Integer;
 begin
   if (ACols < 1) or (ACols > MaxTableColumns) or (ARows < 1) or (ARows > 1000) then
-    raise EDocumentError.Create('A table needs 1 to ' + IntToStr(MaxTableColumns) +
-      ' columns and 1 to 1000 rows');
+    raise EDocumentError.CreateFmt(rsErrTableSize, [MaxTableColumns]);
   if InTableAtCaret then
-    raise EDocumentError.Create('A table cannot go inside another table');
+    raise EDocumentError.Create(rsErrATableCannotGoInsideAnother);
   Fmt := ParagraphFormatAtCaret;
   W := Fmt.PageSetup.Width - Fmt.PageSetup.MarginLeft - Fmt.PageSetup.MarginRight;
   if Fmt.Columns.Count > 1 then
@@ -3422,7 +3420,7 @@ begin
   if W < ACols * 18 then
     W := ACols * 18;
   Def := EvenTableDef(ACols, W, ALines);
-  BeginAction('Create table', False);
+  BeginAction(rsUndoCreateTable, False);
   try
     DeleteSelectionInAction;
     C := FCaret;
@@ -3490,8 +3488,8 @@ var
 begin
   Map := Default(TTableMap);
   if not (TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C)) then
-    raise EDocumentError.Create('The caret is not in a table');
-  BeginAction('Insert row', False);
+    raise EDocumentError.Create(rsErrTheCaretIsNotInA);
+  BeginAction(rsUndoInsertRow, False);
   try
     if ABelow then
     begin
@@ -3525,8 +3523,8 @@ var
 begin
   Map := Default(TTableMap);
   if not (TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C)) then
-    raise EDocumentError.Create('The caret is not in a table');
-  BeginAction('Delete row', False);
+    raise EDocumentError.Create(rsErrTheCaretIsNotInA);
+  BeginAction(rsUndoDeleteRow, False);
   try
     if Length(Map.Rows) = 1 then
       DeleteTableInAction(Map)
@@ -3562,8 +3560,8 @@ var
   Map: TTableMap;
 begin
   if not TableMapAt(FCaret.Paragraph, Map) then
-    raise EDocumentError.Create('The caret is not in a table');
-  BeginAction('Delete table', False);
+    raise EDocumentError.Create(rsErrTheCaretIsNotInA);
+  BeginAction(rsUndoDeleteTable, False);
   try
     DeleteTableInAction(Map);
     EndAction;
@@ -3588,9 +3586,9 @@ var
 begin
   Map := Default(TTableMap);
   if not (TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C)) then
-    raise EDocumentError.Create('The caret is not in a table');
+    raise EDocumentError.Create(rsErrTheCaretIsNotInA);
   if Length(Map.Def.Widths) >= MaxTableColumns then
-    raise EDocumentError.Create('A table can have at most ' + IntToStr(MaxTableColumns) + ' columns');
+    raise EDocumentError.CreateFmt(rsErrTableMaxColumns, [MaxTableColumns]);
   { Beside the caret's cell: right of its last column, or left of its first. }
   if ARight then
   begin
@@ -3622,7 +3620,7 @@ begin
   CaretPara := 0;
   Added := nil;
   SetLength(Added, Length(Map.Rows));
-  BeginAction('Insert column', False);
+  BeginAction(rsUndoInsertColumn, False);
   try
     { Bottom up, so that the rows above keep their paragraph numbers. }
     for J := High(Map.Rows) downto 0 do
@@ -3721,7 +3719,7 @@ var
 begin
   Map := Default(TTableMap);
   if not (TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C)) then
-    raise EDocumentError.Create('The caret is not in a table');
+    raise EDocumentError.Create(rsErrTheCaretIsNotInA);
   if Length(Map.Def.Widths) = 1 then
   begin
     DeleteTable;
@@ -3743,7 +3741,7 @@ begin
   else
     Ws[0] := Ws[0] + Map.Def.Widths[0];
   NewDef := MakeTableDef(Ws, Map.Def.Lines);
-  BeginAction('Delete column', False);
+  BeginAction(rsUndoDeleteColumn, False);
   try
     { The [TBL DEF] first (paragraph numbers do not change), then the cells
       bottom up. }
@@ -3837,10 +3835,9 @@ var
   Map: TTableMap;
 begin
   if not TableMapAt(FCaret.Paragraph, Map) then
-    raise EDocumentError.Create('The caret is not in a table');
+    raise EDocumentError.Create(rsErrTheCaretIsNotInA);
   if not TableDefValid(ADef) or (Length(ADef.Widths) <> Length(Map.Def.Widths)) then
-    raise EDocumentError.Create('The table needs ' + IntToStr(Length(Map.Def.Widths)) +
-      ' column widths of at least 1 point');
+    raise EDocumentError.CreateFmt(rsErrTableWidths, [Length(Map.Def.Widths)]);
   ReplaceCode(Map.DefPara, Map.DefElement, TTableDefElement.Create(ADef));
 end;
 
@@ -3879,7 +3876,7 @@ var
 begin
   Map := Default(TTableMap);
   if not (TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C)) then
-    raise EDocumentError.Create('The caret is not in a table');
+    raise EDocumentError.Create(rsErrTheCaretIsNotInA);
   First := Map.Rows[R].Cells[C].First;
   P := FDoc.Paragraphs[First];
   for EI := P.Count - 1 downto 0 do
@@ -3890,7 +3887,7 @@ begin
       Exit;
     end;
   { A cell begun by [ROW] alone: give it a [CELL] after its codes. }
-  BeginAction('Cell lines', False);
+  BeginAction(rsUndoCellLines, False);
   try
     Q.Paragraph := First;
     Q.Slot := LeadingTableSlot(First);
@@ -3962,7 +3959,7 @@ var
 begin
   Map := Default(TTableMap);
   if not TableMapAt(FCaret.Paragraph, Map) then
-    raise EDocumentError.Create('The caret is not in a table');
+    raise EDocumentError.Create(rsErrTheCaretIsNotInA);
   if HasSelection then
   begin
     SelectionBounds(A, B);
@@ -3971,21 +3968,21 @@ begin
     if not CaretCell(Map, R1, C1) then
     begin
       FCaret := Saved;
-      raise EDocumentError.Create('Select cells inside one table to join them');
+      raise EDocumentError.Create(rsErrSelectCellsInsideOneTableTo);
     end;
     FCaret := B;
     if not CaretCell(Map, R2, C2) then
     begin
       FCaret := Saved;
-      raise EDocumentError.Create('Select cells inside one table to join them');
+      raise EDocumentError.Create(rsErrSelectCellsInsideOneTableTo);
     end;
     FCaret := Saved;
     if R1 <> R2 then
-      raise EDocumentError.Create('Only cells side by side in one row can be joined');
+      raise EDocumentError.Create(rsErrOnlyCellsSideBySideIn);
     if C1 = C2 then
     begin
       if C2 >= High(Map.Rows[R1].Cells) then
-        raise EDocumentError.Create('There is no cell to the right to join with');
+        raise EDocumentError.Create(rsErrThereIsNoCellToThe);
       Inc(C2);
     end;
   end
@@ -3993,11 +3990,11 @@ begin
   begin
     CaretCell(Map, R1, C1);
     if C1 >= High(Map.Rows[R1].Cells) then
-      raise EDocumentError.Create('There is no cell to the right to join with');
+      raise EDocumentError.Create(rsErrThereIsNoCellToThe);
     C2 := C1 + 1;
   end;
   Span := Map.Rows[R1].Cells[C2].Col + Map.Rows[R1].Cells[C2].Span - Map.Rows[R1].Cells[C1].Col;
-  BeginAction('Join cells', False);
+  BeginAction(rsUndoJoinCells, False);
   try
     { Right to left, so that the cells on the left keep their paragraphs. }
     for K := C2 downto C1 + 1 do
@@ -4030,11 +4027,11 @@ var
 begin
   Map := Default(TTableMap);
   if not (TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C)) then
-    raise EDocumentError.Create('The caret is not in a table');
+    raise EDocumentError.Create(rsErrTheCaretIsNotInA);
   Span := Map.Rows[R].Cells[C].Span;
   if Span <= 1 then
-    raise EDocumentError.Create('This cell is not joined');
-  BeginAction('Split cell', False);
+    raise EDocumentError.Create(rsErrThisCellIsNotJoined);
+  BeginAction(rsUndoSplitCell, False);
   try
     At := Map.Rows[R].Cells[C].Last + 1;
     for K := 2 to Span do
@@ -4107,7 +4104,7 @@ begin
   if (FClip = nil) or FClip.IsEmpty then
     Exit;
   Frag := CloneFragment(FClip);
-  BeginAction('Paste', False);
+  BeginAction(rsUndoPaste, False);
   try
     DeleteSelectionInAction;
     Exec(TInsertFragmentCommand.Create(FDoc, PosOf(FCaret), Frag));

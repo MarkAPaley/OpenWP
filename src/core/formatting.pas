@@ -135,7 +135,7 @@ function PropertyValueText(const State: TFormattingState;
 implementation
 
 uses
-  Math;
+  Math, CoreStrings;
 
 function StandardDefaults: TDocumentDefaults;
 begin
@@ -553,24 +553,24 @@ end;
 function FormattingPropertyName(P: TFormattingProperty): UnicodeString;
 begin
   case P of
-    fpBold: Result := 'Bold';
-    fpItalic: Result := 'Italic';
-    fpUnderline: Result := 'Underline';
-    fpSuperscript: Result := 'Superscript';
-    fpBlockProtect: Result := 'Block Protect';
-    fpFontFamily: Result := 'Font';
-    fpFontSize: Result := 'Size';
-    fpLanguage: Result := 'Language';
-    fpDirection: Result := 'Direction';
-    fpAlignment: Result := 'Alignment';
-    fpIndents: Result := 'Indents';
-    fpSpacing: Result := 'Spacing';
-    fpTabStops: Result := 'Tabs';
-    fpPageSetup: Result := 'Page';
-    fpImage: Result := 'Graphic';
-    fpList: Result := 'List';
-    fpColumns: Result := 'Columns';
-    fpTable: Result := 'Table';
+    fpBold: Result := UTF8Decode(rsPropBold);
+    fpItalic: Result := UTF8Decode(rsPropItalic);
+    fpUnderline: Result := UTF8Decode(rsPropUnderline);
+    fpSuperscript: Result := UTF8Decode(rsPropSuperscript);
+    fpBlockProtect: Result := UTF8Decode(rsPropBlockProtect);
+    fpFontFamily: Result := UTF8Decode(rsPropFont);
+    fpFontSize: Result := UTF8Decode(rsPropSize);
+    fpLanguage: Result := UTF8Decode(rsPropLanguage);
+    fpDirection: Result := UTF8Decode(rsPropDirection);
+    fpAlignment: Result := UTF8Decode(rsPropAlignment);
+    fpIndents: Result := UTF8Decode(rsPropIndents);
+    fpSpacing: Result := UTF8Decode(rsPropSpacing);
+    fpTabStops: Result := UTF8Decode(rsPropTabs);
+    fpPageSetup: Result := UTF8Decode(rsPropPage);
+    fpImage: Result := UTF8Decode(rsPropGraphic);
+    fpList: Result := UTF8Decode(rsPropList);
+    fpColumns: Result := UTF8Decode(rsPropColumns);
+    fpTable: Result := UTF8Decode(rsPropTable);
   end;
 end;
 

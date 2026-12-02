@@ -70,6 +70,9 @@ function SheetsForPages(const A: TSheetForm; APages: Integer): Integer;
 
 implementation
 
+
+uses
+  CoreStrings;
 function NoSheet: TSheetForm;
 begin
   Result.Active := False;
@@ -162,7 +165,7 @@ const
 begin
   { 14 labels of 4" x 1.32", 0.195" between the columns, no gap between the
     rows, 0.1525" at the sides, 0.88" top and bottom (OnlineLabels). }
-  Result := GridSheet('OL100', 'OL100 mailing labels, 4" x 1.32", 14 per sheet',
+  Result := GridSheet('OL100', UTF8Decode(rsSheetOL100),
     8.5 * P, 11 * P, 4 * P, 1.32 * P, 2, 7, 0.1525 * P, 0.88 * P, (4 + 0.195) * P,
     1.32 * P, 0.1 * P);
 end;
@@ -174,7 +177,7 @@ begin
   { 80 labels of 1.75" x 0.5", 0.28125" between the columns, no gap between
     the rows, 0.32812" at the sides, 0.5" top and bottom (OnlineLabels).
     A label is only half an inch tall, so less is kept free inside it. }
-  Result := GridSheet('OL25', 'OL25 return address labels, 1.75" x 0.5", 80 per sheet',
+  Result := GridSheet('OL25', UTF8Decode(rsSheetOL25),
     8.5 * P, 11 * P, 1.75 * P, 0.5 * P, 4, 20, 0.32812 * P, 0.5 * P,
     (1.75 + 0.28125) * P, 0.5 * P, 0.05 * P);
 end;
@@ -185,7 +188,7 @@ const
 begin
   { 10 labels of 4" x 2", 0.14" between the columns, no gap between the rows,
     0.18" at the sides, 0.5" top and bottom (OnlineLabels). }
-  Result := GridSheet('OL125', 'OL125 shipping labels, 4" x 2", 10 per sheet',
+  Result := GridSheet('OL125', UTF8Decode(rsSheetOL125),
     8.5 * P, 11 * P, 4 * P, 2 * P, 2, 5, 0.18 * P, 0.5 * P, (4 + 0.14) * P,
     2 * P, 0.1 * P);
 end;
@@ -197,7 +200,7 @@ begin
   { Cut down the middle, the left half has its labels 0.18" from the left
     edge and the right half 0.07" from it: the label is centred (0.125" each
     side), which is within 0.055" of either, well inside the 0.1" kept free. }
-  Result := GridSheet('OL125H', 'OL125 shipping labels, half sheet (1 column, 5 labels)',
+  Result := GridSheet('OL125H', UTF8Decode(rsSheetOL125Half),
     4.25 * P, 11 * P, 4 * P, 2 * P, 1, 5, 0.125 * P, 0.5 * P, 4 * P, 2 * P, 0.1 * P);
 end;
 
@@ -210,7 +213,7 @@ begin
   Result := NoSheet;
   Result.Active := True;
   Result.Name := 'ENV10';
-  Result.Title := '#10 envelope, 4 1/8" x 9 1/2"';
+  Result.Title := UTF8Decode(rsSheetEnvelope10);
   Result.SheetWidth := 9.5 * P;
   Result.SheetHeight := 4.125 * P;
   Result.CellWidth := 3.75 * P;
@@ -219,10 +222,10 @@ begin
   SetLength(Result.Cells, 2);
   Result.Cells[0].X := 0.5 * P;
   Result.Cells[0].Y := 0.5 * P;
-  Result.Cells[0].Name := 'Return address';
+  Result.Cells[0].Name := UTF8Decode(rsReturnAddress);
   Result.Cells[1].X := 4.5 * P;
   Result.Cells[1].Y := 1.75 * P;
-  Result.Cells[1].Name := 'Mailing address';
+  Result.Cells[1].Name := UTF8Decode(rsMailingAddress);
 end;
 
 function SheetPageSetup(const A: TSheetForm): TPageSetup;

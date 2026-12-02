@@ -70,7 +70,7 @@ implementation
 
 uses
   Math, Types, DOM, XMLRead, SheetForms, DocumentTokens, Formatting, Bidi, AppInfo,
-  WpImage, ImageImport, base64, ListNumbering, PageDesign, Layout, ParagraphStyles;
+  WpImage, ImageImport, base64, ListNumbering, PageDesign, Layout, ParagraphStyles, CoreStrings;
 
 const
   NsDecl =
@@ -3500,7 +3500,7 @@ var
     if not Parts.Has(AName) then
     begin
       if ARequired then
-        raise EOdfError.CreateFmt('The file has no %s', [AName]);
+        raise EOdfError.CreateFmt(rsErrTheFileHasNoS, [AName]);
       Exit;
     end;
     Stream := Parts.OpenPart(AName);
@@ -3516,7 +3516,7 @@ var
           on E: Exception do
           begin
             FreeAndNil(Result);
-            raise EOdfError.CreateFmt('%s is not valid XML (%s)', [AName, E.Message]);
+            raise EOdfError.CreateFmt(rsErrSIsNotValidXMLS, [AName, E.Message]);
           end;
         end;
       finally
@@ -3530,11 +3530,11 @@ var
 
 begin
   if not Parts.Has('mimetype') then
-    raise EOdfError.Create('Not an OpenDocument file (no mimetype entry)');
+    raise EOdfError.Create(rsErrNotAnOpenDocumentFileNoMimetype);
   M := Parts.OpenPart('mimetype');
   try
     if (M.Size < 20) or (M.Size > 200) then
-      raise EOdfError.Create('Not an OpenDocument file');
+      raise EOdfError.Create(rsErrNotAnOpenDocumentFile);
   finally
     M.Free;
   end;
@@ -3567,12 +3567,12 @@ begin
     while (Body <> nil) and not ((Body.NodeType = ELEMENT_NODE) and (Body.NodeName = 'office:body')) do
       Body := Body.NextSibling;
     if Body = nil then
-      raise EOdfError.Create('content.xml has no office:body');
+      raise EOdfError.Create(rsErrContentXmlHasNoOfficeBody);
     T := Body.FirstChild;
     while (T <> nil) and not ((T.NodeType = ELEMENT_NODE) and (T.NodeName = 'office:text')) do
       T := T.NextSibling;
     if T = nil then
-      raise EOdfError.Create('This OpenDocument file is not a text document');
+      raise EOdfError.Create(rsErrThisOpenDocumentFileIsNotA);
     WalkBlocks(T);
     if Length(FPendTbl) > 0 then
     begin

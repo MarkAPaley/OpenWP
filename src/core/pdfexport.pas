@@ -62,7 +62,7 @@ function ExportPdf(ADoc: TDocument; const AFileName: string): Integer;
 implementation
 
 uses
-  fpparsettf;
+  fpparsettf, CoreStrings;
 
 var
   FontCacheReady: Boolean = False;
@@ -194,8 +194,7 @@ begin
     Inc(I);
   end;
   if Result = nil then
-    raise EPdfExport.Create('No TrueType font is installed that can be used for "' +
-      UTF8Encode(AFont.Family) + '".');
+    raise EPdfExport.CreateFmt(rsErrNoTrueTypeFont, [UTF8Encode(AFont.Family)]);
 end;
 
 function TPdfFontProvider.FileFor(const AFont: TFontSpec): string;

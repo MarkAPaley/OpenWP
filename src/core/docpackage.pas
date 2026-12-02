@@ -134,7 +134,7 @@ implementation
 
 uses
   md5, zipper, zstream, DOM, XMLRead, XMLWrite, Serialization, RecoveryRecord, Salvage
-  {$IFDEF UNIX}, BaseUnix, Unix{$ENDIF}{$IFDEF WINDOWS}, Windows{$ENDIF};
+  {$IFDEF UNIX}, BaseUnix, Unix{$ENDIF}{$IFDEF WINDOWS}, Windows{$ENDIF}, CoreStrings;
 
 { ---- TPackageParts ---- }
 
@@ -195,7 +195,7 @@ var
 begin
   Idx := FParts.IndexOf(AName);
   if Idx < 0 then
-    raise EPackageError.CreateFmt('The package has no part "%s"', [AName]);
+    raise EPackageError.CreateFmt(rsErrThePackageHasNoPartS, [AName]);
   Src := TMemoryStream(FParts.Objects[Idx]);
   Result := TMemoryStream.Create;
   try
@@ -262,26 +262,25 @@ var
   Ver: Integer;
 begin
   if not Parts.Has(PartManifest) then
-    raise EPackageError.Create('The package has no manifest.xml');
+    raise EPackageError.Create(rsErrThePackageHasNoManifestXml);
   M := Parts.OpenPart(PartManifest);
   try
     try
       ReadXMLFile(XDoc, M);
     except
       on E: EXMLReadError do
-        raise EPackageError.Create('manifest.xml is not valid XML: ' + E.Message);
+        raise EPackageError.CreateFmt(rsErrManifestNotXml, [E.Message]);
     end;
   finally
     M.Free;
   end;
   try
     if (XDoc.DocumentElement = nil) or (XDoc.DocumentElement.NodeName <> 'manifest') then
-      raise EPackageError.Create('manifest.xml has the wrong root element');
+      raise EPackageError.Create(rsErrManifestXmlHasTheWrongRoot);
     if not TryStrToInt(AnsiString(XDoc.DocumentElement.GetAttribute('format')), Ver) then
-      raise EPackageError.Create('manifest.xml has no valid format version');
+      raise EPackageError.Create(rsErrManifestXmlHasNoValidFormat);
     if Ver > CurrentFormatVersion then
-      raise EPackageError.CreateFmt('The package uses format version %d; this ' +
-        'program reads up to %d', [Ver, CurrentFormatVersion]);
+      raise EPackageError.CreateFmt(rsErrPackageVersion, [Ver, CurrentFormatVersion]);
     Node := XDoc.DocumentElement.FirstChild;
     while Node <> nil do
     begin
@@ -290,12 +289,11 @@ begin
         PartName := string(TDOMElement(Node).GetAttribute('name'));
         Expected := string(TDOMElement(Node).GetAttribute('md5'));
         if not Parts.Has(PartName) then
-          raise EPackageError.CreateFmt('The package is missing "%s"', [PartName]);
+          raise EPackageError.CreateFmt(rsErrThePackageIsMissingS, [PartName]);
         S := Parts.OpenPart(PartName);
         try
           if not SameText(PartChecksum(S), Expected) then
-            raise EPackageError.CreateFmt(
-              '"%s" is damaged: its checksum does not match the manifest', [PartName]);
+            raise EPackageError.CreateFmt(rsErrPartDamaged, [PartName]);
         finally
           S.Free;
         end;
@@ -343,7 +341,7 @@ begin
   Names[2] := PartMetadata;
   for I := 0 to 2 do
     if not Parts.Has(Names[I]) then
-      raise EPackageError.CreateFmt('The package is missing "%s"', [Names[I]]);
+      raise EPackageError.CreateFmt(rsErrThePackageIsMissingS, [Names[I]]);
 
   try
     S := Parts.OpenPart(PartStyles);
@@ -413,7 +411,7 @@ var
   Collector: TPartCollector;
 begin
   if not FileExists(AFileName) then
-    raise EPackageError.CreateFmt('File not found: %s', [AFileName]);
+    raise EPackageError.CreateFmt(rsErrFileNotFoundS, [AFileName]);
   UZ := TUnZipper.Create;
   Collector := TPartCollector.Create(Parts);
   try
@@ -424,7 +422,7 @@ begin
       UZ.UnZipAllFiles;
     except
       on E: EZipError do
-        raise EPackageError.Create('Not a valid package: ' + E.Message);
+        raise EPackageError.CreateFmt(rsErrNotAPackage, [E.Message]);
     end;
   finally
     Collector.Free;
@@ -494,7 +492,7 @@ begin
       if Length(AData) > 0 then
         F.WriteBuffer(AData[0], Length(AData));
       if not FileFlush(F.Handle) then
-        raise EPackageError.CreateFmt('Cannot write %s to the disk', [TempName]);
+        raise EPackageError.CreateFmt(rsErrCannotWriteSToTheDisk, [TempName]);
     finally
       F.Free;
     end;
@@ -510,8 +508,7 @@ begin
     end;
     if (Length(Back) <> Length(AData)) or
       ((Length(AData) > 0) and not CompareMem(@Back[0], @AData[0], Length(AData))) then
-      raise EPackageError.CreateFmt('%s did not read back as it was written; ' +
-        'the disk may be full or failing', [TempName]);
+      raise EPackageError.CreateFmt(rsErrReadBackDisk, [TempName]);
     { Previous versions: .bk1 is the newest. }
     if (AVersions > 0) and FileExists(AFileName) then
     begin
@@ -519,17 +516,17 @@ begin
         if FileExists(PreviousVersionName(AFileName, N)) then
           ReplaceFile(PreviousVersionName(AFileName, N), PreviousVersionName(AFileName, N + 1));
       if not ReplaceFile(AFileName, PreviousVersionName(AFileName, 1)) then
-        raise EPackageError.CreateFmt('Cannot keep the previous version of %s', [AFileName]);
+        raise EPackageError.CreateFmt(rsErrCannotKeepThePreviousVersionOf, [AFileName]);
     end;
     if not ReplaceFile(TempName, AFileName) then
     begin
       {$IFNDEF WINDOWS}
-      raise EPackageError.CreateFmt('Cannot write %s', [AFileName]);
+      raise EPackageError.CreateFmt(rsErrCannotWriteS, [AFileName]);
       {$ELSE}
       if FileExists(AFileName) and not SysUtils.DeleteFile(AFileName) then
-        raise EPackageError.CreateFmt('Cannot replace %s', [AFileName]);
+        raise EPackageError.CreateFmt(rsErrCannotReplaceS, [AFileName]);
       if not RenameFile(TempName, AFileName) then
-        raise EPackageError.CreateFmt('Cannot write %s', [AFileName]);
+        raise EPackageError.CreateFmt(rsErrCannotWriteS, [AFileName]);
       {$ENDIF}
     end;
     FlushFolder(Folder);
@@ -769,7 +766,7 @@ begin
       ((Method = 0) or (Method = 8));
     if not Ok then
     begin
-      Fail('A part of the package cannot be read');
+      Fail(rsErrPartUnreadable);
       if (DataAt <= ALength) and (NLen > 0) and (Method = 8) and ALenient then
       begin
         { A compressed part cut short: keep what decompresses. }
@@ -894,12 +891,10 @@ begin
       LoadDocumentFromParts(Check, Back);
     except
       on E: Exception do
-        raise EPackageError.Create('The document did not read back correctly, so it ' +
-          'was not saved (' + E.Message + ')');
+        raise EPackageError.CreateFmt(rsErrNotReadBack, [E.Message]);
     end;
     if DocumentFingerprint(Check) <> DocumentFingerprint(Doc) then
-      raise EPackageError.Create('The document did not read back with the same text, ' +
-        'so it was not saved');
+      raise EPackageError.Create(rsErrNotSameText);
   finally
     Check.Free;
     Back.Free;
@@ -929,7 +924,7 @@ begin
   if Target = '' then
     Exit;
   if not DirectoryExists(AFolder) then
-    raise EPackageError.CreateFmt('The folder %s is not available (is the drive connected?)',
+    raise EPackageError.CreateFmt(rsErrTheFolderSIsNotAvailable,
       [AFolder]);
   SaveDocumentToFile(Doc, Target, AVersions);
 end;
@@ -939,7 +934,7 @@ var
   F: TFileStream;
 begin
   if not FileExists(AFileName) then
-    raise EPackageError.CreateFmt('File not found: %s', [AFileName]);
+    raise EPackageError.CreateFmt(rsErrFileNotFoundS, [AFileName]);
   F := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite);
   try
     Result := nil;
@@ -1058,10 +1053,9 @@ begin
       end;
     end;
     if LoadXmlString(Doc, SalvageDocumentXml(Raw, True, Lost)) then
-      ADetail := Format('%d damaged line(s) of the document were left out or patched.', [Lost])
+      ADetail := Format(rsSalvagedLines, [Lost])
     else if LoadXmlString(Doc, SalvageDocumentXml(Raw, False, Lost)) then
-      ADetail := Format('%d damaged line(s) of the document were left out or patched, ' +
-        'and the pictures were left out.', [Lost])
+      ADetail := Format(rsSalvagedLinesNoPictures, [Lost])
     else
     begin
       Txt := SalvageText(Raw);
@@ -1080,7 +1074,7 @@ begin
       finally
         Lines.Free;
       end;
-      ADetail := 'Only the text could be recovered; the formatting was lost.';
+      ADetail := rsSalvagedTextOnly;
     end;
     Result := True;
   finally
@@ -1130,10 +1124,9 @@ begin
           LoadDocumentFromParts(Doc, Parts);
           AReport.Outcome := loRepaired;
           if Info.BadBlocks > 0 then
-            AReport.Detail := Format('%d damaged block(s) of %d were rebuilt from the ' +
-              'recovery data.', [Info.BadBlocks, Info.DataBlocks])
+            AReport.Detail := Format(rsRepairedBlocks, [Info.BadBlocks, Info.DataBlocks])
           else
-            AReport.Detail := 'The file''s index was damaged; it was rebuilt.';
+            AReport.Detail := rsRepairedIndex;
           Exit;
         except
           on E: Exception do
@@ -1144,19 +1137,18 @@ begin
       end;
     end
     else
-      Why := Format('%d of %d blocks are damaged, more than the recovery data can rebuild',
-        [Info.BadBlocks, Info.DataBlocks]);
+      Why := Format(rsTooDamaged, [Info.BadBlocks, Info.DataBlocks]);
   end
   else
-    Why := 'the file has no usable recovery data';
+    Why := rsNoRecoveryData;
 
   if ASalvage and SalvageInto(Doc, Data, AReport.Detail) then
   begin
     AReport.Outcome := loSalvaged;
-    AReport.Detail := 'It could not be repaired (' + Why + '). ' + AReport.Detail;
+    AReport.Detail := Format(rsNotRepairedSalvaged, [Why, AReport.Detail]);
     Exit;
   end;
-  raise EPackageError.Create(FirstError + ' (it could not be repaired: ' + Why + ')');
+  raise EPackageError.CreateFmt(rsNotRepaired, [FirstError, Why]);
 end;
 
 procedure LoadDocumentFromFile(Doc: TDocument; const AFileName: string);

@@ -57,7 +57,7 @@ procedure ListDictionaries(AList: TStrings);
 implementation
 
 uses
-  dynlibs, Math, Settings, SpellWords;
+  dynlibs, Math, Settings, SpellWords, CoreStrings;
 
 const
   AllMask = [exInvalidOp, exDenormalized, exZeroDivide, exOverflow, exUnderflow, exPrecision];
@@ -104,7 +104,7 @@ var
   begin
     Result := GetProcedureAddress(Lib, ASymbol);
     if Result = nil then
-      raise ESpellError.CreateFmt('%s has no function %s.', [Name, ASymbol]);
+      raise ESpellError.CreateFmt(rsErrSHasNoFunctionS, [Name, ASymbol]);
   end;
 
 begin
@@ -120,10 +120,9 @@ begin
     if Lib = NilHandle then
     begin
       {$IFDEF WINDOWS}
-      LibError := 'The Hunspell library (libhunspell.dll) was not found next to the program.';
+      LibError := rsHunspellNotFoundWindows;
       {$ELSE}
-      LibError := 'The Hunspell library was not found.  Install it with your package ' +
-        'manager (for example the package libhunspell-1.7-0).';
+      LibError := rsHunspellNotFound;
       {$ENDIF}
     end
     else
@@ -217,7 +216,7 @@ begin
   if not LoadHunspellLibrary(Err) then
     raise ESpellError.Create(Err);
   if not FileExists(ABase + '.aff') or not FileExists(ABase + '.dic') then
-    raise ESpellError.CreateFmt('The dictionary %s was not found.', [FName]);
+    raise ESpellError.CreateFmt(rsErrTheDictionarySWasNotFound, [FName]);
   Aff := LibraryPath(ABase + '.aff');
   Dic := LibraryPath(ABase + '.dic');
   Mask := SetExceptionMask(AllMask);
@@ -227,7 +226,7 @@ begin
     SetExceptionMask(Mask);
   end;
   if FHandle = nil then
-    raise ESpellError.CreateFmt('The dictionary %s could not be loaded.', [FName]);
+    raise ESpellError.CreateFmt(rsErrTheDictionarySCouldNotBe, [FName]);
   Enc := UpperCase(StrPas(HGetEncoding(FHandle)));
   Enc := StringReplace(Enc, '-', '', [rfReplaceAll]);
   { UTF-8, or else an 8-bit set; the ones in use for dictionaries are
