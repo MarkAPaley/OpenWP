@@ -1,0 +1,15 @@
+#!/bin/sh
+# Installs a Linux build for the current user, run by the Lazarus "Linux"
+# build modes after linking:
+#
+#     sh tools/install_local.sh <built program>
+#
+# The program goes to ~/.local/bin/openwp and the translations to
+# ~/.local/share/openwp/languages, where the program looks for them
+# (<program folder>/../share/openwp/languages; see src/core/uilanguage.pas).
+set -e
+[ -n "$1" ] && [ -f "$1" ] || { echo "usage: $0 <built program>" >&2; exit 1; }
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+install -D -m 755 "$1" "$HOME/.local/bin/openwp"
+mkdir -p "$HOME/.local/share/openwp/languages"
+install -m 644 "$ROOT"/languages/*.po "$HOME/.local/share/openwp/languages/"

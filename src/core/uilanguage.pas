@@ -8,7 +8,9 @@ unit UILanguage;
   text in openwp.<language>.po, the LCL's (message box buttons and the like)
   in lclstrconsts.<language>.po.  The folder in the settings folder is looked
   in first, so a translator can try a file without touching the program, then
-  the one next to the program.
+  the one next to the program, then (not on Windows) the installed one in
+  <program folder>/../share/openwp/languages (~/.local/share/openwp for a
+  program in ~/.local/bin, /usr/share/openwp for one in /usr/bin).
 
   The setting [Interface] Language chooses the language.  "auto" (or nothing)
   follows the computer: on Windows the user's locale; elsewhere the LANGUAGE
@@ -49,6 +51,27 @@ function LanguageFolders: TStringArray;
   comes first or no tag has a file. }
 function FindTranslation(const AFolders: TStringArray; const ABase: string;
   const ATags: TStringArray; out ASuffix: string): string;
+
+{ The languages the program's text has a translation for, as file name
+  suffixes ("de", "pt_BR"): every <ABase>.<suffix>.po in AFolders, sorted,
+  each once. }
+function AvailableTranslations(const AFolders: TStringArray;
+  const ABase: string): TStringArray;
+
+{ A language's name in that language, for choosing it: "de" -> "Deutsch",
+  "pt-BR" or "pt_BR" -> "Português (Brasil)", "en" -> "English".  A language
+  the table lacks gives its tag; an unknown region is put after the name:
+  "fr_CA" -> "Français (CA)". }
+function LanguageNativeName(const ATag: string): string;
+
+{ ATags in the order a person looks for their language: names in the Latin
+  alphabet first, alphabetically with accents ignored ("Español" among the
+  E's, "Čeština" among the C's), then names in other scripts in Unicode
+  order, which keeps each script together (Greek, Cyrillic, Hebrew,
+  Arabic, Devanagari, Thai, Chinese characters (Japanese and Chinese names
+  by code point), Korean), each
+  by LanguageNativeName. }
+function SortedByNativeName(const ATags: TStringArray): TStringArray;
 
 { True for a language written right to left: "he-IL", "ar", "fa_IR",
   "az-Arab"; a script subtag decides when there is one ("ku-Latn" is not). }
@@ -119,10 +142,18 @@ end;
 
 function LanguageFolders: TStringArray;
 var
+  Candidates: TStringArray;
   D: string;
 begin
+  Candidates := [AppDataFolder + LanguagesFolderName, ProgramFolder + LanguagesFolderName];
+  {$IFNDEF MSWINDOWS}
+  { An installed program keeps its data apart from itself: ~/.local/bin
+    with ~/.local/share/openwp, /usr/bin with /usr/share/openwp. }
+  Candidates := Concat(Candidates, [ExpandFileName(ProgramFolder + '..' + PathDelim +
+    'share' + PathDelim + 'openwp' + PathDelim + LanguagesFolderName)]);
+  {$ENDIF}
   Result := nil;
-  for D in [AppDataFolder + LanguagesFolderName, ProgramFolder + LanguagesFolderName] do
+  for D in Candidates do
     if DirectoryExists(D) then
       Result := Concat(Result, [IncludeTrailingPathDelimiter(D)]);
 end;
@@ -152,6 +183,182 @@ begin
           Exit(F);
         end;
       end;
+  end;
+end;
+
+function AvailableTranslations(const AFolders: TStringArray;
+  const ABase: string): TStringArray;
+var
+  List: TStringList;
+  Folder, Name, Suffix: string;
+  R: TSearchRec;
+begin
+  List := TStringList.Create;
+  try
+    List.Sorted := True;
+    List.Duplicates := dupIgnore;
+    List.CaseSensitive := False;
+    for Folder in AFolders do
+      if FindFirst(IncludeTrailingPathDelimiter(Folder) + ABase + '.*.po', faAnyFile, R) = 0 then
+      try
+        repeat
+          Name := R.Name;
+          if (R.Attr and faDirectory) <> 0 then
+            Continue;
+          { <base>.<suffix>.po: the suffix is what lies between. }
+          Suffix := Copy(Name, Length(ABase) + 2, Length(Name) - Length(ABase) - 4);
+          if (Suffix <> '') and (Pos('.', Suffix) = 0) and
+            SameText(Copy(Name, 1, Length(ABase) + 1), ABase + '.') and
+            SameText(ExtractFileExt(Name), '.po') then
+            List.Add(Suffix);
+        until FindNext(R) <> 0;
+      finally
+        FindClose(R);
+      end;
+    Result := List.ToStringArray;
+  finally
+    List.Free;
+  end;
+end;
+
+function LanguageNativeName(const ATag: string): string;
+const
+  { Tag and name; a tag with a region comes before its language. }
+  Names: array[0..33, 0..1] of UnicodeString = (
+    ('ar', 'العربية'), ('ca', 'Català'), ('cs', 'Čeština'), ('da', 'Dansk'),
+    ('de', 'Deutsch'), ('el', 'Ελληνικά'), ('en', 'English'),
+    ('es', 'Español'), ('fa', 'فارسی'), ('fi', 'Suomi'), ('fr', 'Français'),
+    ('he', 'עברית'), ('hi', 'हिन्दी'), ('hu', 'Magyar'), ('id', 'Bahasa Indonesia'),
+    ('it', 'Italiano'), ('ja', '日本語'), ('ko', '한국어'), ('nb', 'Norsk bokmål'),
+    ('nl', 'Nederlands'), ('pl', 'Polski'), ('pt-BR', 'Português (Brasil)'),
+    ('pt', 'Português'), ('ro', 'Română'), ('ru', 'Русский'), ('sk', 'Slovenčina'),
+    ('sv', 'Svenska'), ('th', 'ไทย'), ('tr', 'Türkçe'), ('uk', 'Українська'),
+    ('vi', 'Tiếng Việt'), ('zh-CN', '简体中文'), ('zh-TW', '繁體中文'), ('zh', '中文'));
+var
+  Tag, Lang, Region: string;
+  I: Integer;
+begin
+  Tag := StringReplace(Trim(ATag), '_', '-', [rfReplaceAll]);
+  for I := Low(Names) to High(Names) do
+    if SameText(Tag, string(Names[I, 0])) then
+      Exit(UTF8Encode(Names[I, 1]));
+  Lang := Tag;
+  Region := '';
+  if Pos('-', Tag) > 0 then
+  begin
+    Lang := Copy(Tag, 1, Pos('-', Tag) - 1);
+    Region := Copy(Tag, Pos('-', Tag) + 1, MaxInt);
+  end;
+  for I := Low(Names) to High(Names) do
+    if SameText(Lang, string(Names[I, 0])) then
+    begin
+      Result := UTF8Encode(Names[I, 1]);
+      if Region <> '' then
+        Result := Result + ' (' + Region + ')';
+      Exit;
+    end;
+  Result := Tag;
+end;
+
+{ The sort key of a name: Latin letters lower case and without accents
+  (ß -> ss, æ -> ae); anything else as it is. }
+function FoldedName(const AName: UnicodeString): UnicodeString;
+const
+  { Each accented letter, upper and lower case, and what it sorts as. }
+  Folds: array[0..24, 0..1] of UnicodeString = (
+    ('ÀÁÂÃÄÅĀĂĄàáâãäåāăą', 'a'), ('ÇĆĈĊČçćĉċč', 'c'), ('ĎĐďđ', 'd'),
+    ('ÈÉÊËĒĔĖĘĚèéêëēĕėęě', 'e'), ('ĜĞĠĢĝğġģ', 'g'), ('ĤĦĥħ', 'h'),
+    ('ÌÍÎÏĨĪĬĮİìíîïĩīĭįı', 'i'), ('Ĵĵ', 'j'), ('Ķķ', 'k'), ('ĹĻĽĿŁĺļľŀł', 'l'),
+    ('ÑŃŅŇñńņň', 'n'), ('ÒÓÔÕÖØŌŎŐòóôõöøōŏő', 'o'), ('ŔŖŘŕŗř', 'r'),
+    ('ŚŜŞŠȘśŝşšș', 's'), ('ŢŤŦȚţťŧț', 't'), ('ÙÚÛÜŨŪŬŮŰŲùúûüũūŭůűų', 'u'),
+    ('Ŵŵ', 'w'), ('ÝŶŸýÿŷ', 'y'), ('ŹŻŽźżž', 'z'), ('ß', 'ss'), ('Ææ', 'ae'),
+    ('Œœ', 'oe'), ('Þþ', 'th'), ('Ðð', 'd'), ('Ơơ', 'o'));
+var
+  I, J: Integer;
+  C: WideChar;
+  Done: Boolean;
+begin
+  Result := '';
+  for I := 1 to Length(AName) do
+  begin
+    C := AName[I];
+    if C in ['A'..'Z'] then
+    begin
+      Result := Result + WideChar(Ord(C) + 32);
+      Continue;
+    end;
+    Done := False;
+    if Ord(C) >= $C0 then
+      for J := Low(Folds) to High(Folds) do
+        if Pos(C, Folds[J, 0]) > 0 then
+        begin
+          Result := Result + Folds[J, 1];
+          Done := True;
+          Break;
+        end;
+    if not Done then
+      Result := Result + C;
+  end;
+end;
+
+{ Negative when A comes before B (see SortedByNativeName). }
+function CompareNativeNames(const A, B: UnicodeString): Integer;
+var
+  LatinA, LatinB: Boolean;
+  FA, FB: UnicodeString;
+begin
+  { A name is in the Latin alphabet when its first letter is (Latin
+    letters end at U+024F). }
+  LatinA := (A <> '') and (Ord(A[1]) < $250);
+  LatinB := (B <> '') and (Ord(B[1]) < $250);
+  if LatinA <> LatinB then
+    if LatinA then
+      Exit(-1)
+    else
+      Exit(1);
+  FA := FoldedName(A);
+  FB := FoldedName(B);
+  { Code point order keeps each other script's names together; a tie
+    after folding ("Ελληνικά" has none, but "Dansk"/"dansk" would) falls
+    back to the names themselves. }
+  if FA < FB then
+    Result := -1
+  else if FA > FB then
+    Result := 1
+  else if A < B then
+    Result := -1
+  else if A > B then
+    Result := 1
+  else
+    Result := 0;
+end;
+
+function SortedByNativeName(const ATags: TStringArray): TStringArray;
+var
+  Names: array of UnicodeString;
+  I, J: Integer;
+  T: string;
+  N: UnicodeString;
+begin
+  Result := Copy(ATags, 0, Length(ATags));
+  Names := nil;
+  SetLength(Names, Length(Result));
+  for I := 0 to High(Result) do
+    Names[I] := UTF8Decode(LanguageNativeName(Result[I]));
+  { Insertion sort: the list is a few dozen at most. }
+  for I := 1 to High(Result) do
+  begin
+    T := Result[I];
+    N := Names[I];
+    J := I - 1;
+    while (J >= 0) and (CompareNativeNames(Names[J], N) > 0) do
+    begin
+      Result[J + 1] := Result[J];
+      Names[J + 1] := Names[J];
+      Dec(J);
+    end;
+    Result[J + 1] := T;
+    Names[J + 1] := N;
   end;
 end;
 

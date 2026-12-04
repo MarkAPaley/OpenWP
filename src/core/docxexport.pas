@@ -39,6 +39,17 @@ unit DocxExport;
   text down, as OpenWP's does; one with only a page number sits in the
   middle of the margin.  Pictures in headers and footers are left out.
 
+  Lists: a bulleted or numbered item is a real Word list item (w:numPr), the
+  levels defined in word/numbering.xml for its scheme (Paragraph, Outline,
+  Legal) or for bullets, each list with an abstract list of its own, with
+  the indents OpenWP gives them on the paragraph itself.  Word counts each w:num on its own, OpenWP by its rules
+  (a paragraph outside a list starts the next list again, a bullet resets
+  the numbers below it, a restart code); the exporter follows how Word will
+  count the w:num in use and starts another one, with start values that
+  give OpenWP's numbers, wherever the two would differ.  Body text has no
+  Word equivalent: it is an ordinary paragraph indented to its level.  In
+  headers, footers and notes the markers are written as text.
+
   Endnotes go to word/endnotes.xml the same way (numbered i, ii, iii).
   Footnotes go to word/footnotes.xml (with Word's separator and
   continuation separator notes), each referred to by a footnote reference
@@ -170,6 +181,18 @@ type
     FParaStyle: IParagraphStyle;
     FStyleSet: TFormattingProperties;
     FListNo: TListCounters;
+    { Real lists: the w:num elements made (abstract list 0 to 3: the
+      Paragraph, Outline and Legal schemes and bullets; each level's start
+      value), how Word counts in each, the one in use for each abstract list
+      (0: none), and the w:numPr of the paragraph being written. }
+    FNums: array of record
+      Abs: Integer;
+      Starts: array[0..8] of Integer;
+      Count: array[0..8] of Integer;
+      Used: array[0..8] of Boolean;
+    end;
+    FCurNum: array[0..3] of Integer;
+    FNumPr: UnicodeString;
     FPics: array of IWpImage;
     FDrawCount: Integer;
     { Headers, footers and page numbers. }
@@ -225,6 +248,8 @@ type
     function ParagraphStyleXml(const AStyle: IParagraphStyle): UnicodeString;
     function SettingsXml: UnicodeString;
     function ContentTypesXml: UnicodeString;
+    function ListNumId(AAbs, ALevel: Integer): Integer;
+    function NumberingXml: UnicodeString;
     function DocumentRelsXml: UnicodeString;
     function PackageRelsXml: UnicodeString;
     function CoreXml: UnicodeString;
@@ -456,7 +481,7 @@ begin
     Result := Result + '<w:pageBreakBefore/>';
   { Two lines at least at the foot and the head of a page, as the layout
     does (which also keeps paragraphs of three lines together). }
-  Result := Result + '<w:widowControl/>' + TabsXml(AFmt);
+  Result := Result + '<w:widowControl/>' + FNumPr + TabsXml(AFmt);
   if ARTL then
     Result := Result + '<w:bidi/>';
   Result := Result + '<w:spacing w:before="' + Twips(AFmt.SpaceBefore) + '" w:after="' +
@@ -565,6 +590,9 @@ var
   E: TInlineElement;
   Para: TDxOutPara;
   Marker: UnicodeString;
+  ItemStyle: TListStyle;
+  ItemScheme: TNumberScheme;
+  ItemLevel, AbsId: Integer;
   MarkState: TFormattingState;
   TblTags: UnicodeString;
   TblIn: Boolean;
@@ -608,8 +636,29 @@ begin
     paragraph's lines together, and with the next one when the protection
     goes on into it. }
   FKeepNext := Probe.BlockProtect;
-  { A list item is written as its marker and a tab, with a hanging indent. }
+  { A list item gets a hanging indent; it is a Word list item, or in a
+    header, footer or note its marker and a tab written as text. }
+  ItemStyle := Fmt.ListStyle;
+  ItemScheme := Fmt.ListScheme;
+  ItemLevel := Max(1, Min(MaxListLevel, Fmt.ListLevel));
   Marker := FlattenListItem(FListNo, P, Fmt, RTL, True);
+  FNumPr := '';
+  if not FInHeader then
+  begin
+    if ItemStyle = lsNone then
+      FillChar(FCurNum, SizeOf(FCurNum), 0)       { the next list starts again }
+    else if ItemStyle in [lsBullet, lsNumber] then
+    begin
+      if ItemStyle = lsBullet then
+        AbsId := 3
+      else
+        AbsId := Ord(ItemScheme);
+      FNumPr := '<w:numPr><w:ilvl w:val="' + UnicodeString(IntToStr(ItemLevel - 1)) +
+        '"/><w:numId w:val="' + UnicodeString(IntToStr(ListNumId(AbsId, ItemLevel))) +
+        '"/></w:numPr>';
+      Marker := '';
+    end;
+  end;
   FParaFmt := Fmt;
   { The paragraph's style: the first [STYLE] code before its text. }
   FParaStyle := nil;
@@ -693,6 +742,7 @@ begin
     Content.Free;
   end;
   Para.PPr := ParaPropsXml(Fmt, AState, RTL, BreakHere);
+  FNumPr := '';
   FParaStyle := nil;
   FStyleSet := [];
   Para.Setup := Fmt.PageSetup;
@@ -1362,6 +1412,157 @@ begin
     'w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>';
 end;
 
+{ The w:num for an item at ALevel of abstract list AAbs whose number (after
+  FListNo has counted it) is OpenWP's: the one in use when Word, counting
+  on in it, shows the same (for Legal numbers, the levels above too), else
+  a new one starting where OpenWP is.  Word (and LibreOffice) start a
+  level that has not been used since a level above it was at its start
+  value, and an item below a level not yet used starts that level too: it
+  shows its start value, and its next item counts on from there. }
+function TDocxExporter.ListNumId(AAbs, ALevel: Integer): Integer;
+var
+  N, K, L, Shown: Integer;
+  Ok: Boolean;
+begin
+  L := ALevel - 1;
+  N := FCurNum[AAbs];
+  Ok := N > 0;
+  if Ok and (AAbs <> 3) then
+    with FNums[N - 1] do
+    begin
+      if Used[L] then
+        Ok := Count[L] + 1 = FListNo.N[ALevel]
+      else
+        Ok := Starts[L] = FListNo.N[ALevel];
+      if Ok and (AAbs = Ord(nsLegal)) then
+        for K := 0 to L - 1 do
+        begin
+          if Used[K] then
+            Shown := Count[K]
+          else
+            Shown := Starts[K];
+          if Shown <> Max(1, FListNo.N[K + 1]) then
+            Ok := False;
+        end;
+    end;
+  if not Ok then
+  begin
+    N := Length(FNums) + 1;
+    SetLength(FNums, N);
+    with FNums[N - 1] do
+    begin
+      Abs := AAbs;
+      for K := 0 to 8 do
+      begin
+        Starts[K] := 1;
+        Count[K] := 0;
+        Used[K] := False;
+      end;
+      if AAbs <> 3 then
+        for K := 0 to L do
+          if K = L then
+            Starts[K] := Max(1, FListNo.N[ALevel])
+          else if AAbs = Ord(nsLegal) then
+            Starts[K] := Max(1, FListNo.N[K + 1])      { shown as it is }
+          else
+            Starts[K] := FListNo.N[K + 1];             { not shown: the count so far }
+    end;
+    FCurNum[AAbs] := N;
+  end;
+  with FNums[N - 1] do
+  begin
+    if Used[L] then
+      Inc(Count[L])
+    else
+    begin
+      Used[L] := True;
+      Count[L] := Starts[L];
+    end;
+    for K := 0 to L - 1 do
+      if not Used[K] then
+      begin
+        Used[K] := True;
+        Count[K] := Starts[K];
+      end;
+    for K := L + 1 to 8 do
+      Used[K] := False;
+  end;
+  Result := N;
+end;
+
+{ word/numbering.xml: for every w:num an abstract list of its own (Word and
+  LibreOffice join lists that share one, whatever their start overrides),
+  with OpenWP's formats, indents and the list's start values for every
+  level (markers neither underlined nor raised), then the w:num elements. }
+function TDocxExporter.NumberingXml: UnicodeString;
+const
+  FmtName: array[TListNumKind] of UnicodeString = ('decimal', 'lowerLetter', 'upperLetter',
+    'lowerRoman', 'upperRoman');
+var
+  A, I, K, N: Integer;
+  Scheme: TNumberScheme;
+  Kind: TListNumKind;
+  Pre, Suf, Fmt, Txt: UnicodeString;
+  Dummy: TListCounters;
+  SB: TUnicodeStringBuilder;
+begin
+  ResetListCounters(Dummy);
+  SB := TUnicodeStringBuilder.Create;
+  try
+    SB.Append(XmlHead + '<w:numbering xmlns:w="' + NsW + '">');
+    for N := 0 to High(FNums) do
+    begin
+      A := FNums[N].Abs;
+      SB.Append('<w:abstractNum w:abstractNumId="' + UnicodeString(IntToStr(N + 1)) +
+        '"><w:multiLevelType w:val="multilevel"/>');
+      if A = 3 then
+        Scheme := nsParagraph
+      else
+        Scheme := TNumberScheme(A);
+      for I := 1 to MaxListLevel do
+      begin
+        if A = 3 then
+        begin
+          Fmt := 'bullet';
+          Txt := ListMarkerText(lsBullet, nsParagraph, I, Dummy);
+        end
+        else if Scheme = nsLegal then
+        begin
+          Fmt := 'decimal';
+          Txt := '';
+          for K := 1 to I do
+          begin
+            if K > 1 then
+              Txt := Txt + '.';
+            Txt := Txt + '%' + UnicodeString(IntToStr(K));
+          end;
+        end
+        else
+        begin
+          ListLevelFormat(Scheme, I, Kind, Pre, Suf);
+          Fmt := FmtName[Kind];
+          Txt := Pre + '%' + UnicodeString(IntToStr(I)) + Suf;
+        end;
+        SB.Append('<w:lvl w:ilvl="' + UnicodeString(IntToStr(I - 1)) +
+          '"><w:start w:val="' + UnicodeString(IntToStr(FNums[N].Starts[I - 1])) +
+          '"/><w:numFmt w:val="' + Fmt + '"/><w:lvlText w:val="' +
+          Esc(Txt) + '"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="' +
+          Twips(ListTextIndent(I)) + '" w:hanging="' +
+          Twips(ListTextIndent(I) - ListMarkerIndent(I, Scheme)) +
+          '"/></w:pPr><w:rPr><w:u w:val="none"/><w:vertAlign w:val="baseline"/></w:rPr></w:lvl>');
+      end;
+      SB.Append('</w:abstractNum>');
+    end;
+    for N := 0 to High(FNums) do
+      SB.Append('<w:num w:numId="' + UnicodeString(IntToStr(N + 1)) + '"><w:abstractNumId w:val="' +
+        UnicodeString(IntToStr(N + 1)) + '"/></w:num>');
+    SB.Append('</w:numbering>');
+    Result := SB.ToString;
+  finally
+    SB.Free;
+  end;
+end;
+
 function TDocxExporter.ContentTypesXml: UnicodeString;
 const
   Ooxml = 'application/vnd.openxmlformats-officedocument.';
@@ -1376,6 +1577,9 @@ begin
   if Length(FEndnotes) > 0 then
     NoteType := NoteType + '<Override PartName="/word/endnotes.xml" ContentType="' + Ooxml +
       'wordprocessingml.endnotes+xml"/>';
+  if Length(FNums) > 0 then
+    NoteType := NoteType + '<Override PartName="/word/numbering.xml" ContentType="' + Ooxml +
+      'wordprocessingml.numbering+xml"/>';
   HeaderTypes := '';
   for I := 0 to High(FHdrParts) do
     if FHdrParts[I].Footer then
@@ -1423,6 +1627,9 @@ begin
   if Length(FEndnotes) > 0 then
     Result := Result + '<Relationship Id="rIdEndnotes" Type="' + RelBase +
       'endnotes" Target="endnotes.xml"/>';
+  if Length(FNums) > 0 then
+    Result := Result + '<Relationship Id="rIdNumbering" Type="' + RelBase +
+      'numbering" Target="numbering.xml"/>';
   Result := Result + '</Relationships>';
 end;
 
@@ -1477,6 +1684,8 @@ begin
     PutPart(Parts, 'word/footnotes.xml', FootnotesXml(False));
   if Length(FEndnotes) > 0 then
     PutPart(Parts, 'word/endnotes.xml', FootnotesXml(True));
+  if Length(FNums) > 0 then
+    PutPart(Parts, 'word/numbering.xml', NumberingXml);
   PutPart(Parts, '[Content_Types].xml', ContentTypesXml);
   PutPart(Parts, '_rels/.rels', PackageRelsXml);
   PutPart(Parts, 'word/styles.xml', StylesXml);

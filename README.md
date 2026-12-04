@@ -28,7 +28,8 @@ The GUI needs the Lazarus LCL:
 
     ./build_gui.sh      # fpc against a built gtk2 LCL; defaults to the
                         # fpcupdeluxe install in ~/fpcupdeluxe/fpcupdeluxe
-                        # (FPCUP_DIR, LAZARUS_DIR or FPC override it)
+                        # (FPCUP_DIR, LAZARUS_DIR or FPC override it);
+                        # copies the translations to bin/languages
     ./bin/OpenWP [file.owp]
 
 `gui/OpenWP.lpi` is provided for opening the project in the Lazarus IDE
@@ -43,6 +44,10 @@ Win32).  `gui/BuildModes.xml` is the same set exported on its own.  Output goes
 to `bin/<cpu>-<os>/`, units to `build/lib/...` (one folder per mode).  For a
 WPO build run **Build** (not just Compile) in Pass1, then Pass2.  The Linux
 modes carry no target OS, so they build for whichever system you are on.
+The Linux Debug, Linux Release and Linux WPO Pass2 modes then run
+`tools/install_local.sh`, which installs the program as `~/.local/bin/openwp`
+and the translations in `~/.local/share/openwp/languages` (an installed
+program looks for them in `../share/openwp/languages` from its own folder).
 Debug modes have debug info and heaptrc on; Release modes keep range,
 overflow, stack and I/O checks on.
 
@@ -89,8 +94,9 @@ On Windows without the shell scripts, the equivalent for the tests is
       desktopshortcut.pas the desktop shortcut (Linux, Windows, Wine)
       uistrings.pas      the GUI's text, as resource strings
       uitranslation.pas  loads the chosen .po files at start-up
+      uilanguagedialog.pas View > Program language
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (761 tests)
+    tests/               FPCUnit suite (772 tests)
     languages/           translations: openwp.pot (template), openwp.xx.po,
                          lclstrconsts.xx.po (the LCL's, from Lazarus)
     tools/make_pot.py    writes languages/openwp.pot from the .rsj files
@@ -388,6 +394,34 @@ On Windows without the shell scripts, the equivalent for the tests is
   the lazbuild output); `windows/build_hunspell_dll.sh` rebuilds the DLL from
   the Hunspell source with mingw-w64.  See `docs/LICENSE-Hunspell.txt` and
   `docs/LICENSE-en_US-dictionary.txt`.
+* **Adding a spelling dictionary** for another language (Brazilian
+  Portuguese here; any other works the same way):
+  1. Get the two Hunspell files, `pt_BR.aff` and `pt_BR.dic`.  On Linux,
+     install the distribution's package instead and skip step 2:
+     `sudo apt install hunspell-pt-br` (Debian, Ubuntu), `sudo dnf install
+     hunspell-pt` (Fedora); OpenWP finds `/usr/share/hunspell` by itself.
+     Elsewhere, take them from LibreOffice's dictionaries,
+     <https://github.com/LibreOffice/dictionaries> (folder `pt_BR`; open each
+     file and use "Download raw file").  A LibreOffice extension (`.oxt`)
+     or a Firefox dictionary (`.xpi`) is a zip file with the same two files
+     inside.  Both files must have the same name, and the name is what the
+     Spelling window lists.
+  2. Put them in a folder called `dict` in OpenWP's settings folder:
+     `~/.config/OpenWP/dict` on Linux, `%LOCALAPPDATA%\OpenWP\dict` on
+     Windows (type that into Explorer's address bar), `OpenWP-data/dict`
+     next to the program in portable mode.  Create the `dict` folder if it
+     is not there.  A `dict` folder next to the program works too, where you
+     may write there.
+  3. Open Edit > Spelling and choose the dictionary in its language box.
+     OpenWP remembers the choice.  The dictionaries are looked for each time
+     a check starts, so no restart is needed.
+
+  Until you choose one, OpenWP picks the dictionary that matches the
+  language for new documents (`[Document] Language`, by default the
+  computer's region), then `en_US`.  One dictionary is used for the whole
+  check: a passage marked with Format > Language is still checked with the
+  dictionary chosen in the Spelling window.  Words you add go into the one
+  personal list, `words.txt`, whatever the dictionary.
 * **Words**: Ctrl+Left and Ctrl+Right move by word (by visual direction in
   right-to-left text), Ctrl+Backspace and Ctrl+Delete delete a word, double click
   selects a word, triple click a paragraph.  Words are runs of letters, marks,
@@ -463,11 +497,18 @@ On Windows without the shell scripts, the equivalent for the tests is
   empty item moves it out a level or ends the list; Backspace at the start of
   an item removes its bullet or number first.  In Reveal Codes the code reads
   `LIST:BULLET 1`, `LIST:NUMBER 2 LEGAL START 5`, `LIST:BODY 2` or `LIST:NONE`;
-  double-click it to change it.  Saved in .owp.  ODT, Word and WordPerfect export write the marker
-  as text followed by a tab, with a hanging indent (WordPerfect: the margin at
-  the marker, since WordPerfect 5.1 output has no first-line indent), so the
-  page looks the same but the other program sees ordinary paragraphs (body
-  text becomes an indented paragraph); plain text export puts the marker in
+  double-click it to change it.  Saved in .owp.  Word and ODT export write
+  real lists: each level in OpenWP's format (1. a. i. ..., I. A. 1. ...,
+  1.1.1, the bullets) at OpenWP's indents, so the numbering goes on working
+  when the file is edited there; restarts, a list that starts again after
+  other paragraphs, and numbers carried on past a table or a change of
+  columns come out as OpenWP shows them (checked against LibreOffice, and
+  read back the same by OpenWP).  Body text is an ordinary paragraph
+  indented to its level in Word files and a further unnumbered paragraph of
+  the list in ODT files.  In headers, footers and notes, and in WordPerfect
+  export, the marker is written as text followed by a tab, with a hanging
+  indent (WordPerfect: the margin at the marker, since WordPerfect 5.1
+  output has no first-line indent); plain text export puts the marker in
   front of the line.  Importing an ODT or Word file turns its lists into
   `LIST` codes: bulleted or numbered, the level from the nesting, and the
   nearest outline style (Legal when a level shows the numbers above it, such
@@ -690,23 +731,28 @@ On Windows without the shell scripts, the equivalent for the tests is
   screen.  Window sizes are stored in 96-dpi pixels so that they do not grow at
   every start on a high-resolution screen.
 * **Languages of the program**: the menus, dialogs and messages come in
-  Spanish, French, German, Dutch, Russian, Hebrew and Korean as well as
-  English.  These first translations were made by machine and want a native
-  speaker's review.  `Language` in the `[Interface]` section of OpenWP.ini
-  chooses: `auto` (the default) follows the computer (on Linux the
+  Spanish, French, German, Dutch, Brazilian Portuguese, Russian, Hebrew and
+  Korean as well as English.  These first translations were made by machine
+  and want a native speaker's review.  **View > Program language** chooses
+  one: "Same as the computer", English, or any language there is a file for,
+  each listed in its own language and in alphabetical order (in a translated
+  program the menu item also says "(Language)" in English, as a way back).  It
+  sets `Language` in the `[Interface]` section of OpenWP.ini, which can also
+  be edited directly: `auto` (the default) follows the computer (on Linux the
   `LANGUAGE` list, then `LC_ALL`, `LC_MESSAGES` and `LANG`; on Windows the
   user's locale), a tag such as `de` or `pt-BR` picks one, and `en` keeps
   English.  A change takes effect at the next start.  The translations are
   gettext files in a `languages` folder: the one in the settings folder is
-  looked in first (so a translator can try a file there), then the one next
-  to the program.  `pt-BR` looks for `openwp.pt_BR.po`, then `openwp.pt.po`;
-  a language without a file is skipped for the next one in the list, and
-  English ends the search.  The LCL's own texts (the buttons of message
-  boxes) come from `lclstrconsts.xx.po` in the same folder.  A translated
-  string is used only when its entry is for the English the program has now
-  and takes the same `%` arguments, so a file from another version, or with
-  a mistake in it, can never break a message; everything else stays English.
-  The welcome text in a right-to-left language is right to left.
+  looked in first (so a translator can try a file there), then the one next to
+  the program, then (on Linux) `../share/openwp/languages` from the program's
+  folder, where an installed copy keeps them.  `pt-BR` looks for `openwp.pt_BR.po`, then `openwp.pt.po`; a
+  language without a file is skipped for the next one in the list, and English
+  ends the search.  The LCL's own texts (the buttons of message boxes) come
+  from `lclstrconsts.xx.po` in the same folder.  A translated string is used
+  only when its entry is for the English the program has now and takes the
+  same `%` arguments, so a file from another version, or with a mistake in it,
+  can never break a message; everything else stays English.  The welcome text
+  in a right-to-left language is right to left.
   To translate: `python3 tools/make_pot.py <unit output folder>` (default
   `build/`, where the compiler leaves `uistrings.rsj` and `corestrings.rsj`)
   writes `languages/openwp.pot`; start a language from it (`msginit`, Poedit)
@@ -750,13 +796,13 @@ On Windows without the shell scripts, the equivalent for the tests is
   they are; BMP, GIF and TIFF are converted to PNG (a GIF or TIFF keeps its
   first frame); SVG, EMF and WMF cannot be shown and are left out (when a frame
   also carries a PNG or JPEG copy, as LibreOffice and Word often write, that
-  copy is used).  A picture in the line, or a floating one with text wrapped
-  around it, becomes a picture in the line at its width; a floating one behind
-  the text, with text running through it or (in .odt) anchored to the page is
-  placed on the page at the nearest of left/centre/right and
-  top/middle/bottom.  Text wrapping and exact offsets are not kept; an .odt
-  frame anchored to the page goes to the next paragraph (the page it names is
-  not kept).
+  copy is used).  A picture in the line stays in the line at its width; one
+  with text wrapped beside it becomes a floating picture (see Floating
+  graphics); one behind the text, with text running through it or (in .odt)
+  anchored to the page is placed on the page at the nearest of
+  left/centre/right and top/middle/bottom.  Exact offsets are not kept; an
+  .odt frame anchored to the page goes to the next paragraph (the page it
+  names is not kept).
 * **WordPerfect** (File > Open / Export as WordPerfect, or
   `bin/OdfConvert in.owp out.wpd`): reads WordPerfect 5.x and WordPerfect 6 and
   later (6.0 through the current WordPerfect Office all use one format), and
@@ -847,16 +893,14 @@ area, and the Tibetan character set.  Deleted text that
 WordPerfect keeps for undo is skipped, as is a tab WordPerfect marks
 "ignore".
 
-Graphics: pictures are not exported to ODT or WPD (the text around them is);
-a picture cannot be moved by cut and paste reliably (delete it and insert it
-again); a picture is always in line with the text, there are no floating
-boxes, captions or borders; only PNG and JPEG are read by the PDF export (other
-formats are converted on insert).  Labels: there is no "fill the sheet with
-this label" command yet, and changing the paper under Page > Page setup
-leaves the sheet form in the file.
+Graphics: pictures are not exported to WordPerfect files (the text around
+them is); there are no captions or borders; only PNG and JPEG are read by the
+PDF export (other formats are converted on insert).  Labels: changing the
+paper under Page > Page setup leaves the sheet form in the file.
 
-There is no ruler: tabs are set only with the [Tab Set] code.  No parallel columns,
-keep-with-next or direct printing yet (use PDF export and print the PDF).
+There is no ruler: tabs are set only with the [Tab Set] code.  No parallel
+columns; there is no separate keep-with-next (a Block Protect from a heading
+into the next paragraph does that).
 Headers, footers and footnotes: they show only in page view (not in draft view
 or on label sheets); a footnote is never split across pages, and one too long
 for any page runs past the foot, and the same goes for an endnote; endnotes
@@ -895,10 +939,9 @@ codes keeps them as unknown elements and writes them back unchanged.
 
 ## Not yet implemented
 
-Tables, parallel columns, text wrapped around graphics, named styles, page numbers and columns in WordPerfect export,
-lists as real lists in exported ODT and Word files (they are written as text),
-paragraph numbers in WordPerfect files as `LIST` codes,
-a special-character picker.  Input methods (composing accents, CJK) go through
+Parallel columns, page numbers and columns in WordPerfect export,
+paragraph numbers in WordPerfect files as `LIST` codes, a special-character
+picker.  Input methods (composing accents, CJK) go through
 the toolkit's normal text input; that path has not been tested here.  See `docs/DESIGN-NOTES.md`.
 
 ## License

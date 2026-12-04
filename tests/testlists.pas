@@ -50,7 +50,7 @@ type
     procedure NormalizeKeepsARestart;
     procedure SavedAndLoaded;
     procedure PlainTextHasTheMarkers;
-    procedure DocxAndOdtGetTheMarkersAsText;
+    procedure DocxAndOdtGetRealLists;
     procedure OutlineAndLegalSchemesInTheLayout;
     procedure LegalMarkerStartsAtTheLevel;
     procedure BodyTextKeepsTheNumbering;
@@ -511,7 +511,7 @@ begin
     DocumentToText(Doc, #10));
 end;
 
-procedure TListTests.DocxAndOdtGetTheMarkersAsText;
+procedure TListTests.DocxAndOdtGetRealLists;
 var
   Parts: TPackageParts;
   B: TDocument;
@@ -524,11 +524,12 @@ begin
   try
     BuildDocxParts(Doc, Parts);
     LoadDocumentFromDocxParts(B, Parts);
-    AssertU('docx first', '1.' + #9 + 'first', B.Paragraphs[0].PlainText);
-    AssertU('docx second', '2.' + #9 + 'second', B.Paragraphs[1].PlainText);
-    Fmt := B.GetFormattingAt(B.SlotToPosition(0, B.SlotCount(0)));
-    AssertEquals('docx left indent', 36.0, Fmt.LeftIndent, 0.1);
-    AssertEquals('docx hanging', -18.0, Fmt.FirstLineIndent, 0.1);
+    { A real Word list: it comes back as list items, OpenWP indenting them. }
+    AssertU('docx first', 'first', B.Paragraphs[0].PlainText);
+    AssertU('docx second', 'second', B.Paragraphs[1].PlainText);
+    Fmt := B.GetFormattingAt(B.SlotToPosition(1, B.SlotCount(1)));
+    AssertTrue('docx item', (Fmt.ListStyle = lsNumber) and (Fmt.ListLevel = 1));
+    AssertEquals('docx left indent', 0.0, Fmt.LeftIndent, 0.1);
   finally
     B.Free;
     Parts.Free;
@@ -538,10 +539,10 @@ begin
   try
     BuildOdtParts(Doc, Parts);
     LoadDocumentFromOdtParts(B, Parts);
-    AssertU('odt first', '1.' + #9 + 'first', B.Paragraphs[0].PlainText);
+    AssertU('odt first', 'first', B.Paragraphs[0].PlainText);
     Fmt := B.GetFormattingAt(B.SlotToPosition(1, B.SlotCount(1)));
-    AssertEquals('odt left indent', 36.0, Fmt.LeftIndent, 0.1);
-    AssertEquals('odt hanging', -18.0, Fmt.FirstLineIndent, 0.1);
+    AssertTrue('odt item', (Fmt.ListStyle = lsNumber) and (Fmt.ListLevel = 1));
+    AssertEquals('odt left indent', 0.0, Fmt.LeftIndent, 0.1);
   finally
     B.Free;
     Parts.Free;
@@ -711,7 +712,10 @@ begin
     AssertU('docx body', 'note', B.Paragraphs[1].PlainText);
     AssertEquals('docx body indent', 36.0,
       B.GetFormattingAt(B.SlotToPosition(1, B.SlotCount(1))).LeftIndent, 0.1);
-    AssertU('docx item', 'A.' + #9 + 'b', B.Paragraphs[2].PlainText);
+    AssertU('docx item', 'b', B.Paragraphs[2].PlainText);
+    with B.GetFormattingAt(B.SlotToPosition(2, B.SlotCount(2))) do
+      AssertTrue('docx item: outline, level 2', (ListStyle = lsNumber) and (ListLevel = 2) and
+        (ListScheme = nsOutline));
   finally
     B.Free;
     Parts.Free;

@@ -496,6 +496,10 @@ msgstr "축소(&O)"
 msgid "&Actual size"
 msgstr "실제 크기(&A)"
 
+#: uistrings.rsmenuuilanguage
+msgid "Program &language..."
+msgstr "프로그램 언어(&L)..."
+
 #: uistrings.rsmenuhelp
 msgid "&Help"
 msgstr "도움말(&H)"
@@ -1283,15 +1287,15 @@ msgid "Paragraph"
 msgstr "문단"
 
 #: uistrings.rsparaleft
-msgid "LeftInd indent (points)"
+msgid "Left indent (points)"
 msgstr "왼쪽 들여쓰기 (포인트)"
 
 #: uistrings.rspararight
-msgid "RightInd indent (points)"
+msgid "Right indent (points)"
 msgstr "오른쪽 들여쓰기 (포인트)"
 
 #: uistrings.rsparafirst
-msgid "FirstInd line indent (points, may be negative)"
+msgid "First line indent (points, may be negative)"
 msgstr "첫 줄 들여쓰기 (포인트, 음수 가능)"
 
 #: uistrings.rsparabefore
@@ -1709,8 +1713,8 @@ msgid "This table code has nothing to change. Use the Table menu to add or remov
 msgstr "이 표 코드에는 바꿀 것이 없습니다. 행과 열을 추가하거나 제거하려면 표 메뉴를 사용하십시오."
 
 #: uistrings.rsuseformatmenu
-msgid "Use the Format menu (Paragraph, Page setup) to change this code, or delete it in the Reveal Codes pane."
-msgstr "이 코드를 바꾸려면 서식 메뉴(문단, 페이지 설정)를 사용하거나 코드 창에서 삭제하십시오."
+msgid "Use Format > Paragraph or Page > Page setup to change this code, or delete it in the Reveal Codes pane."
+msgstr "이 코드를 바꾸려면 서식 > 문단 또는 페이지 > 페이지 설정을 사용하거나 코드 창에서 삭제하십시오."
 
 #: uistrings.rslanguagetag
 msgid "Language tag:"
@@ -2194,6 +2198,29 @@ msgstr "스타일 삭제"
 #, object-pascal-format
 msgid "Delete the style \"%s\"?  Its paragraphs become body text."
 msgstr "\"%s\" 스타일을 삭제하시겠습니까?  그 문단은 본문이 됩니다."
+
+#: uistrings.rsuilanguagetitle
+msgid "Program Language"
+msgstr "프로그램 언어"
+
+#: uistrings.rsuilanguageprompt
+msgid "Language of the menus, dialogs and messages:"
+msgstr "메뉴, 대화 상자 및 메시지의 언어:"
+
+#: uistrings.rsuilanguageauto
+#, object-pascal-format
+msgid "Same as the computer (%s)"
+msgstr "컴퓨터와 같음(%s)"
+
+#: uistrings.rsuilanguagenote
+#, object-pascal-format
+msgid "The new language is used the next time %s is started.  The language of your documents does not change."
+msgstr "새 언어는 다음에 %s을(를) 시작할 때 사용됩니다.  문서의 언어는 바뀌지 않습니다."
+
+#: uistrings.rsuilanguagerestart
+#, object-pascal-format
+msgid "Close %s and start it again to see it in the new language."
+msgstr "새 언어로 보려면 %s을(를) 닫았다가 다시 시작하십시오."
 
 #: corestrings.rsundodelete
 msgid "Delete"

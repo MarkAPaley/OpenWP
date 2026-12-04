@@ -494,6 +494,10 @@ msgstr ""
 msgid "&Actual size"
 msgstr ""
 
+#: uistrings.rsmenuuilanguage
+msgid "Program &language..."
+msgstr ""
+
 #: uistrings.rsmenuhelp
 msgid "&Help"
 msgstr ""
@@ -1279,15 +1283,15 @@ msgid "Paragraph"
 msgstr ""
 
 #: uistrings.rsparaleft
-msgid "LeftInd indent (points)"
+msgid "Left indent (points)"
 msgstr ""
 
 #: uistrings.rspararight
-msgid "RightInd indent (points)"
+msgid "Right indent (points)"
 msgstr ""
 
 #: uistrings.rsparafirst
-msgid "FirstInd line indent (points, may be negative)"
+msgid "First line indent (points, may be negative)"
 msgstr ""
 
 #: uistrings.rsparabefore
@@ -1702,7 +1706,7 @@ msgid "This table code has nothing to change. Use the Table menu to add or remov
 msgstr ""
 
 #: uistrings.rsuseformatmenu
-msgid "Use the Format menu (Paragraph, Page setup) to change this code, or delete it in the Reveal Codes pane."
+msgid "Use Format > Paragraph or Page > Page setup to change this code, or delete it in the Reveal Codes pane."
 msgstr ""
 
 #: uistrings.rslanguagetag
@@ -2183,6 +2187,29 @@ msgstr ""
 #: uistrings.rsdeletestyleask
 #, object-pascal-format
 msgid "Delete the style \"%s\"?  Its paragraphs become body text."
+msgstr ""
+
+#: uistrings.rsuilanguagetitle
+msgid "Program Language"
+msgstr ""
+
+#: uistrings.rsuilanguageprompt
+msgid "Language of the menus, dialogs and messages:"
+msgstr ""
+
+#: uistrings.rsuilanguageauto
+#, object-pascal-format
+msgid "Same as the computer (%s)"
+msgstr ""
+
+#: uistrings.rsuilanguagenote
+#, object-pascal-format
+msgid "The new language is used the next time %s is started.  The language of your documents does not change."
+msgstr ""
+
+#: uistrings.rsuilanguagerestart
+#, object-pascal-format
+msgid "Close %s and start it again to see it in the new language."
 msgstr ""
 
 #: corestrings.rsundodelete

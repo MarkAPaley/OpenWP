@@ -496,6 +496,10 @@ msgstr "&Uitzoomen"
 msgid "&Actual size"
 msgstr "&Werkelijke grootte"
 
+#: uistrings.rsmenuuilanguage
+msgid "Program &language..."
+msgstr "Programma&taal..."
+
 #: uistrings.rsmenuhelp
 msgid "&Help"
 msgstr "&Help"
@@ -1283,15 +1287,15 @@ msgid "Paragraph"
 msgstr "Alinea"
 
 #: uistrings.rsparaleft
-msgid "LeftInd indent (points)"
+msgid "Left indent (points)"
 msgstr "Inspringing links (punten)"
 
 #: uistrings.rspararight
-msgid "RightInd indent (points)"
+msgid "Right indent (points)"
 msgstr "Inspringing rechts (punten)"
 
 #: uistrings.rsparafirst
-msgid "FirstInd line indent (points, may be negative)"
+msgid "First line indent (points, may be negative)"
 msgstr "Inspringing eerste regel (punten, mag negatief zijn)"
 
 #: uistrings.rsparabefore
@@ -1709,8 +1713,8 @@ msgid "This table code has nothing to change. Use the Table menu to add or remov
 msgstr "Bij deze tabelcode valt niets te wijzigen. Gebruik het menu Tabel om rijen en kolommen toe te voegen of te verwijderen."
 
 #: uistrings.rsuseformatmenu
-msgid "Use the Format menu (Paragraph, Page setup) to change this code, or delete it in the Reveal Codes pane."
-msgstr "Gebruik het menu Opmaak (Alinea, Pagina-instelling) om deze code te wijzigen, of verwijder hem in het codevenster."
+msgid "Use Format > Paragraph or Page > Page setup to change this code, or delete it in the Reveal Codes pane."
+msgstr "Gebruik Opmaak > Alinea of Pagina > Pagina-instelling om deze code te wijzigen, of verwijder hem in het codevenster."
 
 #: uistrings.rslanguagetag
 msgid "Language tag:"
@@ -2194,6 +2198,29 @@ msgstr "Stijl verwijderen"
 #, object-pascal-format
 msgid "Delete the style \"%s\"?  Its paragraphs become body text."
 msgstr "De stijl \"%s\" verwijderen?  De alinea's ervan worden platte tekst."
+
+#: uistrings.rsuilanguagetitle
+msgid "Program Language"
+msgstr "Programmataal"
+
+#: uistrings.rsuilanguageprompt
+msgid "Language of the menus, dialogs and messages:"
+msgstr "Taal van de menu's, dialoogvensters en meldingen:"
+
+#: uistrings.rsuilanguageauto
+#, object-pascal-format
+msgid "Same as the computer (%s)"
+msgstr "Zelfde als de computer (%s)"
+
+#: uistrings.rsuilanguagenote
+#, object-pascal-format
+msgid "The new language is used the next time %s is started.  The language of your documents does not change."
+msgstr "De nieuwe taal wordt gebruikt wanneer %s de volgende keer wordt gestart.  De taal van uw documenten verandert niet."
+
+#: uistrings.rsuilanguagerestart
+#, object-pascal-format
+msgid "Close %s and start it again to see it in the new language."
+msgstr "Sluit %s en start het opnieuw om het in de nieuwe taal te zien."
 
 #: corestrings.rsundodelete
 msgid "Delete"

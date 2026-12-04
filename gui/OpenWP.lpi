@@ -60,7 +60,7 @@
             </CompilerMessages>
             <CustomOptions Value="-dDEBUG"/>
             <ExecuteAfter>
-              <Command Value="install -D -m 755 $(TargetFile) $Env(HOME)/.local/bin/openwp"/>
+              <Command Value="sh $(ProjPath)../tools/install_local.sh $(TargetFile)"/>
             </ExecuteAfter>
           </Other>
         </CompilerOptions>
@@ -270,7 +270,7 @@
         -Xs
         -dWPO"/>
             <ExecuteAfter>
-              <Command Value="install -D -m 755 $(TargetFile) $Env(HOME)/.local/bin/openwp"/>
+              <Command Value="sh $(ProjPath)../tools/install_local.sh $(TargetFile)"/>
             </ExecuteAfter>
           </Other>
         </CompilerOptions>
@@ -629,6 +629,10 @@
         <UnitName Value="SettingsEditor"/>
       </Unit>
       <Unit>
+        <Filename Value="uilanguagedialog.pas"/>
+        <UnitName Value="UILanguageDialog"/>
+      </Unit>
+      <Unit>
         <Filename Value="pagenumdialog.pas"/>
         <UnitName Value="PageNumDialog"/>
       </Unit>
@@ -888,7 +892,7 @@
         <IgnoredMessages idx5024="True" idx3124="True" idx3123="True"/>
       </CompilerMessages>
       <ExecuteAfter>
-        <Command Value="install -D -m 755 $(TargetFile) $Env(HOME)/.local/bin/openwp"/>
+        <Command Value="sh $(ProjPath)../tools/install_local.sh $(TargetFile)"/>
       </ExecuteAfter>
     </Other>
   </CompilerOptions>

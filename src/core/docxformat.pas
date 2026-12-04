@@ -1016,11 +1016,28 @@ end;
   list item: no such list or level, or a level without a number. }
 function TDocxImporter.ListItemOf(ANumId, ALevel: Integer; out ALevelPara: TDxPara): Boolean;
 var
-  AbsId, Key, Cnt, Ov: string;
+  AbsId, Key, Cnt: string;
   Data: TDxLevel;
   Counts: array[0..8] of Integer;
   Parts: TStringList;
   I: Integer;
+const
+  NoCount = -MaxInt;
+
+  { Where level ALvl of this list starts: its start override, or the
+    level's own start value. }
+  function LevelStart(ALvl: Integer): Integer;
+  var
+    D: TDxLevel;
+  begin
+    D := Default(TDxLevel);
+    if LevelOf(AbsId, ALvl, D) then
+      Result := D.Start
+    else
+      Result := 1;
+    Result := StrToIntDef(FStartOverrides.Values[Key + ':' + IntToStr(ALvl)], Result);
+  end;
+
 begin
   Result := False;
   ALevelPara := EmptyPara;
@@ -1033,27 +1050,31 @@ begin
   if Data.Fmt = 'none' then
     Exit;
   Result := True;
-  { Word counts each list (numId) on its own. }
+  { Word counts each list (numId) on its own: a level not used since a
+  level above it was takes its start value (or the list's start override),
+  otherwise it counts on; an item also starts the levels above it that are
+  not in use yet (at their start values: the next item there counts on
+  from it), as Word and LibreOffice do.  NoCount marks a level not in use. }
   Key := IntToStr(ANumId);
   for I := 0 to 8 do
-    Counts[I] := 0;
+    Counts[I] := NoCount;
   Parts := TStringList.Create;
   try
     Parts.CommaText := FCounters.Values[Key];
     for I := 0 to Min(8, Parts.Count - 1) do
-      Counts[I] := StrToIntDef(Parts[I], 0);
+      Counts[I] := StrToIntDef(Parts[I], NoCount);
   finally
     Parts.Free;
   end;
-  if Counts[ALevel] = 0 then
-  begin
-    Ov := FStartOverrides.Values[Key + ':' + IntToStr(ALevel)];
-    Counts[ALevel] := StrToIntDef(Ov, Data.Start);
-  end
+  for I := 0 to ALevel - 1 do
+    if Counts[I] = NoCount then
+      Counts[I] := LevelStart(I);
+  if Counts[ALevel] = NoCount then
+    Counts[ALevel] := LevelStart(ALevel)
   else
     Inc(Counts[ALevel]);
   for I := ALevel + 1 to 8 do
-    Counts[I] := 0;
+    Counts[I] := NoCount;
   Cnt := '';
   for I := 0 to 8 do
     Cnt := Cnt + IntToStr(Counts[I]) + ',';

@@ -154,6 +154,7 @@ resourcestring
   rsMenuZoomIn = 'Zoom &in';
   rsMenuZoomOut = 'Zoom &out';
   rsMenuActualSize = '&Actual size';
+  rsMenuUILanguage = 'Program &language...';
 
   rsMenuHelp = '&Help';
   rsMenuLicense = '&License...';
@@ -371,9 +372,9 @@ resourcestring
     '(Lists > Numbered list starts one).';
   rsCannotSetIndent = 'Cannot set the indent';
   rsParagraph = 'Paragraph';
-  rsParaLeft = 'LeftInd indent (points)';
-  rsParaRight = 'RightInd indent (points)';
-  rsParaFirst = 'FirstInd line indent (points, may be negative)';
+  rsParaLeft = 'Left indent (points)';
+  rsParaRight = 'Right indent (points)';
+  rsParaFirst = 'First line indent (points, may be negative)';
   rsParaBefore = 'Space before (points)';
   rsParaAfter = 'Space after (points)';
   rsParaLineSpacing = 'Line spacing (1 = single)';
@@ -491,7 +492,7 @@ resourcestring
   rsAlignmentBad = 'Please enter start, left, center, right or justify.';
   rsTableCodeNothing = 'This table code has nothing to change. Use the Table menu to add or ' +
     'remove rows and columns.';
-  rsUseFormatMenu = 'Use the Format menu (Paragraph, Page setup) to change this code, ' +
+  rsUseFormatMenu = 'Use Format > Paragraph or Page > Page setup to change this code, ' +
     'or delete it in the Reveal Codes pane.';
   rsLanguageTag = 'Language tag:';
   rsDirectionPrompt = 'Direction (ltr or rtl):';
@@ -645,6 +646,13 @@ resourcestring
   rsRenameStyle = 'Rename Style';
   rsDeleteStyle = 'Delete Style';
   rsDeleteStyleAsk = 'Delete the style "%s"?  Its paragraphs become body text.';
+
+  { ---- View > Program language ---- }
+  rsUILanguageTitle = 'Program Language';
+  rsUILanguagePrompt = 'Language of the menus, dialogs and messages:';
+  rsUILanguageAuto = 'Same as the computer (%s)';
+  rsUILanguageNote = 'The new language is used the next time %s is started.  The language of your documents does not change.';
+  rsUILanguageRestart = 'Close %s and start it again to see it in the new language.';
 
 implementation
 

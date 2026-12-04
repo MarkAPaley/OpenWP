@@ -183,6 +183,20 @@ type
     FParaStyle: IParagraphStyle;
     FStyleSet: TFormattingProperties;
     FListNo: TListCounters;           { list numbers so far }
+    { Real lists (see PlaceInList): how deep the open text:list elements go,
+      the list style of each (0 to 3: the Paragraph, Outline and Legal
+      schemes, bullets), what is open in each (0: nothing, 1: a list item,
+      2: a list header), how the lists count so far as an OpenDocument
+      reader will count them, the styles used, and whether the next list
+      goes on with the numbers of the last (it was closed by a table or
+      columns, not ended). }
+    FLDepth: Integer;
+    FLKind: array[1..MaxListLevel] of Integer;
+    FLOpen: array[1..MaxListLevel] of Byte;
+    FLCnt: array[1..MaxListLevel] of Integer;
+    FLUsed: array[1..MaxListLevel] of Boolean;
+    FLStylesUsed: array[0..3] of Boolean;
+    FLContinue: Boolean;
     FPics: array of IWpImage;         { stored pictures, each once }
     FFrameSigs: TStringList;          { graphic style xml }
     FFrameCount: Integer;
@@ -221,6 +235,10 @@ type
     function LookXml(const ALook: TPageLook; AFooter: Boolean): UnicodeString;
     procedure MakeMasterContents;
     procedure SwitchColumns(const ACols: TColumnDef);
+    procedure CloseListsTo(ADepth: Integer);
+    procedure CloseLists(AEnd: Boolean);
+    procedure PlaceInList(AStyle: TListStyle; AKind, ALevel: Integer);
+    function ListStylesXml: UnicodeString;
     function ParaStyle(const AFmt: TFormattingState; ARTL, ABreak: Boolean;
       AMaster: Integer; AColBreak: Boolean = False): UnicodeString;
     function TextStyle(const AState: TFormattingState): UnicodeString;
@@ -673,6 +691,9 @@ var
   E: TInlineElement;
   Style, Run, Marker: UnicodeString;
   MarkState: TFormattingState;
+  ItemStyle: TListStyle;
+  ItemKind, ItemLevel: Integer;
+  RealList: Boolean;
 
   procedure Flush;
   var
@@ -706,6 +727,13 @@ var
         FPrevSec := Sec;
       end;
     end;
+    { A list holds no table or section: it closes before them (the next
+      one goes on with its numbers), and before a paragraph outside it. }
+    if (FLDepth > 0) and ((FTblClose <> '') or (FTblTags <> '') or
+      (not FTblOpen and not ColumnDefEquals(FCurCols, Fmt.Columns))) then
+      CloseLists(False);
+    if (Chunks = 0) and not (FInHeader or FInNote) and (ItemStyle = lsNone) then
+      CloseLists(True);
     if FTblClose <> '' then
     begin
       FBody.Append(FTblClose);
@@ -723,6 +751,8 @@ var
       Master := -1;              { no page styles inside a table }
       FRestartAt := 0;
     end;
+    if RealList and (Chunks = 0) then
+      PlaceInList(ItemStyle, ItemKind, ItemLevel);
     Name := ParaStyle(Fmt, RTL, FPendingBreak, Master, FPendingColBreak);
     FPendingBreak := False;
     FPendingColBreak := False;
@@ -778,8 +808,18 @@ begin
     paragraph's lines together, and with the next one when the protection
     goes on into it. }
   FKeepNext := Probe.BlockProtect;
-  { A list item is written as its marker and a tab, with a hanging indent. }
+  { A list item gets a hanging indent; it is a real list item, or in a
+    header, footer or note its marker and a tab written as text. }
+  ItemStyle := Fmt.ListStyle;
+  ItemLevel := Max(1, Min(MaxListLevel, Fmt.ListLevel));
+  if ItemStyle = lsBullet then
+    ItemKind := 3
+  else
+    ItemKind := Ord(Fmt.ListScheme);
   Marker := FlattenListItem(FListNo, P, Fmt, RTL, True);
+  RealList := not (FInHeader or FInNote) and (ItemStyle <> lsNone);
+  if RealList then
+    Marker := '';
   FParaFmt := Fmt;
   TableCodes(P);
   { The paragraph's style: the first [STYLE] code before its text.  Header
@@ -1577,6 +1617,213 @@ begin
   Result := Result + '</style:style>';
 end;
 
+{ ---- lists ---- }
+
+{ Closes the lists deeper than ADepth, with what is open in them. }
+procedure TOdfExporter.CloseListsTo(ADepth: Integer);
+begin
+  while FLDepth > ADepth do
+  begin
+    case FLOpen[FLDepth] of
+      1: FBody.Append(UnicodeString('</text:list-item>'));
+      2: FBody.Append(UnicodeString('</text:list-header>'));
+    end;
+    FLOpen[FLDepth] := 0;
+    FBody.Append(UnicodeString('</text:list>'));
+    Dec(FLDepth);
+  end;
+end;
+
+{ Closes every open list: AEnd when the list ends (the next one starts
+  again), otherwise the next goes on with its numbers. }
+procedure TOdfExporter.CloseLists(AEnd: Boolean);
+var
+  K: Integer;
+begin
+  if AEnd then
+  begin
+    FLContinue := False;
+    for K := 1 to MaxListLevel do
+      FLUsed[K] := False;
+  end
+  else if FLDepth > 0 then
+    FLContinue := True;
+  CloseListsTo(0);
+end;
+
+{ Opens what the paragraph about to be written needs to sit in the lists:
+  an item at ALevel of a list in style AKind (its number, just counted in
+  FListNo, given as a start value where a reader counting on would show
+  another), or for body text a further paragraph of the item open at its
+  level (a list header when the level has none open).  Levels between get
+  list items holding only the nested list.  As LibreOffice counts: a
+  nested list counts its level from the start, and an item holding only a
+  nested list starts its level when that has no count yet. }
+procedure TOdfExporter.PlaceInList(AStyle: TListStyle; AKind, ALevel: Integer);
+var
+  K, Want: Integer;
+  Attrs: UnicodeString;
+
+  procedure OpenList(ADepth, AListKind: Integer);
+  var
+    J: Integer;
+  begin
+    Attrs := ' text:style-name="L' + UnicodeString(IntToStr(AListKind + 1)) + '"';
+    if (ADepth = 1) and FLContinue then
+      Attrs := Attrs + ' text:continue-numbering="true"';
+    if ADepth = 1 then
+    begin
+      if not FLContinue then
+        for J := 1 to MaxListLevel do
+          FLUsed[J] := False;
+      FLContinue := False;
+    end;
+    FBody.Append(UnicodeString('<text:list') + Attrs + UnicodeString('>'));
+    { A nested list counts its level afresh. }
+    if ADepth > 1 then
+      for J := ADepth to MaxListLevel do
+        FLUsed[J] := False;
+    FLDepth := ADepth;
+    FLKind[ADepth] := AListKind;
+    FLOpen[ADepth] := 0;
+    FLStylesUsed[AListKind] := True;
+  end;
+
+  { An item holding only the nested list below: it shows no number, but a
+    level not yet counted starts there (LibreOffice), so that its next item
+    counts on from the start value. }
+  procedure OpenHolder;
+  begin
+    FBody.Append(UnicodeString('<text:list-item>'));
+    FLOpen[FLDepth] := 1;
+    if not FLUsed[FLDepth] then
+    begin
+      FLCnt[FLDepth] := 1;
+      FLUsed[FLDepth] := True;
+    end;
+  end;
+
+  procedure CloseOpenAt(ADepth: Integer);
+  begin
+    case FLOpen[ADepth] of
+      1: FBody.Append(UnicodeString('</text:list-item>'));
+      2: FBody.Append(UnicodeString('</text:list-header>'));
+    end;
+    FLOpen[ADepth] := 0;
+  end;
+
+begin
+  if AStyle = lsBody then
+  begin
+    if FLDepth >= ALevel then
+    begin
+      CloseListsTo(ALevel);
+      Exit;                          { a further paragraph of the open item }
+    end;
+    if FLDepth > 0 then
+      AKind := FLKind[FLDepth]
+    else
+      AKind := 0;
+    while FLDepth < ALevel do
+    begin
+      if (FLDepth > 0) and (FLOpen[FLDepth] = 0) then
+        OpenHolder;
+      OpenList(FLDepth + 1, AKind);
+    end;
+    FBody.Append(UnicodeString('<text:list-header>'));
+    FLOpen[ALevel] := 2;
+    Exit;
+  end;
+  { An item: back up to its level, in a list of its style. }
+  if FLDepth >= ALevel then
+  begin
+    CloseListsTo(ALevel);
+    CloseOpenAt(ALevel);
+    if FLKind[ALevel] <> AKind then
+    begin
+      FBody.Append(UnicodeString('</text:list>'));
+      FLDepth := ALevel - 1;
+      if FLDepth = 0 then
+        FLContinue := True;           { another style: the numbers go on }
+    end;
+  end;
+  while FLDepth < ALevel do
+  begin
+    if (FLDepth > 0) and (FLOpen[FLDepth] = 0) then
+      OpenHolder;
+    OpenList(FLDepth + 1, AKind);
+  end;
+  Attrs := '';
+  if AStyle = lsNumber then
+  begin
+    Want := FListNo.N[ALevel];
+    if FLUsed[ALevel] then
+      K := FLCnt[ALevel] + 1
+    else
+      K := 1;
+    if K <> Want then
+      Attrs := ' text:start-value="' + UnicodeString(IntToStr(Want)) + '"';
+    FLCnt[ALevel] := Want;
+    FLUsed[ALevel] := True;
+  end;
+  for K := ALevel + 1 to MaxListLevel do
+    FLUsed[K] := False;
+  FBody.Append(UnicodeString('<text:list-item') + Attrs + UnicodeString('>'));
+  FLOpen[ALevel] := 1;
+end;
+
+{ The list styles used: OpenWP's formats for every level, the marker
+  hanging before the text at OpenWP's indents (a paragraph's own indent,
+  written on it, wins in the readers). }
+function TOdfExporter.ListStylesXml: UnicodeString;
+const
+  FmtName: array[TListNumKind] of UnicodeString = ('1', 'a', 'A', 'i', 'I');
+var
+  A, I: Integer;
+  Scheme: TNumberScheme;
+  Kind: TListNumKind;
+  Pre, Suf, Props: UnicodeString;
+  Dummy: TListCounters;
+begin
+  Result := '';
+  ResetListCounters(Dummy);
+  for A := 0 to 3 do
+    if FLStylesUsed[A] then
+    begin
+      Result := Result + '<text:list-style style:name="L' + UnicodeString(IntToStr(A + 1)) + '">';
+      if A = 3 then
+        Scheme := nsParagraph
+      else
+        Scheme := TNumberScheme(A);
+      for I := 1 to MaxListLevel do
+      begin
+        Props := '<style:list-level-properties text:list-level-position-and-space-mode=' +
+          '"label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" ' +
+          'text:list-tab-stop-position="' + Pt(ListTextIndent(I)) + '" fo:text-indent="' +
+          Pt(ListMarkerIndent(I, Scheme) - ListTextIndent(I)) + '" fo:margin-left="' +
+          Pt(ListTextIndent(I)) + '"/></style:list-level-properties>';
+        if A = 3 then
+          Result := Result + '<text:list-level-style-bullet text:level="' + UnicodeString(IntToStr(I)) +
+            '" text:bullet-char="' + Esc(ListMarkerText(lsBullet, nsParagraph, I, Dummy)) + '">' +
+            Props + '</text:list-level-style-bullet>'
+        else
+        begin
+          ListLevelFormat(Scheme, I, Kind, Pre, Suf);
+          Result := Result + '<text:list-level-style-number text:level="' + UnicodeString(IntToStr(I)) +
+            '" style:num-format="' + FmtName[Kind] + '"';
+          if Pre <> '' then
+            Result := Result + ' style:num-prefix="' + Esc(Pre) + '"';
+          if Suf <> '' then
+            Result := Result + ' style:num-suffix="' + Esc(Suf) + '"';
+          if (Scheme = nsLegal) and (I > 1) then
+            Result := Result + ' text:display-levels="' + UnicodeString(IntToStr(I)) + '"';
+          Result := Result + '>' + Props + '</text:list-level-style-number>';
+        end;
+      end;
+      Result := Result + '</text:list-style>';
+    end;
+end;
+
 function TOdfExporter.ContentXml: UnicodeString;
 var
   SB: TUnicodeStringBuilder;
@@ -1640,6 +1887,7 @@ begin
         SB.Append(UnicodeString(' style:master-page-name="')).Append(MasterName).Append(UnicodeString('"'));
       SB.Append(UnicodeString('>')).Append(Sig).Append(UnicodeString('</style:style>'));
     end;
+    SB.Append(ListStylesXml);
     Body := FBody.ToString;
     SB.Append(UnicodeString('</office:automatic-styles><office:body><office:text>'));
     SB.Append(Body);
@@ -1701,6 +1949,7 @@ begin
     FParaIndex := I;
     ExportParagraph(FDoc.Paragraphs[I], State);
   end;
+  CloseLists(True);
   CloseTable;
   FBody.Append(FTblClose);
   FTblClose := '';
@@ -1883,6 +2132,7 @@ type
     procedure ReadStyle(El: TDOMElement);
     procedure ReadListStyle(El: TDOMElement);
     procedure ListItemOf;
+    procedure CountHolderItem;
     procedure ReadProps(El: TDOMElement; AInto: TStringList);
     procedure ReadTabs(El: TDOMElement; AStyle: TOdfStyle);
     procedure ReadSectionColumns(El: TDOMElement; AStyle: TOdfStyle);
@@ -2293,6 +2543,38 @@ begin
     for I := Lvl + 1 to MaxListLevel do
       FListCounts[I] := 0;
     FItemNumber := FListCounts[Lvl];
+  end;
+end;
+
+{ A list item whose first element is a nested list (no paragraph of its
+  own). }
+function HoldsOnlyAList(E: TDOMElement): Boolean;
+var
+  C: TDOMNode;
+begin
+  C := E.FirstChild;
+  while (C <> nil) and (C.NodeType <> ELEMENT_NODE) do
+    C := C.NextSibling;
+  Result := (C <> nil) and (C.NodeName = 'text:list');
+end;
+
+{ An item holding only a nested list, at a numbered level with no count
+  yet: the level starts there (at the item's start value or the level's),
+  so that its next item counts on from it. }
+procedure TOdfImporter.CountHolderItem;
+var
+  Name, Kind: string;
+  Lvl: Integer;
+begin
+  Lvl := Min(Length(FListStack), MaxListLevel);
+  Name := FListStack[High(FListStack)];
+  Kind := FListKinds.Values[Name + '/' + IntToStr(Lvl)];
+  if (Kind <> '') and (Kind[1] = 'n') and (FListCounts[Lvl] = 0) then
+  begin
+    if FItemStartValue > 0 then
+      FListCounts[Lvl] := FItemStartValue
+    else
+      FListCounts[Lvl] := StrToIntDef(Copy(Kind, 2, MaxInt), 1);
   end;
 end;
 
@@ -3442,6 +3724,14 @@ begin
         FItemPending := True;
         FItemHeader := Name = 'text:list-header';
         FItemStartValue := StrToIntDef(A8(E, 'text:start-value'), 0);
+        { An item that holds only a nested list has no number to show, but
+          starts its level when that has no count yet, as LibreOffice
+          counts. }
+        if not FItemHeader and HoldsOnlyAList(E) then
+        begin
+          CountHolderItem;
+          FItemPending := False;
+        end;
         WalkBlocks(E);
         FItemPending := False;
       end

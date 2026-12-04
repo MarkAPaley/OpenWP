@@ -496,6 +496,10 @@ msgstr "הק&טנה"
 msgid "&Actual size"
 msgstr "גודל &אמיתי"
 
+#: uistrings.rsmenuuilanguage
+msgid "Program &language..."
+msgstr "&שפת התוכנית..."
+
 #: uistrings.rsmenuhelp
 msgid "&Help"
 msgstr "ע&זרה"
@@ -1283,15 +1287,15 @@ msgid "Paragraph"
 msgstr "פסקה"
 
 #: uistrings.rsparaleft
-msgid "LeftInd indent (points)"
+msgid "Left indent (points)"
 msgstr "הזחה שמאלית (נקודות)"
 
 #: uistrings.rspararight
-msgid "RightInd indent (points)"
+msgid "Right indent (points)"
 msgstr "הזחה ימנית (נקודות)"
 
 #: uistrings.rsparafirst
-msgid "FirstInd line indent (points, may be negative)"
+msgid "First line indent (points, may be negative)"
 msgstr "הזחת שורה ראשונה (נקודות, יכולה להיות שלילית)"
 
 #: uistrings.rsparabefore
@@ -1709,8 +1713,8 @@ msgid "This table code has nothing to change. Use the Table menu to add or remov
 msgstr "אין מה לשנות בקוד הטבלה הזה. השתמשו בתפריט טבלה כדי להוסיף או להסיר שורות ועמודות."
 
 #: uistrings.rsuseformatmenu
-msgid "Use the Format menu (Paragraph, Page setup) to change this code, or delete it in the Reveal Codes pane."
-msgstr "השתמשו בתפריט עיצוב (פסקה, הגדרת עמוד) כדי לשנות קוד זה, או מחקו אותו בחלונית הקודים."
+msgid "Use Format > Paragraph or Page > Page setup to change this code, or delete it in the Reveal Codes pane."
+msgstr "השתמשו בעיצוב > פסקה או בעמוד > הגדרת עמוד כדי לשנות קוד זה, או מחקו אותו בחלונית הקודים."
 
 #: uistrings.rslanguagetag
 msgid "Language tag:"
@@ -2194,6 +2198,29 @@ msgstr "מחיקת סגנון"
 #, object-pascal-format
 msgid "Delete the style \"%s\"?  Its paragraphs become body text."
 msgstr "למחוק את הסגנון \"%s\"?  הפסקאות שלו יהפכו לטקסט רגיל."
+
+#: uistrings.rsuilanguagetitle
+msgid "Program Language"
+msgstr "שפת התוכנית"
+
+#: uistrings.rsuilanguageprompt
+msgid "Language of the menus, dialogs and messages:"
+msgstr "שפת התפריטים, תיבות הדו-שיח וההודעות:"
+
+#: uistrings.rsuilanguageauto
+#, object-pascal-format
+msgid "Same as the computer (%s)"
+msgstr "כמו במחשב (%s)"
+
+#: uistrings.rsuilanguagenote
+#, object-pascal-format
+msgid "The new language is used the next time %s is started.  The language of your documents does not change."
+msgstr "השפה החדשה תשמש בפעם הבאה ש-%s יופעל.  שפת המסמכים שלך אינה משתנה."
+
+#: uistrings.rsuilanguagerestart
+#, object-pascal-format
+msgid "Close %s and start it again to see it in the new language."
+msgstr "סגור את %s והפעל אותו מחדש כדי לראות אותו בשפה החדשה."
 
 #: corestrings.rsundodelete
 msgid "Delete"

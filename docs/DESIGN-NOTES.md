@@ -441,6 +441,48 @@ works out N from the layout: the label must sit on one logical page P (a
 label that overflows is refused), and N = cells - 1 - P mod cells; the last
 label of a sheet gets a message instead.
 
+## Real lists in Word and ODT export (2026-12-02)
+
+A bulleted or numbered item is exported as a real list item; the paragraph
+keeps the indents `FlattenListItem` gives it (hanging), which win over the
+list level's in both formats, and the importers take the level's text
+indent back off.  `ListLevelFormat` (ListNumbering) gives each level's
+number kind, prefix and suffix, shared by both exporters.  Headers, footers
+and notes still get the marker as text.
+
+The hard part is the numbers: OpenWP counts by its own rules (a paragraph
+outside a list starts the next list again, a bullet resets the levels
+below, restart codes, Legal's "a level above with no item yet shows 1"),
+the other programs by theirs.  Each exporter keeps a model of how the
+reader will count and writes an explicit start wherever the two would
+differ, so files stay editable (no fixed number on every item).  The
+models were found by converting test files to text with LibreOffice
+(`soffice --convert-to "txt:Text (encoded):UTF8"` shows list numbers) and
+comparing with OpenWP's markers, item by item:
+
+* Word (`ListNumId`): each `w:num` counts on its own; it needs an abstract
+  list of its own (LibreOffice joins nums that share one, start overrides
+  or not); a level not used since a level above it starts at its `w:start`;
+  an item also starts the unused levels above it at their start values
+  (their next item counts on from there: the "phantom parent").  A new
+  `w:num`, with start values that give OpenWP's numbers (for a non-Legal
+  level above: the count so far; for Legal: the number shown), is made
+  wherever counting on would differ.  Body text is a plain paragraph.  The
+  DOCX importer now follows the same rules (it used to restart unused
+  levels above, so such Word files were misnumbered).
+* ODT (`PlaceInList`): one list style per scheme and one for bullets
+  (label-alignment indents); items nest by level, levels in between get a
+  list item holding only the nested list; body text is a further paragraph
+  of the open item, or a `text:list-header` where its level has no item
+  open.  Lists close before tables and column sections and before a
+  paragraph outside them; one closed by a table or columns is reopened with
+  `text:continue-numbering`.  LibreOffice counts: a nested list (even a
+  second one in the same item) starts its level again; an item holding only
+  a nested list counts nothing, but starts a level that has no count yet.
+  Where the model says counting on would differ, the item gets
+  `text:start-value`.  The ODT importer now starts a level at such a
+  holder item too (it ignored them).
+
 ## Floating pictures (2026-12-02)
 
 `TImagePlacement.Anchor = iaFloat` with `HPos` left or right
@@ -585,12 +627,22 @@ form stores sizes divided by `PixelsPerInch / DesignTimePPI`, because
 first shown (found by testing: the window grew 4% per start at 100 dpi).
 
 ## Next steps
-(Brought up to date 2026-12-02.  Done since this list began: direct
-printing, page numbering options, find and replace, word-wise movement and
-selection, inline pictures in ODT both ways.)
-* Shaping through a library (HarfBuzz or Pango) and a split caret.
-* Indent markers in a ruler (read-only display, if at all: tabs stay in the
-  Tab Set code by design).
+(Chosen 2026-12-02, in this order; real lists in Word and ODT export done
+the same day.  Done before: direct printing, page
+numbering options, find and replace, word-wise movement and selection,
+pictures in ODT both ways, fill the sheet with a label, grapheme-aware
+caret, floating pictures.)
+* WordPerfect 6+ paragraph numbers read as `LIST` codes, so imported
+  outlines renumber themselves.
+* Insert > Special character: a searchable picker (no recently-used list:
+  nothing about what was typed is remembered).
+* Table extras: header rows repeated on each page, cells joined down across
+  rows, shading, vertical alignment.
+* Not chosen for now: shaping through a library (HarfBuzz or Pango) and a
+  split caret; a read-only ruler; automatic hyphenation; pictures in
+  headers, footers and footnotes in Word/ODT export; first-page headers on
+  Word/ODT import; page numbers and columns in WordPerfect 5.1 export;
+  parallel columns.
 * Not planned: WordPerfect 5.1 export of [Endnote Placement] and of note
   number styles.  No description of those codes was found (libwpd reads
   only group 0xD6 sub 0 and 1), and guessed bytes could break the file in
@@ -1610,6 +1662,18 @@ code (`TStyleElement`, `ikStyle`) instead of a pile of formatting codes.
   then language file; English ends the search.  The settings folder's
   `languages` comes before the program's so a translator needs no write
   access to the program.
+* **View > Program language** (`gui/uilanguagedialog.pas`) lists
+  `AvailableTranslations` (every `openwp.xx.po` in the languages folders)
+  by `LanguageNativeName`, so each is readable whatever language the
+  dialog is in.  `SortedByNativeName` orders them: Latin-script names first,
+  alphabetically with accents folded (Español among the E's), then other
+  scripts in code point order, which keeps each script together (Greek,
+  Cyrillic, Hebrew, Arabic ... Korean).  "Same as the computer" and
+  English stay at the top; "Same as the computer" shows what `auto` gives now.  It
+  writes the setting and asks for a restart (see Loading).  The rows are
+  owner-drawn at the tallest name's height, and the list grows to the
+  height the widget set really draws them (GTK pads rows; Hebrew and
+  Korean names are taller), so the whole list shows without scrolling.
 * **Not done**: the window layout is not mirrored for Hebrew (the LCL's
   `BiDiMode` is barely supported on GTK2), so only the text is Hebrew;
   Reveal Codes shows right-to-left text in logical order, as it does for

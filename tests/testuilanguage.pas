@@ -38,6 +38,13 @@ type
     procedure EnglishThatIsNoFormatStringTakesAnything;
     procedure ShippedTranslationsPassTheCheck;
     procedure RightToLeftLanguages;
+    procedure AvailableTranslationsFromEveryFolder;
+    procedure AvailableTranslationsOfAnEmptyFolder;
+    procedure ShippedTranslationsAreListed;
+    procedure NativeNames;
+    procedure SortedLatinFirstThenByScript;
+    procedure SortingIgnoresAccents;
+    procedure SortingNothing;
   end;
 
 implementation
@@ -359,6 +366,76 @@ begin
   AssertFalse(IsRightToLeftLanguage('ko-KR'));
   AssertFalse(IsRightToLeftLanguage('hea'));
   AssertFalse(IsRightToLeftLanguage(''));
+end;
+
+procedure TUILanguageTests.AvailableTranslationsFromEveryFolder;
+begin
+  Touch('a/openwp.ru.po');
+  Touch('a/openwp.de.po');
+  Touch('b/openwp.de.po');
+  Touch('b/openwp.pt_BR.po');
+  Touch('b/lclstrconsts.fr.po');
+  Touch('b/openwp.pot');
+  Touch('b/openwp.nl.po.bak');
+  Touch('b/openwp.x.y.po');
+  AssertEquals('de,pt_BR,ru', Joined(AvailableTranslations([FDir + 'a', FDir + 'b'], 'openwp')));
+end;
+
+procedure TUILanguageTests.AvailableTranslationsOfAnEmptyFolder;
+begin
+  AssertEquals('', Joined(AvailableTranslations([FDir + 'a'], 'openwp')));
+  AssertEquals('', Joined(AvailableTranslations(nil, 'openwp')));
+end;
+
+procedure TUILanguageTests.ShippedTranslationsAreListed;
+var
+  Root: string;
+begin
+  Root := RepoFolder;
+  if Root = '' then
+    Ignore('languages folder not found');
+  Root := Root + LanguagesFolderName;
+  AssertEquals('de,es,fr,he,ko,nl,pt_BR,ru', Joined(AvailableTranslations([Root], 'openwp')));
+end;
+
+procedure TUILanguageTests.NativeNames;
+begin
+  AssertEquals('Deutsch', LanguageNativeName('de'));
+  AssertEquals('English', LanguageNativeName('en'));
+  AssertEquals('Français (CA)', LanguageNativeName('fr_CA'));
+  AssertEquals('Português (Brasil)', LanguageNativeName('pt_BR'));
+  AssertEquals('Português (Brasil)', LanguageNativeName('PT-br'));
+  AssertEquals('Português', LanguageNativeName('pt'));
+  AssertEquals('עברית', LanguageNativeName('he'));
+  AssertEquals('한국어', LanguageNativeName('ko'));
+  AssertEquals('xx', LanguageNativeName('xx'));
+  AssertEquals('xx-YY', LanguageNativeName('xx_YY'));
+end;
+
+procedure TUILanguageTests.SortedLatinFirstThenByScript;
+begin
+  { The shipped languages: Nederlands moves up among the Latin names. }
+  AssertEquals('de,es,fr,nl,ru,he,ko',
+    Joined(SortedByNativeName(['de', 'es', 'fr', 'he', 'ko', 'nl', 'ru'])));
+  { Greek, Cyrillic, Hebrew, Arabic, Thai, then the Chinese characters by
+    code point (日 before 简), Korean last. }
+  AssertEquals('it,el,uk,he,ar,th,ja,zh_CN,ko',
+    Joined(SortedByNativeName(['ko', 'ja', 'zh_CN', 'th', 'ar', 'he', 'uk', 'el', 'it'])));
+end;
+
+procedure TUILanguageTests.SortingIgnoresAccents;
+begin
+  { Čeština among the C's (after Català), Español before Français, and
+    Türkçe after Svenska; an unknown tag sorts by the tag itself. }
+  AssertEquals('ca,cs,da,es,fr,sv,tr,xx',
+    Joined(SortedByNativeName(['xx', 'tr', 'sv', 'fr', 'es', 'da', 'cs', 'ca'])));
+  AssertEquals('pt,pt_BR', Joined(SortedByNativeName(['pt_BR', 'pt'])));
+end;
+
+procedure TUILanguageTests.SortingNothing;
+begin
+  AssertEquals('', Joined(SortedByNativeName(nil)));
+  AssertEquals('de', Joined(SortedByNativeName(['de'])));
 end;
 
 initialization

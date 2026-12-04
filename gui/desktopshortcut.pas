@@ -14,6 +14,11 @@ unit DesktopShortcut;
     of OpenWP.exe through wine, so it can sit beside the Linux build's own
     shortcut.  Same icon folder as the Linux build.
 
+  Microsoft Store (MSIX) install: no shortcut at all.  The program lives in
+    the protected WindowsApps folder, which a shortcut to OpenWP.exe cannot
+    start it from; Windows gives a Store app its own Start menu entry, which
+    can be pinned instead (see RunningAsStoreApp).
+
   The icon is the one built into the program (AppIcon), so no icon file has
   to be shipped.  Nothing here raises: failures come back as a message. }
 
@@ -23,6 +28,10 @@ interface
 
 type
   TShortcutKind = (skLinux, skWindows, skWine);
+
+{ True when this copy runs as a packaged app (installed from the Microsoft
+  Store, or any MSIX package).  Then no shortcut is offered or made. }
+function RunningAsStoreApp: Boolean;
 
 { Which kind of shortcut this copy of the program makes. }
 function ShortcutKind: TShortcutKind;
@@ -244,6 +253,37 @@ begin
     Result := StringReplace(Copy(S, 5, MaxInt), '\', '/', [rfReplaceAll])
   else
     Result := UnixName(S);
+end;
+{$ENDIF}
+
+{$IFDEF WINDOWS}
+type
+  { kernel32 GetCurrentPackageFullName (Windows 8 and later). }
+  TGetCurrentPackageFullName = function(var ALength: UINT32;
+    AName: PWideChar): LONG; stdcall;
+{$ENDIF}
+
+function RunningAsStoreApp: Boolean;
+{$IFDEF WINDOWS}
+const
+  APPMODEL_ERROR_NO_PACKAGE = 15700;
+var
+  GetName: TGetCurrentPackageFullName;
+  Len: UINT32;
+begin
+  { Asked with no buffer: a packaged process gets ERROR_INSUFFICIENT_BUFFER
+    and the length, any other APPMODEL_ERROR_NO_PACKAGE.  Windows 7 has no
+    such function, and nothing there is packaged. }
+  Pointer(GetName) := GetProcAddress(GetModuleHandle('kernel32.dll'),
+    'GetCurrentPackageFullName');
+  if not Assigned(GetName) then
+    Exit(False);
+  Len := 0;
+  Result := GetName(Len, nil) <> APPMODEL_ERROR_NO_PACKAGE;
+end;
+{$ELSE}
+begin
+  Result := False;
 end;
 {$ENDIF}
 

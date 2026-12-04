@@ -9,7 +9,7 @@ interface
 
 uses
   SysUtils, Classes, fpcunit, testregistry, DocumentTokens, DocumentModel,
-  DocPackage, Layout, WpImage, DocxExport, DocxFormat, OdfFormat, TestLayout, TestHelpers;
+  DocPackage, Layout, WpImage, DocxExport, DocxFormat, OdfFormat, Editor, TestLayout, TestHelpers;
 
 type
   TFloatTests = class(TTestCase)
@@ -44,6 +44,7 @@ type
     procedure OtherColumnsEndTheWrap;
     procedure BalancedColumnsKeepTiedLinesTogether;
     procedure TypingBesideItMovesItIncrementally;
+    procedure CutAndPasteMovesAPicture;
   end;
 
 implementation
@@ -456,6 +457,44 @@ begin
     AssertTrue('same as a fresh layout', LayoutsEqual(L, Fresh));
   finally
     Fresh.Free;
+  end;
+end;
+
+{ A picture is a code and its object character: cut together, pasted
+  elsewhere, it keeps its image, width and placement. }
+procedure TFloatTests.CutAndPasteMovesAPicture;
+var
+  Ed: TEditor;
+  Got: TImageElementArray;
+begin
+  Doc.AppendText(Doc.Paragraphs[0], 'ab');
+  AddFloat(Doc.Paragraphs[0], 90, ihRight);
+  Doc.AppendText(Doc.Paragraphs[0], 'cd');
+  Doc.AppendText(Doc.AppendParagraph, 'xy');
+  Ed := TEditor.Create(Doc);
+  try
+    Ed.SetCaret(0, 2, False);
+    Ed.MoveRight(True);
+    Ed.Cut;
+    AssertU('cut', 'abcd', Doc.Paragraphs[0].PlainText);
+    AssertEquals('no picture left', 0, Length(ImagesIn(Doc.Paragraphs[0])));
+    Ed.SetCaret(1, 1, False);
+    Ed.Paste;
+    Ed.Paste;
+    AssertU('pasted twice', 'x' + UnicodeString(WideChar(ObjectCharacter)) +
+      UnicodeString(WideChar(ObjectCharacter)) + 'y', Doc.Paragraphs[1].PlainText);
+    Got := ImagesIn(Doc.Paragraphs[1]);
+    AssertEquals('two pictures', 2, Length(Got));
+    AssertTrue('same image', SameImage(Got[1].Image, Square));
+    AssertEquals('width', 90.0, Got[1].Width, 1e-9);
+    AssertTrue('still a right float', PlacementEquals(Got[1].Placement, FloatPlacement(ihRight)));
+    Ed.Undo;
+    Ed.Undo;
+    Ed.Undo;
+    AssertEquals('undone: back where it was', 1, Length(ImagesIn(Doc.Paragraphs[0])));
+    AssertU('undone text', 'xy', Doc.Paragraphs[1].PlainText);
+  finally
+    Ed.Free;
   end;
 end;
 

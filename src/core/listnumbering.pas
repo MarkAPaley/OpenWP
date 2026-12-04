@@ -65,6 +65,17 @@ function ListMarkerText(AStyle: TListStyle; AScheme: TNumberScheme;
 { Distance in points from the paragraph's (start) indent to the text of an
   item (and of body text), and to its marker. }
 function ListTextIndent(ALevel: Integer): Double;
+
+type
+  TListNumKind = (lnDecimal, lnLowerLetter, lnUpperLetter, lnLowerRoman, lnUpperRoman);
+
+{ For exporters that write real lists: how level ALevel of a numbered list
+  in AScheme shows its number: the kind of number between APrefix and
+  ASuffix ("(" and ")" for "(a)").  Legal numbers show every level from 1
+  down, as decimals joined by "."; this returns lnDecimal with no prefix or
+  suffix for them. }
+procedure ListLevelFormat(AScheme: TNumberScheme; ALevel: Integer;
+  out AKind: TListNumKind; out APrefix, ASuffix: UnicodeString);
 function ListMarkerIndent(ALevel: Integer; AScheme: TNumberScheme = nsParagraph): Double;
 
 { For exporters that write list items as text: moves the counters past
@@ -294,6 +305,39 @@ begin
       end;
   else
     Result := '';
+  end;
+end;
+
+procedure ListLevelFormat(AScheme: TNumberScheme; ALevel: Integer;
+  out AKind: TListNumKind; out APrefix, ASuffix: UnicodeString);
+const
+  Kinds: array[TNumFormat] of TListNumKind = (lnDecimal, lnLowerLetter, lnUpperLetter,
+    lnLowerRoman, lnUpperRoman);
+var
+  F: TLevelFormat;
+begin
+  ALevel := ClampLevel(ALevel);
+  APrefix := '';
+  ASuffix := '';
+  if AScheme = nsLegal then
+  begin
+    AKind := lnDecimal;
+    Exit;
+  end;
+  if AScheme = nsOutline then
+    F := OutlineFormats[ALevel]
+  else
+    F := ParagraphFormats[ALevel];
+  AKind := Kinds[F.Format];
+  case F.Wrap of
+    nwParens:
+      begin
+        APrefix := '(';
+        ASuffix := ')';
+      end;
+    nwParen: ASuffix := ')';
+  else
+    ASuffix := '.';
   end;
 end;
 

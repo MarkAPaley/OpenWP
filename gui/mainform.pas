@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, UILanguageDialog, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage;
 
 type
   TMainForm = class(TForm)
@@ -173,6 +173,7 @@ type
     procedure DoFont(Sender: TObject);
     procedure DoMakeItFit(Sender: TObject);
     procedure DoLanguage(Sender: TObject);
+    procedure DoUILanguage(Sender: TObject);
     procedure DoLtr(Sender: TObject);
     procedure DoRtl(Sender: TObject);
     procedure DoNormalize(Sender: TObject);
@@ -639,6 +640,7 @@ procedure TMainForm.BuildMenus;
 var
   Bar: TMainMenu;
   M: TMenuItem;
+  S: string;
 
   function Top(const ACaption: string): TMenuItem;
   begin
@@ -666,7 +668,10 @@ begin
   AddItem(M, rsMenuDocumentInfo, @DoDocumentInfo);
   AddItem(M, rsMenuDocumentSettings, @DoDocumentSettings);
   AddItem(M, rsMenuBackupSettings, @DoBackupSettings);
-  AddItem(M, rsMenuDesktopShortcut, @DoDesktopShortcut);
+  { A Store install has its own Start menu entry and no shortcut can start
+    it (DesktopShortcut), so the command is left out there. }
+  if not RunningAsStoreApp then
+    AddItem(M, rsMenuDesktopShortcut, @DoDesktopShortcut);
   AddItem(M, '-', nil);
   AddItem(M, rsMenuQuit, @DoQuit, VK_Q, [ssCtrl]);
 
@@ -799,6 +804,18 @@ begin
   AddItem(M, rsMenuZoomIn, @DoZoomIn, VK_ADD, [ssCtrl]);
   AddItem(M, rsMenuZoomOut, @DoZoomOut, VK_SUBTRACT, [ssCtrl]);
   AddItem(M, rsMenuActualSize, @DoZoomReset, VK_0, [ssCtrl]);
+  AddItem(M, '-', nil);
+  { In another language the English word is added, so that someone who
+    cannot read the translation can still find the way back. }
+  S := rsMenuUILanguage;
+  if UILanguageLoaded <> '' then
+  begin
+    if (Length(S) > 3) and (Copy(S, Length(S) - 2, 3) = '...') then
+      S := Copy(S, 1, Length(S) - 3) + ' (Language)...'
+    else
+      S := S + ' (Language)';
+  end;
+  AddItem(M, S, @DoUILanguage);
 
   M := Top(rsMenuHelp);
   AddItem(M, rsMenuLicense, @DoLicense);
@@ -1531,12 +1548,14 @@ begin
 end;
 
 { Asked once at start-up when there is no shortcut.  Not in portable mode,
-  which must leave nothing behind on the computer; a "No" is remembered. }
+  which must leave nothing behind on the computer, nor in a Store install,
+  which no shortcut can start; a "No" is remembered. }
 procedure TMainForm.OfferShortcut;
 var
   Report: string;
 begin
-  if IsPortable or not FSettings.ReadBool(SecShortcut, 'Offer', True) or HaveShortcut then
+  if IsPortable or RunningAsStoreApp or
+     not FSettings.ReadBool(SecShortcut, 'Offer', True) or HaveShortcut then
     Exit;
   if QuestionDlg(rsDesktopShortcut,
     rsShortcutOffer + LineEnding + LineEnding +
@@ -3127,6 +3146,19 @@ begin
   LoadSettings;
   FView.Invalidate;
   UpdateStatus;
+end;
+
+procedure TMainForm.DoUILanguage(Sender: TObject);
+var
+  S: string;
+begin
+  S := UILanguageSetting;
+  if not AskUILanguage(S) then
+    Exit;
+  UILanguageSetting := S;
+  SaveSettings;
+  MessageDlg(rsUILanguageTitle, Format(rsUILanguageRestart, [AppName]),
+    mtInformation, [mbOK], 0);
 end;
 
 procedure TMainForm.DoAbout(Sender: TObject);

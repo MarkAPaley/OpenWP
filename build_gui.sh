@@ -30,3 +30,6 @@ $FPC -Mobjfpc -Sh -vewnh -dLCL -dLCLgtk2 \
   -Fu"$L/components/lazutils/lib/$T" \
   -Fu"$L/components/freetype/lib/$T" \
   -Fusrc/core -Fugui -Fisrc/core -FUbuild -FEbin gui/OpenWP.lpr
+# The translations next to the program, where it looks for them.
+mkdir -p bin/languages
+cp languages/*.po bin/languages/
