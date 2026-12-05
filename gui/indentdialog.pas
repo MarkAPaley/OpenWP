@@ -76,6 +76,8 @@ begin
     F.ActiveControl := Amount;
     Amount.SelectAll;
 
+    ScaleToScreen(F);
+
     FitWrappedLabels(F);
     repeat
       Ok.ModalResult := mrOk;

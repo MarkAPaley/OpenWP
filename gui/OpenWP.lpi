@@ -12,6 +12,12 @@
       <Title Value="OpenWP"/>
       <UseAppBundle Value="False"/>
       <ResourceType Value="res"/>
+      <UseXPManifest Value="True"/>
+      <XPManifest>
+        <DpiAware Value="True/PM_V2"/>
+        <TextName Value="OpenWP.OpenWP"/>
+        <TextDesc Value="OpenWP word processor"/>
+      </XPManifest>
       <Icon Value="0"/>
     </General>
     <BuildModes>

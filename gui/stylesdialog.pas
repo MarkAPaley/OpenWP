@@ -108,8 +108,8 @@ begin
   BtnW := 0;
   for I := 0 to High(Captions) do
     BtnW := Max(BtnW, FForm.Canvas.TextWidth(StringReplace(Captions[I], '&', '', [])));
-  Inc(BtnW, 28);
-  BtnH := Max(28, FForm.Canvas.TextHeight('Ag') + 12);
+  BtnW := DesignPx(FForm, BtnW) + 28;
+  BtnH := Max(28, DesignPx(FForm, FForm.Canvas.TextHeight('Ag')) + 12);
   ListW := Max(220, BtnW);
 
   Lbl := TLabel.Create(FForm);
@@ -143,7 +143,7 @@ begin
   FInfo.WordWrap := True;
   FInfo.AutoSize := False;
   { Room for three lines: the codes may wrap, and the built-in note. }
-  I := 3 * FForm.Canvas.TextHeight('Ag') + 4;
+  I := 3 * DesignPx(FForm, FForm.Canvas.TextHeight('Ag')) + 4;
   FInfo.SetBounds(12, Y + 4, FForm.ClientWidth - 24, I);
   Inc(Y, 4 + I + 8);
 
@@ -345,6 +345,7 @@ begin
   if Cur <> nil then
     I := FDoc.IndexOfStyle(Cur.Id) + 1;
   Fill(I);
+  ScaleToScreen(FForm);
   FitWrappedLabels(FForm);
   FForm.ShowModal;
   Result := FChanged;

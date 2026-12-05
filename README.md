@@ -10,6 +10,22 @@ undo/redo, a ZIP package format, an incremental layout engine with line
 wrapping, bidirectional text, pagination, paragraph formatting and sections, and
 a Lazarus GUI with a multi-page view and a live Reveal Codes pane.
 
+![OpenWP: the page view above, the Reveal Codes pane below](docs/screenshots/Welcome_to_OpenWP.png)
+
+![OpenWP on Windows with samples/lorem-ipsum.owp open: headers, footers, a footnote, indents and a dot-leader tab in the page view, and the codes that produce them in the Reveal Codes pane](docs/screenshots/Screenshot01.png)
+
+*Top: the welcome document on Linux.  Bottom: `samples/lorem-ipsum.owp` on
+Windows, at 214% zoom.*
+
+**Your documents survive damage.** Every `.owp` file carries its own
+recovery record.  If part of a file is damaged, by a bad disk sector, a
+failed copy or a broken download, OpenWP rebuilds it exactly when it opens
+it, for damage up to about a tenth of the file.  Beyond that, it salvages
+everything it can still read.  Safe saving, previous versions, timed backups
+and an optional copy on another drive guard against the rest (see
+*Protection against damaged files and lost work* under
+[What is implemented](#what-is-implemented)).
+
 ## Build and test
 
 Requires Free Pascal 3.2 or later (units used: fcl-xml, fcl-fpcunit,

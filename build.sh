@@ -24,6 +24,7 @@ if [ "$1" = "debug" ]; then FLAGS="$FLAGS -gh -gl"; fi
 $FPC $FLAGS tests/TestRunner.lpr
 $FPC $FLAGS demo/RevealDemo.lpr
 $FPC $FLAGS demo/MakeSample.lpr
+$FPC $FLAGS demo/MakeLorem.lpr
 $FPC $FLAGS demo/LayoutBench.lpr
 $FPC $FLAGS demo/ExportPdfDemo.lpr
 $FPC $FLAGS demo/OdfConvert.lpr

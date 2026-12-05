@@ -110,6 +110,8 @@ begin
     F.ClientHeight := Y + 40;
     F.ActiveControl := Box;
 
+    ScaleToScreen(F);
+
     FitWrappedLabels(F);
     if F.ShowModal = mrOk then
     begin

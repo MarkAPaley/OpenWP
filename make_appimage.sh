@@ -96,6 +96,8 @@ mkdir -p "$APPDIR/usr/bin/languages"
 cp languages/*.po "$APPDIR/usr/bin/languages/"
 
 cp LICENSE docs/LICENSE-*.txt docs/PRIVACY.md "$APPDIR/usr/share/doc/openwp/"
+mkdir -p "$APPDIR/usr/share/doc/openwp/samples"
+cp samples/* "$APPDIR/usr/share/doc/openwp/samples/"
 
 DESKTOP=build/openwp.desktop
 cat > "$DESKTOP" <<'EOF'

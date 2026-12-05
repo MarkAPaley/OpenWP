@@ -174,23 +174,30 @@ end;
 procedure TFontForm.UpdateListFont(AWidth, AHeight: Integer);
 var
   Ratio: Double;
-  Pt: Integer;
+  Pt, NewHeight: Integer;
 begin
-  if (FBaseW <= 0) or (FBaseH <= 0) then
+  if (FBaseW <= 0) or (FBaseH <= 0) or (PixelsPerInch <= 0) or (DesignTimePPI <= 0) then
     Exit;
-  Ratio := Sqrt((AWidth / FBaseW) * (AHeight / FBaseH));
+  { The default size is in design pixels (96 per inch): compare at the
+    screen's resolution, or a high-resolution screen would count as a larger
+    dialog. }
+  Ratio := Sqrt((AWidth / FBaseW) * (AHeight / FBaseH)) * DesignTimePPI / PixelsPerInch;
   if Ratio < 1 then
     Ratio := 1;
   Pt := Round(BaseListPt * Ratio);
   if Pt > MaxListPt then
     Pt := MaxListPt;
-  if Pt = FListPt then
-    Exit;
   FListPt := Pt;
   FList.Canvas.Font.Name := FList.Font.Name;
   FList.Canvas.Font.Size := Pt;
-  FList.ItemHeight := FList.Canvas.TextHeight('Ag') + 10;
-  FList.Invalidate;
+  { Measured every time, not only when the size changes: scaling the dialog
+    to the screen's resolution also scales the row height already set. }
+  NewHeight := FList.Canvas.TextHeight('Ag') + Scale96ToForm(10);
+  if NewHeight <> FList.ItemHeight then
+  begin
+    FList.ItemHeight := NewHeight;
+    FList.Invalidate;
+  end;
 end;
 
 { Places every control from the dialog's actual client size, so nothing

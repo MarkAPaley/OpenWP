@@ -59,7 +59,8 @@ begin
     F.BorderStyle := bsDialog;
     F.Position := poScreenCenter;
     { The note labels' width, measured; the dialog widens to fit them. }
-    LabelW := Max(F.Canvas.TextWidth(rsFootnoteNumbers), F.Canvas.TextWidth(rsEndnoteNumbers)) + 4;
+    LabelW := DesignPx(F, Max(F.Canvas.TextWidth(rsFootnoteNumbers),
+      F.Canvas.TextWidth(rsEndnoteNumbers))) + 4;
     F.ClientWidth := Max(460, LabelW + 192);
     Y := 14;
 
@@ -106,6 +107,8 @@ begin
     Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);
     F.ClientHeight := Y + 42;
     F.ActiveControl := EdTitle;
+
+    ScaleToScreen(F);
 
     FitWrappedLabels(F);
     if F.ShowModal = mrOk then

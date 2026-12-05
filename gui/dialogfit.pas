@@ -5,7 +5,13 @@ unit DialogFit;
   dialog was laid out with; with a larger desktop font the text needs more
   lines and the end is cut off.  FitWrappedLabels measures each such label
   in the font it will really be drawn with, makes it tall enough, and moves
-  everything below it down (and the dialog with it). }
+  everything below it down (and the dialog with it).
+
+  The positions are in design pixels (96 per inch).  A dialog built after
+  TForm.CreateNew misses the LCL's own scaling (that happens when the form is
+  constructed, before its controls exist), so on a high-resolution screen
+  ScaleToScreen scales it, and text measured while building it is turned into
+  design pixels with DesignPx. }
 
 {$I defines.inc}
 
@@ -18,10 +24,51 @@ uses
   Looks at the word-wrapped, fixed-size labels placed directly on AForm. }
 procedure FitWrappedLabels(AForm: TForm);
 
+{ For a dialog built in design pixels after TForm.CreateNew: scales its size,
+  controls and fonts to the screen's resolution.  Call once, after it is built
+  and before FitWrappedLabels and ShowModal.  Does nothing at 96 dpi. }
+procedure ScaleToScreen(AForm: TForm);
+
+{ Screen pixels measured on AForm (text widths and heights) in design pixels,
+  and back: only valid before ScaleToScreen. }
+function DesignPx(AForm: TForm; APx: Integer): Integer;
+function ScreenPx(AForm: TForm; ADesignPx: Integer): Integer;
+
 implementation
 
 uses
   Classes, Types, Controls, StdCtrls, LCLType, LCLIntf;
+
+function DesignPx(AForm: TForm; APx: Integer): Integer;
+begin
+  if (AForm.PixelsPerInch > 0) and (AForm.DesignTimePPI > 0) then
+    Result := MulDiv(APx, AForm.DesignTimePPI, AForm.PixelsPerInch)
+  else
+    Result := APx;
+end;
+
+function ScreenPx(AForm: TForm; ADesignPx: Integer): Integer;
+begin
+  if (AForm.PixelsPerInch > 0) and (AForm.DesignTimePPI > 0) then
+    Result := MulDiv(ADesignPx, AForm.PixelsPerInch, AForm.DesignTimePPI)
+  else
+    Result := ADesignPx;
+end;
+
+procedure ScaleToScreen(AForm: TForm);
+var
+  PPI, DesignPPI: Integer;
+begin
+  { The empty form was already scaled when it was constructed, so its
+    PixelsPerInch is the screen's; the controls added since are not. }
+  PPI := AForm.PixelsPerInch;
+  DesignPPI := AForm.DesignTimePPI;
+  if (PPI <= 0) or (DesignPPI <= 0) or (PPI = DesignPPI) then
+    Exit;
+  AForm.PixelsPerInch := DesignPPI;
+  AForm.AutoAdjustLayout(lapAutoAdjustForDPI, DesignPPI, PPI, AForm.Width,
+    MulDiv(AForm.Width, PPI, DesignPPI));
+end;
 
 function NeededHeight(AForm: TForm; ALabel: TLabel): Integer;
 var

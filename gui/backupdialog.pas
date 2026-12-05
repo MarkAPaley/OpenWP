@@ -146,6 +146,8 @@ begin
     F.ClientHeight := 384;
     F.ActiveControl := Minutes;
 
+    ScaleToScreen(F);
+
     FitWrappedLabels(F);
     if F.ShowModal = mrOk then
     begin

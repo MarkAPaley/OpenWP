@@ -62,8 +62,8 @@ begin
     F.BorderStyle := bsDialog;
     F.Position := poScreenCenter;
     { Wide enough for the longest choice (measured: translations differ). }
-    F.ClientWidth := Max(460, 24 + 36 + Max(F.Canvas.TextWidth(rsAnchorParagraph),
-      Max(F.Canvas.TextWidth(rsAnchorFloat), F.Canvas.TextWidth(rsAnchorPage))));
+    F.ClientWidth := Max(460, 24 + 36 + DesignPx(F, Max(F.Canvas.TextWidth(rsAnchorParagraph),
+      Max(F.Canvas.TextWidth(rsAnchorFloat), F.Canvas.TextWidth(rsAnchorPage)))));
     Inner := F.ClientWidth - 24;
 
     Lbl := TLabel.Create(F);
@@ -162,6 +162,8 @@ begin
     F.AnchorChanged(nil);
     F.ActiveControl := Width;
     Width.SelectAll;
+
+    ScaleToScreen(F);
 
     FitWrappedLabels(F);
     repeat

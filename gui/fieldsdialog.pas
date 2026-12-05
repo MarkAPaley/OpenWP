@@ -77,13 +77,13 @@ begin
     F.Position := poScreenCenter;
     F.ClientWidth := FieldWidth + 2 * Margin;
     Bmp.Canvas.Font.Assign(F.Font);
-    LineH := Bmp.Canvas.TextHeight('Ag') + 2;
+    LineH := DesignPx(F, Bmp.Canvas.TextHeight('Ag')) + 2;
     Y := Margin;
     Edits := nil;
     SetLength(Edits, Length(ALabels));
     for I := 0 to High(ALabels) do
     begin
-      H := LineH * WrappedLines(Bmp.Canvas, ALabels[I], FieldWidth - 8);
+      H := LineH * WrappedLines(Bmp.Canvas, ALabels[I], ScreenPx(F, FieldWidth - 8));
       Lbl := TLabel.Create(F);
       Lbl.Parent := F;
       Lbl.AutoSize := False;
@@ -114,6 +114,7 @@ begin
     F.ClientHeight := Y + 40;
     if High(Edits) >= 0 then
       F.ActiveControl := Edits[0];
+    ScaleToScreen(F);
     FitWrappedLabels(F);
     if F.ShowModal = mrOk then
     begin
@@ -169,6 +170,7 @@ begin
     Cancel.SetBounds(F.ClientWidth - 92, 100, 80, 28);
     F.ClientHeight := 140;
     F.ActiveControl := Box;
+    ScaleToScreen(F);
     FitWrappedLabels(F);
     if F.ShowModal = mrOk then
     begin

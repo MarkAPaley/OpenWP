@@ -9,7 +9,7 @@ unit TextWindow;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, UIStrings;
+  Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, UIStrings, DialogFit;
 
 procedure ShowTextWindow(const ACaption: string; const AText: UnicodeString);
 
@@ -52,6 +52,7 @@ begin
     Memo.Lines.Text := string(UTF8Encode(AText));
     Memo.SelStart := 0;
     F.ActiveControl := Memo;
+    ScaleToScreen(F);
     F.ShowModal;
   finally
     F.Free;

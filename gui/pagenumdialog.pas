@@ -105,6 +105,8 @@ begin
     F.ClientHeight := Y + 42;
     F.ActiveControl := Helper.Boxes[Low(TSuppressPart)];
 
+    ScaleToScreen(F);
+
     FitWrappedLabels(F);
     while F.ShowModal = mrOk do
     begin
@@ -208,6 +210,8 @@ begin
     Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);
     F.ClientHeight := Y + 42;
     F.ActiveControl := PosBox;
+
+    ScaleToScreen(F);
 
     FitWrappedLabels(F);
     if F.ShowModal = mrOk then

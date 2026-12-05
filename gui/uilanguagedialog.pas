@@ -173,7 +173,7 @@ begin
     for I := 0 to List.Items.Count - 1 do
       if F.Canvas.TextHeight(List.Items[I]) > RowHeight then
         RowHeight := F.Canvas.TextHeight(List.Items[I]);
-    RowHeight := RowHeight + 6;
+    RowHeight := DesignPx(F, RowHeight) + 6;
     List.Style := lbOwnerDrawFixed;
     List.ItemHeight := RowHeight;
     List.OnDrawItem := @Handlers.DrawItem;
@@ -204,6 +204,8 @@ begin
     Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);
     F.ClientHeight := Y + 40;
     F.ActiveControl := List;
+
+    ScaleToScreen(F);
 
     FitWrappedLabels(F);
     if (F.ShowModal = mrOk) and (List.ItemIndex >= 0) then

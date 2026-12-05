@@ -175,11 +175,22 @@ type
 
   { ---- Reveal Codes view ---- }
 
+  { One paragraph, wrapped to the pane's width.  Item K (a character or a
+    code) runs from slot K to slot K+1; slot K is drawn at the item's left
+    edge, so a slot at a wrap is at the start of the next line.  The last
+    slot is just before the paragraph-end chip. }
   TRevealRow = record
     Top: Integer;
-    SlotX: array of Integer;          { x of each slot, 0..N }
+    LineCount: Integer;
+    FirstVis: Integer;                { index of its first line in FVisPara }
+    ItemX: array of Integer;
+    ItemW: array of Integer;
+    ItemLine: array of Integer;       { line within the paragraph }
     ItemElement: array of Integer;    { element index of each item }
     ItemIsCode: array of Boolean;
+    ItemIsSpace: array of Boolean;
+    EndSlotX: Integer;
+    EndLine: Integer;
     EndChipX: Integer;
     EndChipW: Integer;
   end;
@@ -187,24 +198,34 @@ type
   TRevealView = class(TEditorControl)
   private
     FRows: array of TRevealRow;
+    FVisPara: array of Integer;       { paragraph of each visual line }
     FDirty: Boolean;
     FRowHeight: Integer;
     FTotalHeight: Integer;
+    FGoalX: Integer;
+    FKeepGoal: Boolean;
     FOnEditCode: TCodeEditEvent;
     procedure BuildLayout;
     procedure SetBaseFont;
     function ChipColor(E: TInlineElement): TColor;
-    function RowAtY(AY: Integer): Integer;
-    function NearestSlot(const R: TRevealRow; AX: Integer): Integer;
+    function VisAtY(AY: Integer): Integer;
+    procedure SlotPos(const R: TRevealRow; ASlot: Integer; out X, Line: Integer);
+    function NearestSlot(const R: TRevealRow; ALine, AX: Integer): Integer;
+    procedure MoveVertical(ADelta: Integer; Extend: Boolean);
+    procedure MoveToLineEdge(AEnd: Boolean; Extend: Boolean);
   protected
     procedure Paint; override;
+    procedure Resize; override;
+    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
     procedure PlaceCaretAt(X, Y: Integer; Extend: Boolean); override;
     function ContentHeight: Integer; override;
+    function ContentWidth: Integer; override;
     procedure CaretRect(out R: TRect); override;
     procedure DblClick; override;
   public
     constructor Create(AOwner: TComponent; AEditor: TEditor); reintroduce;
     procedure DocumentChanged; override;
+    procedure CaretChanged; override;
     property OnEditCode: TCodeEditEvent read FOnEditCode write FOnEditCode;
   end;
 
@@ -1594,6 +1615,7 @@ constructor TRevealView.Create(AOwner: TComponent; AEditor: TEditor);
 begin
   inherited Create(AOwner, AEditor, cmCodes);
   FDirty := True;
+  FGoalX := -1;
   Color := RGBToColor(246, 246, 240);
 end;
 
@@ -1601,6 +1623,21 @@ procedure TRevealView.DocumentChanged;
 begin
   FDirty := True;
   inherited DocumentChanged;
+end;
+
+procedure TRevealView.CaretChanged;
+begin
+  if not FKeepGoal then
+    FGoalX := -1;
+  inherited CaretChanged;
+end;
+
+procedure TRevealView.Resize;
+begin
+  inherited Resize;
+  FDirty := True;          { the lines wrap to the new width }
+  Invalidate;
+  ClampScroll;
 end;
 
 procedure TRevealView.SetBaseFont;
@@ -1628,34 +1665,98 @@ begin
   end;
 end;
 
+
+{ Lays the paragraphs out as wrapped lines.  A line may break after a space,
+  tab or hyphen and on either side of a code; a run with no such place that
+  is wider than the pane breaks between characters.  Spaces at the end of a
+  line may hang past the edge, as in the page view. }
 procedure TRevealView.BuildLayout;
 var
   Doc: TDocument;
-  PI, EI, J, K, N, X, ChipW: Integer;
+  PI, EI, J, N, MaxX, Y, VisCount: Integer;
+  K, X, Line, LineStart, LastBreak: Integer;
+  PrevBreakAfter, PrevIsCode: Boolean;
   P: TParagraph;
   E: TInlineElement;
   Row: TRevealRow;
-  Txt: UnicodeString;
+  Txt, Ch: UnicodeString;
   Lbl: UnicodeString;
+
+  procedure PlaceItem(W, AElement: Integer; IsCode, IsSpace, BreakAfter: Boolean);
+  var
+    I, Shift: Integer;
+  begin
+    if (K > LineStart) and (PrevBreakAfter or PrevIsCode or IsCode) then
+      LastBreak := K;
+    if (X + W > MaxX) and (K > LineStart) and not IsSpace then
+    begin
+      if (LastBreak > LineStart) and (LastBreak < K) then
+      begin
+        { Carry the end of the line, from the last break, down. }
+        Shift := Row.ItemX[LastBreak] - MarginX;
+        Inc(Line);
+        for I := LastBreak to K - 1 do
+        begin
+          Dec(Row.ItemX[I], Shift);
+          Row.ItemLine[I] := Line;
+        end;
+        Dec(X, Shift);
+        LineStart := LastBreak;
+      end;
+      if X + W > MaxX then
+      begin
+        Inc(Line);
+        X := MarginX;
+        LineStart := K;
+      end;
+      LastBreak := -1;
+    end;
+    Row.ItemX[K] := X;
+    Row.ItemW[K] := W;
+    Row.ItemLine[K] := Line;
+    Row.ItemElement[K] := AElement;
+    Row.ItemIsCode[K] := IsCode;
+    Row.ItemIsSpace[K] := IsSpace;
+    Inc(X, W);
+    PrevBreakAfter := BreakAfter;
+    PrevIsCode := IsCode;
+    Inc(K);
+  end;
+
 begin
   Doc := FEditor.Document;
   SetBaseFont;
   FRowHeight := Canvas.TextHeight('Hg') + 10;
+  MaxX := ClientWidth - MarginX;
+  if MaxX < MarginX + 160 then
+    MaxX := MarginX + 160;
   SetLength(FRows, Doc.ParagraphCount);
+  SetLength(FVisPara, 0);
+  VisCount := 0;
+  Y := MarginY;
   for PI := 0 to Doc.ParagraphCount - 1 do
   begin
     P := Doc.Paragraphs[PI];
     N := Doc.SlotCount(PI);
-    Row.SlotX := nil;
+    Row.ItemX := nil;
+    Row.ItemW := nil;
+    Row.ItemLine := nil;
     Row.ItemElement := nil;
     Row.ItemIsCode := nil;
-    SetLength(Row.SlotX, N + 1);
+    Row.ItemIsSpace := nil;
+    SetLength(Row.ItemX, N);
+    SetLength(Row.ItemW, N);
+    SetLength(Row.ItemLine, N);
     SetLength(Row.ItemElement, N);
     SetLength(Row.ItemIsCode, N);
-    Row.Top := MarginY + PI * FRowHeight;
-    X := MarginX;
+    SetLength(Row.ItemIsSpace, N);
     K := 0;
-    Row.SlotX[0] := X;
+    X := MarginX;
+    Line := 0;
+    LineStart := 0;
+    LastBreak := -1;
+    PrevBreakAfter := False;
+    PrevIsCode := False;
     for EI := 0 to P.Count - 1 do
     begin
       E := P[EI];
@@ -1664,34 +1765,40 @@ begin
         Txt := TTextElement(E).Text;
         for J := 0 to CodePointLength(Txt) - 1 do
         begin
+          Ch := CopyCodePoints(Txt, J, 1);
           { A hard space or hyphen, or a soft hyphen, is shown as a small
             label, since it would look like an ordinary character. }
-          Lbl := SpecialCharLabel(Ord(CopyCodePoints(Txt, J, 1)[1]));
+          Lbl := SpecialCharLabel(Ord(Ch[1]));
           if Lbl <> '' then
-            Inc(X, Canvas.TextWidth(U8(Lbl)) + 12)
+            PlaceItem(Canvas.TextWidth(U8(Lbl)) + 12, EI, False, False, False)
           else
-            Inc(X, Canvas.TextWidth(U8(CopyCodePoints(Txt, J, 1))));
-          Row.ItemElement[K] := EI;
-          Row.ItemIsCode[K] := False;
-          Inc(K);
-          Row.SlotX[K] := X;
+            PlaceItem(Canvas.TextWidth(U8(Ch)), EI, False, Ch = ' ',
+              (Ch = ' ') or (Ch = #9) or (Ch = '-'));
         end;
       end
       else
-      begin
-        ChipW := Canvas.TextWidth(U8(E.CodeLabel)) + 10;
-        Inc(X, ChipW + 2);
-        Row.ItemElement[K] := EI;
-        Row.ItemIsCode[K] := True;
-        Inc(K);
-        Row.SlotX[K] := X;
-      end;
+        PlaceItem(Canvas.TextWidth(U8(E.CodeLabel)) + 12, EI, True, False, True);
     end;
     Row.EndChipW := Canvas.TextWidth(U8(RevealParagraphEnd)) + 10;
+    if (K > LineStart) and (X + 2 + Row.EndChipW > MaxX) then
+    begin
+      Inc(Line);
+      X := MarginX;
+    end;
+    Row.EndSlotX := X;
     Row.EndChipX := X + 2;
+    Row.EndLine := Line;
+    Row.LineCount := Line + 1;
+    Row.Top := Y;
+    Row.FirstVis := VisCount;
+    SetLength(FVisPara, VisCount + Row.LineCount);
+    for J := 0 to Row.LineCount - 1 do
+      FVisPara[VisCount + J] := PI;
+    Inc(VisCount, Row.LineCount);
+    Inc(Y, Row.LineCount * FRowHeight);
     FRows[PI] := Row;
   end;
-  FTotalHeight := MarginY * 2 + Doc.ParagraphCount * FRowHeight;
+  FTotalHeight := Y + MarginY;
   FDirty := False;
 end;
 
@@ -1701,68 +1808,196 @@ begin
   Result := FTotalHeight;
 end;
 
+{ The lines wrap to the pane, so there is never anything to scroll to
+  sideways. }
+function TRevealView.ContentWidth: Integer;
+begin
+  Result := ClientWidth;
+end;
+
+procedure TRevealView.SlotPos(const R: TRevealRow; ASlot: Integer; out X, Line: Integer);
+begin
+  if ASlot < Length(R.ItemX) then
+  begin
+    X := R.ItemX[ASlot];
+    Line := R.ItemLine[ASlot];
+  end
+  else
+  begin
+    X := R.EndSlotX;
+    Line := R.EndLine;
+  end;
+end;
+
 procedure TRevealView.CaretRect(out R: TRect);
 var
   C: TCaretPos;
-  X: Integer;
+  X, Line, Y: Integer;
 begin
   if FDirty then BuildLayout;
   C := FEditor.Caret;
-  X := FRows[C.Paragraph].SlotX[C.Slot];
-  R := Rect(X, FRows[C.Paragraph].Top, X + 2, FRows[C.Paragraph].Top + FRowHeight);
+  SlotPos(FRows[C.Paragraph], C.Slot, X, Line);
+  Y := FRows[C.Paragraph].Top + Line * FRowHeight;
+  R := Rect(X, Y, X + 2, Y + FRowHeight);
 end;
 
-function TRevealView.RowAtY(AY: Integer): Integer;
+function TRevealView.VisAtY(AY: Integer): Integer;
 begin
+  if AY < MarginY then
+    Exit(0);
   Result := (AY - MarginY) div FRowHeight;
-  if Result < 0 then Result := 0;
-  if Result > High(FRows) then Result := High(FRows);
+  if Result > High(FVisPara) then Result := High(FVisPara);
 end;
 
-function TRevealView.NearestSlot(const R: TRevealRow; AX: Integer): Integer;
+{ The slot nearest AX on a line of the paragraph.  The right edge of a
+  line's last item counts too: it is the slot that starts the next line. }
+function TRevealView.NearestSlot(const R: TRevealRow; ALine, AX: Integer): Integer;
 var
-  I, Best, D, BestD: Integer;
-begin
-  Best := 0;
-  BestD := MaxInt;
-  for I := 0 to High(R.SlotX) do
+  I, BestD: Integer;
+
+  procedure Consider(AtX, ASlot: Integer);
   begin
-    D := Abs(R.SlotX[I] - AX);
-    if D < BestD then
+    if Abs(AtX - AX) < BestD then
     begin
-      BestD := D;
-      Best := I;
+      BestD := Abs(AtX - AX);
+      Result := ASlot;
     end;
   end;
-  Result := Best;
+
+begin
+  Result := Length(R.ItemX);
+  BestD := MaxInt;
+  for I := 0 to High(R.ItemX) do
+    if R.ItemLine[I] = ALine then
+    begin
+      Consider(R.ItemX[I], I);
+      Consider(R.ItemX[I] + R.ItemW[I], I + 1);
+    end
+    else if R.ItemLine[I] > ALine then
+      Break;
+  if R.EndLine = ALine then
+    Consider(R.EndSlotX, Length(R.ItemX));
 end;
 
 procedure TRevealView.PlaceCaretAt(X, Y: Integer; Extend: Boolean);
 var
-  RI: Integer;
+  V, PI: Integer;
 begin
   if FDirty then BuildLayout;
-  RI := RowAtY(Y + FScrollY);
-  FEditor.SetCaret(RI, NearestSlot(FRows[RI], X + FScrollX), Extend);
+  V := VisAtY(Y + FScrollY);
+  PI := FVisPara[V];
+  FEditor.SetCaret(PI, NearestSlot(FRows[PI], V - FRows[PI].FirstVis, X), Extend);
+end;
+
+{ Up and down move by line, wrapped lines included, and keep the horizontal
+  position. }
+procedure TRevealView.MoveVertical(ADelta: Integer; Extend: Boolean);
+var
+  C: TCaretPos;
+  X, Line, V, PI: Integer;
+begin
+  if FDirty then BuildLayout;
+  C := FEditor.Caret;
+  SlotPos(FRows[C.Paragraph], C.Slot, X, Line);
+  if FGoalX >= 0 then
+    X := FGoalX;
+  V := FRows[C.Paragraph].FirstVis + Line + ADelta;
+  if V < 0 then
+  begin
+    FEditor.SetCaret(0, 0, Extend);
+    Exit;
+  end;
+  if V > High(FVisPara) then
+  begin
+    FEditor.MoveDocumentEnd(Extend);
+    Exit;
+  end;
+  PI := FVisPara[V];
+  FKeepGoal := True;
+  try
+    FEditor.SetCaret(PI, NearestSlot(FRows[PI], V - FRows[PI].FirstVis, X), Extend);
+  finally
+    FKeepGoal := False;
+  end;
+  FGoalX := X;
+end;
+
+{ Home and End go to the start and end of the line; the end of a wrapped
+  line is before the spaces it ends with. }
+procedure TRevealView.MoveToLineEdge(AEnd: Boolean; Extend: Boolean);
+var
+  C: TCaretPos;
+  X, Line, I, First, S: Integer;
+  R: TRevealRow;
+begin
+  if FDirty then BuildLayout;
+  C := FEditor.Caret;
+  R := FRows[C.Paragraph];
+  SlotPos(R, C.Slot, X, Line);
+  First := -1;
+  S := Length(R.ItemX);
+  for I := 0 to High(R.ItemX) do
+    if R.ItemLine[I] = Line then
+    begin
+      if First < 0 then First := I;
+      S := I + 1;
+    end
+    else if R.ItemLine[I] > Line then
+      Break;
+  if not AEnd then
+  begin
+    if First >= 0 then S := First else S := Length(R.ItemX);
+  end
+  else if Line = R.EndLine then
+    S := Length(R.ItemX)
+  else
+    while (S > First + 1) and R.ItemIsSpace[S - 1] do
+      Dec(S);
+  FEditor.SetCaret(C.Paragraph, S, Extend);
+end;
+
+procedure TRevealView.KeyDown(var Key: Word; Shift: TShiftState);
+var
+  Extend, Ctrl: Boolean;
+  N: Integer;
+begin
+  Extend := ssShift in Shift;
+  Ctrl := ssCtrl in Shift;
+  FEditor.Mode := cmCodes;
+  N := 1;
+  if FRowHeight > 0 then
+    N := Max(1, ClientHeight div FRowHeight - 1);
+  case Key of
+    VK_UP: if not Ctrl then begin MoveVertical(-1, Extend); Key := 0; end;
+    VK_DOWN: if not Ctrl then begin MoveVertical(1, Extend); Key := 0; end;
+    VK_PRIOR: begin MoveVertical(-N, Extend); Key := 0; end;
+    VK_NEXT: begin MoveVertical(N, Extend); Key := 0; end;
+    VK_HOME: if not Ctrl then begin MoveToLineEdge(False, Extend); Key := 0; end;
+    VK_END: if not Ctrl then begin MoveToLineEdge(True, Extend); Key := 0; end;
+  end;
+  if Key <> 0 then
+    inherited KeyDown(Key, Shift);
 end;
 
 procedure TRevealView.DblClick;
 var
   Pt: TPoint;
-  RI, I: Integer;
+  V, PI, Line, I: Integer;
   Row: TRevealRow;
 begin
   inherited DblClick;
   if FDirty then BuildLayout;
   Pt := ScreenToClient(Mouse.CursorPos);
-  RI := RowAtY(Pt.Y + FScrollY);
-  Row := FRows[RI];
+  V := VisAtY(Pt.Y + FScrollY);
+  PI := FVisPara[V];
+  Row := FRows[PI];
+  Line := V - Row.FirstVis;
   for I := 0 to High(Row.ItemIsCode) do
-    if Row.ItemIsCode[I] and (Pt.X + FScrollX >= Row.SlotX[I]) and
-      (Pt.X + FScrollX < Row.SlotX[I + 1]) then
+    if Row.ItemIsCode[I] and (Row.ItemLine[I] = Line) and (Pt.X >= Row.ItemX[I]) and
+      (Pt.X < Row.ItemX[I] + Row.ItemW[I]) then
     begin
       if Assigned(FOnEditCode) then
-        FOnEditCode(Self, RI, Row.ItemElement[I]);
+        FOnEditCode(Self, PI, Row.ItemElement[I]);
       Exit;
     end;
 end;
@@ -1770,8 +2005,9 @@ end;
 procedure TRevealView.Paint;
 var
   Doc: TDocument;
-  PI, EI, K, J, X1, X2, YT: Integer;
+  PI, EI, K, J, S1, S2, YT, YL: Integer;
   A, B: TCaretPos;
+  HasSel: Boolean;
   P: TParagraph;
   E: TInlineElement;
   Row: TRevealRow;
@@ -1787,29 +2023,38 @@ begin
   SetBaseFont;
   Canvas.Brush.Color := Color;
   Canvas.FillRect(ClientRect);
-
-  if FEditor.HasSelection then
-  begin
+  HasSel := FEditor.HasSelection;
+  A := FEditor.Caret;
+  B := A;
+  if HasSel then
     FEditor.SelectionBounds(A, B);
-    Canvas.Brush.Color := RGBToColor(173, 214, 255);
-    for PI := A.Paragraph to B.Paragraph do
-    begin
-      Row := FRows[PI];
-      if PI = A.Paragraph then X1 := Row.SlotX[A.Slot] else X1 := Row.SlotX[0];
-      if PI = B.Paragraph then X2 := Row.SlotX[B.Slot] else X2 := Row.EndChipX + Row.EndChipW;
-      if X2 > X1 then
-        Canvas.FillRect(Rect(X1 - FScrollX, Row.Top - FScrollY, X2 - FScrollX,
-          Row.Top + FRowHeight - FScrollY));
-    end;
-  end;
 
   for PI := 0 to Doc.ParagraphCount - 1 do
   begin
     Row := FRows[PI];
-    if (Row.Top + FRowHeight - FScrollY < 0) or (Row.Top - FScrollY > ClientHeight) then
+    YT := Row.Top - FScrollY;
+    if (YT + Row.LineCount * FRowHeight < 0) or (YT > ClientHeight) then
       Continue;
     P := Doc.Paragraphs[PI];
-    YT := Row.Top - FScrollY;
+
+    if HasSel and (PI >= A.Paragraph) and (PI <= B.Paragraph) then
+    begin
+      if PI = A.Paragraph then S1 := A.Slot else S1 := 0;
+      if PI = B.Paragraph then S2 := B.Slot else S2 := Length(Row.ItemX);
+      Canvas.Brush.Style := bsSolid;
+      Canvas.Brush.Color := RGBToColor(173, 214, 255);
+      for K := S1 to S2 - 1 do
+      begin
+        YL := YT + Row.ItemLine[K] * FRowHeight;
+        Canvas.FillRect(Rect(Row.ItemX[K], YL, Row.ItemX[K] + Row.ItemW[K], YL + FRowHeight));
+      end;
+      if PI < B.Paragraph then
+      begin
+        YL := YT + Row.EndLine * FRowHeight;
+        Canvas.FillRect(Rect(Row.EndSlotX, YL, Row.EndChipX + Row.EndChipW, YL + FRowHeight));
+      end;
+    end;
+
     K := 0;
     for EI := 0 to P.Count - 1 do
     begin
@@ -1821,29 +2066,31 @@ begin
         Canvas.Font.Color := clBlack;
         for J := 0 to CodePointLength(Txt) - 1 do
         begin
+          YL := YT + Row.ItemLine[K] * FRowHeight;
           SpecialLbl := SpecialCharLabel(Ord(CopyCodePoints(Txt, J, 1)[1]));
           if SpecialLbl <> '' then
           begin
-            Chip := Rect(Row.SlotX[K] - FScrollX + 1, YT + 4, Row.SlotX[K + 1] - 1 - FScrollX,
-              YT + FRowHeight - 4);
+            Chip := Rect(Row.ItemX[K] + 1, YL + 4, Row.ItemX[K] + Row.ItemW[K] - 1,
+              YL + FRowHeight - 4);
             Canvas.Brush.Style := bsSolid;
             Canvas.Brush.Color := RGBToColor(225, 225, 225);
             Canvas.Pen.Color := RGBToColor(150, 150, 150);
             Canvas.RoundRect(Chip, 6, 6);
             Canvas.Brush.Style := bsClear;
             Canvas.Font.Color := RGBToColor(60, 60, 60);
-            Canvas.TextOut(Chip.Left + 5, YT + 5, U8(SpecialLbl));
+            Canvas.TextOut(Chip.Left + 5, YL + 5, U8(SpecialLbl));
             Canvas.Font.Color := clBlack;
           end
           else
-            Canvas.TextOut(Row.SlotX[K] - FScrollX, YT + 5, U8(CopyCodePoints(Txt, J, 1)));
+            Canvas.TextOut(Row.ItemX[K], YL + 5, U8(CopyCodePoints(Txt, J, 1)));
           Inc(K);
         end;
       end
       else
       begin
-        Chip := Rect(Row.SlotX[K] - FScrollX, YT + 2, Row.SlotX[K + 1] - 2 - FScrollX,
-          YT + FRowHeight - 2);
+        YL := YT + Row.ItemLine[K] * FRowHeight;
+        Chip := Rect(Row.ItemX[K] + 1, YL + 2, Row.ItemX[K] + Row.ItemW[K] - 1,
+          YL + FRowHeight - 2);
         Canvas.Brush.Style := bsSolid;
         Canvas.Brush.Color := ChipColor(E);
         Canvas.Pen.Color := Canvas.Brush.Color;
@@ -1851,20 +2098,20 @@ begin
         Canvas.Brush.Style := bsClear;
         Canvas.Font.Color := clWhite;
         Lbl := U8(E.CodeLabel);
-        Canvas.TextOut(Chip.Left + 5, YT + 5, Lbl);
+        Canvas.TextOut(Chip.Left + 5, YL + 5, Lbl);
         Inc(K);
       end;
     end;
     { The paragraph-end chip. }
-    Chip := Rect(Row.EndChipX - FScrollX, YT + 2, Row.EndChipX + Row.EndChipW - FScrollX,
-      YT + FRowHeight - 2);
+    YL := YT + Row.EndLine * FRowHeight;
+    Chip := Rect(Row.EndChipX, YL + 2, Row.EndChipX + Row.EndChipW, YL + FRowHeight - 2);
     Canvas.Brush.Style := bsSolid;
     Canvas.Brush.Color := RGBToColor(206, 92, 0);
     Canvas.Pen.Color := Canvas.Brush.Color;
     Canvas.RoundRect(Chip, 6, 6);
     Canvas.Brush.Style := bsClear;
     Canvas.Font.Color := clWhite;
-    Canvas.TextOut(Chip.Left + 5, YT + 5, U8(RevealParagraphEnd));
+    Canvas.TextOut(Chip.Left + 5, YL + 5, U8(RevealParagraphEnd));
   end;
 
   if ShowCaret then
@@ -1872,8 +2119,7 @@ begin
     CaretRect(CR);
     Canvas.Brush.Style := bsSolid;
     Canvas.Brush.Color := clBlack;
-    Canvas.FillRect(Rect(CR.Left - FScrollX, CR.Top - FScrollY, CR.Right - FScrollX,
-      CR.Bottom - FScrollY));
+    Canvas.FillRect(Rect(CR.Left, CR.Top - FScrollY, CR.Right, CR.Bottom - FScrollY));
   end;
 end;
 

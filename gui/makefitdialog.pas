@@ -9,7 +9,8 @@ unit MakeFitDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, Spin, Dialogs, DocumentTokens, MakeFit, UIStrings;
+  Classes, SysUtils, Forms, Controls, StdCtrls, Spin, Dialogs, DocumentTokens, MakeFit, UIStrings,
+  DialogFit;
 
 { ACurrentPages is only shown.  AOptions holds the starting choices and
   receives the chosen ones.  Returns True on "Make It Fit". }
@@ -133,6 +134,7 @@ begin
     Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);
     F.ClientHeight := Y + 42;
     F.ActiveControl := Pages;
+    ScaleToScreen(F);
 
     { Asked again until the minimums are numbers in range, or cancelled. }
     while F.ShowModal = mrOk do
