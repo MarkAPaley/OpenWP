@@ -972,6 +972,10 @@ to look:
 * **EPUB editing and e-book authoring.**
 * **Master documents** (a book split into linked chapter files).  A
   long document is one file.
+* **Legal tools: tables of authorities, redaction and Bates numbering.**
+* **A catalogue of every label sheet made.**  The Labels menu has only the
+  few sheets listed above, so there are no long lists to scroll through;
+  `Custom label sheet...` takes any other grid measured from its package.
 
 ## License
 
