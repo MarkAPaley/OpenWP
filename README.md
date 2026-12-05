@@ -960,6 +960,19 @@ paragraph numbers in WordPerfect files as `LIST` codes, a special-character
 picker.  Input methods (composing accents, CJK) go through
 the toolkit's normal text input; that path has not been tested here.  See `docs/DESIGN-NOTES.md`.
 
+## Not planned
+
+Some things are left out on purpose, to keep OpenWP small and simple.
+For these, WordPerfect Office and other full office suites are the place
+to look:
+
+* **Opening or editing PDF files.** OpenWP writes PDFs but does not read
+  them; doing that well is a project of its own.
+* **Mail merge.**
+* **EPUB editing and e-book authoring.**
+* **Master documents** (a book split into linked chapter files).  A
+  long document is one file.
+
 ## License
 
 OpenWP is free, open-source software under the Mozilla Public License 2.0;
