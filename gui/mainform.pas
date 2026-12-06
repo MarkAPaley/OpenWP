@@ -123,6 +123,7 @@ type
     procedure DoSave(Sender: TObject);
     procedure DoSaveAs(Sender: TObject);
     procedure DoExportPdf(Sender: TObject);
+    function WritePdf(const ATarget: string): Integer;
     procedure DoPrint(Sender: TObject);
     procedure DoExportOdt(Sender: TObject);
     procedure DoExportDocx(Sender: TObject);
@@ -1205,15 +1206,30 @@ begin
   finally
     D.Free;
   end;
+  try
+    Pages := WritePdf(Target);
+    FStatus.SimpleText := Format(rsExportedPdf, [Pages, Target]);
+  except
+    on E: Exception do
+      MessageDlg(AppName, Format(rsPdfFailed, [E.Message]), mtError, [mbOK], 0);
+  end;
+end;
+
+{ Writes the document to a PDF file with the hourglass showing.  In the page
+  view the window's own layout is written as it stands (it is kept up to
+  date as the document is edited), so the document is not laid out again;
+  the wrap-to-window view has no pages, so there it is laid out afresh. }
+function TMainForm.WritePdf(const ATarget: string): Integer;
+begin
   Screen.Cursor := crHourGlass;
   try
-    try
-      Pages := ExportPdf(FDoc, Target);
-      FStatus.SimpleText := Format(rsExportedPdf, [Pages, Target]);
-    except
-      on E: Exception do
-        MessageDlg(AppName, Format(rsPdfFailed, [E.Message]), mtError, [mbOK], 0);
-    end;
+    { Let the closed dialog's area repaint and the cursor change reach the
+      screen before the work starts; nothing else is waiting this early. }
+    Application.ProcessMessages;
+    if FView.PageLayout <> nil then
+      Result := ExportLayoutPdf(FDoc, FView.PageLayout, ATarget)
+    else
+      Result := ExportPdf(FDoc, ATarget);
   finally
     Screen.Cursor := crDefault;
   end;
@@ -2107,7 +2123,7 @@ begin
     Msg := '';
     try
       try
-        ExportPdf(FDoc, Temp);
+        WritePdf(Temp);
         if Kind = npFile then
           Msg := SavePdfAs(Temp, Choice.FileName, Choice.Format, Choice.PageRanges)
         else

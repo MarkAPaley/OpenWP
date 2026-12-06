@@ -300,6 +300,22 @@ only takes whole-point sizes, so the measurer rounds sizes the same way.  The
 font cache returns widths in pixels at 96 dpi (times 72/96 for points).  Output
 was verified by rendering with pdftoppm and extracting with pdftotext/pdffonts.
 
+`ExportLayoutPdf` writes a layout that is already made instead: Export as PDF
+and Print pass the page view's own layout (`TDocumentView.PageLayout`, which
+the view keeps up to date incrementally), so a long document is not laid out
+a second time.  Its lengths are screen pixels at the current zoom; every one
+is multiplied by `1 / UnitsPerPoint` on the way out (font sizes and sheet forms
+are points already).  The PDF then breaks lines and pages exactly where the
+window does.  The text is still drawn with the embedded TrueType fonts, so a
+word may come out a little wider or narrower than the screen measured it
+(every word is placed on its own, so this never adds up along a line).  At low
+zoom the pixel widths are coarse, so the breaks follow that zoom's view.  The
+wrap-to-window view has no pages, so there, and in the demos and tests,
+`ExportPdf` lays the document out afresh in points.  `PageDesign` and
+`MakeItFit` still measure with `TPdfMeasurer`.  The test
+`ALayoutInOtherUnitsGivesTheSamePdf` writes a layout in half points and
+checks that it draws exactly what a fresh layout in points does.
+
 ## WordPerfect 5.x
 `WpdFormat` (character tables in `WpdCharset`, taken from libwpd's published
 tables).  Header: `FF 'WPC'`, document pointer 16, product 1, type 0x0A, major

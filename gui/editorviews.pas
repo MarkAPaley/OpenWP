@@ -171,6 +171,11 @@ type
     { The pages (0-based; on a label sheet, the labels) the paragraphs
       AFirst..ALast are laid out on, in page mode. }
     procedure ParagraphPages(AFirst, ALast: Integer; out AFrom, ATill: Integer);
+    { The view's own layout, brought up to date, when it shows pages; nil
+      in the wrap-to-window view.  Owned by the view: use it at once and
+      never free it.  Its lengths are screen pixels at the current zoom
+      (UnitsPerPoint of them to a point). }
+    function PageLayout: TDocumentLayout;
   end;
 
   { ---- Reveal Codes view ---- }
@@ -752,6 +757,16 @@ begin
     end;
     FPageTops[FLayout.PageCount] := Y;
   end;
+end;
+
+function TDocumentView.PageLayout: TDocumentLayout;
+begin
+  Result := nil;
+  if not FPageMode then
+    Exit;
+  EnsureLayout;
+  if FLayout.PageCount > 0 then
+    Result := FLayout;
 end;
 
 function TDocumentView.PageWidthOf(APage: Integer): Integer;

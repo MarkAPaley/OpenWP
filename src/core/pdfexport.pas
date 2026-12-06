@@ -2,9 +2,11 @@ unit PdfExport;
 
 { Writes a document laid out by TDocumentLayout to a PDF file.
 
-  The exporter measures with real TrueType fonts (found through the fcl-pdf
-  font cache), lays the document out in points, and draws every fragment at
-  the position the layout gave it.  Right to left fragments are written in
+  ExportPdf measures with real TrueType fonts (found through the fcl-pdf
+  font cache) and lays the document out in points.  ExportLayoutPdf takes a
+  layout already made, such as the editor window's, and scales its units to
+  points instead of laying the document out again.  Either way every
+  fragment is drawn at the position the layout gave it.  Right to left fragments are written in
   visual order, because the PDF writer does not reorder text itself. }
 
 {$I defines.inc}
@@ -56,8 +58,16 @@ type
     procedure FontMetrics(const AFont: TFontSpec; out AAscent, ADescent: Double); override;
   end;
 
-{ Exports the document; returns the number of pages written. }
+{ Exports the document; returns the number of pages written.  The document
+  is laid out afresh, measured with the fonts the PDF embeds. }
 function ExportPdf(ADoc: TDocument; const AFileName: string): Integer;
+
+{ Exports a layout that is already made (the editor window's, in page view)
+  instead of laying the document out again, so the PDF breaks lines and
+  pages exactly where that layout does.  ALayout must use the page setup;
+  it may be in any units (its UnitsPerPoint).  Returns the pages written. }
+function ExportLayoutPdf(ADoc: TDocument; ALayout: TDocumentLayout;
+  const AFileName: string): Integer;
 
 implementation
 
@@ -370,11 +380,14 @@ begin
   Result := CodePointsToString(Rev, 0, Length(Rev));
 end;
 
-function ExportPdf(ADoc: TDocument; const AFileName: string): Integer;
+{ Writes the pages of ALayout, which uses the page setup.  Its lengths are
+  in layout units (UnitsPerPoint of them to a point); Sc turns them into
+  the points the PDF is drawn in.  Font sizes and sheet forms are points
+  already. }
+function WriteLayoutPdf(ADoc: TDocument; ALayout: TDocumentLayout;
+  Provider: TPdfFontProvider; Measurer: TPdfMeasurer; const AFileName: string): Integer;
 var
-  Provider: TPdfFontProvider;
-  Measurer: TPdfMeasurer;
-  Layout: TDocumentLayout;
+  Sc: Double;
   Pdf: TPdfDocument;
   Pages: array of TPdfPage;
   FontIdx: TStringList;
@@ -395,6 +408,20 @@ var
   ImgSeen: array of IWpImage;
   ImgIdx: array of Integer;
   UsedNames: TStringList;
+
+  { A page's geometry in points. }
+  function GeoOf(APage: Integer): TPageGeometry;
+  begin
+    Result := ALayout.PageGeometry(APage);
+    Result.PageWidth := Result.PageWidth * Sc;
+    Result.PageHeight := Result.PageHeight * Sc;
+    Result.MarginLeft := Result.MarginLeft * Sc;
+    Result.MarginRight := Result.MarginRight * Sc;
+    Result.MarginTop := Result.MarginTop * Sc;
+    Result.MarginBottom := Result.MarginBottom * Sc;
+    Result.TextWidth := Result.TextWidth * Sc;
+    Result.TextHeight := Result.TextHeight * Sc;
+  end;
 
   { Index of a font file in the PDF, added on first use.  The PDF writer
     tells fonts apart by name, so a second file with the same PostScript
@@ -478,23 +505,23 @@ var
     LeaderX, X, Y: Double;
   begin
     if ALn.Marker <> '' then
-      DrawText(APg, ABaseX + ALn.MarkerX, ABaseY + ALn.PageY + ALn.Ascent, ALn.MarkerFont,
+      DrawText(APg, ABaseX + ALn.MarkerX * Sc, ABaseY + (ALn.PageY + ALn.Ascent) * Sc, ALn.MarkerFont,
         ALn.Marker);
     for K := 0 to High(ALn.Fragments) do
     begin
       F := ALn.Fragments[K];
       if F.Text = '' then
         Continue;
-      X := ABaseX + ALn.X + F.X;
-      Y := ABaseY + ALn.PageY + ALn.Ascent;
+      X := ABaseX + (ALn.X + F.X) * Sc;
+      Y := ABaseY + (ALn.PageY + ALn.Ascent) * Sc;
       if F.Mark <> '' then
       begin
-        DrawText(APg, X, Y - F.MarkRaise, F.MarkFont, F.Mark);
+        DrawText(APg, X, Y - F.MarkRaise * Sc, F.MarkFont, F.Mark);
         Continue;
       end;
       if F.Image <> nil then
       begin
-        APg.DrawImage(X, Y, F.Width, F.ObjHeight, ImageIndexFor(F.Image));
+        APg.DrawImage(X, Y, F.Width * Sc, F.ObjHeight * Sc, ImageIndexFor(F.Image));
         Continue;
       end;
       if F.Text = UnicodeString(WideChar(ObjectCharacter)) then
@@ -504,10 +531,10 @@ var
       begin
         if not F.Leader then
           Continue;
-        Txt := LeaderText(Measurer, F.Font, F.Width);
+        Txt := LeaderText(Measurer, F.Font, F.Width * Sc);
         if Txt = '' then
           Continue;
-        LeaderX := F.Width - Measurer.TextWidth(F.Font, Txt);
+        LeaderX := F.Width * Sc - Measurer.TextWidth(F.Font, Txt);
       end
       else
       begin
@@ -515,7 +542,7 @@ var
         if Odd(F.Level) then
           Txt := ReverseCodePoints(Txt);
       end;
-      DrawText(APg, X + LeaderX, Y - F.RaiseBy, F.Font, Txt);
+      DrawText(APg, X + LeaderX, Y - F.RaiseBy * Sc, F.Font, Txt);
     end;
   end;
 
@@ -529,8 +556,8 @@ var
     { A header's, footer's or note's own tables: one long page. }
     BR := ALayout.PageRules(0);
     for LI := 0 to High(BR) do
-      APg.DrawLine(ABaseX + BR[LI].X1, ABaseY + BR[LI].Y1, ABaseX + BR[LI].X2,
-        ABaseY + BR[LI].Y2, 0.5);
+      APg.DrawLine(ABaseX + BR[LI].X1 * Sc, ABaseY + BR[LI].Y1 * Sc, ABaseX + BR[LI].X2 * Sc,
+        ABaseY + BR[LI].Y2 * Sc, 0.5);
     for PI := 0 to ALayout.ParagraphCount - 1 do
     begin
       BP := ALayout.Paragraphs[PI];
@@ -540,19 +567,16 @@ var
   end;
 
 begin
-  Provider := TPdfFontProvider.Create;
-  Measurer := TPdfMeasurer.Create(Provider);
-  Layout := TDocumentLayout.Create(ADoc, Measurer, 0, 0);
+  if not ALayout.UsePageSetup or (ALayout.UnitsPerPoint <= 0) then
+    raise EPdfExport.Create('The layout has no pages.');
+  Sc := 1 / ALayout.UnitsPerPoint;
   Pdf := TPdfDocument.Create(nil);
   FontIdx := TStringList.Create;
   FontIdx.CaseSensitive := True;
   UsedNames := TStringList.Create;
   UsedNames.CaseSensitive := False;
   try
-    Layout.UsePageSetup := True;
-    Layout.UnitsPerPoint := 1;
-    Layout.Build;
-    NPages := Layout.PageCount;
+    NPages := ALayout.PageCount;
     if NPages < 1 then
       NPages := 1;
     LogPages := NPages;
@@ -578,7 +602,7 @@ begin
     SetLength(Pages, NPages);
     for I := 0 to NPages - 1 do
     begin
-      Geo := Layout.PageGeometry(I);
+      Geo := GeoOf(I);
       PageW := Geo.PageWidth;
       PageH := Geo.PageHeight;
       if Form.Active then
@@ -604,8 +628,8 @@ begin
       the floating ones (the text is beside those). }
     for PageNo := 0 to LogPages - 1 do
     begin
-      Objs := Layout.PageObjects(PageNo);
-      Floats := Layout.FloatObjects(PageNo);
+      Objs := ALayout.PageObjects(PageNo);
+      Floats := ALayout.FloatObjects(PageNo);
       for K := 0 to High(Floats) do
       begin
         SetLength(Objs, Length(Objs) + 1);
@@ -613,7 +637,7 @@ begin
       end;
       if Objs = nil then
         Continue;
-      Geo := Layout.PageGeometry(PageNo);
+      Geo := GeoOf(PageNo);
       OffX := 0;
       OffY := 0;
       Slot := PageNo;
@@ -625,18 +649,18 @@ begin
         OffY := Form.Cells[Cell].Y;
       end;
       for K := 0 to High(Objs) do
-        Pages[Slot].DrawImage(OffX + Geo.MarginLeft + Objs[K].X,
-          OffY + Geo.MarginTop + Objs[K].Y + Objs[K].H, Objs[K].W, Objs[K].H,
+        Pages[Slot].DrawImage(OffX + Geo.MarginLeft + Objs[K].X * Sc,
+          OffY + Geo.MarginTop + (Objs[K].Y + Objs[K].H) * Sc, Objs[K].W * Sc, Objs[K].H * Sc,
           ImageIndexFor(Objs[K].Image));
     end;
 
     { Headers, footers and footnotes. }
     for PageNo := 0 to LogPages - 1 do
     begin
-      Decor := Layout.PageDecor(PageNo);
+      Decor := ALayout.PageDecor(PageNo);
       if (Length(Decor.Blocks) = 0) and not Decor.HasSeparator and not Decor.HasNumber then
         Continue;
-      Geo := Layout.PageGeometry(PageNo);
+      Geo := GeoOf(PageNo);
       OffX := 0;
       OffY := 0;
       Slot := PageNo;
@@ -649,29 +673,29 @@ begin
       end;
       Pg := Pages[Slot];
       if Decor.HasSeparator then
-        Pg.DrawLine(OffX + Geo.MarginLeft, OffY + Geo.MarginTop + Decor.SepY,
-          OffX + Geo.MarginLeft + Decor.SepW, OffY + Geo.MarginTop + Decor.SepY, 0.5);
+        Pg.DrawLine(OffX + Geo.MarginLeft, OffY + Geo.MarginTop + Decor.SepY * Sc,
+          OffX + Geo.MarginLeft + Decor.SepW * Sc, OffY + Geo.MarginTop + Decor.SepY * Sc, 0.5);
       for K := 0 to High(Decor.Blocks) do
       begin
-        DrawBlockLayout(Pg, Decor.Blocks[K].Layout, OffX + Geo.MarginLeft + Decor.Blocks[K].X,
-          OffY + Geo.MarginTop + Decor.Blocks[K].Y);
+        DrawBlockLayout(Pg, Decor.Blocks[K].Layout, OffX + Geo.MarginLeft + Decor.Blocks[K].X * Sc,
+          OffY + Geo.MarginTop + Decor.Blocks[K].Y * Sc);
         if Decor.Blocks[K].Mark <> '' then
-          DrawText(Pg, OffX + Geo.MarginLeft, OffY + Geo.MarginTop + Decor.Blocks[K].MarkBaseline,
+          DrawText(Pg, OffX + Geo.MarginLeft, OffY + Geo.MarginTop + Decor.Blocks[K].MarkBaseline * Sc,
             Decor.Blocks[K].MarkFont, Decor.Blocks[K].Mark);
       end;
       if Decor.HasNumber then
-        DrawText(Pg, OffX + Geo.MarginLeft + Decor.NumberX,
-          OffY + Geo.MarginTop + Decor.NumberBaseline, Decor.NumberFont, Decor.NumberText);
+        DrawText(Pg, OffX + Geo.MarginLeft + Decor.NumberX * Sc,
+          OffY + Geo.MarginTop + Decor.NumberBaseline * Sc, Decor.NumberFont, Decor.NumberText);
     end;
 
     { The ruled lines of tables (half a point, as WordPerfect's single line
       is close to). }
     for PageNo := 0 to LogPages - 1 do
     begin
-      Rules := Layout.PageRules(PageNo);
+      Rules := ALayout.PageRules(PageNo);
       if Rules = nil then
         Continue;
-      Geo := Layout.PageGeometry(PageNo);
+      Geo := GeoOf(PageNo);
       OffX := 0;
       OffY := 0;
       Slot := PageNo;
@@ -683,20 +707,21 @@ begin
         OffY := Form.Cells[Cell].Y;
       end;
       for K := 0 to High(Rules) do
-        Pages[Slot].DrawLine(OffX + Geo.MarginLeft + Rules[K].X1, OffY + Geo.MarginTop + Rules[K].Y1,
-          OffX + Geo.MarginLeft + Rules[K].X2, OffY + Geo.MarginTop + Rules[K].Y2, 0.5);
+        Pages[Slot].DrawLine(OffX + Geo.MarginLeft + Rules[K].X1 * Sc,
+          OffY + Geo.MarginTop + Rules[K].Y1 * Sc, OffX + Geo.MarginLeft + Rules[K].X2 * Sc,
+          OffY + Geo.MarginTop + Rules[K].Y2 * Sc, 0.5);
     end;
 
-    for I := 0 to Layout.ParagraphCount - 1 do
+    for I := 0 to ALayout.ParagraphCount - 1 do
     begin
-      Para := Layout.Paragraphs[I];
+      Para := ALayout.Paragraphs[I];
       for J := 0 to High(Para.Lines) do
       begin
         Ln := Para.Lines[J];
         PageNo := Ln.Page;
         if (PageNo < 0) or (PageNo >= LogPages) then
           Continue;
-        Geo := Layout.PageGeometry(PageNo);
+        Geo := GeoOf(PageNo);
         OffX := 0;
         OffY := 0;
         Slot := PageNo;
@@ -722,7 +747,43 @@ begin
     UsedNames.Free;
     FontIdx.Free;
     Pdf.Free;
-    Layout.Free;
+  end;
+end;
+
+function ExportPdf(ADoc: TDocument; const AFileName: string): Integer;
+var
+  Provider: TPdfFontProvider;
+  Measurer: TPdfMeasurer;
+  Lay: TDocumentLayout;
+begin
+  Provider := TPdfFontProvider.Create;
+  Measurer := TPdfMeasurer.Create(Provider);
+  Lay := TDocumentLayout.Create(ADoc, Measurer, 0, 0);
+  try
+    Lay.UsePageSetup := True;
+    Lay.UnitsPerPoint := 1;
+    Lay.Build;
+    Result := WriteLayoutPdf(ADoc, Lay, Provider, Measurer, AFileName);
+  finally
+    Lay.Free;
+    Measurer.Free;
+    Provider.Free;
+  end;
+end;
+
+function ExportLayoutPdf(ADoc: TDocument; ALayout: TDocumentLayout;
+  const AFileName: string): Integer;
+var
+  Provider: TPdfFontProvider;
+  Measurer: TPdfMeasurer;
+begin
+  { The measurer only sizes the dot leaders of tabs here; every position
+    comes from ALayout. }
+  Provider := TPdfFontProvider.Create;
+  Measurer := TPdfMeasurer.Create(Provider);
+  try
+    Result := WriteLayoutPdf(ADoc, ALayout, Provider, Measurer, AFileName);
+  finally
     Measurer.Free;
     Provider.Free;
   end;

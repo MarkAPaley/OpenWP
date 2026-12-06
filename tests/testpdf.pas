@@ -27,9 +27,43 @@ type
     procedure FractionalSizesAreMeasured;
     procedure UnderlineIsDrawn;
     procedure IdenticalPicturesAreEmbeddedOnce;
+    procedure ALayoutInOtherUnitsGivesTheSamePdf;
+    procedure ALayoutWithoutPagesIsRefused;
   end;
 
 implementation
+
+type
+  { The PDF measurer in units of half a point, as a 144 dpi screen would
+    measure. }
+  THalfPointMeasurer = class(TTextMeasurer)
+  private
+    FInner: TPdfMeasurer;
+  public
+    constructor Create(AInner: TPdfMeasurer);
+    function TextWidth(const AFont: TFontSpec; const AText: UnicodeString): Double; override;
+    procedure FontMetrics(const AFont: TFontSpec; out AAscent, ADescent: Double); override;
+  end;
+
+constructor THalfPointMeasurer.Create(AInner: TPdfMeasurer);
+begin
+  inherited Create;
+  FInner := AInner;
+end;
+
+function THalfPointMeasurer.TextWidth(const AFont: TFontSpec;
+  const AText: UnicodeString): Double;
+begin
+  Result := 2 * FInner.TextWidth(AFont, AText);
+end;
+
+procedure THalfPointMeasurer.FontMetrics(const AFont: TFontSpec; out AAscent,
+  ADescent: Double);
+begin
+  FInner.FontMetrics(AFont, AAscent, ADescent);
+  AAscent := 2 * AAscent;
+  ADescent := 2 * ADescent;
+end;
 
 function TPdfExportTests.ReadAll(const AFileName: string): string;
 var
@@ -343,6 +377,95 @@ begin
     AssertTrue('a file is found', FileExists(Prov.FileFor(F)));
   finally
     Prov.Free;
+  end;
+end;
+
+{ The editor window's layout is in screen pixels; written with
+  ExportLayoutPdf it must give the very PDF a fresh layout in points gives. }
+procedure TPdfExportTests.ALayoutInOtherUnitsGivesTheSamePdf;
+var
+  D: TDocument;
+  P: TParagraph;
+  I: Integer;
+  Prov: TPdfFontProvider;
+  Inner: TPdfMeasurer;
+  M: THalfPointMeasurer;
+  Lay: TDocumentLayout;
+  PathA, PathB, DataB: string;
+  NA, NB: Integer;
+begin
+  D := TDocument.Create;
+  Prov := TPdfFontProvider.Create;
+  Inner := TPdfMeasurer.Create(Prov);
+  M := THalfPointMeasurer.Create(Inner);
+  Lay := nil;
+  try
+    P := D.Paragraphs[0];
+    D.AppendElement(P, TToggleElement.Create(tgBold, True));
+    D.AppendText(P, 'Heading ');
+    D.AppendElement(P, TToggleElement.Create(tgBold, False));
+    D.AppendElement(P, TToggleElement.Create(tgUnderline, True));
+    D.AppendText(P, 'underlined');
+    D.AppendElement(P, TToggleElement.Create(tgUnderline, False));
+    for I := 1 to 200 do
+    begin
+      P := D.AppendParagraph;
+      D.AppendText(P, UnicodeString('Line number ') + UnicodeString(IntToStr(I)) +
+        ' with enough words in it to wrap onto a second line of the page, ' +
+        HebrewHello + '.');
+    end;
+    PathA := TempFilePath('fresh.pdf');
+    PathB := TempFilePath('reused.pdf');
+    NA := ExportPdf(D, PathA);
+    Lay := TDocumentLayout.Create(D, M, 0, 0);
+    Lay.UsePageSetup := True;
+    Lay.UnitsPerPoint := 2;
+    Lay.Build;
+    NB := ExportLayoutPdf(D, Lay, PathB);
+    AssertTrue('several pages: ' + IntToStr(NA), NA >= 3);
+    AssertEquals('same pages', NA, NB);
+    DataB := ReadAll(PathB);
+    AssertTrue('page size in points', Pos('/MediaBox [0 0 612 792]', DataB) > 0);
+    AssertEquals('same drawing', InflatedStreams(ReadAll(PathA)), InflatedStreams(DataB));
+    DeleteFile(PathA);
+    DeleteFile(PathB);
+  finally
+    Lay.Free;
+    M.Free;
+    Inner.Free;
+    Prov.Free;
+    D.Free;
+  end;
+end;
+
+procedure TPdfExportTests.ALayoutWithoutPagesIsRefused;
+var
+  D: TDocument;
+  Prov: TPdfFontProvider;
+  M: TPdfMeasurer;
+  Lay: TDocumentLayout;
+  Raised: Boolean;
+begin
+  D := TDocument.Create;
+  Prov := TPdfFontProvider.Create;
+  M := TPdfMeasurer.Create(Prov);
+  Lay := TDocumentLayout.Create(D, M, 400, 0);
+  try
+    D.AppendText(D.Paragraphs[0], 'Wrapped to a window');
+    Lay.Build;
+    Raised := False;
+    try
+      ExportLayoutPdf(D, Lay, TempFilePath('nopages.pdf'));
+    except
+      on EPdfExport do
+        Raised := True;
+    end;
+    AssertTrue('refused', Raised);
+  finally
+    Lay.Free;
+    M.Free;
+    Prov.Free;
+    D.Free;
   end;
 end;
 
