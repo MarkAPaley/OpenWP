@@ -759,6 +759,10 @@
         <UnitName Value="OdfFormat"/>
       </Unit>
       <Unit>
+        <Filename Value="../src/core/xmlhelpers.pas"/>
+        <UnitName Value="XmlHelpers"/>
+      </Unit>
+      <Unit>
         <Filename Value="../src/core/pathutils.pas"/>
         <UnitName Value="PathUtils"/>
       </Unit>

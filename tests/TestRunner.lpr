@@ -9,7 +9,7 @@ uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
   Classes, consoletestrunner, AppSetup,
   TestUnicode, TestModel, TestRevealCodes, TestSerialization,
-  TestEditor, TestLayout, TestParagraph, TestPdf, TestOdf, TestWpd, TestSheets, TestPostNet, TestFind, TestText, TestDocx, TestDocxExport, TestSettings, TestMakeItFit, TestIndent, TestHeaderFooter, TestLists, TestRecovery, TestStaples, TestSpell, TestTables, TestLegalTexts, TestDesktopEntry, TestStyles, TestUILanguage, TestGraphemes, TestFloats, TestListExport;
+  TestEditor, TestLayout, TestParagraph, TestPdf, TestOdf, TestWpd, TestSheets, TestPostNet, TestFind, TestText, TestDocx, TestDocxExport, TestSettings, TestMakeItFit, TestIndent, TestHeaderFooter, TestLists, TestRecovery, TestStaples, TestSpell, TestTables, TestLegalTexts, TestDesktopEntry, TestStyles, TestUILanguage, TestGraphemes, TestFloats, TestListExport, TestXmlHelpers;
 
 type
   TMyTestRunner = class(TTestRunner)

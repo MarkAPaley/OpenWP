@@ -69,7 +69,7 @@ procedure SaveDocumentAsDocx(Doc: TDocument; const AFileName: string);
 implementation
 
 uses
-  Math, DocumentTokens, Formatting, WpImage, AppInfo, ListNumbering, PageDesign, Layout,
+  XmlHelpers, Math, DocumentTokens, Formatting, WpImage, AppInfo, ListNumbering, PageDesign, Layout,
   ParagraphStyles;
 
 const
@@ -83,45 +83,6 @@ const
   XmlHead = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' + LineEnding;
   EmuPerPoint = 12700;
   FirstPictureRel = 3;        { rId1 styles, rId2 settings }
-
-{ XML text: markup characters escaped, characters XML cannot hold dropped. }
-function Esc(const S: UnicodeString): UnicodeString;
-var
-  I: Integer;
-  C: WideChar;
-  SB: TUnicodeStringBuilder;
-begin
-  SB := TUnicodeStringBuilder.Create;
-  try
-    I := 1;
-    while I <= Length(S) do
-    begin
-      C := S[I];
-      case C of
-        '&': SB.Append(UnicodeString('&amp;'));
-        '<': SB.Append(UnicodeString('&lt;'));
-        '>': SB.Append(UnicodeString('&gt;'));
-        '"': SB.Append(UnicodeString('&quot;'));
-        #9, #10, #13: SB.Append(C);
-        #0..#8, #11, #12, #14..#31, #$FFFE, #$FFFF: ;
-        #$D800..#$DBFF:
-          if (I < Length(S)) and (S[I + 1] >= #$DC00) and (S[I + 1] <= #$DFFF) then
-          begin
-            SB.Append(C);
-            SB.Append(S[I + 1]);
-            Inc(I);
-          end;
-        #$DC00..#$DFFF: ;     { a lone low surrogate }
-      else
-        SB.Append(C);
-      end;
-      Inc(I);
-    end;
-    Result := SB.ToString;
-  finally
-    SB.Free;
-  end;
-end;
 
 function Twips(V: Double): UnicodeString;
 begin
@@ -362,7 +323,7 @@ begin
   Result := '';
   if AAll or (AFamily <> FDef.FontFamily) then
   begin
-    F := Esc(AFamily);
+    F := XmlEsc(AFamily);
     Result := '<w:rFonts w:ascii="' + F + '" w:hAnsi="' + F + '" w:eastAsia="' + F +
       '" w:cs="' + F + '"/>';
   end;
@@ -398,8 +359,8 @@ begin
     Result := Result + '<w:vertAlign w:val="baseline"/>';
   if ((AState.Language <> FDef.Language) or (fpLanguage in FStyleSet)) and
     (AState.Language <> '') then
-    Result := Result + '<w:lang w:val="' + Esc(AState.Language) + '" w:eastAsia="' +
-      Esc(AState.Language) + '" w:bidi="' + Esc(AState.Language) + '"/>';
+    Result := Result + '<w:lang w:val="' + XmlEsc(AState.Language) + '" w:eastAsia="' +
+      XmlEsc(AState.Language) + '" w:bidi="' + XmlEsc(AState.Language) + '"/>';
   if Result <> '' then
     Result := '<w:rPr>' + Result + '</w:rPr>';
 end;
@@ -472,7 +433,7 @@ var
 begin
   Result := '';
   if FParaStyle <> nil then
-    Result := Result + '<w:pStyle w:val="' + Esc(WordStyleId(FParaStyle)) + '"/>';
+    Result := Result + '<w:pStyle w:val="' + XmlEsc(WordStyleId(FParaStyle)) + '"/>';
   if FKeepNext then
     Result := Result + '<w:keepNext/>';
   if FKeepTogether then
@@ -529,7 +490,7 @@ var
   procedure FlushText;
   begin
     if I > From then
-      Body := Body + '<w:t xml:space="preserve">' + Esc(Copy(AText, From, I - From)) + '</w:t>';
+      Body := Body + '<w:t xml:space="preserve">' + XmlEsc(Copy(AText, From, I - From)) + '</w:t>';
     From := I + 1;
   end;
 
@@ -1305,7 +1266,7 @@ var
   I: Integer;
 begin
   H := UnicodeString(IntToStr(HalfPoints(FDef.BaseFontSize)));
-  L := Esc(FDef.Language);
+  L := XmlEsc(FDef.Language);
   Result := XmlHead + '<w:styles xmlns:w="' + NsW + '"><w:docDefaults><w:rPrDefault><w:rPr>' +
     FontXml(FDef.FontFamily, True) +
     '<w:sz w:val="' + H + '"/><w:szCs w:val="' + H + '"/>';
@@ -1340,10 +1301,10 @@ begin
   Result := '<w:style w:type="paragraph"';
   if not AStyle.Builtin then
     Result := Result + ' w:customStyle="1"';
-  Result := Result + ' w:styleId="' + Esc(WordStyleId(AStyle)) + '"><w:name w:val="' +
-    Esc(WordStyleName(AStyle)) + '"/>';
+  Result := Result + ' w:styleId="' + XmlEsc(WordStyleId(AStyle)) + '"><w:name w:val="' +
+    XmlEsc(WordStyleName(AStyle)) + '"/>';
   if WordStyleName(AStyle) <> AStyle.Name then
-    Result := Result + '<w:aliases w:val="' + Esc(AStyle.Name) + '"/>';
+    Result := Result + '<w:aliases w:val="' + XmlEsc(AStyle.Name) + '"/>';
   Result := Result + '<w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>';
   PPr := '';
   Level := OutlineLevelOf(AStyle);
@@ -1546,7 +1507,7 @@ begin
         SB.Append('<w:lvl w:ilvl="' + UnicodeString(IntToStr(I - 1)) +
           '"><w:start w:val="' + UnicodeString(IntToStr(FNums[N].Starts[I - 1])) +
           '"/><w:numFmt w:val="' + Fmt + '"/><w:lvlText w:val="' +
-          Esc(Txt) + '"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="' +
+          XmlEsc(Txt) + '"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="' +
           Twips(ListTextIndent(I)) + '" w:hanging="' +
           Twips(ListTextIndent(I) - ListMarkerIndent(I, Scheme)) +
           '"/></w:pPr><w:rPr><w:u w:val="none"/><w:vertAlign w:val="baseline"/></w:rPr></w:lvl>');
@@ -1649,14 +1610,14 @@ begin
     'xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" ' +
     'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" ' +
     'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
-    '<dc:title>' + Esc(FDoc.Title) + '</dc:title></cp:coreProperties>';
+    '<dc:title>' + XmlEsc(FDoc.Title) + '</dc:title></cp:coreProperties>';
 end;
 
 function TDocxExporter.AppXml: UnicodeString;
 begin
   Result := XmlHead + '<Properties ' +
     'xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">' +
-    '<Application>' + Esc(UnicodeString(AppName + ' ' + AppVersion)) + '</Application></Properties>';
+    '<Application>' + XmlEsc(UnicodeString(AppName + ' ' + AppVersion)) + '</Application></Properties>';
 end;
 
 procedure TDocxExporter.Build(Parts: TPackageParts);

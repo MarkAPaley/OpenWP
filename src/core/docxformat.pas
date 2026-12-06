@@ -58,7 +58,7 @@ procedure LoadDocumentFromDocx(Doc: TDocument; const AFileName: string);
 implementation
 
 uses
-  Math, Types, DOM, XMLRead, DocumentTokens, Formatting, Bidi,
+  XmlHelpers, Math, Types, DOM, XMLRead, DocumentTokens, Formatting, Bidi,
   WpImage, ImageImport, ListNumbering, ParagraphStyles, CoreStrings;
 
 const
@@ -251,16 +251,6 @@ type
 
 { ---- small helpers ---- }
 
-function A8(El: TDOMElement; const AName: string): string;
-begin
-  Result := string(UTF8Encode(El.GetAttribute(UnicodeString(AName))));
-end;
-
-function HasA(El: TDOMElement; const AName: string): Boolean;
-begin
-  Result := El.hasAttribute(UnicodeString(AName));
-end;
-
 function Nm(N: TDOMNode): string;
 begin
   Result := string(UTF8Encode(N.NodeName));
@@ -290,7 +280,7 @@ function OnOff(El: TDOMElement): ShortInt;
 var
   V: string;
 begin
-  V := LowerCase(A8(El, 'w:val'));
+  V := LowerCase(AttrUtf8(El, 'w:val'));
   if (V = '0') or (V = 'false') or (V = 'off') then
     Result := 0
   else
@@ -473,7 +463,7 @@ procedure TDocxImporter.ReadTheme(Root: TDOMElement);
       Exit;
     L := ChildEl(F, AScript);
     if L <> nil then
-      Result := A8(L, 'typeface');
+      Result := AttrUtf8(L, 'typeface');
   end;
 
 begin
@@ -521,7 +511,7 @@ begin
         Result.ItalicCs := OnOff(E)
       else if Name = 'w:u' then
       begin
-        V := A8(E, 'w:val');
+        V := AttrUtf8(E, 'w:val');
         if V = 'none' then
           Result.Underline := 0
         else
@@ -530,40 +520,40 @@ begin
       else if Name = 'w:vertAlign' then
       begin
         { superscript; subscript and baseline are not kept as such }
-        if A8(E, 'w:val') = 'superscript' then
+        if AttrUtf8(E, 'w:val') = 'superscript' then
           Result.Super := 1
         else
           Result.Super := 0;
       end
       else if Name = 'w:sz' then
       begin
-        if TryStrToInt(A8(E, 'w:val'), H) and (H > 0) then
+        if TryStrToInt(AttrUtf8(E, 'w:val'), H) and (H > 0) then
           Result.Size := H / 2.0;
       end
       else if Name = 'w:szCs' then
       begin
-        if TryStrToInt(A8(E, 'w:val'), H) and (H > 0) then
+        if TryStrToInt(AttrUtf8(E, 'w:val'), H) and (H > 0) then
           Result.SizeCs := H / 2.0;
       end
       else if Name = 'w:rFonts' then
       begin
-        V := A8(E, 'w:ascii');
-        if V = '' then V := A8(E, 'w:hAnsi');
-        if V = '' then V := ThemeFont(A8(E, 'w:asciiTheme'));
-        if V = '' then V := ThemeFont(A8(E, 'w:hAnsiTheme'));
+        V := AttrUtf8(E, 'w:ascii');
+        if V = '' then V := AttrUtf8(E, 'w:hAnsi');
+        if V = '' then V := ThemeFont(AttrUtf8(E, 'w:asciiTheme'));
+        if V = '' then V := ThemeFont(AttrUtf8(E, 'w:hAnsiTheme'));
         if V <> '' then
           Result.Font := V;
-        V := A8(E, 'w:cs');
-        if V = '' then V := ThemeFont(A8(E, 'w:cstheme'));
+        V := AttrUtf8(E, 'w:cs');
+        if V = '' then V := ThemeFont(AttrUtf8(E, 'w:cstheme'));
         if V <> '' then
           Result.FontCs := V;
       end
       else if Name = 'w:lang' then
       begin
-        if A8(E, 'w:val') <> '' then
-          Result.Lang := A8(E, 'w:val');
-        if A8(E, 'w:bidi') <> '' then
-          Result.LangBidi := A8(E, 'w:bidi');
+        if AttrUtf8(E, 'w:val') <> '' then
+          Result.Lang := AttrUtf8(E, 'w:val');
+        if AttrUtf8(E, 'w:bidi') <> '' then
+          Result.LangBidi := AttrUtf8(E, 'w:bidi');
       end;
     end;
     C := C.NextSibling;
@@ -591,9 +581,9 @@ begin
       E := TDOMElement(C);
       Name := Nm(E);
       if Name = 'w:pStyle' then
-        AStyleId := A8(E, 'w:val')
+        AStyleId := AttrUtf8(E, 'w:val')
       else if Name = 'w:jc' then
-        Result.Align := A8(E, 'w:val')
+        Result.Align := AttrUtf8(E, 'w:val')
       else if Name = 'w:bidi' then
         Result.Bidi := OnOff(E)
       else if Name = 'w:pageBreakBefore' then
@@ -602,26 +592,26 @@ begin
         ASection := E
       else if Name = 'w:ind' then
       begin
-        V := A8(E, 'w:left');
-        if V = '' then V := A8(E, 'w:start');
+        V := AttrUtf8(E, 'w:left');
+        if V = '' then V := AttrUtf8(E, 'w:start');
         if Twips(V, X) then
         begin
           Result.HasLeft := True;
           Result.Left := X;
         end;
-        V := A8(E, 'w:right');
-        if V = '' then V := A8(E, 'w:end');
+        V := AttrUtf8(E, 'w:right');
+        if V = '' then V := AttrUtf8(E, 'w:end');
         if Twips(V, X) then
         begin
           Result.HasRight := True;
           Result.Right := X;
         end;
-        if Twips(A8(E, 'w:firstLine'), X) then
+        if Twips(AttrUtf8(E, 'w:firstLine'), X) then
         begin
           Result.HasFirst := True;
           Result.First := X;
         end;
-        if Twips(A8(E, 'w:hanging'), X) then
+        if Twips(AttrUtf8(E, 'w:hanging'), X) then
         begin
           Result.HasFirst := True;
           Result.First := -X;
@@ -629,22 +619,22 @@ begin
       end
       else if Name = 'w:spacing' then
       begin
-        if Twips(A8(E, 'w:before'), X) then
+        if Twips(AttrUtf8(E, 'w:before'), X) then
         begin
           Result.HasBefore := True;
           Result.Before := X;
         end;
-        if Twips(A8(E, 'w:after'), X) then
+        if Twips(AttrUtf8(E, 'w:after'), X) then
         begin
           Result.HasAfter := True;
           Result.After := X;
         end;
-        V := A8(E, 'w:line');
+        V := AttrUtf8(E, 'w:line');
         if V <> '' then
         begin
           Result.HasLine := True;
           Result.LineMult := 1;
-          if ((A8(E, 'w:lineRule') = '') or (A8(E, 'w:lineRule') = 'auto')) and
+          if ((AttrUtf8(E, 'w:lineRule') = '') or (AttrUtf8(E, 'w:lineRule') = 'auto')) and
             TryStrToInt(V, Count) and (Count >= 24) and (Count <= 2400) then
             Result.LineMult := Count / 240.0;
         end;
@@ -658,9 +648,9 @@ begin
           if IsEl(T, 'w:tab') then
           begin
             N := TDOMElement(T);
-            V := A8(N, 'w:val');
+            V := AttrUtf8(N, 'w:val');
             { A "num" stop only places a list number, which OpenWP does itself. }
-            if Twips(A8(N, 'w:pos'), X) and (V <> 'bar') and (V <> 'num') then
+            if Twips(AttrUtf8(N, 'w:pos'), X) and (V <> 'bar') and (V <> 'num') then
             begin
               Tab.Pos := X;
               Tab.Clear := V = 'clear';
@@ -668,7 +658,7 @@ begin
               else if (V = 'right') or (V = 'end') then Tab.Kind := tkRight
               else if V = 'decimal' then Tab.Kind := tkDecimal
               else Tab.Kind := tkLeft;
-              Tab.Leader := (A8(N, 'w:leader') = 'dot') or (A8(N, 'w:leader') = 'middleDot');
+              Tab.Leader := (AttrUtf8(N, 'w:leader') = 'dot') or (AttrUtf8(N, 'w:leader') = 'middleDot');
               SetLength(Result.Tabs, Length(Result.Tabs) + 1);
               Result.Tabs[High(Result.Tabs)] := Tab;
             end;
@@ -680,10 +670,10 @@ begin
       begin
         N := ChildEl(E, 'w:numId');
         if N <> nil then
-          Result.NumId := StrToIntDef(A8(N, 'w:val'), Unset);
+          Result.NumId := StrToIntDef(AttrUtf8(N, 'w:val'), Unset);
         N := ChildEl(E, 'w:ilvl');
         if N <> nil then
-          Result.NumLvl := StrToIntDef(A8(N, 'w:val'), 0);
+          Result.NumLvl := StrToIntDef(AttrUtf8(N, 'w:val'), 0);
       end;
     end;
     C := C.NextSibling;
@@ -784,22 +774,22 @@ begin
     begin
       E := TDOMElement(C);
       St := TDxStyle.Create;
-      St.Id := A8(E, 'w:styleId');
-      St.Kind := A8(E, 'w:type');
-      St.IsDefault := A8(E, 'w:default') = '1';
-      St.Custom := (A8(E, 'w:customStyle') = '1') or
-        (LowerCase(A8(E, 'w:customStyle')) = 'true');
+      St.Id := AttrUtf8(E, 'w:styleId');
+      St.Kind := AttrUtf8(E, 'w:type');
+      St.IsDefault := AttrUtf8(E, 'w:default') = '1';
+      St.Custom := (AttrUtf8(E, 'w:customStyle') = '1') or
+        (LowerCase(AttrUtf8(E, 'w:customStyle')) = 'true');
       if not St.IsDefault then
-        St.IsDefault := LowerCase(A8(E, 'w:default')) = 'true';
+        St.IsDefault := LowerCase(AttrUtf8(E, 'w:default')) = 'true';
       St.Para := EmptyPara;
       St.Run := EmptyRun;
       S := E.FirstChild;
       while S <> nil do
       begin
         if IsEl(S, 'w:basedOn') then
-          St.BasedOn := A8(TDOMElement(S), 'w:val')
+          St.BasedOn := AttrUtf8(TDOMElement(S), 'w:val')
         else if IsEl(S, 'w:name') then
-          St.Name := A8(TDOMElement(S), 'w:val')
+          St.Name := AttrUtf8(TDOMElement(S), 'w:val')
         else if IsEl(S, 'w:pPr') then
           St.Para := ParsePPr(TDOMElement(S), Dummy, Sec)
         else if IsEl(S, 'w:rPr') then
@@ -867,7 +857,7 @@ begin
   if Root = nil then
     Exit;
   E := ChildEl(Root, 'w:defaultTabStop');
-  if (E <> nil) and Twips(A8(E, 'w:val'), V) and (V >= 1) then
+  if (E <> nil) and Twips(AttrUtf8(E, 'w:val'), V) and (V >= 1) then
     FDefaultTabs := V;
   E := ChildEl(Root, 'w:evenAndOddHeaders');
   FEvenOdd := (E <> nil) and (OnOff(E) = 1);
@@ -886,12 +876,12 @@ begin
   if E <> nil then
     E := ChildEl(E, 'w:numFmt');
   if E <> nil then
-    FDoc.FootnoteStyle := NumStyleOf(A8(E, 'w:val'));
+    FDoc.FootnoteStyle := NumStyleOf(AttrUtf8(E, 'w:val'));
   E := ChildEl(Root, 'w:endnotePr');
   if E <> nil then
     E := ChildEl(E, 'w:numFmt');
   if E <> nil then
-    FDoc.EndnoteStyle := NumStyleOf(A8(E, 'w:val'));
+    FDoc.EndnoteStyle := NumStyleOf(AttrUtf8(E, 'w:val'));
 end;
 
 { ---- numbering ---- }
@@ -920,13 +910,13 @@ begin
     begin
       E := TDOMElement(C);
       List := TLevelList.Create;
-      FAbstract.AddObject(A8(E, 'w:abstractNumId'), List);
+      FAbstract.AddObject(AttrUtf8(E, 'w:abstractNumId'), List);
       L := E.FirstChild;
       while L <> nil do
       begin
         if IsEl(L, 'w:lvl') then
         begin
-          Lvl := StrToIntDef(A8(TDOMElement(L), 'w:ilvl'), -1);
+          Lvl := StrToIntDef(AttrUtf8(TDOMElement(L), 'w:ilvl'), -1);
           if (Lvl >= 0) and (Lvl <= 8) then
           begin
             List.Known[Lvl] := True;
@@ -936,11 +926,11 @@ begin
             while P <> nil do
             begin
               if IsEl(P, 'w:numFmt') then
-                List.Levels[Lvl].Fmt := A8(TDOMElement(P), 'w:val')
+                List.Levels[Lvl].Fmt := AttrUtf8(TDOMElement(P), 'w:val')
               else if IsEl(P, 'w:lvlText') then
-                List.Levels[Lvl].Text := A8(TDOMElement(P), 'w:val')
+                List.Levels[Lvl].Text := AttrUtf8(TDOMElement(P), 'w:val')
               else if IsEl(P, 'w:start') then
-                List.Levels[Lvl].Start := StrToIntDef(A8(TDOMElement(P), 'w:val'), 1)
+                List.Levels[Lvl].Start := StrToIntDef(AttrUtf8(TDOMElement(P), 'w:val'), 1)
               else if IsEl(P, 'w:pPr') then
                 List.Levels[Lvl].Para := ParsePPr(TDOMElement(P), Dummy, Sec);
               P := P.NextSibling;
@@ -955,7 +945,7 @@ begin
       E := TDOMElement(C);
       N := ChildEl(E, 'w:abstractNumId');
       if N <> nil then
-        FNumFmts.Values[A8(E, 'w:numId')] := A8(N, 'w:val');
+        FNumFmts.Values[AttrUtf8(E, 'w:numId')] := AttrUtf8(N, 'w:val');
       { "Restart numbering" in Word is a new list with a start override. }
       L := E.FirstChild;
       while L <> nil do
@@ -964,8 +954,8 @@ begin
         begin
           P := ChildEl(TDOMElement(L), 'w:startOverride');
           if P <> nil then
-            FStartOverrides.Values[A8(E, 'w:numId') + ':' + A8(TDOMElement(L), 'w:ilvl')] :=
-              A8(TDOMElement(P), 'w:val');
+            FStartOverrides.Values[AttrUtf8(E, 'w:numId') + ':' + AttrUtf8(TDOMElement(L), 'w:ilvl')] :=
+              AttrUtf8(TDOMElement(P), 'w:val');
         end;
         L := L.NextSibling;
       end;
@@ -1106,16 +1096,16 @@ begin
     E := ChildEl(El, 'w:pgSz');
     if E <> nil then
     begin
-      if Twips(A8(E, 'w:w'), X) and (X >= 72) then S.Width := X;
-      if Twips(A8(E, 'w:h'), X) and (X >= 72) then S.Height := X;
+      if Twips(AttrUtf8(E, 'w:w'), X) and (X >= 72) then S.Width := X;
+      if Twips(AttrUtf8(E, 'w:h'), X) and (X >= 72) then S.Height := X;
     end;
     E := ChildEl(El, 'w:pgMar');
     if E <> nil then
     begin
-      if Twips(A8(E, 'w:left'), X) and (X >= 0) then S.MarginLeft := X;
-      if Twips(A8(E, 'w:right'), X) and (X >= 0) then S.MarginRight := X;
-      if Twips(A8(E, 'w:top'), X) and (X >= 0) then S.MarginTop := X;
-      if Twips(A8(E, 'w:bottom'), X) and (X >= 0) then S.MarginBottom := X;
+      if Twips(AttrUtf8(E, 'w:left'), X) and (X >= 0) then S.MarginLeft := X;
+      if Twips(AttrUtf8(E, 'w:right'), X) and (X >= 0) then S.MarginRight := X;
+      if Twips(AttrUtf8(E, 'w:top'), X) and (X >= 0) then S.MarginTop := X;
+      if Twips(AttrUtf8(E, 'w:bottom'), X) and (X >= 0) then S.MarginBottom := X;
     end;
   end;
   { Margins that leave no room for text cannot be used. }
@@ -1150,7 +1140,7 @@ begin
     if E <> nil then
     begin
       { Columns of their own widths are given one by one: count them. }
-      if not TryStrToInt(A8(E, 'w:num'), N) then
+      if not TryStrToInt(AttrUtf8(E, 'w:num'), N) then
       begin
         N := 0;
         C := E.FirstChild;
@@ -1161,7 +1151,7 @@ begin
           C := C.NextSibling;
         end;
       end;
-      if not Twips(A8(E, 'w:space'), X) or (X < 0) then
+      if not Twips(AttrUtf8(E, 'w:space'), X) or (X < 0) then
         X := 36;
       if N > MaxColumns then
         N := MaxColumns;
@@ -1174,7 +1164,7 @@ begin
   E := nil;
   if El <> nil then
     E := ChildEl(El, 'w:type');
-  FSectionCont[High(FSectionCont)] := (E <> nil) and (A8(E, 'w:val') = 'continuous');
+  FSectionCont[High(FSectionCont)] := (E <> nil) and (AttrUtf8(E, 'w:val') = 'continuous');
   { Headers and footers (a kind the section does not name is the previous
     section's; a first-page one is not read) and page numbers. }
   SetLength(FSectHF, Length(FSections));
@@ -1193,9 +1183,9 @@ begin
       begin
         if IsEl(C, 'w:headerReference') or IsEl(C, 'w:footerReference') then
         begin
-          if A8(TDOMElement(C), 'w:type') = 'even' then
+          if AttrUtf8(TDOMElement(C), 'w:type') = 'even' then
             N := 1
-          else if A8(TDOMElement(C), 'w:type') = 'first' then
+          else if AttrUtf8(TDOMElement(C), 'w:type') = 'first' then
             N := 4
           else
             N := 0;
@@ -1205,7 +1195,7 @@ begin
                 N := 5
               else
                 Inc(N, 2);
-            Part[N] := FRels.Values[A8(TDOMElement(C), 'r:id')];
+            Part[N] := FRels.Values[AttrUtf8(TDOMElement(C), 'r:id')];
             Given[N] := True;
           end;
         end
@@ -1213,9 +1203,9 @@ begin
           TitlePg := OnOff(TDOMElement(C)) = 1
         else if IsEl(C, 'w:pgNumType') then
         begin
-          if HasA(TDOMElement(C), 'w:fmt') then
-            NumFmt := A8(TDOMElement(C), 'w:fmt');
-          NumStart := StrToIntDef(A8(TDOMElement(C), 'w:start'), 0);
+          if HasAttr(TDOMElement(C), 'w:fmt') then
+            NumFmt := AttrUtf8(TDOMElement(C), 'w:fmt');
+          NumStart := StrToIntDef(AttrUtf8(TDOMElement(C), 'w:start'), 0);
         end;
         C := C.NextSibling;
       end;
@@ -1283,8 +1273,8 @@ begin
     if IsEl(C, 'Relationship') then
     begin
       E := TDOMElement(C);
-      T := A8(E, 'Target');
-      if (A8(E, 'TargetMode') <> 'External') and (T <> '') then
+      T := AttrUtf8(E, 'Target');
+      if (AttrUtf8(E, 'TargetMode') <> 'External') and (T <> '') then
       begin
         if T[1] = '/' then
           Delete(T, 1, 1)
@@ -1315,7 +1305,7 @@ begin
         finally
           Parts.Free;
         end;
-        FRels.Values[A8(E, 'Id')] := T;
+        FRels.Values[AttrUtf8(E, 'Id')] := T;
       end;
     end;
     C := C.NextSibling;
@@ -1380,11 +1370,11 @@ begin
   Blip := FindDescendant(Box, 'a:blip');
   if Blip = nil then
     Exit;                        { a shape or text box, not a picture }
-  APic.Image := PartImage(A8(Blip, 'r:embed'));
+  APic.Image := PartImage(AttrUtf8(Blip, 'r:embed'));
   if APic.Image = nil then
     Exit;
   E := ChildEl(Box, 'wp:extent');
-  if (E <> nil) and TryStrToInt64(A8(E, 'cx'), Cx) and (Cx > 0) then
+  if (E <> nil) and TryStrToInt64(AttrUtf8(E, 'cx'), Cx) and (Cx > 0) then
     APic.Width := Cx / 12700;
   Result := True;
   if Nm(Box) = 'wp:inline' then
@@ -1397,7 +1387,7 @@ begin
   TextH := Max(1, Setup.Height - Setup.MarginTop - Setup.MarginBottom);
   { Text wrapping beside it: a floating picture, on the side the text
     leaves free (or the side it is aligned to). }
-  if (A8(Box, 'behindDoc') <> '1') and ((ChildEl(Box, 'wp:wrapSquare') <> nil) or
+  if (AttrUtf8(Box, 'behindDoc') <> '1') and ((ChildEl(Box, 'wp:wrapSquare') <> nil) or
     (ChildEl(Box, 'wp:wrapTight') <> nil) or (ChildEl(Box, 'wp:wrapThrough') <> nil)) then
   begin
     E := ChildEl(Box, 'wp:wrapSquare');
@@ -1405,7 +1395,7 @@ begin
       E := ChildEl(Box, 'wp:wrapTight');
     if E = nil then
       E := ChildEl(Box, 'wp:wrapThrough');
-    A := A8(E, 'wrapText');
+    A := AttrUtf8(E, 'wrapText');
     APic.Place := FloatPlacement(ihLeft);
     if A = 'left' then
       APic.Place := FloatPlacement(ihRight)
@@ -1432,14 +1422,14 @@ begin
     end;
     Exit;
   end;
-  if not ((A8(Box, 'behindDoc') = '1') or (ChildEl(Box, 'wp:wrapNone') <> nil)) then
+  if not ((AttrUtf8(Box, 'behindDoc') = '1') or (ChildEl(Box, 'wp:wrapNone') <> nil)) then
     Exit;
   H := APic.Width * APic.Image.PixelHeight / APic.Image.PixelWidth;
   APic.Place := PagePlacement(ihLeft, ivTop);
   Pos := ChildEl(Box, 'wp:positionH');
   if Pos <> nil then
   begin
-    Rel := A8(Pos, 'relativeFrom');
+    Rel := AttrUtf8(Pos, 'relativeFrom');
     E := ChildEl(Pos, 'wp:align');
     if E <> nil then
     begin
@@ -1462,7 +1452,7 @@ begin
   Pos := ChildEl(Box, 'wp:positionV');
   if Pos <> nil then
   begin
-    Rel := A8(Pos, 'relativeFrom');
+    Rel := AttrUtf8(Pos, 'relativeFrom');
     E := ChildEl(Pos, 'wp:align');
     if E <> nil then
     begin
@@ -1503,13 +1493,13 @@ begin
   Data := FindDescendant(El, 'v:imagedata');
   if Data = nil then
     Exit;
-  APic.Image := PartImage(A8(Data, 'r:id'));
+  APic.Image := PartImage(AttrUtf8(Data, 'r:id'));
   if APic.Image = nil then
     Exit;
   Shape := FindDescendant(El, 'v:shape');
   if Shape <> nil then
   begin
-    Style := A8(Shape, 'style') + ';';
+    Style := AttrUtf8(Shape, 'style') + ';';
     while Style <> '' do
     begin
       P := System.Pos(';', Style);
@@ -1573,7 +1563,7 @@ begin
   begin
     Style := '';
     if ChildEl(Pr, 'w:rStyle') <> nil then
-      Style := A8(ChildEl(Pr, 'w:rStyle'), 'w:val');
+      Style := AttrUtf8(ChildEl(Pr, 'w:rStyle'), 'w:val');
     if Style <> '' then
     begin
       P := EmptyPara;
@@ -1645,7 +1635,7 @@ begin
       end
       else if Name = 'w:fldChar' then
       begin
-        Kind := A8(TDOMElement(C), 'w:fldCharType');
+        Kind := AttrUtf8(TDOMElement(C), 'w:fldCharType');
         if Kind = 'begin' then
         begin
           Inc(FFldDepth);
@@ -1702,7 +1692,7 @@ begin
         else
           NoteRun := AParaRun;
         AddCodePiece(TFootnoteElement.Create(NoteContent(Name = 'w:endnoteReference',
-          A8(TDOMElement(C), 'w:id')), Name = 'w:endnoteReference'), NoteRun);
+          AttrUtf8(TDOMElement(C), 'w:id')), Name = 'w:endnoteReference'), NoteRun);
       end
       else if (Name = 'w:tab') or (Name = 'w:ptab') then
         Text := Text + #9
@@ -1743,7 +1733,7 @@ begin
       end
       else if (Name = 'w:br') or (Name = 'w:cr') then
       begin
-        Kind := A8(TDOMElement(C), 'w:type');
+        Kind := AttrUtf8(TDOMElement(C), 'w:type');
         if Text <> '' then
         begin
           AddPiece(Text, False, False, R);
@@ -1776,7 +1766,7 @@ begin
       Name := Nm(C);
       if Name = 'w:r' then
         CollectRun(TDOMElement(C), AParaRun)
-      else if (Name = 'w:fldSimple') and FSub and IsPageField(A8(TDOMElement(C), 'w:instr')) then
+      else if (Name = 'w:fldSimple') and FSub and IsPageField(AttrUtf8(TDOMElement(C), 'w:instr')) then
       begin
         if ChildEl(C, 'w:r') <> nil then
           AddCodePiece(TPageNumberElement.Create, RunProps(ChildEl(C, 'w:r'), AParaRun))
@@ -2328,7 +2318,7 @@ begin
       E := ChildEl(El, Names[K, J]);
       if E <> nil then
       begin
-        V := LowerCase(A8(E, 'w:val'));
+        V := LowerCase(AttrUtf8(E, 'w:val'));
         if (V = 'nil') or (V = 'none') or (V = '') then
           B[K] := 0
         else
@@ -2413,7 +2403,7 @@ begin
     St := ChildEl(Pr, 'w:tblStyle');
     if St <> nil then
     begin
-      Idx := FStyles.IndexOf('table|' + A8(St, 'w:val'));
+      Idx := FStyles.IndexOf('table|' + AttrUtf8(St, 'w:val'));
       K := 0;
       while (Idx >= 0) and (K < 8) do
       begin
@@ -2435,7 +2425,7 @@ begin
       if IsEl(Ch, 'w:gridCol') and (Length(Widths) < MaxTableColumns) then
       begin
         SetLength(Widths, Length(Widths) + 1);
-        Widths[High(Widths)] := Twip(A8(TDOMElement(Ch), 'w:w'));
+        Widths[High(Widths)] := Twip(AttrUtf8(TDOMElement(Ch), 'w:w'));
       end;
       Ch := Ch.NextSibling;
     end;
@@ -2454,7 +2444,7 @@ begin
           Span := 1;
           E := ChildEl(Cc, 'w:tcPr');
           if (E <> nil) and (ChildEl(E, 'w:gridSpan') <> nil) then
-            Span := Max(1, StrToIntDef(A8(ChildEl(E, 'w:gridSpan'), 'w:val'), 1));
+            Span := Max(1, StrToIntDef(AttrUtf8(ChildEl(E, 'w:gridSpan'), 'w:val'), 1));
           for K := 1 to Span do
           begin
             SetLength(Rows[High(Rows)], Length(Rows[High(Rows)]) + 1);
@@ -2486,9 +2476,9 @@ begin
         begin
           E := ChildEl(Rows[R][C].El, 'w:tcPr');
           if (E <> nil) and (ChildEl(E, 'w:tcW') <> nil) and
-            (A8(ChildEl(E, 'w:tcW'), 'w:type') = 'dxa') then
+            (AttrUtf8(ChildEl(E, 'w:tcW'), 'w:type') = 'dxa') then
           begin
-            W := Max(1.0, Twip(A8(ChildEl(E, 'w:tcW'), 'w:w')));
+            W := Max(1.0, Twip(AttrUtf8(ChildEl(E, 'w:tcW'), 'w:w')));
             Break;
           end;
         end;
@@ -2659,7 +2649,7 @@ begin
     C := Root.FirstChild;
     while C <> nil do
     begin
-      if (IsEl(C, 'w:footnote') or IsEl(C, 'w:endnote')) and (A8(TDOMElement(C), 'w:id') = AId) then
+      if (IsEl(C, 'w:footnote') or IsEl(C, 'w:endnote')) and (AttrUtf8(TDOMElement(C), 'w:id') = AId) then
       begin
         if AEndnote then
           Exit(ImportContent(C, nil, 'word/_rels/endnotes.xml.rels'))
@@ -2702,14 +2692,14 @@ var
           { nothing to see }
         else if Nam = 'w:fldSimple' then
         begin
-          if IsPageField(A8(TDOMElement(K), 'w:instr')) and not Found then
+          if IsPageField(AttrUtf8(TDOMElement(K), 'w:instr')) and not Found then
             Found := True
           else
             Ok := False;
         end
         else if Nam = 'w:fldChar' then
         begin
-          Kind := A8(TDOMElement(K), 'w:fldCharType');
+          Kind := AttrUtf8(TDOMElement(K), 'w:fldCharType');
           if Kind = 'begin' then
           begin
             Inc(Depth);

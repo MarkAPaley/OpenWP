@@ -70,7 +70,7 @@ procedure LoadDocumentFromOdt(Doc: TDocument; const AFileName: string);
 implementation
 
 uses
-  Math, Types, DOM, XMLRead, SheetForms, DocumentTokens, Formatting, Bidi, AppInfo,
+  XmlHelpers, Math, Types, DOM, XMLRead, SheetForms, DocumentTokens, Formatting, Bidi, AppInfo,
   WpImage, ImageImport, base64, ListNumbering, PageDesign, Layout, ParagraphStyles, CoreStrings;
 
 const
@@ -85,28 +85,6 @@ const
     ' xmlns:dc="http://purl.org/dc/elements/1.1/"' +
     ' xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0"' +
     ' xmlns:xlink="http://www.w3.org/1999/xlink"';
-
-function Esc(const S: UnicodeString): UnicodeString;
-var
-  I: Integer;
-  SB: TUnicodeStringBuilder;
-begin
-  SB := TUnicodeStringBuilder.Create;
-  try
-    for I := 1 to Length(S) do
-      case S[I] of
-        '&': SB.Append(UnicodeString('&amp;'));
-        '<': SB.Append(UnicodeString('&lt;'));
-        '>': SB.Append(UnicodeString('&gt;'));
-        '"': SB.Append(UnicodeString('&quot;'));
-      else
-        SB.Append(S[I]);
-      end;
-    Result := SB.ToString;
-  finally
-    SB.Free;
-  end;
-end;
 
 function Pt(V: Double): UnicodeString;
 begin
@@ -333,9 +311,9 @@ begin
   Result := '';
   for I := 0 to 2 do
   begin
-    Result := Result + ' ' + Prefix[I] + 'language' + Suffix[I] + '="' + Esc(L) + '"';
+    Result := Result + ' ' + Prefix[I] + 'language' + Suffix[I] + '="' + XmlEsc(L) + '"';
     if C <> '' then
-      Result := Result + ' ' + Prefix[I] + 'country' + Suffix[I] + '="' + Esc(C) + '"';
+      Result := Result + ' ' + Prefix[I] + 'country' + Suffix[I] + '="' + XmlEsc(C) + '"';
   end;
 end;
 
@@ -353,7 +331,7 @@ begin
   Result := '<style:text-properties';
   for I := 0 to 2 do
   begin
-    Result := Result + ' ' + Prefix[I] + 'font-family' + Suffix[I] + '="' + Esc(AFamily) + '"';
+    Result := Result + ' ' + Prefix[I] + 'font-family' + Suffix[I] + '="' + XmlEsc(AFamily) + '"';
     Result := Result + ' ' + Prefix[I] + 'font-size' + Suffix[I] + '="' + Pt(ASize) + '"';
     Result := Result + ' ' + Prefix[I] + 'font-weight' + Suffix[I] + '="' + W + '"';
     Result := Result + ' ' + Prefix[I] + 'font-style' + Suffix[I] + '="' + St + '"';
@@ -1550,8 +1528,8 @@ var
 begin
   S := StyleState(AStyle, FDef, Props);
   Level := OutlineLevelOf(AStyle);
-  Result := '<style:style style:name="' + Esc(OdfStyleName(AStyle)) + '" style:display-name="' +
-    Esc(AStyle.Name) + '" style:family="paragraph" style:parent-style-name="Standard" ' +
+  Result := '<style:style style:name="' + XmlEsc(OdfStyleName(AStyle)) + '" style:display-name="' +
+    XmlEsc(AStyle.Name) + '" style:family="paragraph" style:parent-style-name="Standard" ' +
     'style:next-style-name="Standard" style:class="text"';
   if Level > 0 then
     Result := Result + ' style:default-outline-level="' + UnicodeString(IntToStr(Level)) + '"';
@@ -1584,7 +1562,7 @@ begin
   for I := 0 to 2 do
   begin
     if fpFontFamily in Props then
-      TP := TP + ' ' + Prefix[I] + 'font-family' + Suffix[I] + '="' + Esc(S.FontFamily) + '"';
+      TP := TP + ' ' + Prefix[I] + 'font-family' + Suffix[I] + '="' + XmlEsc(S.FontFamily) + '"';
     if fpFontSize in Props then
       TP := TP + ' ' + Prefix[I] + 'font-size' + Suffix[I] + '="' +
         Pt(EffectiveFontPoints(S, FDef)) + '"';
@@ -1804,7 +1782,7 @@ begin
           Pt(ListTextIndent(I)) + '"/></style:list-level-properties>';
         if A = 3 then
           Result := Result + '<text:list-level-style-bullet text:level="' + UnicodeString(IntToStr(I)) +
-            '" text:bullet-char="' + Esc(ListMarkerText(lsBullet, nsParagraph, I, Dummy)) + '">' +
+            '" text:bullet-char="' + XmlEsc(ListMarkerText(lsBullet, nsParagraph, I, Dummy)) + '">' +
             Props + '</text:list-level-style-bullet>'
         else
         begin
@@ -1812,9 +1790,9 @@ begin
           Result := Result + '<text:list-level-style-number text:level="' + UnicodeString(IntToStr(I)) +
             '" style:num-format="' + FmtName[Kind] + '"';
           if Pre <> '' then
-            Result := Result + ' style:num-prefix="' + Esc(Pre) + '"';
+            Result := Result + ' style:num-prefix="' + XmlEsc(Pre) + '"';
           if Suf <> '' then
-            Result := Result + ' style:num-suffix="' + Esc(Suf) + '"';
+            Result := Result + ' style:num-suffix="' + XmlEsc(Suf) + '"';
           if (Scheme = nsLegal) and (I > 1) then
             Result := Result + ' text:display-levels="' + UnicodeString(IntToStr(I)) + '"';
           Result := Result + '>' + Props + '</text:list-level-style-number>';
@@ -1902,8 +1880,8 @@ function TOdfExporter.MetaXml: UnicodeString;
 begin
   Result := '<?xml version="1.0" encoding="UTF-8"?>' + LineEnding +
     '<office:document-meta' + NsDecl + ' office:version="1.3"><office:meta>' +
-    '<meta:generator>' + Esc(UnicodeString(AppName + ' ' + AppVersion)) + '</meta:generator>' +
-    '<dc:title>' + Esc(FDoc.Title) + '</dc:title></office:meta></office:document-meta>';
+    '<meta:generator>' + XmlEsc(UnicodeString(AppName + ' ' + AppVersion)) + '</meta:generator>' +
+    '<dc:title>' + XmlEsc(FDoc.Title) + '</dc:title></office:meta></office:document-meta>';
 end;
 
 function TOdfExporter.ManifestXml: UnicodeString;
@@ -2169,16 +2147,6 @@ begin
   inherited Destroy;
 end;
 
-function A8(El: TDOMElement; const AName: string): string;
-begin
-  Result := string(UTF8Encode(El.GetAttribute(UnicodeString(AName))));
-end;
-
-function HasA(El: TDOMElement; const AName: string): Boolean;
-begin
-  Result := El.hasAttribute(UnicodeString(AName));
-end;
-
 { Lengths: number plus unit (pt, in, cm, mm, pc, px). }
 function ParseLength(const AText: string; out APoints: Double): Boolean;
 var
@@ -2347,18 +2315,18 @@ begin
         if (T.NodeType = ELEMENT_NODE) and (T.NodeName = 'style:tab-stop') then
         begin
           TE := TDOMElement(T);
-          if ParseLength(A8(TE, 'style:position'), P) and (P > 0) then
+          if ParseLength(AttrUtf8(TE, 'style:position'), P) and (P > 0) then
           begin
             K := Length(AStyle.Tabs);
             SetLength(AStyle.Tabs, K + 1);
             AStyle.Tabs[K].Pos := P;
-            Kind := A8(TE, 'style:type');
+            Kind := AttrUtf8(TE, 'style:type');
             if Kind = 'center' then AStyle.Tabs[K].Kind := tkCenter
             else if Kind = 'right' then AStyle.Tabs[K].Kind := tkRight
             else if Kind = 'char' then AStyle.Tabs[K].Kind := tkDecimal
             else AStyle.Tabs[K].Kind := tkLeft;
-            AStyle.Tabs[K].Leader := HasA(TE, 'style:leader-style') and
-              (A8(TE, 'style:leader-style') <> 'none');
+            AStyle.Tabs[K].Leader := HasAttr(TE, 'style:leader-style') and
+              (AttrUtf8(TE, 'style:leader-style') <> 'none');
           end;
         end;
         T := T.NextSibling;
@@ -2391,13 +2359,13 @@ begin
     if (C.NodeType = ELEMENT_NODE) and (C.NodeName = 'style:columns') then
     begin
       CE := TDOMElement(C);
-      if not TryStrToInt(A8(CE, 'fo:column-count'), N) then
+      if not TryStrToInt(AttrUtf8(CE, 'fo:column-count'), N) then
         N := 1;
       if N > MaxColumns then
         N := MaxColumns;
-      if not ParseLength(A8(CE, 'fo:column-gap'), Gap) or (Gap < 0) then
+      if not ParseLength(AttrUtf8(CE, 'fo:column-gap'), Gap) or (Gap < 0) then
         Gap := 0;
-      AStyle.Cols := MakeColumnDef(N, Gap, A8(El, 'text:dont-balance-text-columns') <> 'true');
+      AStyle.Cols := MakeColumnDef(N, Gap, AttrUtf8(El, 'text:dont-balance-text-columns') <> 'true');
     end;
     C := C.NextSibling;
   end;
@@ -2411,11 +2379,11 @@ var
   Idx: Integer;
 begin
   S := TOdfStyle.Create;
-  S.Name := A8(El, 'style:name');
-  S.Family := A8(El, 'style:family');
-  S.Parent := A8(El, 'style:parent-style-name');
-  S.MasterPage := A8(El, 'style:master-page-name');
-  S.DisplayName := A8(El, 'style:display-name');
+  S.Name := AttrUtf8(El, 'style:name');
+  S.Family := AttrUtf8(El, 'style:family');
+  S.Parent := AttrUtf8(El, 'style:parent-style-name');
+  S.MasterPage := AttrUtf8(El, 'style:master-page-name');
+  S.DisplayName := AttrUtf8(El, 'style:display-name');
   S.Common := FReadingCommon;
   C := El.FirstChild;
   while C <> nil do
@@ -2457,7 +2425,7 @@ var
   Lvl: Integer;
   IsOutline, IsLegal: Boolean;
 begin
-  Name := A8(El, 'style:name');
+  Name := AttrUtf8(El, 'style:name');
   IsOutline := False;
   IsLegal := False;
   D := El.FirstChild;
@@ -2466,20 +2434,20 @@ begin
     if D.NodeType = ELEMENT_NODE then
     begin
       E := TDOMElement(D);
-      Lvl := StrToIntDef(A8(E, 'text:level'), 0);
+      Lvl := StrToIntDef(AttrUtf8(E, 'text:level'), 0);
       if (Lvl >= 1) and (Lvl <= MaxListLevel) then
       begin
         if E.NodeName = 'text:list-level-style-number' then
         begin
-          Fmt := A8(E, 'style:num-format');
+          Fmt := AttrUtf8(E, 'style:num-format');
           if Fmt = '' then
             Kind := 'x'
           else
           begin
-            Kind := 'n' + IntToStr(Max(1, StrToIntDef(A8(E, 'text:start-value'), 1)));
+            Kind := 'n' + IntToStr(Max(1, StrToIntDef(AttrUtf8(E, 'text:start-value'), 1)));
             if (Lvl = 1) and (Fmt = 'I') then
               IsOutline := True;
-            if StrToIntDef(A8(E, 'text:display-levels'), 1) > 1 then
+            if StrToIntDef(AttrUtf8(E, 'text:display-levels'), 1) > 1 then
               IsLegal := True;
           end;
         end
@@ -2616,8 +2584,8 @@ begin
         ReadStyleElements(E)
       else if E.NodeName = 'style:font-face' then
       begin
-        if HasA(E, 'svg:font-family') then
-          FFonts.Values[A8(E, 'style:name')] := A8(E, 'svg:font-family');
+        if HasAttr(E, 'svg:font-family') then
+          FFonts.Values[AttrUtf8(E, 'style:name')] := AttrUtf8(E, 'svg:font-family');
       end
       else if E.NodeName = 'text:list-style' then
         ReadListStyle(E)
@@ -2625,19 +2593,19 @@ begin
       begin
         { How the notes are numbered; without a format, as LibreOffice
           numbers them (1 and i). }
-        if HasA(E, 'style:num-format') then
+        if HasAttr(E, 'style:num-format') then
         begin
-          if A8(E, 'text:note-class') = 'endnote' then
-            FDoc.EndnoteStyle := OdfStyleOf(A8(E, 'style:num-format'))
+          if AttrUtf8(E, 'text:note-class') = 'endnote' then
+            FDoc.EndnoteStyle := OdfStyleOf(AttrUtf8(E, 'style:num-format'))
           else
-            FDoc.FootnoteStyle := OdfStyleOf(A8(E, 'style:num-format'));
+            FDoc.FootnoteStyle := OdfStyleOf(AttrUtf8(E, 'style:num-format'));
         end;
       end
       else if E.NodeName = 'style:style' then
         ReadStyle(E)
       else if E.NodeName = 'style:default-style' then
       begin
-        if A8(E, 'style:family') = 'paragraph' then
+        if AttrUtf8(E, 'style:family') = 'paragraph' then
         begin
           D := E.FirstChild;
           while D <> nil do
@@ -2658,12 +2626,12 @@ begin
           if (D.NodeType = ELEMENT_NODE) and (D.NodeName = 'style:page-layout-properties') then
           begin
             PE := TDOMElement(D);
-            if ParseLength(A8(PE, 'fo:page-width'), V) then Setup.Width := V;
-            if ParseLength(A8(PE, 'fo:page-height'), V) then Setup.Height := V;
-            if ParseLength(A8(PE, 'fo:margin-left'), V) then Setup.MarginLeft := V;
-            if ParseLength(A8(PE, 'fo:margin-right'), V) then Setup.MarginRight := V;
-            if ParseLength(A8(PE, 'fo:margin-top'), V) then Setup.MarginTop := V;
-            if ParseLength(A8(PE, 'fo:margin-bottom'), V) then Setup.MarginBottom := V;
+            if ParseLength(AttrUtf8(PE, 'fo:page-width'), V) then Setup.Width := V;
+            if ParseLength(AttrUtf8(PE, 'fo:page-height'), V) then Setup.Height := V;
+            if ParseLength(AttrUtf8(PE, 'fo:margin-left'), V) then Setup.MarginLeft := V;
+            if ParseLength(AttrUtf8(PE, 'fo:margin-right'), V) then Setup.MarginRight := V;
+            if ParseLength(AttrUtf8(PE, 'fo:margin-top'), V) then Setup.MarginTop := V;
+            if ParseLength(AttrUtf8(PE, 'fo:margin-bottom'), V) then Setup.MarginBottom := V;
           end;
           D := D.NextSibling;
         end;
@@ -2671,23 +2639,23 @@ begin
           Setup := LetterPage;
         SetLength(FLayoutSetups, Length(FLayoutSetups) + 1);
         FLayoutSetups[High(FLayoutSetups)] := Setup;
-        Idx := FLayouts.IndexOf(A8(E, 'style:name'));
+        Idx := FLayouts.IndexOf(AttrUtf8(E, 'style:name'));
         if Idx < 0 then
-          FLayouts.AddObject(A8(E, 'style:name'), TObject(PtrInt(High(FLayoutSetups))))
+          FLayouts.AddObject(AttrUtf8(E, 'style:name'), TObject(PtrInt(High(FLayoutSetups))))
         else
           FLayouts.Objects[Idx] := TObject(PtrInt(High(FLayoutSetups)));
       end
       else if E.NodeName = 'style:master-page' then
       begin
-        FMasters.Values[A8(E, 'style:name')] := A8(E, 'style:page-layout-name');
+        FMasters.Values[AttrUtf8(E, 'style:name')] := AttrUtf8(E, 'style:page-layout-name');
         SetLength(FMasterEls, Length(FMasterEls) + 1);
         with FMasterEls[High(FMasterEls)] do
         begin
-          Name := A8(E, 'style:name');
+          Name := AttrUtf8(E, 'style:name');
           D := E.FirstChild;
           while D <> nil do
           begin
-            if (D.NodeType = ELEMENT_NODE) and (A8(TDOMElement(D), 'style:display') <> 'false') then
+            if (D.NodeType = ELEMENT_NODE) and (AttrUtf8(TDOMElement(D), 'style:display') <> 'false') then
             begin
               if D.NodeName = 'style:header' then
                 Header := TDOMElement(D)
@@ -2706,8 +2674,8 @@ begin
           end;
         end;
         if FFirstMaster = '' then
-          FFirstMaster := A8(E, 'style:name');
-        if (A8(E, 'style:name') = 'Standard') then
+          FFirstMaster := AttrUtf8(E, 'style:name');
+        if (AttrUtf8(E, 'style:name') = 'Standard') then
           FFirstMaster := 'Standard';
       end;
     end;
@@ -2833,7 +2801,7 @@ begin
     begin
       Img := TDOMElement(C);
       Data := nil;
-      Href := A8(Img, 'xlink:href');
+      Href := AttrUtf8(Img, 'xlink:href');
       if Copy(Href, 1, 2) = './' then
         Delete(Href, 1, 2);
       if (Href <> '') and (Pos(':', Href) = 0) and (Href[1] <> '/') and FParts.Has(Href) then
@@ -2873,14 +2841,14 @@ begin
   end;
   if APic.Image = nil then
     Exit;
-  if not (ParseLength(A8(E, 'svg:width'), W) and (W > 0)) then
+  if not (ParseLength(AttrUtf8(E, 'svg:width'), W) and (W > 0)) then
   begin
     W := 0;
-    if ParseLength(A8(E, 'svg:height'), H) and (H > 0) then
+    if ParseLength(AttrUtf8(E, 'svg:height'), H) and (H > 0) then
       W := H * APic.Image.PixelWidth / APic.Image.PixelHeight;
   end;
   APic.Width := W;
-  Anchor := A8(E, 'text:anchor-type');
+  Anchor := AttrUtf8(E, 'text:anchor-type');
   if Anchor = 'as-char' then
     Exit(True);
   Props := TStringList.Create;
@@ -2888,7 +2856,7 @@ begin
     Tabs := EmptyTabSet;
     HasTabs := False;
     Master := '';
-    MergeStyle('graphic', A8(E, 'draw:style-name'), Props, Tabs, HasTabs, Master, 0);
+    MergeStyle('graphic', AttrUtf8(E, 'draw:style-name'), Props, Tabs, HasTabs, Master, 0);
     Wrap := Props.Values['style:wrap'];
     HP := Props.Values['style:horizontal-pos'];
     VP := Props.Values['style:vertical-pos'];
@@ -2911,7 +2879,7 @@ begin
       APic.Place := FloatPlacement(ihLeft)
     else if (HP = 'right') or (HP = 'outside') then
       APic.Place := FloatPlacement(ihRight)
-    else if ((HP = 'from-left') or (HP = '')) and ParseLength(A8(E, 'svg:x'), X) and
+    else if ((HP = 'from-left') or (HP = '')) and ParseLength(AttrUtf8(E, 'svg:x'), X) and
       (X + W / 2 > TextW / 2) then
       APic.Place := FloatPlacement(ihRight)
     else
@@ -2931,7 +2899,7 @@ begin
     APic.Place.HPos := ihRight
   else if (HP = 'from-left') or (HP = '') then
   begin
-    if ParseLength(A8(E, 'svg:x'), X) then
+    if ParseLength(AttrUtf8(E, 'svg:x'), X) then
     begin
       if (HRel = '') or (HRel = 'page') or (HRel = 'page-start-margin') then
         X := X - Setup.MarginLeft;
@@ -2945,7 +2913,7 @@ begin
   else if ((VP = 'from-top') or (VP = '')) and
     ((VRel = '') or (VRel = 'page') or (VRel = 'page-content')) then
   begin
-    if ParseLength(A8(E, 'svg:y'), Y) then
+    if ParseLength(AttrUtf8(E, 'svg:y'), Y) then
     begin
       if VRel <> 'page-content' then
         Y := Y - Setup.MarginTop;
@@ -3025,7 +2993,7 @@ begin
           Name := string(UTF8Encode(E.NodeName));
           if Name = 'text:s' then
           begin
-            N := StrToIntDef(A8(E, 'text:c'), 1);
+            N := StrToIntDef(AttrUtf8(E, 'text:c'), 1);
             if N < 1 then N := 1;
             if N > 10000 then N := 10000;
             Spaces := '';
@@ -3091,19 +3059,19 @@ begin
             try
               Merged.CaseSensitive := True;
               Merged.Assign(AProps);
-              if (Name = 'text:span') and HasA(E, 'text:style-name') then
+              if (Name = 'text:span') and HasAttr(E, 'text:style-name') then
               begin
                 HT := False;
                 T := EmptyTabSet;
                 M := '';
-                MergeStyle('text', A8(E, 'text:style-name'), Merged, T, HT, M, 0);
+                MergeStyle('text', AttrUtf8(E, 'text:style-name'), Merged, T, HT, M, 0);
               end
-              else if (Name = 'text:a') and HasA(E, 'text:style-name') then
+              else if (Name = 'text:a') and HasAttr(E, 'text:style-name') then
               begin
                 HT := False;
                 T := EmptyTabSet;
                 M := '';
-                MergeStyle('text', A8(E, 'text:style-name'), Merged, T, HT, M, 0);
+                MergeStyle('text', AttrUtf8(E, 'text:style-name'), Merged, T, HT, M, 0);
               end;
               CollectInline(E, Merged);
             finally
@@ -3442,8 +3410,8 @@ begin
     Tabs := EmptyTabSet;
     HasTabs := False;
     Master := '';
-    StyleName := A8(El, 'text:style-name');
-    FParaStyle := ImportedStyle(StyleName, StrToIntDef(A8(El, 'text:outline-level'), 0));
+    StyleName := AttrUtf8(El, 'text:style-name');
+    FParaStyle := ImportedStyle(StyleName, StrToIntDef(AttrUtf8(El, 'text:outline-level'), 0));
     for I := 0 to High(FRuns) do
     begin
       FreeAndNil(FRuns[I].Props);
@@ -3692,7 +3660,7 @@ begin
       begin
         { A section's columns hold for the paragraphs inside it. }
         SavedCols := FWantCols;
-        Sect := FindStyle('section', A8(E, 'text:style-name'));
+        Sect := FindStyle('section', AttrUtf8(E, 'text:style-name'));
         if Sect <> nil then
           FWantCols := Sect.Cols
         else
@@ -3705,11 +3673,11 @@ begin
         { A nested list without a style of its own uses the outer one's.  A
           list restarts the numbering unless it continues an earlier one. }
         N := Length(FListStack);
-        Style := A8(E, 'text:style-name');
+        Style := AttrUtf8(E, 'text:style-name');
         if (Style = '') and (N > 0) then
           Style := FListStack[N - 1];
-        if (N = 0) and (A8(E, 'text:continue-numbering') <> 'true') and
-          not HasA(E, 'text:continue-list') then
+        if (N = 0) and (AttrUtf8(E, 'text:continue-numbering') <> 'true') and
+          not HasAttr(E, 'text:continue-list') then
           for I := 1 to MaxListLevel do
             FListCounts[I] := 0;
         SetLength(FListStack, N + 1);
@@ -3723,7 +3691,7 @@ begin
           holding only a nested list gets none. }
         FItemPending := True;
         FItemHeader := Name = 'text:list-header';
-        FItemStartValue := StrToIntDef(A8(E, 'text:start-value'), 0);
+        FItemStartValue := StrToIntDef(AttrUtf8(E, 'text:start-value'), 0);
         { An item that holds only a nested list has no number to show, but
           starts its level when that has no count yet, as LibreOffice
           counts. }
@@ -3843,8 +3811,8 @@ var
         N := string(UTF8Encode(E.NodeName));
         if N = 'table:table-column' then
         begin
-          Rep := StrToIntDef(A8(E, 'table:number-columns-repeated'), 1);
-          St := FindStyle('table-column', A8(E, 'table:style-name'));
+          Rep := StrToIntDef(AttrUtf8(E, 'table:number-columns-repeated'), 1);
+          St := FindStyle('table-column', AttrUtf8(E, 'table:style-name'));
           W := 0;
           if (St = nil) or not ParseLength(St.Props.Values['style:column-width'], W) then
             W := 0;
@@ -3856,7 +3824,7 @@ var
         end
         else if N = 'table:table-row' then
         begin
-          Rep := Max(1, Min(StrToIntDef(A8(E, 'table:number-rows-repeated'), 1), 1000));
+          Rep := Max(1, Min(StrToIntDef(AttrUtf8(E, 'table:number-rows-repeated'), 1), 1000));
           for J := 1 to Rep do
           begin
             SetLength(Rows, Length(Rows) + 1);
@@ -3870,11 +3838,11 @@ var
                 Q := Length(Rows[High(Rows)]);
                 SetLength(Rows[High(Rows)], Q + 1);
                 Rows[High(Rows)][Q].El := TDOMElement(Cc);
-                Rows[High(Rows)][Q].Sides := CellSidesOf(A8(TDOMElement(Cc), 'table:style-name'));
+                Rows[High(Rows)][Q].Sides := CellSidesOf(AttrUtf8(TDOMElement(Cc), 'table:style-name'));
                 { The columns a cell spans: no line between them. }
                 Rows[High(Rows)][Q].Joined := (Cc.NodeName = 'table:covered-table-cell') and (Span > 0);
                 if Cc.NodeName = 'table:table-cell' then
-                  Span := StrToIntDef(A8(TDOMElement(Cc), 'table:number-columns-spanned'), 1) - 1
+                  Span := StrToIntDef(AttrUtf8(TDOMElement(Cc), 'table:number-columns-spanned'), 1) - 1
                 else if Span > 0 then
                   Dec(Span);
               end;
@@ -4021,7 +3989,7 @@ begin
   begin
     if C.NodeType = ELEMENT_NODE then
     begin
-      if (C.NodeName = 'config:config-item') and (A8(TDOMElement(C), 'config:name') = AName) then
+      if (C.NodeName = 'config:config-item') and (AttrUtf8(TDOMElement(C), 'config:name') = AName) then
         Exit(Trim(string(UTF8Encode(C.TextContent))));
       Result := ConfigItem(C, AName, #0);
       if Result <> #0 then
@@ -4150,8 +4118,8 @@ begin
   Num := nil;
   Ok := True;
   Scan(Par);
-  if not Ok or (Num = nil) or (A8(TDOMElement(Num), 'text:select-page') = 'previous') or
-    (A8(TDOMElement(Num), 'text:select-page') = 'next') then
+  if not Ok or (Num = nil) or (AttrUtf8(TDOMElement(Num), 'text:select-page') = 'previous') or
+    (AttrUtf8(TDOMElement(Num), 'text:select-page') = 'next') then
     Exit;
   Props := TStringList.Create;
   try
@@ -4160,7 +4128,7 @@ begin
     Tabs := EmptyTabSet;
     HasTabs := False;
     Master := '';
-    MergeStyle('paragraph', A8(TDOMElement(Par), 'text:style-name'), Props, Tabs, HasTabs, Master, 0);
+    MergeStyle('paragraph', AttrUtf8(TDOMElement(Par), 'text:style-name'), Props, Tabs, HasTabs, Master, 0);
     S := Props.Values['fo:text-align'];
     if S = 'center' then
       AAlign := 1
@@ -4169,7 +4137,7 @@ begin
   finally
     Props.Free;
   end;
-  S := A8(TDOMElement(Num), 'style:num-format');
+  S := AttrUtf8(TDOMElement(Num), 'style:num-format');
   if S = 'i' then AStyle := psLowerRoman
   else if S = 'I' then AStyle := psUpperRoman
   else if S = 'a' then AStyle := psLowerLetter
