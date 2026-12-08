@@ -1119,6 +1119,9 @@ to look:
 * **Moving text by dragging it.**  Dragging only ever selects; to move
   text, cut and paste it.  Drag-and-drop makes it too easy to move a
   passage by accident, sometimes without noticing.
+* **Icons in menus.**  Menus show words, keyboard shortcuts and check
+  marks.  Many commands have no picture that would say what they do, and
+  the desktops themselves have moved away from menu icons.
 
 ## License
 
