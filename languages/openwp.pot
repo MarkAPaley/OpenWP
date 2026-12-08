@@ -322,6 +322,100 @@ msgstr ""
 msgid "Horizontal &line"
 msgstr ""
 
+#: uistrings.rsmenucustomline
+msgid "C&ustom line..."
+msgstr ""
+
+#: uistrings.rslinetitle
+msgid "Horizontal Line"
+msgstr ""
+
+#: uistrings.rslineposition
+msgid "&Position:"
+msgstr ""
+
+#: uistrings.rslinealignfull
+msgid "Full (margin to margin)"
+msgstr ""
+
+#: uistrings.rslinealignleft
+msgctxt "uistrings.rslinealignleft"
+msgid "Left"
+msgstr ""
+
+#: uistrings.rslinealignright
+msgctxt "uistrings.rslinealignright"
+msgid "Right"
+msgstr ""
+
+#: uistrings.rslinealigncenter
+msgid "Centred"
+msgstr ""
+
+#: uistrings.rslinealignset
+msgid "Set position"
+msgstr ""
+
+#: uistrings.rslinesetposition
+msgid "From the left &edge of the page:"
+msgstr ""
+
+#: uistrings.rslinelength
+msgid "&Length:"
+msgstr ""
+
+#: uistrings.rslinestyle
+msgid "Line &style:"
+msgstr ""
+
+#: uistrings.rslinestylesingle
+msgid "Single"
+msgstr ""
+
+#: uistrings.rslinestyledouble
+msgid "Double"
+msgstr ""
+
+#: uistrings.rslinestyledashed
+msgid "Dashed"
+msgstr ""
+
+#: uistrings.rslinestyledotted
+msgid "Dotted"
+msgstr ""
+
+#: uistrings.rslinestylethick
+msgid "Thick"
+msgstr ""
+
+#: uistrings.rslinestyleextrathick
+msgid "Extra thick"
+msgstr ""
+
+#: uistrings.rslinestylethickthin
+msgid "Thick and thin"
+msgstr ""
+
+#: uistrings.rslinestylethinthick
+msgid "Thin and thick"
+msgstr ""
+
+#: uistrings.rslinethickness
+msgid "&Thickness:"
+msgstr ""
+
+#: uistrings.rslinespaceabove
+msgid "Space &above:"
+msgstr ""
+
+#: uistrings.rslinespacebelow
+msgid "Space &below:"
+msgstr ""
+
+#: uistrings.rslinehelp
+msgid "Inches (0.5), or with a unit: 36pt, 1.27cm, 12.7mm.  Leave a box empty for the automatic value: as long as the room between the indents, the style's own thickness, and half a line of room under text."
+msgstr ""
+
 #: uistrings.rsmenudate
 msgid "&Date (as text)"
 msgstr ""
@@ -1977,10 +2071,6 @@ msgstr ""
 
 #: uistrings.rspagebreaknothing
 msgid "A page break has nothing to change. Delete it to remove the break."
-msgstr ""
-
-#: uistrings.rshorzlinenothing
-msgid "A horizontal line has nothing to change. Delete it to remove the line."
 msgstr ""
 
 #: uistrings.rscolumnbreaknothing

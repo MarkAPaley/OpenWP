@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, SpecialCharDialog, AboutDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, UILanguageDialog, OpenDocuments, StatusLine, ScreenFontsDialog, DialogFit, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, SpecialCharDialog, AboutDialog, LineDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, UILanguageDialog, OpenDocuments, StatusLine, ScreenFontsDialog, DialogFit, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage;
 
 type
   TMainForm = class(TForm)
@@ -219,6 +219,7 @@ type
     procedure ZoomChanged(Sender: TObject);
     procedure DoPageBreak(Sender: TObject);
     procedure DoHorizontalLine(Sender: TObject);
+    procedure DoCustomLine(Sender: TObject);
     procedure DoColumnBreak(Sender: TObject);
     procedure DoColumns(Sender: TObject);
     function AskColumns(var ADef: TColumnDef): Boolean;
@@ -819,6 +820,7 @@ begin
   AddItem(M, '-', nil);
   AddItem(M, rsMenuColumnBreak, @DoColumnBreak, VK_RETURN, [ssCtrl, ssShift]);
   AddItem(M, rsMenuHorzLine, @DoHorizontalLine, VK_F11, [ssCtrl]);
+  AddItem(M, rsMenuCustomLine, @DoCustomLine);
   AddItem(M, '-', nil);
   AddItem(M, rsMenuDate, @DoInsertDate, VK_D, [ssCtrl]);
   AddItem(M, '-', nil);
@@ -3117,7 +3119,18 @@ end;
 { Insert > Horizontal line (Ctrl+F11, as in WordPerfect). }
 procedure TMainForm.DoHorizontalLine(Sender: TObject);
 begin
-  FEditor.InsertHorizontalLine;
+  FEditor.InsertHorizontalLine(DefaultLineOptions);
+end;
+
+{ Insert > Custom line: the Horizontal Line dialog first, as WordPerfect's
+  Graphics > Custom Line. }
+procedure TMainForm.DoCustomLine(Sender: TObject);
+var
+  O: THorzLineOptions;
+begin
+  O := DefaultLineOptions;
+  if AskHorzLine(O) then
+    FEditor.InsertHorizontalLine(O);
 end;
 
 { Asks for newspaper columns: how many (1 for none), the gap between them
@@ -3929,6 +3942,7 @@ var
   PnParts: TSuppressSet;
   LLevel, LStart: Integer;
   LScheme: TNumberScheme;
+  LineOpt: THorzLineOptions;
 begin
   E := FDoc.Paragraphs[AParagraph][AElement];
   NewCode := nil;
@@ -4049,6 +4063,12 @@ begin
       EditHeaderFooterAt(AParagraph, AElement);
     ikFootnote:
       EditFootnoteAt(AParagraph, AElement);
+    ikHorzLine:
+      begin
+        LineOpt := THorzLineElement(E).Options;
+        if AskHorzLine(LineOpt) then
+          NewCode := THorzLineElement.Create(LineOpt);
+      end;
     ikEndnotePlace:
       case MessageDlg(AppName, rsEndnoteRestart, mtConfirmation, [mbYes, mbNo, mbCancel], 0) of
         mrYes: NewCode := TEndnotePlaceElement.Create(True);
@@ -4087,8 +4107,7 @@ begin
       ShowMessage(rsPageBreakNothing)
     else if E.Kind = ikColumnBreak then
       ShowMessage(rsColumnBreakNothing)
-    else if E.Kind = ikHorzLine then
-      ShowMessage(rsHorzLineNothing)
+
     else
       ShowMessage(rsNewerCode);
   end;

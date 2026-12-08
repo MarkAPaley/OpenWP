@@ -1323,7 +1323,8 @@ begin
     ikPageBreak: Result := True;
     ikColumns: Result := ColumnDefEquals(TColumnsElement(A).Def, TColumnsElement(B).Def);
     ikColumnBreak: Result := True;
-    ikHorzLine: Result := True;
+    ikHorzLine: Result := LineOptionsEqual(THorzLineElement(A).Options,
+      THorzLineElement(B).Options);
     ikEndnotePlace: Result := TEndnotePlaceElement(A).Restart = TEndnotePlaceElement(B).Restart;
     ikTableDef: Result := TableDefEquals(TTableDefElement(A).Def, TTableDefElement(B).Def);
     ikTableRow, ikTableOff: Result := True;

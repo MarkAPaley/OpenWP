@@ -34,6 +34,7 @@ type
     procedure Wp6IndentsTabSetsAndHangingIndent;
     procedure Wp6HeadersAndFootnotes;
     procedure Wp6NewspaperColumns;
+    procedure Wp6GraphicsRules;
     procedure HeadersFootersAndFootnotesSurvive;
     procedure ReadsHandBuiltWp5Notes;
     procedure SuppressCodesSurvive;
@@ -1070,6 +1071,82 @@ begin
     C := TPageNumberingElement(FindKind(D.Paragraphs[0], ikPageNumbering));
     AssertTrue('suppress code', (C <> nil) and (C.Action = pnaSuppress));
     AssertTrue('its parts', C.Suppress = [spHeaderB, spFooterA]);
+  finally
+    D.Free;
+  end;
+end;
+
+{ Graphics rules (Box group, subgroup 3): a full-width one in an empty
+  paragraph, a centred 3" thick one with spacing, and a line set 2" from
+  the page's edge; a vertical rule is not read. }
+procedure TWpdTests.Wp6GraphicsRules;
+
+  function Rule(AFlags, AHFlags, AHPos, AThick, ALen, ATop, ABottom: Integer): TBytes;
+  begin
+    Result := nil;
+    SetLength(Result, 14);                 { the 14 reserved bytes }
+    FillChar(Result[0], 14, 0);
+    PutW(Result, 18);                      { size of the positioning area }
+    Put(Result, [AFlags, AHFlags]);
+    PutW(Result, AHPos);
+    Put(Result, [0, 2]);                   { column; vertically on the baseline }
+    PutW(Result, 0);
+    PutW(Result, AThick);
+    PutW(Result, ALen);
+    PutW(Result, ATop);
+    PutW(Result, ABottom);
+    PutW(Result, 9);                       { line definition: color use flag, colour }
+    Put(Result, [0, 0, 0, 0, 0]);
+  end;
+
+var
+  Body: TBytes;
+  D: TDocument;
+  O: THorzLineOptions;
+  E: TInlineElement;
+begin
+  Body := nil;
+  PutStr(Body, 'Above');
+  Put(Body, [$CC]);
+  { full, against the margins, the usual thin line, no spacing }
+  PutVar(Body, $DF, 3, [1, 2], Rule(0, 1 or (3 shl 2), 0, 16, 7800, 0, 0));
+  Put(Body, [$CC]);
+  { centred, 3" long, 0.05" (3.6pt) thick, 0.1" above and below }
+  PutVar(Body, $DF, 3, [1, 2], Rule(2, 1 or (2 shl 2), 0, 60, 3600, 120, 120));
+  Put(Body, [$CC]);
+  { set 2" from the page's left edge, 1" long }
+  PutVar(Body, $DF, 3, [1, 2], Rule(0, 0, 2400, 16, 1200, 0, 0));
+  Put(Body, [$CC]);
+  { vertical: left out }
+  PutVar(Body, $DF, 3, [1, 2], Rule(1, 1, 0, 16, 1200, 0, 0));
+  PutStr(Body, 'End');
+  D := LoadBytes(Wp6File('Times New Roman Regular', 600, Body));
+  try
+    AssertU('Above', D.Paragraphs[0].PlainText);
+    E := FindKind(D.Paragraphs[1], ikHorzLine);
+    AssertTrue('a full line', E <> nil);
+    O := THorzLineElement(E).Options;
+    AssertTrue('full', O.Align = laFull);
+    AssertTrue('single', O.Style = lnSingle);
+    AssertEquals('its own thickness', 0, O.Thickness, 1e-9);
+    AssertTrue('automatic spacing', O.SpaceAbove < 0);
+    E := FindKind(D.Paragraphs[2], ikHorzLine);
+    AssertTrue('a centred line', E <> nil);
+    O := THorzLineElement(E).Options;
+    AssertTrue('centred', O.Align = laCenter);
+    AssertEquals('3" long', 216, O.Length, 1e-6);
+    AssertTrue('thick', O.Style = lnThick);
+    AssertEquals('3.6pt thick', 3.6, O.Thickness, 1e-6);
+    AssertEquals('space above', 7.2, O.SpaceAbove, 1e-6);
+    AssertEquals('space below', 7.2, O.SpaceBelow, 1e-6);
+    E := FindKind(D.Paragraphs[3], ikHorzLine);
+    AssertTrue('a line set from the edge', E <> nil);
+    O := THorzLineElement(E).Options;
+    AssertTrue('set', O.Align = laSet);
+    AssertEquals('2" from the edge', 144, O.Position, 1e-6);
+    AssertEquals('1" long', 72, O.Length, 1e-6);
+    AssertTrue('the vertical rule is left out', FindKind(D.Paragraphs[4], ikHorzLine) = nil);
+    AssertU('End', D.Paragraphs[4].PlainText);
   finally
     D.Free;
   end;

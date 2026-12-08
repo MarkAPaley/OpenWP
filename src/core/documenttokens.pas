@@ -295,16 +295,48 @@ type
     function CodeLabel: UnicodeString; override;
   end;
 
-  { A horizontal line under its paragraph, from the left indent to the right
+  { Where a horizontal line goes across, after WordPerfect: the whole width
+    between the paragraph's indents, against the left or right indent, in
+    the middle, or from a set distance from the left edge of the page. }
+  TLineAlign = (laFull, laLeft, laRight, laCenter, laSet);
+
+  { WordPerfect's line styles.  Thick and extra thick are single lines of
+    those weights; thick-thin and thin-thick are a thick and a thin line
+    together, the thick one above or below. }
+  TLineStyle = (lnSingle, lnDouble, lnDashed, lnDotted, lnThick, lnExtraThick,
+    lnThickThin, lnThinThick);
+
+  { The options of a horizontal line, in points.  Length 0: as long as the
+    room between the indents.  Thickness 0: the style's own.  SpaceAbove and
+    SpaceBelow below 0: automatic (see THorzLineElement). }
+  THorzLineOptions = record
+    Align: TLineAlign;
+    Position: Double;              { laSet: from the left edge of the page }
+    Length: Double;
+    Thickness: Double;
+    Style: TLineStyle;
+    SpaceAbove, SpaceBelow: Double;
+  end;
+
+  { A horizontal line under its paragraph, after WordPerfect's Graphics >
+    Horizontal Line.  By default it goes from the left indent to the right
     one (margin to margin unless the paragraph is indented; the width of the
     column or table cell it is in).  In a paragraph with no text the line
     runs through the middle of its empty line, so a line on its own is an
-    empty paragraph holding this code.  It carries no formatting state. }
+    empty paragraph holding this code; under text it takes half a line of
+    room.  Set spacing replaces that room: the line's thickness with the
+    space above and below it, under the text or in place of the empty line.
+    It carries no formatting state. }
   THorzLineElement = class(TInlineElement)
+  private
+    FOptions: THorzLineOptions;
   public
+    constructor Create; overload;
+    constructor Create(const AOptions: THorzLineOptions); overload;
     function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    property Options: THorzLineOptions read FOptions write FOptions;
   end;
 
   { Newspaper columns from the paragraph on, after WordPerfect's [Col Def]:
@@ -701,6 +733,12 @@ function TryParseTabSet(const AText: UnicodeString; AInches: Boolean;
 { Parses "12pt", "10.5pt", "150%" (surrounding spaces allowed; a bare number
   is taken as points).  Returns False for anything else or for sizes <= 0. }
 function TryParseFontSize(const AText: UnicodeString; out S: TFontSize): Boolean;
+
+{ A plain line: full width, single, automatic spacing. }
+function DefaultLineOptions: THorzLineOptions;
+function LineOptionsEqual(const A, B: THorzLineOptions): Boolean;
+{ The thickness a line of AStyle has when none is set, in points. }
+function StyleThickness(AStyle: TLineStyle): Double;
 
 { Parses a length such as 0.5, 0.5", 0.5in, 36pt, 1.27cm or 12.7mm and
   returns it in points.  A number without a unit is in inches; negative values
@@ -1656,6 +1694,50 @@ end;
 
 { THorzLineElement }
 
+function DefaultLineOptions: THorzLineOptions;
+begin
+  Result.Align := laFull;
+  Result.Position := 0;
+  Result.Length := 0;
+  Result.Thickness := 0;
+  Result.Style := lnSingle;
+  Result.SpaceAbove := -1;
+  Result.SpaceBelow := -1;
+end;
+
+function LineOptionsEqual(const A, B: THorzLineOptions): Boolean;
+begin
+  Result := (A.Align = B.Align) and (A.Style = B.Style) and
+    (Abs(A.Position - B.Position) < 1e-6) and (Abs(A.Length - B.Length) < 1e-6) and
+    (Abs(A.Thickness - B.Thickness) < 1e-6) and
+    (Abs(A.SpaceAbove - B.SpaceAbove) < 1e-6) and (Abs(A.SpaceBelow - B.SpaceBelow) < 1e-6);
+end;
+
+function StyleThickness(AStyle: TLineStyle): Double;
+begin
+  { WordPerfect's single line is 0.013" (about 0.9pt); the others after it. }
+  case AStyle of
+    lnDouble: Result := 3.0;          { two single lines, 1.2pt apart }
+    lnThick: Result := 3.0;
+    lnExtraThick: Result := 6.0;
+    lnThickThin, lnThinThick: Result := 5.0;
+  else
+    Result := 0.9;                    { single, dashed, dotted }
+  end;
+end;
+
+constructor THorzLineElement.Create;
+begin
+  inherited Create;
+  FOptions := DefaultLineOptions;
+end;
+
+constructor THorzLineElement.Create(const AOptions: THorzLineOptions);
+begin
+  inherited Create;
+  FOptions := AOptions;
+end;
+
 function THorzLineElement.Kind: TInlineKind;
 begin
   Result := ikHorzLine;
@@ -1663,13 +1745,48 @@ end;
 
 function THorzLineElement.Clone: TInlineElement;
 begin
-  Result := THorzLineElement.Create;
+  Result := THorzLineElement.Create(FOptions);
   Result.ID := ID;
 end;
 
 function THorzLineElement.CodeLabel: UnicodeString;
+const
+  AlignName: array[TLineAlign] of UnicodeString = ('', 'LEFT', 'RIGHT', 'CENTRED', 'SET ');
+  StyleName: array[TLineStyle] of UnicodeString = ('', 'DOUBLE', 'DASHED', 'DOTTED',
+    'THICK', 'EXTRA THICK', 'THICK-THIN', 'THIN-THICK');
+var
+  Parts: array of UnicodeString;
+
+  procedure Add(const S: UnicodeString);
+  begin
+    SetLength(Parts, Length(Parts) + 1);
+    Parts[High(Parts)] := S;
+  end;
+
+var
+  I: Integer;
 begin
+  Parts := nil;
+  if FOptions.Align = laSet then
+    Add(AlignName[laSet] + FormatNumber(FOptions.Position) + 'pt')
+  else if FOptions.Align <> laFull then
+    Add(AlignName[FOptions.Align]);
+  if FOptions.Length > 0 then
+    Add(FormatNumber(FOptions.Length) + 'pt LONG');
+  if FOptions.Style <> lnSingle then
+    Add(StyleName[FOptions.Style]);
+  if FOptions.Thickness > 0 then
+    Add(FormatNumber(FOptions.Thickness) + 'pt THICK');
+  if FOptions.SpaceAbove >= 0 then
+    Add('ABOVE ' + FormatNumber(FOptions.SpaceAbove) + 'pt');
+  if FOptions.SpaceBelow >= 0 then
+    Add('BELOW ' + FormatNumber(FOptions.SpaceBelow) + 'pt');
   Result := 'HORIZONTAL LINE';
+  for I := 0 to High(Parts) do
+    if I = 0 then
+      Result := Result + ': ' + Parts[I]
+    else
+      Result := Result + ', ' + Parts[I];
 end;
 
 { Columns }

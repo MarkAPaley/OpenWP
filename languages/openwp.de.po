@@ -323,6 +323,100 @@ msgstr "&Spaltenumbruch"
 msgid "Horizontal &line"
 msgstr "Horizontale &Linie"
 
+#: uistrings.rsmenucustomline
+msgid "C&ustom line..."
+msgstr "Benutzerdefinierte Li&nie..."
+
+#: uistrings.rslinetitle
+msgid "Horizontal Line"
+msgstr "Horizontale Linie"
+
+#: uistrings.rslineposition
+msgid "&Position:"
+msgstr "&Position:"
+
+#: uistrings.rslinealignfull
+msgid "Full (margin to margin)"
+msgstr "Ganze Breite (Rand zu Rand)"
+
+#: uistrings.rslinealignleft
+msgctxt "uistrings.rslinealignleft"
+msgid "Left"
+msgstr "Links"
+
+#: uistrings.rslinealignright
+msgctxt "uistrings.rslinealignright"
+msgid "Right"
+msgstr "Rechts"
+
+#: uistrings.rslinealigncenter
+msgid "Centred"
+msgstr "Zentriert"
+
+#: uistrings.rslinealignset
+msgid "Set position"
+msgstr "Feste Position"
+
+#: uistrings.rslinesetposition
+msgid "From the left &edge of the page:"
+msgstr "Ab dem linken Seiten&rand:"
+
+#: uistrings.rslinelength
+msgid "&Length:"
+msgstr "&Länge:"
+
+#: uistrings.rslinestyle
+msgid "Line &style:"
+msgstr "Linien&art:"
+
+#: uistrings.rslinestylesingle
+msgid "Single"
+msgstr "Einfach"
+
+#: uistrings.rslinestyledouble
+msgid "Double"
+msgstr "Doppelt"
+
+#: uistrings.rslinestyledashed
+msgid "Dashed"
+msgstr "Gestrichelt"
+
+#: uistrings.rslinestyledotted
+msgid "Dotted"
+msgstr "Gepunktet"
+
+#: uistrings.rslinestylethick
+msgid "Thick"
+msgstr "Dick"
+
+#: uistrings.rslinestyleextrathick
+msgid "Extra thick"
+msgstr "Extra dick"
+
+#: uistrings.rslinestylethickthin
+msgid "Thick and thin"
+msgstr "Dick und dünn"
+
+#: uistrings.rslinestylethinthick
+msgid "Thin and thick"
+msgstr "Dünn und dick"
+
+#: uistrings.rslinethickness
+msgid "&Thickness:"
+msgstr "&Stärke:"
+
+#: uistrings.rslinespaceabove
+msgid "Space &above:"
+msgstr "Abstand &oben:"
+
+#: uistrings.rslinespacebelow
+msgid "Space &below:"
+msgstr "Abstand &unten:"
+
+#: uistrings.rslinehelp
+msgid "Inches (0.5), or with a unit: 36pt, 1.27cm, 12.7mm.  Leave a box empty for the automatic value: as long as the room between the indents, the style's own thickness, and half a line of room under text."
+msgstr "Zoll (0.5) oder mit Einheit: 36pt, 1.27cm, 12.7mm.  Ein leeres Feld steht für den automatischen Wert: so lang wie der Raum zwischen den Einzügen, die eigene Stärke der Linienart und eine halbe Zeile Raum unter Text."
+
 #: uistrings.rsmenudate
 msgid "&Date (as text)"
 msgstr "&Datum (als Text)"
@@ -1990,10 +2084,6 @@ msgstr "Bei einem Seitenzahlcode gibt es nichts zu ändern. Löschen Sie ihn, um
 #: uistrings.rspagebreaknothing
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr "Bei einem Seitenumbruch gibt es nichts zu ändern. Löschen Sie ihn, um den Umbruch zu entfernen."
-
-#: uistrings.rshorzlinenothing
-msgid "A horizontal line has nothing to change. Delete it to remove the line."
-msgstr "Bei einer horizontalen Linie gibt es nichts zu ändern. Löschen Sie sie, um die Linie zu entfernen."
 
 #: uistrings.rscolumnbreaknothing
 msgid "A column break has nothing to change. Delete it to remove the break."

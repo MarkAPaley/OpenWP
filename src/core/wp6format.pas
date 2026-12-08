@@ -80,6 +80,7 @@ const
   GrpNote = $D7;
   GrpDisplayNumber = $DA;
   GrpStyle = $DD;
+  GrpBox = $DF;                 { subgroup 3: a graphics rule (line) }
   GrpTab = $E0;
 
   { Fixed-length groups. }
@@ -309,6 +310,7 @@ type
     procedure CloseParagraph;
     procedure CloseIfOpen;
     procedure PageBreak;
+    procedure GraphicsRule(ADataStart, AEnd: Integer);
     procedure ColumnBreak;
     procedure AddChar(ACode: Cardinal);
     procedure SaveTemp;
@@ -799,6 +801,72 @@ begin
   OpenParagraph;
   FDoc.AppendElement(FPar, TPageBreakElement.Create);
   CloseParagraph;
+end;
+
+{ A graphics rule (Box group, subgroup 3): a horizontal one becomes a
+  horizontal line code in the paragraph, with its alignment, length,
+  thickness and spacing.  A line set at a place down the page is put where
+  the code is.  Vertical rules are not read.  The data, after the 14
+  reserved bytes: the size of the positioning area, its general flags (bit
+  0: vertical; bit 1: thickness set by the user), the horizontal flags
+  (bits 0-1: 0 set from the page's left edge, 1 against the margins; bits
+  2-4: left, right, centred, full), the horizontal position, a column, the
+  vertical flags and position, then thickness, length and the spacing above
+  and below, all in WordPerfect units. }
+procedure TWp6Reader.GraphicsRule(ADataStart, AEnd: Integer);
+var
+  Q, GFlags, HFlags: Integer;
+  O: THorzLineOptions;
+  T: Double;
+
+  function Pts(AWpu: Integer): Double;
+  begin
+    Result := AWpu * 72 / WpuPerInch;
+  end;
+
+begin
+  Q := ADataStart + 14;
+  if Q + 18 > AEnd then
+    Exit;
+  GFlags := U8(Q + 2);
+  if (GFlags and 1) <> 0 then
+    Exit;                                { vertical }
+  HFlags := U8(Q + 3);
+  O := DefaultLineOptions;
+  if (HFlags and 3) = 0 then
+  begin
+    O.Align := laSet;
+    O.Position := Pts(U16(Q + 4));
+  end
+  else
+    case (HFlags shr 2) and 7 of
+      0: O.Align := laLeft;
+      1: O.Align := laRight;
+      2: O.Align := laCenter;
+    else
+      O.Align := laFull;
+    end;
+  T := Pts(U16(Q + 10));
+  if (T > 0) and (Abs(T - StyleThickness(lnSingle)) > 0.25) then
+  begin
+    if T >= 4.5 then
+      O.Style := lnExtraThick
+    else if T >= 2 then
+      O.Style := lnThick;
+    if Abs(T - StyleThickness(O.Style)) > 0.25 then
+      O.Thickness := T;
+  end;
+  if O.Align <> laFull then
+    O.Length := Pts(U16(Q + 12));
+  { No spacing at all keeps the automatic room. }
+  if (U16(Q + 14) <> 0) or (U16(Q + 16) <> 0) then
+  begin
+    O.SpaceAbove := Pts(U16(Q + 14));
+    O.SpaceBelow := Pts(U16(Q + 16));
+  end;
+  FlushText;
+  OpenParagraph;
+  FDoc.AppendElement(FPar, THorzLineElement.Create(O));
 end;
 
 { A hard end of column: a column break in newspaper columns; elsewhere (in
@@ -1789,6 +1857,7 @@ begin
               end;
             GrpStyle: StyleGroup(Sub, DS);
             GrpTab: TabGroup(Sub, DS, Size);
+            GrpBox: if Sub = 3 then GraphicsRule(DS, Next - 3);
           end;
         end;
       $F0 .. $FE:

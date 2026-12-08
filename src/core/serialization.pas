@@ -163,6 +163,62 @@ begin
   end;
 end;
 
+const
+  LineAlignNames: array[TLineAlign] of UnicodeString = ('full', 'left', 'right', 'center', 'set');
+  LineStyleNames: array[TLineStyle] of UnicodeString = ('single', 'double', 'dashed', 'dotted',
+    'thick', 'extrathick', 'thickthin', 'thinthick');
+
+{ The attributes of a horizontal line's options that differ from a plain
+  line's, each with a leading space. }
+function LineOptionsXml(const O: THorzLineOptions): UnicodeString;
+begin
+  Result := '';
+  if O.Align <> laFull then
+    Result := Result + ' align="' + LineAlignNames[O.Align] + '"';
+  if O.Align = laSet then
+    Result := Result + ' position="' + NumToStr(O.Position) + '"';
+  if O.Length > 0 then
+    Result := Result + ' length="' + NumToStr(O.Length) + '"';
+  if O.Thickness > 0 then
+    Result := Result + ' thickness="' + NumToStr(O.Thickness) + '"';
+  if O.Style <> lnSingle then
+    Result := Result + ' style="' + LineStyleNames[O.Style] + '"';
+  if O.SpaceAbove >= 0 then
+    Result := Result + ' above="' + NumToStr(O.SpaceAbove) + '"';
+  if O.SpaceBelow >= 0 then
+    Result := Result + ' below="' + NumToStr(O.SpaceBelow) + '"';
+end;
+
+{ A horizontal line's options from its element; what is missing or not
+  understood (from a newer version) stays as a plain line has it. }
+function ReadLineOptions(XE: TDOMElement): THorzLineOptions;
+var
+  A: TLineAlign;
+  St: TLineStyle;
+  V: Double;
+  T: UnicodeString;
+begin
+  Result := DefaultLineOptions;
+  T := XE.GetAttribute('align');
+  for A := Low(TLineAlign) to High(TLineAlign) do
+    if T = LineAlignNames[A] then
+      Result.Align := A;
+  T := XE.GetAttribute('style');
+  for St := Low(TLineStyle) to High(TLineStyle) do
+    if T = LineStyleNames[St] then
+      Result.Style := St;
+  if StrToNum(XE.GetAttribute('position'), V) and (V >= 0) then
+    Result.Position := V;
+  if StrToNum(XE.GetAttribute('length'), V) and (V > 0) then
+    Result.Length := V;
+  if StrToNum(XE.GetAttribute('thickness'), V) and (V > 0) then
+    Result.Thickness := V;
+  if StrToNum(XE.GetAttribute('above'), V) and (V >= 0) then
+    Result.SpaceAbove := V;
+  if StrToNum(XE.GetAttribute('below'), V) and (V >= 0) then
+    Result.SpaceBelow := V;
+end;
+
 { Compact, exact serialization of a DOM subtree (no added whitespace), used
   to keep unknown elements verbatim. }
 function NodeToXml(Node: TDOMNode): UnicodeString;
@@ -365,7 +421,9 @@ var
           ikColumnBreak:
             SB.Append(UnicodeString('<columnbreak/>'));
           ikHorzLine:
-            SB.Append(UnicodeString('<horizontalline/>'));
+            SB.Append(UnicodeString('<horizontalline')).
+              Append(LineOptionsXml(THorzLineElement(E).Options)).
+              Append(UnicodeString('/>'));
           ikEndnotePlace:
             if TEndnotePlaceElement(E).Restart then
               SB.Append(UnicodeString('<endnoteplacement restart="true"/>'))
@@ -697,7 +755,7 @@ var
                 else if Name = 'columnbreak' then
                   ADoc.AppendElement(P, TColumnBreakElement.Create)
                 else if Name = 'horizontalline' then
-                  ADoc.AppendElement(P, THorzLineElement.Create)
+                  ADoc.AppendElement(P, THorzLineElement.Create(ReadLineOptions(XE)))
                 else if Name = 'endnoteplacement' then
                   ADoc.AppendElement(P, TEndnotePlaceElement.Create(XE.GetAttribute('restart') = 'true'))
                 else if Name = 'tabledef' then

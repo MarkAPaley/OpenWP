@@ -323,6 +323,100 @@ msgstr "단 나누기(&C)"
 msgid "Horizontal &line"
 msgstr "가로줄(&L)"
 
+#: uistrings.rsmenucustomline
+msgid "C&ustom line..."
+msgstr "사용자 지정 선(&U)..."
+
+#: uistrings.rslinetitle
+msgid "Horizontal Line"
+msgstr "가로줄"
+
+#: uistrings.rslineposition
+msgid "&Position:"
+msgstr "위치(&P):"
+
+#: uistrings.rslinealignfull
+msgid "Full (margin to margin)"
+msgstr "전체(여백에서 여백까지)"
+
+#: uistrings.rslinealignleft
+msgctxt "uistrings.rslinealignleft"
+msgid "Left"
+msgstr "왼쪽"
+
+#: uistrings.rslinealignright
+msgctxt "uistrings.rslinealignright"
+msgid "Right"
+msgstr "오른쪽"
+
+#: uistrings.rslinealigncenter
+msgid "Centred"
+msgstr "가운데"
+
+#: uistrings.rslinealignset
+msgid "Set position"
+msgstr "위치 지정"
+
+#: uistrings.rslinesetposition
+msgid "From the left &edge of the page:"
+msgstr "페이지 왼쪽 가장자리에서(&E):"
+
+#: uistrings.rslinelength
+msgid "&Length:"
+msgstr "길이(&L):"
+
+#: uistrings.rslinestyle
+msgid "Line &style:"
+msgstr "선 스타일(&S):"
+
+#: uistrings.rslinestylesingle
+msgid "Single"
+msgstr "한 줄"
+
+#: uistrings.rslinestyledouble
+msgid "Double"
+msgstr "이중"
+
+#: uistrings.rslinestyledashed
+msgid "Dashed"
+msgstr "파선"
+
+#: uistrings.rslinestyledotted
+msgid "Dotted"
+msgstr "점선"
+
+#: uistrings.rslinestylethick
+msgid "Thick"
+msgstr "굵게"
+
+#: uistrings.rslinestyleextrathick
+msgid "Extra thick"
+msgstr "아주 굵게"
+
+#: uistrings.rslinestylethickthin
+msgid "Thick and thin"
+msgstr "굵고 가늘게"
+
+#: uistrings.rslinestylethinthick
+msgid "Thin and thick"
+msgstr "가늘고 굵게"
+
+#: uistrings.rslinethickness
+msgid "&Thickness:"
+msgstr "두께(&T):"
+
+#: uistrings.rslinespaceabove
+msgid "Space &above:"
+msgstr "위쪽 간격(&A):"
+
+#: uistrings.rslinespacebelow
+msgid "Space &below:"
+msgstr "아래쪽 간격(&B):"
+
+#: uistrings.rslinehelp
+msgid "Inches (0.5), or with a unit: 36pt, 1.27cm, 12.7mm.  Leave a box empty for the automatic value: as long as the room between the indents, the style's own thickness, and half a line of room under text."
+msgstr "인치(0.5) 또는 단위를 붙여서: 36pt, 1.27cm, 12.7mm.  상자를 비워 두면 자동 값이 됩니다: 들여쓰기 사이의 공간만큼의 길이, 스타일 고유의 두께, 텍스트 아래 반 줄의 공간."
+
 #: uistrings.rsmenudate
 msgid "&Date (as text)"
 msgstr "날짜 (텍스트로)(&D)"
@@ -1990,10 +2084,6 @@ msgstr "페이지 번호 코드에는 바꿀 것이 없습니다. 번호를 없�
 #: uistrings.rspagebreaknothing
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr "페이지 나누기에는 바꿀 것이 없습니다. 나누기를 없애려면 삭제하십시오."
-
-#: uistrings.rshorzlinenothing
-msgid "A horizontal line has nothing to change. Delete it to remove the line."
-msgstr "가로줄에는 바꿀 것이 없습니다. 줄을 없애려면 지우십시오."
 
 #: uistrings.rscolumnbreaknothing
 msgid "A column break has nothing to change. Delete it to remove the break."

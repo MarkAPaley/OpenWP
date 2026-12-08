@@ -547,6 +547,42 @@ var
   end;
 
   { Every line of a header's, footer's or note's layout. }
+  { Ruled lines measured from (ABaseX, ABaseY) in points: each in its
+    strokes, a table's half a point thick (as WordPerfect's single line is
+    close to). }
+  procedure DrawRules(APg: TPdfPage; const ARules: TRuleArray; ABaseX, ABaseY: Double);
+  var
+    RI, SI: Integer;
+    St: TRuleStrokeArray;
+    W: Double;
+  begin
+    for RI := 0 to High(ARules) do
+    begin
+      St := RuleStrokes(ARules[RI]);
+      for SI := 0 to High(St) do
+      begin
+        if St[SI].Width <= 0 then
+          W := 0.5
+        else
+          W := St[SI].Width * Sc;
+        case St[SI].Dash of
+          rdDash: APg.SetPenStyle(ppsDash, W);
+          rdDot: APg.SetPenStyle(ppsDot, W);
+        else
+          ;
+        end;
+        if ARules[RI].Y1 = ARules[RI].Y2 then
+          APg.DrawLine(ABaseX + ARules[RI].X1 * Sc, ABaseY + (ARules[RI].Y1 + St[SI].DY) * Sc,
+            ABaseX + ARules[RI].X2 * Sc, ABaseY + (ARules[RI].Y2 + St[SI].DY) * Sc, W)
+        else
+          APg.DrawLine(ABaseX + (ARules[RI].X1 + St[SI].DY) * Sc, ABaseY + ARules[RI].Y1 * Sc,
+            ABaseX + (ARules[RI].X2 + St[SI].DY) * Sc, ABaseY + ARules[RI].Y2 * Sc, W);
+        if St[SI].Dash <> rdSolid then
+          APg.SetPenStyle(ppsSolid, W);
+      end;
+    end;
+  end;
+
   procedure DrawBlockLayout(APg: TPdfPage; ALayout: TDocumentLayout; ABaseX, ABaseY: Double);
   var
     PI, LI: Integer;
@@ -555,9 +591,7 @@ var
   begin
     { A header's, footer's or note's own tables: one long page. }
     BR := ALayout.PageRules(0);
-    for LI := 0 to High(BR) do
-      APg.DrawLine(ABaseX + BR[LI].X1 * Sc, ABaseY + BR[LI].Y1 * Sc, ABaseX + BR[LI].X2 * Sc,
-        ABaseY + BR[LI].Y2 * Sc, 0.5);
+    DrawRules(APg, BR, ABaseX, ABaseY);
     for PI := 0 to ALayout.ParagraphCount - 1 do
     begin
       BP := ALayout.Paragraphs[PI];
@@ -706,10 +740,7 @@ begin
         OffX := Form.Cells[Cell].X;
         OffY := Form.Cells[Cell].Y;
       end;
-      for K := 0 to High(Rules) do
-        Pages[Slot].DrawLine(OffX + Geo.MarginLeft + Rules[K].X1 * Sc,
-          OffY + Geo.MarginTop + Rules[K].Y1 * Sc, OffX + Geo.MarginLeft + Rules[K].X2 * Sc,
-          OffY + Geo.MarginTop + Rules[K].Y2 * Sc, 0.5);
+      DrawRules(Pages[Slot], Rules, OffX + Geo.MarginLeft, OffY + Geo.MarginTop);
     end;
 
     for I := 0 to ALayout.ParagraphCount - 1 do

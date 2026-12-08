@@ -36,6 +36,12 @@ type
     procedure RemoveRedundantCodesKeepsIt;
     procedure WordBorderBothWays;
     procedure OdtBorderBothWays;
+    procedure OptionsSaveAndLoad;
+    procedure OptionsLabel;
+    procedure CentredLeftRightAndSet;
+    procedure SetSpacingSizesTheLine;
+    procedure StylesDrawTheirStrokes;
+    procedure StylesThroughWordAndOdt;
   end;
 
 implementation
@@ -91,7 +97,7 @@ end;
 
 procedure THorzLineTests.InsertInAnEmptyParagraph;
 begin
-  Ed.InsertHorizontalLine;
+  Ed.InsertHorizontalLine(DefaultLineOptions);
   AssertEquals('a paragraph below it', 2, Doc.ParagraphCount);
   AssertEquals('the code', 1, Doc.Paragraphs[0].Count);
   AssertTrue(Doc.Paragraphs[0][0].Kind = ikHorzLine);
@@ -103,7 +109,7 @@ end;
 procedure THorzLineTests.InsertAfterText;
 begin
   Ed.TypeText('Heading');
-  Ed.InsertHorizontalLine;
+  Ed.InsertHorizontalLine(DefaultLineOptions);
   AssertEquals(2, Doc.ParagraphCount);
   AssertU('Heading', Doc.Paragraphs[0].PlainText);
   AssertTrue('the code after the text', Doc.Paragraphs[0][1].Kind = ikHorzLine);
@@ -114,7 +120,7 @@ end;
 procedure THorzLineTests.UndoTakesItOut;
 begin
   Ed.TypeText('Text');
-  Ed.InsertHorizontalLine;
+  Ed.InsertHorizontalLine(DefaultLineOptions);
   Ed.Undo;
   AssertEquals('one paragraph again', 1, Doc.ParagraphCount);
   AssertEquals('no line', 0, LineCount(Doc));
@@ -126,7 +132,7 @@ var
   R: TRuleArray;
   Ln: TLayoutLine;
 begin
-  Ed.InsertHorizontalLine;
+  Ed.InsertHorizontalLine(DefaultLineOptions);
   L := Layout;
   try
     R := L.PageRules(0);
@@ -155,7 +161,7 @@ begin
   finally
     L.Free;
   end;
-  Ed.InsertHorizontalLine;
+  Ed.InsertHorizontalLine(DefaultLineOptions);
   L := Layout;
   try
     Ln := L.Paragraphs[0].Lines[0];
@@ -196,7 +202,7 @@ var
   B: TDocument;
 begin
   Ed.TypeText('Above');
-  Ed.InsertHorizontalLine;
+  Ed.InsertHorizontalLine(DefaultLineOptions);
   S := TMemoryStream.Create;
   B := TDocument.Create;
   try
@@ -213,8 +219,8 @@ end;
 
 procedure THorzLineTests.RemoveRedundantCodesKeepsIt;
 begin
-  Ed.InsertHorizontalLine;
-  Ed.InsertHorizontalLine;
+  Ed.InsertHorizontalLine(DefaultLineOptions);
+  Ed.InsertHorizontalLine(DefaultLineOptions);
   Ed.NormalizeDocument;
   AssertEquals('both lines kept', 2, LineCount(Doc));
 end;
@@ -225,7 +231,7 @@ var
   B: TDocument;
 begin
   Ed.TypeText('Above');
-  Ed.InsertHorizontalLine;
+  Ed.InsertHorizontalLine(DefaultLineOptions);
   Ed.TypeText('Below');
   Parts := TPackageParts.Create;
   B := TDocument.Create;
@@ -250,14 +256,14 @@ var
   B: TDocument;
 begin
   Ed.TypeText('Above');
-  Ed.InsertHorizontalLine;
+  Ed.InsertHorizontalLine(DefaultLineOptions);
   Ed.TypeText('Below');
   Parts := TPackageParts.Create;
   B := TDocument.Create;
   try
     BuildOdtParts(Doc, Parts);
     AssertTrue('a bottom border',
-      Pos('fo:border-bottom="0.75pt solid #000000"', PartText(Parts, 'content.xml')) > 0);
+      Pos('fo:border-bottom="0.9pt solid #000000"', PartText(Parts, 'content.xml')) > 0);
     LoadDocumentFromOdtParts(B, Parts);
     AssertEquals('read back as one line', 1, LineCount(B));
     AssertU('Above', B.Paragraphs[0].PlainText);
@@ -267,6 +273,187 @@ begin
     B.Free;
     Parts.Free;
   end;
+end;
+
+function Opt(AAlign: TLineAlign; ALength: Double; AStyle: TLineStyle): THorzLineOptions;
+begin
+  Result := DefaultLineOptions;
+  Result.Align := AAlign;
+  Result.Length := ALength;
+  Result.Style := AStyle;
+end;
+
+procedure THorzLineTests.OptionsSaveAndLoad;
+var
+  O: THorzLineOptions;
+  S: TMemoryStream;
+  B: TDocument;
+begin
+  O := Opt(laSet, 144, lnThickThin);
+  O.Position := 108;
+  O.Thickness := 4;
+  O.SpaceAbove := 6;
+  O.SpaceBelow := 0;
+  Ed.InsertHorizontalLine(O);
+  S := TMemoryStream.Create;
+  B := TDocument.Create;
+  try
+    SaveDocumentXml(Doc, S);
+    S.Position := 0;
+    LoadDocumentXml(B, S);
+    AssertTrue('same document', ContentsEqual(Doc, B));
+    AssertTrue('every option kept',
+      LineOptionsEqual(O, THorzLineElement(B.Paragraphs[0][0]).Options));
+  finally
+    B.Free;
+    S.Free;
+  end;
+end;
+
+procedure THorzLineTests.OptionsLabel;
+var
+  O: THorzLineOptions;
+begin
+  O := Opt(laCenter, 216, lnDouble);
+  O.SpaceAbove := 6;
+  AssertU('HORIZONTAL LINE: CENTRED, 216pt LONG, DOUBLE, ABOVE 6pt',
+    THorzLineElement.Create(O).CodeLabel);
+end;
+
+procedure THorzLineTests.CentredLeftRightAndSet;
+var
+  L: TDocumentLayout;
+  R: TRuleArray;
+  U: Double;
+
+  procedure Check(const AWhat: string; const O: THorzLineOptions; AX1, AX2: Double);
+  begin
+    Doc.ClearContent;
+    Ed.ResetState;
+    Ed.InsertHorizontalLine(O);
+    L := Layout;
+    try
+      U := L.UnitsPerPoint;
+      R := L.PageRules(0);
+      AssertEquals(AWhat + ': one line', 1, Length(R));
+      AssertEquals(AWhat + ': left end', AX1 * U, R[0].X1, 1e-6);
+      AssertEquals(AWhat + ': right end', AX2 * U, R[0].X2, 1e-6);
+    finally
+      L.Free;
+    end;
+  end;
+
+var
+  W, ML: Double;
+  O: THorzLineOptions;
+begin
+  L := Layout;
+  try
+    W := 300 / L.UnitsPerPoint;          { the text width in points }
+  finally
+    L.Free;
+  end;
+  ML := Doc.Defaults.PageSetup.MarginLeft;
+  Check('left', Opt(laLeft, 50, lnSingle), 0, 50);
+  Check('right', Opt(laRight, 50, lnSingle), W - 50, W);
+  Check('centred', Opt(laCenter, 50, lnSingle), (W - 50) / 2, (W + 50) / 2);
+  Check('too long: the whole width', Opt(laCenter, 5000, lnSingle), 0, W);
+  O := Opt(laSet, 40, lnSingle);
+  O.Position := ML + 20;
+  Check('set from the page edge', O, 20, 60);
+end;
+
+procedure THorzLineTests.SetSpacingSizesTheLine;
+var
+  L: TDocumentLayout;
+  O: THorzLineOptions;
+  Ln: TLayoutLine;
+  U: Double;
+begin
+  O := DefaultLineOptions;
+  O.Thickness := 2;
+  O.SpaceAbove := 3;
+  O.SpaceBelow := 5;
+  Ed.InsertHorizontalLine(O);
+  L := Layout;
+  try
+    U := L.UnitsPerPoint;
+    Ln := L.Paragraphs[0].Lines[0];
+    AssertEquals('only the line and its spacing', 10 * U, Ln.Height, 1e-6);
+    AssertEquals('its middle below the space above', 4 * U, Ln.RuleY, 1e-6);
+    AssertEquals('as thick as set', 2 * U, L.PageRules(0)[0].Width, 1e-6);
+  finally
+    L.Free;
+  end;
+end;
+
+procedure THorzLineTests.StylesDrawTheirStrokes;
+var
+  R: TRule;
+begin
+  R := Default(TRule);
+  R.Width := 10;
+  R.Style := lnSingle;
+  AssertEquals('single', 1, Length(RuleStrokes(R)));
+  R.Style := lnDouble;
+  AssertEquals('double', 2, Length(RuleStrokes(R)));
+  AssertTrue('double: the same thickness each',
+    Abs(RuleStrokes(R)[0].Width - RuleStrokes(R)[1].Width) < 1e-9);
+  R.Style := lnThickThin;
+  AssertTrue('thick above thin', (RuleStrokes(R)[0].DY < RuleStrokes(R)[1].DY) and
+    (RuleStrokes(R)[0].Width > RuleStrokes(R)[1].Width));
+  R.Style := lnThinThick;
+  AssertTrue('thin above thick', RuleStrokes(R)[0].Width < RuleStrokes(R)[1].Width);
+  R.Style := lnDashed;
+  AssertTrue('dashed', RuleStrokes(R)[0].Dash = rdDash);
+  R.Style := lnDotted;
+  AssertTrue('dotted', RuleStrokes(R)[0].Dash = rdDot);
+end;
+
+procedure THorzLineTests.StylesThroughWordAndOdt;
+const
+  Styles: array[0..6] of TLineStyle = (lnSingle, lnDouble, lnDashed, lnDotted, lnThick,
+    lnThickThin, lnThinThick);
+var
+  St: TLineStyle;
+  I: Integer;
+  Parts: TPackageParts;
+  B: TDocument;
+  Odt: Boolean;
+  E: TInlineElement;
+begin
+  for I := 0 to High(Styles) do
+    for Odt := False to True do
+    begin
+      St := Styles[I];
+      Doc.ClearContent;
+      Ed.ResetState;
+      Ed.InsertHorizontalLine(Opt(laFull, 0, St));
+      Parts := TPackageParts.Create;
+      B := TDocument.Create;
+      try
+        if Odt then
+        begin
+          BuildOdtParts(Doc, Parts);
+          LoadDocumentFromOdtParts(B, Parts);
+        end
+        else
+        begin
+          BuildDocxParts(Doc, Parts);
+          LoadDocumentFromDocxParts(B, Parts);
+        end;
+        E := B.Paragraphs[0][B.Paragraphs[0].Count - 1];
+        AssertTrue(Format('style %d (odt %s): a line', [Ord(St), BoolToStr(Odt, True)]),
+          E.Kind = ikHorzLine);
+        AssertEquals(Format('style %d (odt %s) back', [Ord(St), BoolToStr(Odt, True)]),
+          Ord(St), Ord(THorzLineElement(E).Options.Style));
+        AssertEquals(Format('style %d (odt %s): its own thickness', [Ord(St), BoolToStr(Odt, True)]),
+          0, THorzLineElement(E).Options.Thickness, 1e-9);
+      finally
+        B.Free;
+        Parts.Free;
+      end;
+    end;
 end;
 
 initialization

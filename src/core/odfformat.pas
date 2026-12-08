@@ -156,6 +156,7 @@ type
     FParaFmt: TFormattingState;       { paragraph formatting of the one being written }
     FKeepTogether, FKeepNext: Boolean;  { block protect in the one being written }
     FHasRule: Boolean;                  { a horizontal line code: a border below it }
+    FRuleOpt: THorzLineOptions;         { that code's options }
     { The paragraph style of the one being written (nil: none, and always in
       headers and footers), and the text properties it sets: text is then
       always given a text style, or it would take the style's. }
@@ -361,6 +362,44 @@ begin
   Result := High(FMasters);
 end;
 
+{ A horizontal line as a bottom border on the paragraph: solid, double
+  (with the widths of a double, thick-thin or thin-thick line), dashed or
+  dotted, as thick as the line, with the space above it as padding.  Where
+  it goes across and how long it is are not written: a border runs between
+  the paragraph's indents. }
+function RuleBorderProps(const O: THorzLineOptions): UnicodeString;
+var
+  T: Double;
+  Kind: UnicodeString;
+begin
+  T := O.Thickness;
+  if T <= 0 then
+    T := StyleThickness(O.Style);
+  case O.Style of
+    lnDouble, lnThickThin, lnThinThick: Kind := 'double';
+    lnDashed: Kind := 'dashed';
+    lnDotted: Kind := 'dotted';
+  else
+    Kind := 'solid';
+  end;
+  Result := ' fo:border-bottom="' + Pt(T) + ' ' + Kind + ' #000000"';
+  { inner (next to the text) gap outer }
+  case O.Style of
+    lnDouble: Result := Result + ' style:border-line-width-bottom="' + Pt(T * 0.3) + ' ' +
+      Pt(T * 0.4) + ' ' + Pt(T * 0.3) + '"';
+    lnThickThin: Result := Result + ' style:border-line-width-bottom="' + Pt(T * 0.6) + ' ' +
+      Pt(T * 0.22) + ' ' + Pt(T * 0.18) + '"';
+    lnThinThick: Result := Result + ' style:border-line-width-bottom="' + Pt(T * 0.18) + ' ' +
+      Pt(T * 0.22) + ' ' + Pt(T * 0.6) + '"';
+  else
+    ;
+  end;
+  if O.SpaceAbove >= 0 then
+    Result := Result + ' fo:padding-bottom="' + Pt(O.SpaceAbove) + '"'
+  else
+    Result := Result + ' fo:padding-bottom="2pt"';
+end;
+
 function TOdfExporter.ParaStyle(const AFmt: TFormattingState; ARTL, ABreak: Boolean;
   AMaster: Integer; AColBreak: Boolean): UnicodeString;
 var
@@ -436,7 +475,7 @@ begin
   if FKeepNext then
     Props := Props + ' fo:keep-with-next="always"';
   if FHasRule then
-    Props := Props + ' fo:border-bottom="0.75pt solid #000000" fo:padding-bottom="2pt"';
+    Props := Props + RuleBorderProps(FRuleOpt);
   Stops := '';
   Tabs := AFmt.TabStops;
   Last := 0;
@@ -762,7 +801,10 @@ begin
   FHasRule := False;
   for EI := 0 to P.Count - 1 do
     if P[EI].Kind = ikHorzLine then
+    begin
       FHasRule := True;
+      FRuleOpt := THorzLineElement(P[EI]).Options;
+    end;
   { Direction, as the layout takes it: in force at the first text. }
   Probe := AState;
   FKeepTogether := AState.BlockProtect;
@@ -2199,6 +2241,49 @@ begin
     Result := W > 0;
 end;
 
+{ A horizontal line's options from a bottom border ("3pt double #000000"),
+  its double line's widths ("inner gap outer") and the padding above it. }
+function RuleOptionsOf(const ABorder, AWidths, APadding: string): THorzLineOptions;
+var
+  Words: TStringArray;
+  T, Inner, Outer, Pad: Double;
+  K: string;
+begin
+  Result := DefaultLineOptions;
+  Words := LowerCase(Trim(ABorder)).Split([' '], TStringSplitOptions.ExcludeEmpty);
+  T := 0;
+  if (Length(Words) > 0) and not ParseLength(Words[0], T) then
+    T := 0;
+  K := '';
+  if Length(Words) > 1 then
+    K := Words[1];
+  if K = 'double' then
+  begin
+    Result.Style := lnDouble;
+    Words := Trim(AWidths).Split([' '], TStringSplitOptions.ExcludeEmpty);
+    if (Length(Words) = 3) and ParseLength(Words[0], Inner) and ParseLength(Words[2], Outer) then
+    begin
+      if Inner > Outer * 1.5 then
+        Result.Style := lnThickThin
+      else if Outer > Inner * 1.5 then
+        Result.Style := lnThinThick;
+    end;
+  end
+  else if K = 'dashed' then
+    Result.Style := lnDashed
+  else if K = 'dotted' then
+    Result.Style := lnDotted
+  else if T >= 4.5 then
+    Result.Style := lnExtraThick
+  else if T >= 2 then
+    Result.Style := lnThick;
+  if (T > 0) and (Abs(T - StyleThickness(Result.Style)) > 0.25) and
+    not ((Result.Style = lnSingle) and (T < 1)) then
+    Result.Thickness := T;
+  if ParseLength(Trim(APadding), Pad) and (Abs(Pad - 2) > 0.01) then
+    Result.SpaceAbove := Pad;
+end;
+
 function ParsePercent(const AText: string; out APercent: Double): Boolean;
 var
   S: string;
@@ -3490,7 +3575,9 @@ begin
     if S = '' then
       S := Props.Values['fo:border'];
     if BorderIsLine(S) then
-      FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], THorzLineElement.Create);
+      FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1],
+        THorzLineElement.Create(RuleOptionsOf(S, Props.Values['style:border-line-width-bottom'],
+          Props.Values['fo:padding-bottom'])));
   finally
     FParaStyle := nil;
     Props.Free;

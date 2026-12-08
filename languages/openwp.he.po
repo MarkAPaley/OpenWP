@@ -323,6 +323,100 @@ msgstr "מעבר עמו&דה"
 msgid "Horizontal &line"
 msgstr "קו או&פקי"
 
+#: uistrings.rsmenucustomline
+msgid "C&ustom line..."
+msgstr "קו מותאם א&ישית..."
+
+#: uistrings.rslinetitle
+msgid "Horizontal Line"
+msgstr "קו אופקי"
+
+#: uistrings.rslineposition
+msgid "&Position:"
+msgstr "&מיקום:"
+
+#: uistrings.rslinealignfull
+msgid "Full (margin to margin)"
+msgstr "מלא (משוליים לשוליים)"
+
+#: uistrings.rslinealignleft
+msgctxt "uistrings.rslinealignleft"
+msgid "Left"
+msgstr "שמאל"
+
+#: uistrings.rslinealignright
+msgctxt "uistrings.rslinealignright"
+msgid "Right"
+msgstr "ימין"
+
+#: uistrings.rslinealigncenter
+msgid "Centred"
+msgstr "במרכז"
+
+#: uistrings.rslinealignset
+msgid "Set position"
+msgstr "מיקום קבוע"
+
+#: uistrings.rslinesetposition
+msgid "From the left &edge of the page:"
+msgstr "מה&קצה השמאלי של הדף:"
+
+#: uistrings.rslinelength
+msgid "&Length:"
+msgstr "&אורך:"
+
+#: uistrings.rslinestyle
+msgid "Line &style:"
+msgstr "&סגנון קו:"
+
+#: uistrings.rslinestylesingle
+msgid "Single"
+msgstr "יחיד"
+
+#: uistrings.rslinestyledouble
+msgid "Double"
+msgstr "כפול"
+
+#: uistrings.rslinestyledashed
+msgid "Dashed"
+msgstr "מקווקו"
+
+#: uistrings.rslinestyledotted
+msgid "Dotted"
+msgstr "מנוקד"
+
+#: uistrings.rslinestylethick
+msgid "Thick"
+msgstr "עבה"
+
+#: uistrings.rslinestyleextrathick
+msgid "Extra thick"
+msgstr "עבה מאוד"
+
+#: uistrings.rslinestylethickthin
+msgid "Thick and thin"
+msgstr "עבה ודק"
+
+#: uistrings.rslinestylethinthick
+msgid "Thin and thick"
+msgstr "דק ועבה"
+
+#: uistrings.rslinethickness
+msgid "&Thickness:"
+msgstr "&עובי:"
+
+#: uistrings.rslinespaceabove
+msgid "Space &above:"
+msgstr "רווח &למעלה:"
+
+#: uistrings.rslinespacebelow
+msgid "Space &below:"
+msgstr "רווח למ&טה:"
+
+#: uistrings.rslinehelp
+msgid "Inches (0.5), or with a unit: 36pt, 1.27cm, 12.7mm.  Leave a box empty for the automatic value: as long as the room between the indents, the style's own thickness, and half a line of room under text."
+msgstr "אינצ'ים (0.5), או עם יחידה: 36pt, 1.27cm, 12.7mm.  השאירו תיבה ריקה לערך האוטומטי: באורך המרווח שבין הכניסות, העובי של הסגנון עצמו, וחצי שורה של רווח מתחת לטקסט."
+
 #: uistrings.rsmenudate
 msgid "&Date (as text)"
 msgstr "&תאריך (כטקסט)"
@@ -1990,10 +2084,6 @@ msgstr "אין מה לשנות בקוד מספר עמוד. מחקו אותו כ�
 #: uistrings.rspagebreaknothing
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr "אין מה לשנות במעבר עמוד. מחקו אותו כדי להסיר את המעבר."
-
-#: uistrings.rshorzlinenothing
-msgid "A horizontal line has nothing to change. Delete it to remove the line."
-msgstr "בקו אופקי אין מה לשנות. מחקו אותו כדי להסיר את הקו."
 
 #: uistrings.rscolumnbreaknothing
 msgid "A column break has nothing to change. Delete it to remove the break."

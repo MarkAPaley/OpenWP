@@ -137,6 +137,7 @@ type
     FParaFmt: TFormattingState;
     FKeepTogether, FKeepNext: Boolean;   { block protect in the paragraph being written }
     FHasRule: Boolean;                    { a horizontal line code: a border below it }
+    FRuleOpt: THorzLineOptions;           { that code's options }
     { The paragraph style of the paragraph being written (nil: none), and
       what it sets: those run properties are written out even where they
       are the document default, or Word would take the style's. }
@@ -423,6 +424,30 @@ begin
     Result := '<w:tabs>' + Result + '</w:tabs>';
 end;
 
+{ A horizontal line as Word's bottom border on the paragraph: its style,
+  its thickness (in eighths of a point, 2 to 96) and the space above it.
+  Where it goes across and how long it is are not written: a border runs
+  between the paragraph's indents. }
+function RuleBorderXml(const O: THorzLineOptions): UnicodeString;
+const
+  Val: array[TLineStyle] of UnicodeString = ('single', 'double', 'dashed', 'dotted',
+    'thick', 'thick', 'thickThinSmallGap', 'thinThickSmallGap');
+var
+  T: Double;
+  Space: Integer;
+begin
+  T := O.Thickness;
+  if T <= 0 then
+    T := StyleThickness(O.Style);
+  if O.SpaceAbove >= 0 then
+    Space := Min(31, Round(O.SpaceAbove))
+  else
+    Space := 1;
+  Result := '<w:pBdr><w:bottom w:val="' + Val[O.Style] + '" w:sz="' +
+    UnicodeString(IntToStr(Max(2, Min(96, Round(T * 8))))) + '" w:space="' +
+    UnicodeString(IntToStr(Space)) + '" w:color="000000"/></w:pBdr>';
+end;
+
 { Every paragraph property, in schema order; the paragraph mark takes the
   run properties in force at the end, which give an empty paragraph its
   height in Word. }
@@ -445,8 +470,7 @@ begin
     does (which also keeps paragraphs of three lines together). }
   Result := Result + '<w:widowControl/>' + FNumPr;
   if FHasRule then
-    Result := Result + '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" ' +
-      'w:color="000000"/></w:pBdr>';
+    Result := Result + RuleBorderXml(FRuleOpt);
   Result := Result + TabsXml(AFmt);
   if ARTL then
     Result := Result + '<w:bidi/>';
@@ -577,7 +601,10 @@ begin
   FHasRule := False;
   for EI := 0 to P.Count - 1 do
     if P[EI].Kind = ikHorzLine then
+    begin
       FHasRule := True;
+      FRuleOpt := THorzLineElement(P[EI]).Options;
+    end;
   { Direction, as the layout takes it: in force at the first text. }
   Probe := AState;
   FKeepTogether := AState.BlockProtect;

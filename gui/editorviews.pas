@@ -1649,7 +1649,6 @@ var
   Objs: TPageObjectArray;
   PO: Integer;
   Decor: TPageDecor;
-  Rules: TRuleArray;
   BI, BP, BL: Integer;
   BLay: TDocumentLayout;
 
@@ -1709,6 +1708,50 @@ var
       Canvas.TextOut(AOX + Round(ALn.X + F.X) - Sx,
         AY + Round(ALn.Ascent - FA - F.RaiseBy) - Sy, U8(DisplayText(F.Text)));
     end;
+  end;
+
+  { Ruled lines on page APage (0 without pages), measured from screen x
+    AOX and from layout y ABaseY: each in its strokes, a table's as thin as
+    the zoom allows. }
+  procedure DrawRules(const ARules: TRuleArray; APage, AOX: Integer; ABaseY: Double);
+  var
+    RI, SI: Integer;
+    St: TRuleStrokeArray;
+    Y1, Y2: Integer;
+  begin
+    Canvas.Pen.Color := clBlack;
+    for RI := 0 to High(ARules) do
+    begin
+      St := RuleStrokes(ARules[RI]);
+      for SI := 0 to High(St) do
+      begin
+        if St[SI].Width <= 0 then
+          Canvas.Pen.Width := Max(1, Round(FZoom))
+        else
+          Canvas.Pen.Width := Max(1, Round(St[SI].Width));
+        case St[SI].Dash of
+          rdDash: Canvas.Pen.Style := psDash;
+          rdDot: Canvas.Pen.Style := psDot;
+        else
+          Canvas.Pen.Style := psSolid;
+        end;
+        { A vertical rule moves sideways by DY, a horizontal one down. }
+        if ARules[RI].Y1 = ARules[RI].Y2 then
+        begin
+          Y1 := LineScreenY(APage, ABaseY + ARules[RI].Y1 + St[SI].DY) - Sy;
+          Canvas.Line(AOX + Round(ARules[RI].X1) - Sx, Y1, AOX + Round(ARules[RI].X2) - Sx, Y1);
+        end
+        else
+        begin
+          Y1 := LineScreenY(APage, ABaseY + ARules[RI].Y1) - Sy;
+          Y2 := LineScreenY(APage, ABaseY + ARules[RI].Y2) - Sy;
+          Canvas.Line(AOX + Round(ARules[RI].X1 + St[SI].DY) - Sx, Y1,
+            AOX + Round(ARules[RI].X2 + St[SI].DY) - Sx, Y2);
+        end;
+      end;
+    end;
+    Canvas.Pen.Style := psSolid;
+    Canvas.Pen.Width := 1;
   end;
 
 begin
@@ -1786,27 +1829,11 @@ begin
   { The ruled lines of tables. }
   if FPageMode then
   begin
-    Canvas.Pen.Color := clBlack;
-    Canvas.Pen.Width := Max(1, Round(FZoom));
     for Pg := FirstPg to LastPg do
-    begin
-      Rules := FLayout.PageRules(Pg);
-      OX := TextOriginX(Pg);
-      for PO := 0 to High(Rules) do
-        Canvas.Line(OX + Round(Rules[PO].X1) - Sx, LineScreenY(Pg, Rules[PO].Y1) - Sy,
-          OX + Round(Rules[PO].X2) - Sx, LineScreenY(Pg, Rules[PO].Y2) - Sy);
-    end;
-    Canvas.Pen.Width := 1;
+      DrawRules(FLayout.PageRules(Pg), Pg, TextOriginX(Pg), 0);
   end
   else
-  begin
-    Canvas.Pen.Color := clBlack;
-    Rules := FLayout.PageRules(0);
-    OX := TextOriginX(0);
-    for PO := 0 to High(Rules) do
-      Canvas.Line(OX + Round(Rules[PO].X1) - Sx, LineScreenY(0, Rules[PO].Y1) - Sy,
-        OX + Round(Rules[PO].X2) - Sx, LineScreenY(0, Rules[PO].Y2) - Sy);
-  end;
+    DrawRules(FLayout.PageRules(0), 0, TextOriginX(0), 0);
 
   { Headers, footers and footnotes. }
   if FPageMode and not FSheet then
@@ -1826,16 +1853,8 @@ begin
       for BI := 0 to High(Decor.Blocks) do
       begin
         BLay := Decor.Blocks[BI].Layout;
-        { Its own tables' lines. }
-        Rules := BLay.PageRules(0);
-        Canvas.Pen.Color := clBlack;
-        Canvas.Pen.Width := Max(1, Round(FZoom));
-        for PO := 0 to High(Rules) do
-          Canvas.Line(OX + Round(Decor.Blocks[BI].X + Rules[PO].X1) - Sx,
-            LineScreenY(Pg, Decor.Blocks[BI].Y + Rules[PO].Y1) - Sy,
-            OX + Round(Decor.Blocks[BI].X + Rules[PO].X2) - Sx,
-            LineScreenY(Pg, Decor.Blocks[BI].Y + Rules[PO].Y2) - Sy);
-        Canvas.Pen.Width := 1;
+        { Its own tables' and horizontal lines. }
+        DrawRules(BLay.PageRules(0), Pg, OX + Round(Decor.Blocks[BI].X), Decor.Blocks[BI].Y);
         for BP := 0 to BLay.ParagraphCount - 1 do
           for BL := 0 to High(BLay.Paragraphs[BP].Lines) do
             DrawLn(BLay.Paragraphs[BP].Lines[BL], OX + Round(Decor.Blocks[BI].X),

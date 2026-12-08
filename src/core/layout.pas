@@ -140,13 +140,27 @@ type
   end;
   TPageObjectArray = array of TPageObject;
 
-  { A ruled line of a table: from (X1, Y1) to (X2, Y2), measured from the
-    top left of the page's text area.  Horizontal or vertical. }
+  { A ruled line of a table, or a horizontal line code's line: from (X1, Y1)
+    to (X2, Y2), measured from the top left of the page's text area.
+    Horizontal or vertical.  Width is its whole thickness in layout units
+    (0: the thin line of a table) and Style how it is drawn (RuleStrokes);
+    for a horizontal line code Y1 and Y2 are its middle. }
   TRule = record
     Page: Integer;
     X1, Y1, X2, Y2: Double;
+    Width: Double;
+    Style: TLineStyle;
   end;
   TRuleArray = array of TRule;
+
+  TRuleDash = (rdSolid, rdDash, rdDot);
+  { One line drawn for a rule: DY across from its middle (down, for a
+    horizontal rule), Width thick in layout units (0: the thinnest). }
+  TRuleStroke = record
+    DY, Width: Double;
+    Dash: TRuleDash;
+  end;
+  TRuleStrokeArray = array of TRuleStroke;
 
   TLayoutLine = record
     Top, Height, Ascent: Double;   { Top is relative to the paragraph }
@@ -172,10 +186,12 @@ type
     MarkerX: Double;
     MarkerFont: TFontSpec;
     { A horizontal line code's line, drawn under this line (the paragraph's
-      last): RuleY down from the line's top, from RuleX1 to RuleX2 measured
-      like the line's own X (from ColX). }
-    HasRule: Boolean;
-    RuleY, RuleX1, RuleX2: Double;
+      last): its middle RuleY down from the line's top, from RuleX1 to RuleX2
+      measured like the line's own X (from ColX), or from the left of the
+      page's text area when RuleAbs (a line set from the page's edge). }
+    HasRule, RuleAbs: Boolean;
+    RuleY, RuleX1, RuleX2, RuleW: Double;
+    RuleStyle: TLineStyle;
   end;
 
   { The header or footer code in force for one of the four slots (ID 0:
@@ -559,7 +575,50 @@ function LeaderText(AMeasurer: TTextMeasurer; const AFont: TFontSpec;
   check that incremental updates equal a fresh layout. }
 function LayoutsEqual(A, B: TDocumentLayout): Boolean;
 
+{ The lines to draw for a rule, after its style: one for a single, thick,
+  dashed or dotted line, two for a double, thick-thin or thin-thick one,
+  together as thick as the rule. }
+function RuleStrokes(const ARule: TRule): TRuleStrokeArray;
+
 implementation
+
+function RuleStrokes(const ARule: TRule): TRuleStrokeArray;
+var
+  T: Double;
+
+  procedure Add(ADY, AWidth: Double; ADash: TRuleDash);
+  begin
+    SetLength(Result, Length(Result) + 1);
+    Result[High(Result)].DY := ADY;
+    Result[High(Result)].Width := AWidth;
+    Result[High(Result)].Dash := ADash;
+  end;
+
+begin
+  Result := nil;
+  T := ARule.Width;
+  case ARule.Style of
+    lnDouble:
+      begin
+        Add(-T * 0.35, T * 0.3, rdSolid);
+        Add(T * 0.35, T * 0.3, rdSolid);
+      end;
+    lnThickThin:
+      begin
+        Add(-T * 0.2, T * 0.6, rdSolid);
+        Add(T * 0.41, T * 0.18, rdSolid);
+      end;
+    lnThinThick:
+      begin
+        Add(-T * 0.41, T * 0.18, rdSolid);
+        Add(T * 0.2, T * 0.6, rdSolid);
+      end;
+    lnDashed: Add(0, T, rdDash);
+    lnDotted: Add(0, T, rdDot);
+  else
+    Add(0, T, rdSolid);
+  end;
+end;
 
 function LeaderText(AMeasurer: TTextMeasurer; const AFont: TFontSpec;
   AWidth: Double): UnicodeString;
@@ -2284,6 +2343,8 @@ begin
   FRules[N].Y1 := AY1;
   FRules[N].X2 := AX2;
   FRules[N].Y2 := AY2;
+  FRules[N].Width := 0;
+  FRules[N].Style := lnSingle;
 end;
 
 { One table row, paragraphs AFrom..ATo: the cells side by side, each from
@@ -2526,10 +2587,20 @@ begin
       Y := PageY + RuleY;
       SetLength(Result, N + 1);
       Result[N].Page := APage;
-      Result[N].X1 := ColX + RuleX1;
+      if RuleAbs then
+      begin
+        Result[N].X1 := RuleX1;
+        Result[N].X2 := RuleX2;
+      end
+      else
+      begin
+        Result[N].X1 := ColX + RuleX1;
+        Result[N].X2 := ColX + RuleX2;
+      end;
       Result[N].Y1 := Y;
-      Result[N].X2 := ColX + RuleX2;
       Result[N].Y2 := Y;
+      Result[N].Width := RuleW;
+      Result[N].Style := RuleStyle;
       Inc(N);
     end;
   end;
@@ -2805,7 +2876,8 @@ var
   OwnLines: Boolean;
   StartCarried: Boolean;
   HasRule: Boolean;
-  Natural: Double;
+  RuleOpt: THorzLineOptions;
+  Natural, RuleT, Band, Above, Below, Span, Len, X0, X1: Double;
 
   { The top of line ALine, from the paragraph's first line (a line not
     built yet starts below those that are). }
@@ -3691,7 +3763,10 @@ begin
       PendingBreak := True;
     end
     else if E.Kind = ikHorzLine then
-      HasRule := True
+    begin
+      HasRule := True;                 { the last one's options count }
+      RuleOpt := THorzLineElement(E).Options;
+    end
     else if E.Kind = ikFootnote then
     begin
       PendingNote := E;
@@ -3873,27 +3948,90 @@ begin
     Lay.Lines[I].ColX := 0;
     Lay.Lines[I].ColW := W;
     Lay.Lines[I].HasRule := False;
+    Lay.Lines[I].RuleAbs := False;
     Lay.Lines[I].RuleY := 0;
     Lay.Lines[I].RuleX1 := 0;
     Lay.Lines[I].RuleX2 := 0;
+    Lay.Lines[I].RuleW := 0;
+    Lay.Lines[I].RuleStyle := lnSingle;
   end;
-  { 4a. A horizontal line code: the line goes under the last line, between
-       the paragraph's indents.  With no text it runs through the middle of
-       the empty line; under text the last line is made taller by half a
-       line of its font, with the line in the middle of that room. }
+  { 4a. A horizontal line code: the line goes under the last line.  Across:
+       between the paragraph's indents, or as long as set against one of
+       them, in the middle, or from a place set from the page's left edge.
+       Down: with automatic spacing it runs through the middle of an empty
+       line, and under text the last line is made taller by half a line of
+       its font (more for a thick line), with the line in the middle of
+       that room; with spacing set the room is the space above, the line
+       and the space below, under the text or in place of the empty line. }
   if HasRule then
   begin
     K := High(Lay.Lines);
+    RuleT := RuleOpt.Thickness;
+    if RuleT <= 0 then
+      RuleT := StyleThickness(RuleOpt.Style);
+    RuleT := RuleT * U;
     Lay.Lines[K].HasRule := True;
-    Lay.Lines[K].RuleX1 := Fmt.LeftIndent * U;
-    Lay.Lines[K].RuleX2 := Max(Lay.Lines[K].RuleX1, W - Fmt.RightIndent * U);
-    if Length(Segs) = 0 then
-      Lay.Lines[K].RuleY := Lay.Lines[K].Height / 2
+    Lay.Lines[K].RuleW := RuleT;
+    Lay.Lines[K].RuleStyle := RuleOpt.Style;
+    X0 := Fmt.LeftIndent * U;
+    X1 := Max(X0, W - Fmt.RightIndent * U);
+    Span := X1 - X0;
+    Len := RuleOpt.Length * U;
+    if (Len <= 0) or (Len > Span) then
+      Len := Span;
+    case RuleOpt.Align of
+      laLeft:
+        X1 := X0 + Len;
+      laRight:
+        X0 := X1 - Len;
+      laCenter:
+        begin
+          X0 := X0 + (Span - Len) / 2;
+          X1 := X0 + Len;
+        end;
+      laSet:
+        begin
+          { From the page's left edge: measured from the text area. }
+          Lay.Lines[K].RuleAbs := True;
+          X0 := RuleOpt.Position * U - GeometryFor(Fmt.PageSetup).MarginLeft;
+          if RuleOpt.Length > 0 then
+            X1 := X0 + RuleOpt.Length * U
+          else
+            X1 := Max(X0, GeometryFor(Fmt.PageSetup).TextWidth);
+        end;
+    else
+      ;                                { full: the whole span }
+    end;
+    Lay.Lines[K].RuleX1 := X0;
+    Lay.Lines[K].RuleX2 := X1;
+    if (RuleOpt.SpaceAbove < 0) and (RuleOpt.SpaceBelow < 0) then
+    begin
+      if Length(Segs) = 0 then
+        Lay.Lines[K].RuleY := Lay.Lines[K].Height / 2
+      else
+      begin
+        Natural := Lay.Lines[K].Height / LineMult;
+        Band := Max(Natural / 2, RuleT * 2);
+        Lay.Lines[K].RuleY := Lay.Lines[K].Height + Band / 2;
+        Lay.Lines[K].Height := Lay.Lines[K].Height + Band;
+      end;
+    end
     else
     begin
-      Natural := Lay.Lines[K].Height / LineMult;
-      Lay.Lines[K].RuleY := Lay.Lines[K].Height + Natural / 4;
-      Lay.Lines[K].Height := Lay.Lines[K].Height + Natural / 2;
+      Above := Max(0, RuleOpt.SpaceAbove) * U;
+      Below := Max(0, RuleOpt.SpaceBelow) * U;
+      Band := Above + RuleT + Below;
+      if Length(Segs) = 0 then
+      begin
+        Lay.Lines[K].Height := Band;
+        Lay.Lines[K].Ascent := Band;
+        Lay.Lines[K].RuleY := Above + RuleT / 2;
+      end
+      else
+      begin
+        Lay.Lines[K].RuleY := Lay.Lines[K].Height + Above + RuleT / 2;
+        Lay.Lines[K].Height := Lay.Lines[K].Height + Band;
+      end;
     end;
   end;
   if Marker <> '' then

@@ -324,6 +324,100 @@ msgstr "Р&озрив колонки"
 msgid "Horizontal &line"
 msgstr "&Горизонтальна лінія"
 
+#: uistrings.rsmenucustomline
+msgid "C&ustom line..."
+msgstr "Осо&блива лінія..."
+
+#: uistrings.rslinetitle
+msgid "Horizontal Line"
+msgstr "Горизонтальна лінія"
+
+#: uistrings.rslineposition
+msgid "&Position:"
+msgstr "&Положення:"
+
+#: uistrings.rslinealignfull
+msgid "Full (margin to margin)"
+msgstr "На всю ширину (від поля до поля)"
+
+#: uistrings.rslinealignleft
+msgctxt "uistrings.rslinealignleft"
+msgid "Left"
+msgstr "Ліворуч"
+
+#: uistrings.rslinealignright
+msgctxt "uistrings.rslinealignright"
+msgid "Right"
+msgstr "Праворуч"
+
+#: uistrings.rslinealigncenter
+msgid "Centred"
+msgstr "По центру"
+
+#: uistrings.rslinealignset
+msgid "Set position"
+msgstr "Задане положення"
+
+#: uistrings.rslinesetposition
+msgid "From the left &edge of the page:"
+msgstr "Від лівого &краю сторінки:"
+
+#: uistrings.rslinelength
+msgid "&Length:"
+msgstr "&Довжина:"
+
+#: uistrings.rslinestyle
+msgid "Line &style:"
+msgstr "&Стиль лінії:"
+
+#: uistrings.rslinestylesingle
+msgid "Single"
+msgstr "Одинарна"
+
+#: uistrings.rslinestyledouble
+msgid "Double"
+msgstr "Подвійна"
+
+#: uistrings.rslinestyledashed
+msgid "Dashed"
+msgstr "Штрихова"
+
+#: uistrings.rslinestyledotted
+msgid "Dotted"
+msgstr "Пунктирна"
+
+#: uistrings.rslinestylethick
+msgid "Thick"
+msgstr "Товста"
+
+#: uistrings.rslinestyleextrathick
+msgid "Extra thick"
+msgstr "Дуже товста"
+
+#: uistrings.rslinestylethickthin
+msgid "Thick and thin"
+msgstr "Товста й тонка"
+
+#: uistrings.rslinestylethinthick
+msgid "Thin and thick"
+msgstr "Тонка й товста"
+
+#: uistrings.rslinethickness
+msgid "&Thickness:"
+msgstr "&Товщина:"
+
+#: uistrings.rslinespaceabove
+msgid "Space &above:"
+msgstr "Відступ з&верху:"
+
+#: uistrings.rslinespacebelow
+msgid "Space &below:"
+msgstr "Відступ зни&зу:"
+
+#: uistrings.rslinehelp
+msgid "Inches (0.5), or with a unit: 36pt, 1.27cm, 12.7mm.  Leave a box empty for the automatic value: as long as the room between the indents, the style's own thickness, and half a line of room under text."
+msgstr "Дюйми (0.5) або з одиницею: 36pt, 1.27cm, 12.7mm.  Порожнє поле означає автоматичне значення: довжина — на все місце між відступами, товщина — власна для стилю, і пів рядка місця під текстом."
+
 #: uistrings.rsmenudate
 msgid "&Date (as text)"
 msgstr "&Дата (як текст)"
@@ -1991,10 +2085,6 @@ msgstr "У коді номера сторінки нічого змінюват�
 #: uistrings.rspagebreaknothing
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr "У розриві сторінки нічого змінювати. Видаліть його, щоб прибрати розрив."
-
-#: uistrings.rshorzlinenothing
-msgid "A horizontal line has nothing to change. Delete it to remove the line."
-msgstr "У горизонтальній лінії нічого змінювати. Видаліть її, щоб прибрати лінію."
 
 #: uistrings.rscolumnbreaknothing
 msgid "A column break has nothing to change. Delete it to remove the break."
