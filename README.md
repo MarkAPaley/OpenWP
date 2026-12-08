@@ -45,6 +45,10 @@ New:
   Paragraph, and the table commands when you click in a table.  On a
   misspelled word it offers suggestions and Add to dictionary.  Right-click
   inside a selection to keep it; anywhere else moves the cursor there first.
+* **Selecting by dragging** keeps scrolling while the mouse is held past
+  the edge of the window, faster the further out it is.
+* **Ctrl+Up and Ctrl+Down** move by paragraph; with Shift they select
+  whole paragraphs.
 * **View > Screen fonts:** the font, size and boldness of the Reveal Codes
   pane and the status bar.
 * **Instant language switch:** choosing another program language changes
@@ -490,6 +494,9 @@ On Windows without the shell scripts, the equivalent for the tests is
   right-to-left text), Ctrl+Backspace and Ctrl+Delete delete a word, double click
   selects a word, triple click a paragraph.  Words are runs of letters, marks,
   digits and the underscore; punctuation runs count as words of their own.
+* **Paragraphs**: Ctrl+Up goes to the start of the paragraph, or of the one
+  before when already there; Ctrl+Down to the start of the next.  With Shift
+  they select whole paragraphs.
 * **Print** (File > Print, Ctrl+P): exports the PDF and sends it to the system
   print command (`lp` or `lpr` with exact scaling, so labels and envelopes keep
   their position; the Windows shell "printto"/"print" action on Windows).  The

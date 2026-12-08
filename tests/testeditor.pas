@@ -30,6 +30,8 @@ type
     procedure ContentModeLeftStopsAfterCodes;
     procedure CodesModeStepsOverEveryCode;
     procedure MovementCrossesParagraphs;
+    procedure CtrlUpAndDownMoveByParagraph;
+    procedure CtrlUpSkipsCodesAtTheStart;
     procedure UpAndDownKeepTheGoalColumn;
     procedure ExtendingBuildsASelectionAndPlainMoveCollapsesIt;
   end;
@@ -182,6 +184,46 @@ begin
   Ed.MoveLeft(False); AssertCaret('back to previous end', 0, 2);
   Ed.Mode := cmCodes;
   Ed.MoveRight(False); AssertCaret('codes mode crosses too', 1, 0);
+end;
+
+procedure TMovementTests.CtrlUpAndDownMoveByParagraph;
+var
+  A, B: TCaretPos;
+begin
+  Doc.AppendText(Doc.Paragraphs[0], 'one');
+  Doc.AppendText(Doc.AppendParagraph, 'two');
+  Doc.AppendText(Doc.AppendParagraph, 'three');
+  Ed.SetCaret(1, 2, False);
+  Ed.MoveParagraphUp(False); AssertCaret('to the start of its own paragraph', 1, 0);
+  Ed.MoveParagraphUp(False); AssertCaret('already there: the one before', 0, 0);
+  Ed.MoveParagraphUp(False); AssertCaret('stays at the document start', 0, 0);
+  Ed.SetCaret(0, 1, False);
+  Ed.MoveParagraphDown(False); AssertCaret('start of the next', 1, 0);
+  Ed.MoveParagraphDown(False); AssertCaret('and the next', 2, 0);
+  Ed.MoveParagraphDown(False); AssertCaret('the last: to its end', 2, 5);
+  { With Shift: whole paragraphs. }
+  Ed.SetCaret(0, 0, False);
+  Ed.MoveParagraphDown(True);
+  Ed.MoveParagraphDown(True);
+  Ed.SelectionBounds(A, B);
+  AssertEquals('from the first paragraph', 0, A.Paragraph);
+  AssertEquals('to the start of the third', 2, B.Paragraph);
+  AssertEquals(0, B.Slot);
+end;
+
+procedure TMovementTests.CtrlUpSkipsCodesAtTheStart;
+begin
+  BuildAbCd;
+  Doc.AppendElement(Doc.AppendParagraph, ToggleOn(tgItalic));
+  Doc.AppendText(Doc.Paragraphs[1], 'x');
+  { [ITALIC ON] "x": in the normal view the caret after the code, before
+    the x, counts as the start. }
+  Ed.SetCaret(1, 1, False);
+  AssertCaret('after the code', 1, 1);
+  Ed.MoveParagraphUp(False); AssertCaret('codes before the text do not count', 0, 0);
+  Ed.Mode := cmCodes;
+  Ed.SetCaret(1, 1, False);
+  Ed.MoveParagraphUp(False); AssertCaret('in Reveal Codes the code counts', 1, 0);
 end;
 
 procedure TMovementTests.UpAndDownKeepTheGoalColumn;

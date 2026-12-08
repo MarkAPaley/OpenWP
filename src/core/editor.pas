@@ -169,6 +169,11 @@ type
     procedure MoveDown(Extend: Boolean);
     procedure MoveParagraphStart(Extend: Boolean);
     procedure MoveParagraphEnd(Extend: Boolean);
+    { Ctrl+Up and Ctrl+Down: to the start of the paragraph (of the one
+      before, when already there), and to the start of the next one (the
+      end of the last).  With Extend, whole paragraphs are selected. }
+    procedure MoveParagraphUp(Extend: Boolean);
+    procedure MoveParagraphDown(Extend: Boolean);
     procedure MoveDocumentStart(Extend: Boolean);
     procedure MoveDocumentEnd(Extend: Boolean);
     procedure SelectAll;
@@ -1240,6 +1245,31 @@ end;
 procedure TEditor.MoveParagraphEnd(Extend: Boolean);
 begin
   SetCaret(FCaret.Paragraph, ItemCount(FCaret.Paragraph), Extend);
+end;
+
+procedure TEditor.MoveParagraphUp(Extend: Boolean);
+var
+  P: Integer;
+  AtStart: Boolean;
+begin
+  P := FCaret.Paragraph;
+  { In the normal view codes at the start do not count: the caret before
+    the first character is at the start. }
+  AtStart := (FCaret.Slot = 0) or ((FMode = cmContent) and (TextColumnOf(FCaret) = 0));
+  if AtStart and (P > 0) then
+    Dec(P);
+  SetCaret(P, 0, Extend);
+end;
+
+procedure TEditor.MoveParagraphDown(Extend: Boolean);
+var
+  P: Integer;
+begin
+  P := FCaret.Paragraph;
+  if P < FDoc.ParagraphCount - 1 then
+    SetCaret(P + 1, 0, Extend)
+  else
+    SetCaret(P, ItemCount(P), Extend);
 end;
 
 procedure TEditor.MoveDocumentStart(Extend: Boolean);

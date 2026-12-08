@@ -503,8 +503,8 @@ begin
   case Key of
     VK_LEFT: if Ctrl then Ed.MoveWordLeft(Extend) else Ed.MoveLeft(Extend);
     VK_RIGHT: if Ctrl then Ed.MoveWordRight(Extend) else Ed.MoveRight(Extend);
-    VK_UP: Ed.MoveUp(Extend);
-    VK_DOWN: Ed.MoveDown(Extend);
+    VK_UP: if Ctrl then Ed.MoveParagraphUp(Extend) else Ed.MoveUp(Extend);
+    VK_DOWN: if Ctrl then Ed.MoveParagraphDown(Extend) else Ed.MoveDown(Extend);
     VK_HOME: if Ctrl then Ed.MoveDocumentStart(Extend) else Ed.MoveParagraphStart(Extend);
     VK_END: if Ctrl then Ed.MoveDocumentEnd(Extend) else Ed.MoveParagraphEnd(Extend);
     VK_PRIOR: Ed.SetCaret(Ed.Caret.Paragraph - 10, 0, Extend);
