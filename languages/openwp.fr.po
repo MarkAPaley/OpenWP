@@ -339,6 +339,30 @@ msgstr "Trait d'union c&onditionnel (où un mot peut être coupé)"
 msgid "E&m dash"
 msgstr "Tiret c&adratin"
 
+#: uistrings.rsmenuquotes
+msgid "&Quotes"
+msgstr "Guillemets (&Q)"
+
+#: uistrings.rsmenusmartquotes
+msgid "&Smart quotes as you type"
+msgstr "Guillemets &typographiques à la frappe"
+
+#: uistrings.rsmenusmartenquotes
+msgid "Convert to s&mart quotes"
+msgstr "Convertir en guillemets t&ypographiques"
+
+#: uistrings.rsmenustraightenquotes
+msgid "Convert to s&traight quotes"
+msgstr "Convertir en guillemets &droits"
+
+#: uistrings.rsquoteschanged
+msgid "Quotation marks changed: %d."
+msgstr "Guillemets modifiés : %d."
+
+#: uistrings.rsquotesnonechanged
+msgid "There were no quotation marks to change."
+msgstr "Il n'y avait aucun guillemet à modifier."
+
 #: uistrings.rsmenuendash
 msgid "En d&ash"
 msgstr "Tiret demi-cad&ratin"
@@ -2435,6 +2459,18 @@ msgstr "Suppression"
 #: corestrings.rsundoreplaceall
 msgid "Replace all"
 msgstr "Remplacer tout"
+
+#: corestrings.rsundosmartquote
+msgid "Smart quote"
+msgstr "Guillemet typographique"
+
+#: corestrings.rsundosmartenquotes
+msgid "Convert to smart quotes"
+msgstr "Convertir en guillemets typographiques"
+
+#: corestrings.rsundostraightenquotes
+msgid "Convert to straight quotes"
+msgstr "Convertir en guillemets droits"
 
 #: corestrings.rsundotyping
 msgid "Typing"

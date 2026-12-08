@@ -339,6 +339,30 @@ msgstr "Guion &opcional (donde una palabra puede dividirse)"
 msgid "E&m dash"
 msgstr "&Raya larga"
 
+#: uistrings.rsmenuquotes
+msgid "&Quotes"
+msgstr "C&omillas"
+
+#: uistrings.rsmenusmartquotes
+msgid "&Smart quotes as you type"
+msgstr "Comillas &tipográficas al escribir"
+
+#: uistrings.rsmenusmartenquotes
+msgid "Convert to s&mart quotes"
+msgstr "Convertir a comillas t&ipográficas"
+
+#: uistrings.rsmenustraightenquotes
+msgid "Convert to s&traight quotes"
+msgstr "Convertir a comillas &rectas"
+
+#: uistrings.rsquoteschanged
+msgid "Quotation marks changed: %d."
+msgstr "Comillas cambiadas: %d."
+
+#: uistrings.rsquotesnonechanged
+msgid "There were no quotation marks to change."
+msgstr "No había comillas que cambiar."
+
 #: uistrings.rsmenuendash
 msgid "En d&ash"
 msgstr "Raya &media"
@@ -2435,6 +2459,18 @@ msgstr "Borrar"
 #: corestrings.rsundoreplaceall
 msgid "Replace all"
 msgstr "Reemplazar todo"
+
+#: corestrings.rsundosmartquote
+msgid "Smart quote"
+msgstr "Comilla tipográfica"
+
+#: corestrings.rsundosmartenquotes
+msgid "Convert to smart quotes"
+msgstr "Convertir a comillas tipográficas"
+
+#: corestrings.rsundostraightenquotes
+msgid "Convert to straight quotes"
+msgstr "Convertir a comillas rectas"
 
 #: corestrings.rsundotyping
 msgid "Typing"

@@ -339,6 +339,30 @@ msgstr "&Weicher Trennstrich (wo ein Wort getrennt werden darf)"
 msgid "E&m dash"
 msgstr "Gev&iertstrich"
 
+#: uistrings.rsmenuquotes
+msgid "&Quotes"
+msgstr "Anf&ührungszeichen"
+
+#: uistrings.rsmenusmartquotes
+msgid "&Smart quotes as you type"
+msgstr "&Typografische Anführungszeichen beim Tippen"
+
+#: uistrings.rsmenusmartenquotes
+msgid "Convert to s&mart quotes"
+msgstr "&In typografische umwandeln"
+
+#: uistrings.rsmenustraightenquotes
+msgid "Convert to s&traight quotes"
+msgstr "In &gerade umwandeln"
+
+#: uistrings.rsquoteschanged
+msgid "Quotation marks changed: %d."
+msgstr "Geänderte Anführungszeichen: %d."
+
+#: uistrings.rsquotesnonechanged
+msgid "There were no quotation marks to change."
+msgstr "Es gab keine Anführungszeichen zu ändern."
+
 #: uistrings.rsmenuendash
 msgid "En d&ash"
 msgstr "&Halbgeviertstrich"
@@ -2435,6 +2459,18 @@ msgstr "Löschen"
 #: corestrings.rsundoreplaceall
 msgid "Replace all"
 msgstr "Alle ersetzen"
+
+#: corestrings.rsundosmartquote
+msgid "Smart quote"
+msgstr "Typografisches Anführungszeichen"
+
+#: corestrings.rsundosmartenquotes
+msgid "Convert to smart quotes"
+msgstr "In typografische Anführungszeichen umwandeln"
+
+#: corestrings.rsundostraightenquotes
+msgid "Convert to straight quotes"
+msgstr "In gerade Anführungszeichen umwandeln"
 
 #: corestrings.rsundotyping
 msgid "Typing"

@@ -339,6 +339,30 @@ msgstr "&Zacht afbreekstreepje (waar een woord afgebroken mag worden)"
 msgid "E&m dash"
 msgstr "E&m-streepje"
 
+#: uistrings.rsmenuquotes
+msgid "&Quotes"
+msgstr "Aan&halingstekens"
+
+#: uistrings.rsmenusmartquotes
+msgid "&Smart quotes as you type"
+msgstr "&Typografische aanhalingstekens tijdens typen"
+
+#: uistrings.rsmenusmartenquotes
+msgid "Convert to s&mart quotes"
+msgstr "&Omzetten naar typografische aanhalingstekens"
+
+#: uistrings.rsmenustraightenquotes
+msgid "Convert to s&traight quotes"
+msgstr "Omzetten naar &rechte aanhalingstekens"
+
+#: uistrings.rsquoteschanged
+msgid "Quotation marks changed: %d."
+msgstr "Gewijzigde aanhalingstekens: %d."
+
+#: uistrings.rsquotesnonechanged
+msgid "There were no quotation marks to change."
+msgstr "Er waren geen aanhalingstekens om te wijzigen."
+
 #: uistrings.rsmenuendash
 msgid "En d&ash"
 msgstr "E&n-streepje"
@@ -2435,6 +2459,18 @@ msgstr "Verwijderen"
 #: corestrings.rsundoreplaceall
 msgid "Replace all"
 msgstr "Alles vervangen"
+
+#: corestrings.rsundosmartquote
+msgid "Smart quote"
+msgstr "Typografisch aanhalingsteken"
+
+#: corestrings.rsundosmartenquotes
+msgid "Convert to smart quotes"
+msgstr "Omzetten naar typografische aanhalingstekens"
+
+#: corestrings.rsundostraightenquotes
+msgid "Convert to straight quotes"
+msgstr "Omzetten naar rechte aanhalingstekens"
 
 #: corestrings.rsundotyping
 msgid "Typing"

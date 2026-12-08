@@ -18,6 +18,9 @@ resourcestring
   { ---- Names of changes, shown after Undo and Redo ---- }
   rsUndoDelete = 'Delete';
   rsUndoReplaceAll = 'Replace all';
+  rsUndoSmartQuote = 'Smart quote';
+  rsUndoSmartenQuotes = 'Convert to smart quotes';
+  rsUndoStraightenQuotes = 'Convert to straight quotes';
   rsUndoTyping = 'Typing';
   rsDocumentReadOnly = 'The document is read-only.';
   rsUndoNewParagraph = 'New paragraph';

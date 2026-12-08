@@ -195,15 +195,20 @@ begin
 end;
 
 { A hard space is found by a space and a hard hyphen by a hyphen (and the
-  other way round): they look the same. }
+  other way round): they look the same.  So are curly quotation marks by
+  straight ones, so that "don't" typed with a straight apostrophe finds
+  "don’t" written with smart quotes.  Guillemets are not: they do not look
+  like a straight quote. }
 function SearchForm(CP: Cardinal): Cardinal; inline;
 begin
-  if CP = $A0 then
-    Result := $20
-  else if CP = $2011 then
-    Result := Ord('-')
+  case CP of
+    $A0: Result := $20;
+    $2011: Result := Ord('-');
+    $201C, $201D, $201E, $201F: Result := Ord('"');
+    $2018, $2019, $201A, $201B: Result := Ord('''');
   else
     Result := CP;
+  end;
 end;
 
 function MatchesAt(const AHay, ANeedle: TCodePoints; AAt: Integer;

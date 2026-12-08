@@ -566,7 +566,7 @@ begin
     Exit;                       { control keys are handled in KeyDown }
   S := UTF8Decode(UTF8Key);
   FEditor.Mode := FViewMode;
-  FEditor.TypeText(S);
+  FEditor.TypeKey(S);       { smart quotes, when they are on }
   UTF8Key := '';
 end;
 

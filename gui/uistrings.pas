@@ -111,6 +111,12 @@ resourcestring
   rsMenuHardHyphen = 'Hard h&yphen (never breaks the line)';
   rsMenuSoftHyphen = 'S&oft hyphen (where a word may divide)';
   rsMenuEmDash = 'E&m dash';
+  rsMenuQuotes = '&Quotes';
+  rsMenuSmartQuotes = '&Smart quotes as you type';
+  rsMenuSmartenQuotes = 'Convert to s&mart quotes';
+  rsMenuStraightenQuotes = 'Convert to s&traight quotes';
+  rsQuotesChanged = 'Quotation marks changed: %d.';
+  rsQuotesNoneChanged = 'There were no quotation marks to change.';
   rsMenuEnDash = 'En d&ash';
   rsMenuSymbol = 'Sym&bol';
   rsMenuSpecialChar = 'Special cha&racter...';

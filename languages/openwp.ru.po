@@ -339,6 +339,30 @@ msgstr "&Мягкий перенос (где слово можно раздел�
 msgid "E&m dash"
 msgstr "Д&линное тире"
 
+#: uistrings.rsmenuquotes
+msgid "&Quotes"
+msgstr "Кав&ычки"
+
+#: uistrings.rsmenusmartquotes
+msgid "&Smart quotes as you type"
+msgstr "&Типографские кавычки при вводе"
+
+#: uistrings.rsmenusmartenquotes
+msgid "Convert to s&mart quotes"
+msgstr "&Заменить на типографские кавычки"
+
+#: uistrings.rsmenustraightenquotes
+msgid "Convert to s&traight quotes"
+msgstr "Заменить на &прямые кавычки"
+
+#: uistrings.rsquoteschanged
+msgid "Quotation marks changed: %d."
+msgstr "Изменено кавычек: %d."
+
+#: uistrings.rsquotesnonechanged
+msgid "There were no quotation marks to change."
+msgstr "Кавычек для замены не нашлось."
+
 #: uistrings.rsmenuendash
 msgid "En d&ash"
 msgstr "Ср&еднее тире"
@@ -2435,6 +2459,18 @@ msgstr "Удаление"
 #: corestrings.rsundoreplaceall
 msgid "Replace all"
 msgstr "Заменить все"
+
+#: corestrings.rsundosmartquote
+msgid "Smart quote"
+msgstr "Типографская кавычка"
+
+#: corestrings.rsundosmartenquotes
+msgid "Convert to smart quotes"
+msgstr "Замена на типографские кавычки"
+
+#: corestrings.rsundostraightenquotes
+msgid "Convert to straight quotes"
+msgstr "Замена на прямые кавычки"
 
 #: corestrings.rsundotyping
 msgid "Typing"

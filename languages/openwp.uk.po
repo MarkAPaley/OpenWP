@@ -340,6 +340,30 @@ msgstr "&М'який перенос (де слово може розділити
 msgid "E&m dash"
 msgstr "Довге &тире"
 
+#: uistrings.rsmenuquotes
+msgid "&Quotes"
+msgstr "Лапки (&Q)"
+
+#: uistrings.rsmenusmartquotes
+msgid "&Smart quotes as you type"
+msgstr "&Типографські лапки під час введення"
+
+#: uistrings.rsmenusmartenquotes
+msgid "Convert to s&mart quotes"
+msgstr "&Замінити на типографські лапки"
+
+#: uistrings.rsmenustraightenquotes
+msgid "Convert to s&traight quotes"
+msgstr "Замінити на &прямі лапки"
+
+#: uistrings.rsquoteschanged
+msgid "Quotation marks changed: %d."
+msgstr "Змінено лапок: %d."
+
+#: uistrings.rsquotesnonechanged
+msgid "There were no quotation marks to change."
+msgstr "Не було лапок для заміни."
+
 #: uistrings.rsmenuendash
 msgid "En d&ash"
 msgstr "&Середнє тире"
@@ -2436,6 +2460,18 @@ msgstr "Видалення"
 #: corestrings.rsundoreplaceall
 msgid "Replace all"
 msgstr "Замінити все"
+
+#: corestrings.rsundosmartquote
+msgid "Smart quote"
+msgstr "Типографська лапка"
+
+#: corestrings.rsundosmartenquotes
+msgid "Convert to smart quotes"
+msgstr "Заміна на типографські лапки"
+
+#: corestrings.rsundostraightenquotes
+msgid "Convert to straight quotes"
+msgstr "Заміна на прямі лапки"
 
 #: corestrings.rsundotyping
 msgid "Typing"

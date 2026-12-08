@@ -339,6 +339,30 @@ msgstr "선택 하이픈 (단어를 나눌 수 있는 곳)(&O)"
 msgid "E&m dash"
 msgstr "전각 대시(&M)"
 
+#: uistrings.rsmenuquotes
+msgid "&Quotes"
+msgstr "따옴표(&Q)"
+
+#: uistrings.rsmenusmartquotes
+msgid "&Smart quotes as you type"
+msgstr "입력할 때 둥근 따옴표(&S)"
+
+#: uistrings.rsmenusmartenquotes
+msgid "Convert to s&mart quotes"
+msgstr "둥근 따옴표로 변환(&M)"
+
+#: uistrings.rsmenustraightenquotes
+msgid "Convert to s&traight quotes"
+msgstr "곧은 따옴표로 변환(&T)"
+
+#: uistrings.rsquoteschanged
+msgid "Quotation marks changed: %d."
+msgstr "바뀐 따옴표: %d개."
+
+#: uistrings.rsquotesnonechanged
+msgid "There were no quotation marks to change."
+msgstr "바꿀 따옴표가 없습니다."
+
 #: uistrings.rsmenuendash
 msgid "En d&ash"
 msgstr "반각 대시(&A)"
@@ -2435,6 +2459,18 @@ msgstr "삭제"
 #: corestrings.rsundoreplaceall
 msgid "Replace all"
 msgstr "모두 바꾸기"
+
+#: corestrings.rsundosmartquote
+msgid "Smart quote"
+msgstr "둥근 따옴표"
+
+#: corestrings.rsundosmartenquotes
+msgid "Convert to smart quotes"
+msgstr "둥근 따옴표로 변환"
+
+#: corestrings.rsundostraightenquotes
+msgid "Convert to straight quotes"
+msgstr "곧은 따옴표로 변환"
 
 #: corestrings.rsundotyping
 msgid "Typing"

@@ -54,6 +54,18 @@ New:
   shapes and accented letters), searched by English name or by code such
   as U+00A7, drawn in the font at the cursor.  Nothing about what you
   insert is remembered.
+* **Smart quotes**, on by default: a typed " or ' becomes the curly
+  quotation mark it stands for: opening after a space, a bracket, a dash or
+  the start of a paragraph, closing elsewhere, and an apostrophe inside a
+  word (don’t).  The marks follow the language of the text: “…” for
+  English, „…“ for German, «…» for French, Italian, Spanish, Russian and
+  Ukrainian, „…” for Polish.  Ctrl+Z straight after gives back the straight
+  quote, for inches and feet.  Turn it off under Format > Quotes, where
+  Convert to smart quotes and Convert to straight quotes change the ones
+  already in the selection, or the whole document without one, as one undo
+  step.  An apostrophe at the start of a word ('90s) comes out as an
+  opening quote, as in other word processors.  Find treats straight and
+  curly quotes as the same, so "don't" finds don’t.
 
 Improved:
 

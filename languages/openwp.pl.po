@@ -340,6 +340,30 @@ msgstr "Miękki łącznik (&gdzie wyraz może się dzielić)"
 msgid "E&m dash"
 msgstr "Pa&uza"
 
+#: uistrings.rsmenuquotes
+msgid "&Quotes"
+msgstr "Cudzys&łowy"
+
+#: uistrings.rsmenusmartquotes
+msgid "&Smart quotes as you type"
+msgstr "&Typograficzne cudzysłowy podczas pisania"
+
+#: uistrings.rsmenusmartenquotes
+msgid "Convert to s&mart quotes"
+msgstr "&Zamień na cudzysłowy typograficzne"
+
+#: uistrings.rsmenustraightenquotes
+msgid "Convert to s&traight quotes"
+msgstr "Zamień na &proste cudzysłowy"
+
+#: uistrings.rsquoteschanged
+msgid "Quotation marks changed: %d."
+msgstr "Zmienione cudzysłowy: %d."
+
+#: uistrings.rsquotesnonechanged
+msgid "There were no quotation marks to change."
+msgstr "Nie było cudzysłowów do zmiany."
+
 #: uistrings.rsmenuendash
 msgid "En d&ash"
 msgstr "Półpau&za"
@@ -2436,6 +2460,18 @@ msgstr "Usuń"
 #: corestrings.rsundoreplaceall
 msgid "Replace all"
 msgstr "Zamień wszystko"
+
+#: corestrings.rsundosmartquote
+msgid "Smart quote"
+msgstr "Cudzysłów typograficzny"
+
+#: corestrings.rsundosmartenquotes
+msgid "Convert to smart quotes"
+msgstr "Zamiana na cudzysłowy typograficzne"
+
+#: corestrings.rsundostraightenquotes
+msgid "Convert to straight quotes"
+msgstr "Zamiana na cudzysłowy proste"
 
 #: corestrings.rsundotyping
 msgid "Typing"

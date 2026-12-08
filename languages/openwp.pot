@@ -338,6 +338,30 @@ msgstr ""
 msgid "E&m dash"
 msgstr ""
 
+#: uistrings.rsmenuquotes
+msgid "&Quotes"
+msgstr ""
+
+#: uistrings.rsmenusmartquotes
+msgid "&Smart quotes as you type"
+msgstr ""
+
+#: uistrings.rsmenusmartenquotes
+msgid "Convert to s&mart quotes"
+msgstr ""
+
+#: uistrings.rsmenustraightenquotes
+msgid "Convert to s&traight quotes"
+msgstr ""
+
+#: uistrings.rsquoteschanged
+msgid "Quotation marks changed: %d."
+msgstr ""
+
+#: uistrings.rsquotesnonechanged
+msgid "There were no quotation marks to change."
+msgstr ""
+
 #: uistrings.rsmenuendash
 msgid "En d&ash"
 msgstr ""
@@ -2422,6 +2446,18 @@ msgstr ""
 
 #: corestrings.rsundoreplaceall
 msgid "Replace all"
+msgstr ""
+
+#: corestrings.rsundosmartquote
+msgid "Smart quote"
+msgstr ""
+
+#: corestrings.rsundosmartenquotes
+msgid "Convert to smart quotes"
+msgstr ""
+
+#: corestrings.rsundostraightenquotes
+msgid "Convert to straight quotes"
 msgstr ""
 
 #: corestrings.rsundotyping

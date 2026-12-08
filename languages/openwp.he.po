@@ -339,6 +339,30 @@ msgstr "מקף &רך (היכן שמותר לחלק מילה)"
 msgid "E&m dash"
 msgstr "קו מפריד &ארוך"
 
+#: uistrings.rsmenuquotes
+msgid "&Quotes"
+msgstr "מיר&כאות"
+
+#: uistrings.rsmenusmartquotes
+msgid "&Smart quotes as you type"
+msgstr "מירכאות &חכמות בזמן הקלדה"
+
+#: uistrings.rsmenusmartenquotes
+msgid "Convert to s&mart quotes"
+msgstr "&המרה למירכאות חכמות"
+
+#: uistrings.rsmenustraightenquotes
+msgid "Convert to s&traight quotes"
+msgstr "המרה למירכאות &ישרות"
+
+#: uistrings.rsquoteschanged
+msgid "Quotation marks changed: %d."
+msgstr "מירכאות ששונו: %d."
+
+#: uistrings.rsquotesnonechanged
+msgid "There were no quotation marks to change."
+msgstr "לא היו מירכאות לשנות."
+
 #: uistrings.rsmenuendash
 msgid "En d&ash"
 msgstr "קו מפריד &בינוני"
@@ -2435,6 +2459,18 @@ msgstr "מחיקה"
 #: corestrings.rsundoreplaceall
 msgid "Replace all"
 msgstr "החלף הכול"
+
+#: corestrings.rsundosmartquote
+msgid "Smart quote"
+msgstr "מירכאה חכמה"
+
+#: corestrings.rsundosmartenquotes
+msgid "Convert to smart quotes"
+msgstr "המרה למירכאות חכמות"
+
+#: corestrings.rsundostraightenquotes
+msgid "Convert to straight quotes"
+msgstr "המרה למירכאות ישרות"
 
 #: corestrings.rsundotyping
 msgid "Typing"

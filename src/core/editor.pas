@@ -60,6 +60,7 @@ type
   private
     FDoc: TDocument;
     FReadOnly: Boolean;
+    FSmartQuotes: Boolean;
     FUndo: TUndoManager;
     FCaret, FAnchor: TCaretPos;
     FMode: TCaretMode;
@@ -144,6 +145,9 @@ type
       EDocumentReadOnly before it changes anything, and undo and redo do
       nothing.  Moving the caret, selecting and copying still work. }
     property ReadOnly: Boolean read FReadOnly write FReadOnly;
+    { Smart quotes: TypeKey turns a typed " or ' into the quotation mark it
+      stands for (unit SmartQuotes).  Off unless the owner turns it on. }
+    property SmartQuotes: Boolean read FSmartQuotes write FSmartQuotes;
     property OnDocumentChanged: TNotifyEvent read FOnDocumentChanged write FOnDocumentChanged;
     property OnCaretChanged: TNotifyEvent read FOnCaretChanged write FOnCaretChanged;
 
@@ -211,6 +215,16 @@ type
     { Types text at the caret, replacing any selection.  Line breaks start new
       paragraphs; other control characters are dropped. }
     procedure TypeText(const AText: UnicodeString);
+    { What a key types: TypeText, but with SmartQuotes a " or ' goes in as
+      the quotation mark for the text's language.  The straight quote is
+      typed first and then swapped as an undo step of its own, so that Undo
+      straight after gives back the straight quote (for inches, say). }
+    procedure TypeKey(const AText: UnicodeString);
+    { Every straight quote in the selection (the whole document without one)
+      turned into the quotation mark it stands for (ASmart), or every
+      quotation mark turned straight; one undo step.  Returns the number
+      changed. }
+    function ConvertQuotes(ASmart: Boolean): Integer;
     procedure InsertParagraphBreak;
     procedure DeleteBackward;
     procedure DeleteForward;
@@ -429,7 +443,7 @@ type
 implementation
 
 uses
-  Math, ParagraphStyles, CoreStrings;
+  Math, ParagraphStyles, CoreStrings, SmartQuotes;
 
 { True when the paragraph holds a table code. }
 function HasTableCode(P: TParagraph): Boolean;
@@ -1412,6 +1426,155 @@ begin
     AbortAction;
     raise;
   end;
+end;
+
+procedure TEditor.TypeKey(const AText: UnicodeString);
+var
+  A, B, Q: TCaretPos;
+  Col: Integer;
+  Pts: TCodePoints;
+  Before: Cardinal;
+  Curly: WideChar;
+begin
+  if not FSmartQuotes or (Length(AText) <> 1) or
+    ((AText[1] <> '"') and (AText[1] <> '''')) then
+  begin
+    TypeText(AText);
+    Exit;
+  end;
+  { The character before where the quote goes: before the selection, which
+    the quote replaces. }
+  if HasSelection then
+    SelectionBounds(A, B)
+  else
+    A := FCaret;
+  Col := TextColumnOf(A);
+  Pts := ParagraphPoints(A.Paragraph);
+  if (Col > 0) and (Col <= Length(Pts)) then
+    Before := Pts[Col - 1]
+  else
+    Before := 0;
+  Curly := SmartQuote(AText[1], Before,
+    QuoteStyleFor(FDoc.GetFormattingAt(PosOf(A)).Language));
+  TypeText(AText);
+  if Curly = AText[1] then
+    Exit;
+  Q := FCaret;
+  Dec(Q.Slot);
+  BeginAction(rsUndoSmartQuote, False);
+  try
+    DeleteRangeCmd(Q, FCaret);
+    Exec(TInsertTextCommand.Create(FDoc, PosOf(Q), UnicodeString(Curly)));
+    FCaret := Q;
+    Inc(FCaret.Slot);
+    FAnchor := FCaret;
+    FGoal := -1;
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
+end;
+
+function TEditor.ConvertQuotes(ASmart: Boolean): Integer;
+type
+  TChange = record
+    Para, Col: Integer;
+    Mark: WideChar;
+  end;
+var
+  A, B, C: TCaretPos;
+  Changes: array of TChange;
+  N, P, P0, P1, Col, C0, C1, K, AnchorPara, AnchorCol, CaretPara, CaretCol: Integer;
+  Pts: TCodePoints;
+  Straight, Mark: WideChar;
+  Before: Cardinal;
+  Whole: Boolean;
+begin
+  Result := 0;
+  Whole := not HasSelection;
+  if Whole then
+  begin
+    P0 := 0;
+    P1 := FDoc.ParagraphCount - 1;
+    A.Paragraph := 0;
+    B.Paragraph := P1;
+  end
+  else
+  begin
+    SelectionBounds(A, B);
+    P0 := A.Paragraph;
+    P1 := B.Paragraph;
+  end;
+  { Where the selection (or the caret) is, to put it back: each change
+    keeps the text's length, so the columns stay right. }
+  AnchorPara := FAnchor.Paragraph;
+  AnchorCol := TextColumnOf(FAnchor);
+  CaretPara := FCaret.Paragraph;
+  CaretCol := TextColumnOf(FCaret);
+  Changes := nil;
+  N := 0;
+  for P := P0 to P1 do
+  begin
+    Pts := ParagraphPoints(P);
+    C0 := 0;
+    C1 := Length(Pts);
+    if not Whole then
+    begin
+      if P = A.Paragraph then C0 := TextColumnOf(A);
+      if P = B.Paragraph then C1 := TextColumnOf(B);
+    end;
+    for Col := C0 to C1 - 1 do
+    begin
+      Straight := StraightQuote(Pts[Col]);
+      if Straight = #0 then
+        Continue;
+      if ASmart then
+      begin
+        if Pts[Col] <> Ord(Straight) then
+          Continue;            { already a quotation mark: left as it is }
+        if Col > 0 then
+          Before := Pts[Col - 1]
+        else
+          Before := 0;
+        C.Paragraph := P;
+        C.Slot := CharItemIndex(P, Col);
+        Mark := SmartQuote(Straight, Before,
+          QuoteStyleFor(FDoc.GetFormattingAt(PosOf(C)).Language));
+      end
+      else
+        Mark := Straight;
+      if Ord(Mark) = Pts[Col] then
+        Continue;
+      { The marks already decided count as what comes before the next. }
+      Pts[Col] := Ord(Mark);
+      if N >= Length(Changes) then
+        SetLength(Changes, N + 64);
+      Changes[N].Para := P;
+      Changes[N].Col := Col;
+      Changes[N].Mark := Mark;
+      Inc(N);
+    end;
+  end;
+  if N = 0 then
+    Exit;
+  if ASmart then
+    BeginGroup(rsUndoSmartenQuotes)
+  else
+    BeginGroup(rsUndoStraightenQuotes);
+  try
+    { Last first, so the positions of the earlier ones do not move. }
+    for K := N - 1 downto 0 do
+    begin
+      SelectTextRange(Changes[K].Para, Changes[K].Col, Changes[K].Col + 1);
+      TypeText(UnicodeString(Changes[K].Mark));
+    end;
+    SetCaretAtTextColumn(AnchorPara, AnchorCol, False);
+    SetCaretAtTextColumn(CaretPara, CaretCol, not Whole);
+  finally
+    EndGroup;
+  end;
+  Result := N;
 end;
 
 procedure TEditor.InsertParagraphBreak;

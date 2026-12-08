@@ -340,6 +340,30 @@ msgstr "Trattino facoltativo (dove &una parola può dividersi)"
 msgid "E&m dash"
 msgstr "Lineetta &lunga"
 
+#: uistrings.rsmenuquotes
+msgid "&Quotes"
+msgstr "Virgolette (&Q)"
+
+#: uistrings.rsmenusmartquotes
+msgid "&Smart quotes as you type"
+msgstr "Virgolette &tipografiche durante la digitazione"
+
+#: uistrings.rsmenusmartenquotes
+msgid "Convert to s&mart quotes"
+msgstr "Converti in virgolette t&ipografiche"
+
+#: uistrings.rsmenustraightenquotes
+msgid "Convert to s&traight quotes"
+msgstr "Converti in virgolette &dritte"
+
+#: uistrings.rsquoteschanged
+msgid "Quotation marks changed: %d."
+msgstr "Virgolette cambiate: %d."
+
+#: uistrings.rsquotesnonechanged
+msgid "There were no quotation marks to change."
+msgstr "Non c'erano virgolette da cambiare."
+
 #: uistrings.rsmenuendash
 msgid "En d&ash"
 msgstr "Lineetta &breve"
@@ -2436,6 +2460,18 @@ msgstr "Elimina"
 #: corestrings.rsundoreplaceall
 msgid "Replace all"
 msgstr "Sostituisci tutto"
+
+#: corestrings.rsundosmartquote
+msgid "Smart quote"
+msgstr "Virgoletta tipografica"
+
+#: corestrings.rsundosmartenquotes
+msgid "Convert to smart quotes"
+msgstr "Converti in virgolette tipografiche"
+
+#: corestrings.rsundostraightenquotes
+msgid "Convert to straight quotes"
+msgstr "Converti in virgolette dritte"
 
 #: corestrings.rsundotyping
 msgid "Typing"

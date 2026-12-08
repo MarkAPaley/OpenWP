@@ -31,6 +31,7 @@ type
     FFindForm: TFindForm;
     FMiUndo, FMiRedo: TMenuItem;
     FMiShowCodes, FMiPage, FMiPageWidth: TMenuItem;
+    FMiSmartQuotes: TMenuItem;      { Format > Quotes > Smart quotes as you type }
     FMiAddressFont: TMenuItem;      { Labels > Use address font; names the font }
     FMiStyle: TMenuItem;            { Format > Paragraph style, one item per style }
     FStyleMenuRevision: Integer;    { FDoc.StylesRevision when FMiStyle was built }
@@ -104,6 +105,8 @@ type
     procedure DoHardHyphen(Sender: TObject);
     procedure DoSoftHyphen(Sender: TObject);
     procedure DoEmDash(Sender: TObject);
+    procedure DoSmartQuotes(Sender: TObject);
+    procedure DoConvertQuotes(Sender: TObject);
     procedure DoEnDash(Sender: TObject);
     procedure DoInsertSymbol(Sender: TObject);
     procedure DoSpecialChar(Sender: TObject);
@@ -461,6 +464,8 @@ begin
   if FLanguage = '' then
     FLanguage := string(UTF8Encode(StandardDefaults.Language));
   FDateCapitals := FSettings.ReadBool(SecInsert, 'DateCapitals', False);
+  FEditor.SmartQuotes := FSettings.ReadBool(SecInsert, 'SmartQuotes', True);
+  FMiSmartQuotes.Checked := FEditor.SmartQuotes;
   FSpellChoice := Trim(FSettings.ReadString(SecSpelling, 'Dictionary', ''));
   FSpellLanguage := FSpellChoice;
   FSkipCapitals := FSettings.ReadBool(SecSpelling, 'SkipCapitals', True);
@@ -618,6 +623,7 @@ begin
   FSettings.WriteString(SecDocument, 'Language', FLanguageSetting);
   FSettings.WriteString(SecInterface, 'Language', UILanguageSetting);
   FSettings.WriteBool(SecInsert, 'DateCapitals', FDateCapitals);
+  FSettings.WriteBool(SecInsert, 'SmartQuotes', FEditor.SmartQuotes);
   FSettings.WriteString(SecFonts, 'AddressFont', FAddressFont);
   FSettings.WriteString(SecPage, 'DefaultPaper', FPaperSetting);
   if FSpellChoice <> '' then
@@ -773,6 +779,13 @@ begin
   FMiStyle := AddItem(M, rsMenuParagraphStyle, nil);
   AddItem(M, '-', nil);
   AddItem(M, rsMenuNormalize, @DoNormalize);
+  AddItem(M, '-', nil);
+  Sub := AddItem(M, rsMenuQuotes, nil);
+  FMiSmartQuotes := AddItem(Sub, rsMenuSmartQuotes, @DoSmartQuotes);
+  FMiSmartQuotes.Checked := FEditor.SmartQuotes;
+  AddItem(Sub, '-', nil);
+  AddItem(Sub, rsMenuSmartenQuotes, @DoConvertQuotes).Tag := 1;
+  AddItem(Sub, rsMenuStraightenQuotes, @DoConvertQuotes).Tag := 0;
 
   M := Top(rsMenuLists);
   AddItem(M, rsMenuBulletList, @DoBulletList, VK_L, [ssCtrl, ssShift]);
@@ -1785,6 +1798,28 @@ end;
 procedure TMainForm.DoHardSpace(Sender: TObject);
 begin
   FEditor.TypeText(WideChar($00A0));
+end;
+
+{ Format > Quotes > Smart quotes as you type: on by default. }
+procedure TMainForm.DoSmartQuotes(Sender: TObject);
+begin
+  FEditor.SmartQuotes := not FEditor.SmartQuotes;
+  FMiSmartQuotes.Checked := FEditor.SmartQuotes;
+  SaveSettings;
+end;
+
+{ Format > Quotes > Convert to smart (Tag 1) or straight (Tag 0) quotes:
+  in the selection, or the whole document without one. }
+procedure TMainForm.DoConvertQuotes(Sender: TObject);
+var
+  N: Integer;
+begin
+  FEditor.Mode := cmContent;
+  N := FEditor.ConvertQuotes((Sender as TMenuItem).Tag = 1);
+  if N = 0 then
+    ShowMessage(rsQuotesNoneChanged)
+  else
+    ShowMessage(Format(rsQuotesChanged, [N]));
 end;
 
 procedure TMainForm.DoEmDash(Sender: TObject);
