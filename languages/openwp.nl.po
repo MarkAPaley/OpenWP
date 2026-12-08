@@ -504,6 +504,10 @@ msgstr "Pagina&breedte"
 msgid "Program &language..."
 msgstr "Programma&taal..."
 
+#: uistrings.rsmenuscreenfonts
+msgid "Screen &fonts..."
+msgstr "&Schermlettertypen..."
+
 #: uistrings.rsmenuhelp
 msgid "&Help"
 msgstr "&Help"
@@ -2233,6 +2237,44 @@ msgstr "Stijl verwijderen"
 #, object-pascal-format
 msgid "Delete the style \"%s\"?  Its paragraphs become body text."
 msgstr "De stijl \"%s\" verwijderen?  De alinea's ervan worden platte tekst."
+
+#: uistrings.rsscreenfontstitle
+msgid "Screen Fonts"
+msgstr "Schermlettertypen"
+
+#: uistrings.rsscreenfontreveal
+msgid "Reveal Codes"
+msgstr "Codes weergeven"
+
+#: uistrings.rsscreenfontstatus
+msgid "Status bar"
+msgstr "Statusbalk"
+
+#: uistrings.rsscreenfontsample
+#, object-pascal-format
+msgid "%s, %d pt"
+msgstr "%s, %d pt"
+
+#: uistrings.rsscreenfontisdefault
+msgid "(default)"
+msgstr "(standaard)"
+
+#: uistrings.rsscreenfontchange
+msgid "&Change..."
+msgstr "&Wijzigen..."
+
+#: uistrings.rsscreenfontbold
+msgctxt "uistrings.rsscreenfontbold"
+msgid "&Bold"
+msgstr "&Vet"
+
+#: uistrings.rsscreenfontdefault
+msgid "&Default"
+msgstr "&Standaard"
+
+#: uistrings.rsscreenfontsnote
+msgid "The document itself grows with the zoom (View menu); menus and dialogs follow the text size set for the whole computer."
+msgstr "Het document zelf wordt groter met de zoom (menu Beeld); menu's en dialoogvensters volgen de tekstgrootte die voor de hele computer is ingesteld."
 
 #: uistrings.rsuilanguagetitle
 msgid "Program Language"

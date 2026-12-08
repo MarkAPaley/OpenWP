@@ -504,6 +504,10 @@ msgstr "По &ширине страницы"
 msgid "Program &language..."
 msgstr "&Язык программы..."
 
+#: uistrings.rsmenuscreenfonts
+msgid "Screen &fonts..."
+msgstr "Шрифты &экрана..."
+
 #: uistrings.rsmenuhelp
 msgid "&Help"
 msgstr "Справ&ка"
@@ -2233,6 +2237,44 @@ msgstr "Удалить стиль"
 #, object-pascal-format
 msgid "Delete the style \"%s\"?  Its paragraphs become body text."
 msgstr "Удалить стиль \"%s\"?  Его абзацы станут обычным текстом."
+
+#: uistrings.rsscreenfontstitle
+msgid "Screen Fonts"
+msgstr "Шрифты экрана"
+
+#: uistrings.rsscreenfontreveal
+msgid "Reveal Codes"
+msgstr "Показать коды"
+
+#: uistrings.rsscreenfontstatus
+msgid "Status bar"
+msgstr "Строка состояния"
+
+#: uistrings.rsscreenfontsample
+#, object-pascal-format
+msgid "%s, %d pt"
+msgstr "%s, %d пт"
+
+#: uistrings.rsscreenfontisdefault
+msgid "(default)"
+msgstr "(по умолчанию)"
+
+#: uistrings.rsscreenfontchange
+msgid "&Change..."
+msgstr "&Изменить..."
+
+#: uistrings.rsscreenfontbold
+msgctxt "uistrings.rsscreenfontbold"
+msgid "&Bold"
+msgstr "&Полужирный"
+
+#: uistrings.rsscreenfontdefault
+msgid "&Default"
+msgstr "По &умолчанию"
+
+#: uistrings.rsscreenfontsnote
+msgid "The document itself grows with the zoom (View menu); menus and dialogs follow the text size set for the whole computer."
+msgstr "Сам документ увеличивается масштабом (меню «Вид»); меню и диалоговые окна следуют размеру текста, заданному для всего компьютера."
 
 #: uistrings.rsuilanguagetitle
 msgid "Program Language"

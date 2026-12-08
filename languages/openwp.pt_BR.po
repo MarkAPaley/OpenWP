@@ -504,6 +504,10 @@ msgstr "&Largura da página"
 msgid "Program &language..."
 msgstr "&Idioma do programa..."
 
+#: uistrings.rsmenuscreenfonts
+msgid "Screen &fonts..."
+msgstr "&Fontes da tela..."
+
 #: uistrings.rsmenuhelp
 msgid "&Help"
 msgstr "Aj&uda"
@@ -2233,6 +2237,44 @@ msgstr "Excluir estilo"
 #, object-pascal-format
 msgid "Delete the style \"%s\"?  Its paragraphs become body text."
 msgstr "Excluir o estilo \"%s\"?  Os parágrafos dele passam a ser texto do corpo."
+
+#: uistrings.rsscreenfontstitle
+msgid "Screen Fonts"
+msgstr "Fontes da tela"
+
+#: uistrings.rsscreenfontreveal
+msgid "Reveal Codes"
+msgstr "Revelar códigos"
+
+#: uistrings.rsscreenfontstatus
+msgid "Status bar"
+msgstr "Barra de status"
+
+#: uistrings.rsscreenfontsample
+#, object-pascal-format
+msgid "%s, %d pt"
+msgstr "%s, %d pt"
+
+#: uistrings.rsscreenfontisdefault
+msgid "(default)"
+msgstr "(padrão)"
+
+#: uistrings.rsscreenfontchange
+msgid "&Change..."
+msgstr "&Alterar..."
+
+#: uistrings.rsscreenfontbold
+msgctxt "uistrings.rsscreenfontbold"
+msgid "&Bold"
+msgstr "&Negrito"
+
+#: uistrings.rsscreenfontdefault
+msgid "&Default"
+msgstr "&Padrão"
+
+#: uistrings.rsscreenfontsnote
+msgid "The document itself grows with the zoom (View menu); menus and dialogs follow the text size set for the whole computer."
+msgstr "O próprio documento cresce com o zoom (menu Exibir); os menus e as caixas de diálogo seguem o tamanho de texto definido para todo o computador."
 
 #: uistrings.rsuilanguagetitle
 msgid "Program Language"

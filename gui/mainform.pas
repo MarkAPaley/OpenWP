@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, UILanguageDialog, OpenDocuments, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, UILanguageDialog, OpenDocuments, StatusLine, ScreenFontsDialog, DialogFit, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage;
 
 type
   TMainForm = class(TForm)
@@ -25,7 +25,8 @@ type
     FSplitter: TSplitter;
     FHBar, FVBar: TScrollBar;
     FViewPanel: TPanel;
-    FStatus: TStatusBar;
+    FStatus: TStatusLine;
+    FRevealFont, FStatusFont: TScreenFont;   { View > Screen fonts }
     FMenuEdit: TMenuItem;
     FFindForm: TFindForm;
     FMiUndo, FMiRedo: TMenuItem;
@@ -237,6 +238,9 @@ type
     procedure ReportError(const AMessage: string; E: Exception);
     procedure SetReadOnly(AValue: Boolean);
     procedure ChangeUILanguage(const ASetting: string);
+    procedure DoScreenFonts(Sender: TObject);
+    procedure ApplyScreenFonts;
+    function RevealDefault: TScreenFont;
     procedure QueueUILanguage;
     procedure ChangeUILanguageQueued(Data: PtrInt);
     procedure ReadOnlyRefused;
@@ -271,12 +275,10 @@ begin
   ApplyAppDefaults;
   FEditor := TEditor.Create(FDoc);
 
-  FStatus := TStatusBar.Create(Self);
+  FStatus := TStatusLine.Create(Self);
   FStatus.Parent := Self;
   FStatus.Align := alBottom;
-  FStatus.AutoSize := False;
-  FStatus.Height := 24;
-  FStatus.SimplePanel := True;
+  FStatus.FitHeight;
 
   FCodes := TRevealView.Create(Self, FEditor);
   FCodes.Parent := Self;
@@ -478,6 +480,13 @@ begin
   FView.SetZoomPercent(Z);
   { Page width is the default; zooming by hand turns it off. }
   FView.FitPageWidth := FSettings.ReadBool(SecView, 'PageWidth', True);
+  FRevealFont.Name := Trim(FSettings.ReadString(SecScreenFonts, 'RevealCodesFont', ''));
+  FRevealFont.Size := FSettings.ReadInt(SecScreenFonts, 'RevealCodesSize', 0);
+  FRevealFont.Bold := FSettings.ReadBool(SecScreenFonts, 'RevealCodesBold', False);
+  FStatusFont.Name := Trim(FSettings.ReadString(SecScreenFonts, 'StatusBarFont', ''));
+  FStatusFont.Size := FSettings.ReadInt(SecScreenFonts, 'StatusBarSize', 0);
+  FStatusFont.Bold := FSettings.ReadBool(SecScreenFonts, 'StatusBarBold', False);
+  ApplyScreenFonts;
   CH := FSettings.ReadInt(SecView, 'CodesHeight', FCodes.Height);
   { Kept in design pixels: scaled together with the window at start, by
     hand when the file is read again later (Help > Edit settings file). }
@@ -568,6 +577,12 @@ begin
   FSettings.WriteBool(SecWindow, 'Maximized', WindowState = wsMaximized);
   FSettings.WriteInt(SecView, 'ZoomPercent', FView.ZoomPercent);
   FSettings.WriteBool(SecView, 'PageWidth', FView.FitPageWidth);
+  FSettings.WriteString(SecScreenFonts, 'RevealCodesFont', FRevealFont.Name);
+  FSettings.WriteInt(SecScreenFonts, 'RevealCodesSize', FRevealFont.Size);
+  FSettings.WriteBool(SecScreenFonts, 'RevealCodesBold', FRevealFont.Bold);
+  FSettings.WriteString(SecScreenFonts, 'StatusBarFont', FStatusFont.Name);
+  FSettings.WriteInt(SecScreenFonts, 'StatusBarSize', FStatusFont.Size);
+  FSettings.WriteBool(SecScreenFonts, 'StatusBarBold', FStatusFont.Bold);
   FSettings.WriteInt(SecView, 'CodesHeight', Round(FCodes.Height / F));
   FSettings.WriteBool(SecView, 'RevealCodes', FMiShowCodes.Checked);
   FSettings.WriteBool(SecView, 'PageView', FMiPage.Checked);
@@ -824,6 +839,7 @@ begin
   AddItem(M, rsMenuActualSize, @DoZoomReset, VK_0, [ssCtrl]);
   FMiPageWidth := AddItem(M, rsMenuPageWidth, @DoPageWidth);
   AddItem(M, '-', nil);
+  AddItem(M, rsMenuScreenFonts, @DoScreenFonts);
   { In another language the English word is added, so that someone who
     cannot read the translation can still find the way back. }
   S := rsMenuUILanguage;
@@ -3356,6 +3372,52 @@ begin
   FCodes.DocumentChanged;
   UpdateCaption;
   UpdateStatus;
+end;
+
+{ ---- View > Screen fonts ---- }
+
+function TMainForm.RevealDefault: TScreenFont;
+begin
+  Result.Name := 'Courier New';
+  Result.Size := ScaledPt(10);
+  Result.Bold := False;
+end;
+
+{ The two fonts as chosen ('' and 0: the defaults), applied at once. }
+procedure TMainForm.ApplyScreenFonts;
+begin
+  if (FRevealFont.Size < 0) or (FRevealFont.Size > 72) then
+    FRevealFont.Size := 0;
+  if (FStatusFont.Size < 0) or (FStatusFont.Size > 72) then
+    FStatusFont.Size := 0;
+  FCodes.SetTextFont(FRevealFont.Name, FRevealFont.Size, FRevealFont.Bold);
+  if FStatusFont.Name <> '' then
+    FStatus.Font.Name := FStatusFont.Name
+  else
+    FStatus.Font.Name := 'default';
+  if FStatusFont.Size > 0 then
+    FStatus.Font.Size := FStatusFont.Size
+  else
+    FStatus.Font.Size := 0;
+  if FStatusFont.Bold then
+    FStatus.Font.Style := [fsBold]
+  else
+    FStatus.Font.Style := [];
+  FStatus.FitHeight;
+end;
+
+procedure TMainForm.DoScreenFonts(Sender: TObject);
+var
+  Reveal, Status: TScreenFont;
+begin
+  Reveal := FRevealFont;
+  Status := FStatusFont;
+  if not AskScreenFonts(Reveal, Status, RevealDefault, FFontPlace) then
+    Exit;
+  FRevealFont := Reveal;
+  FStatusFont := Status;
+  ApplyScreenFonts;
+  SaveSettings;
 end;
 
 procedure TMainForm.DoAbout(Sender: TObject);

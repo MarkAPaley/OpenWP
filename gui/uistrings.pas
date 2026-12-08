@@ -156,6 +156,7 @@ resourcestring
   rsMenuActualSize = '&Actual size';
   rsMenuPageWidth = 'Page &width';
   rsMenuUILanguage = 'Program &language...';
+  rsMenuScreenFonts = 'Screen &fonts...';
 
   rsMenuHelp = '&Help';
   rsMenuLicense = '&License...';
@@ -658,6 +659,16 @@ resourcestring
   rsDeleteStyleAsk = 'Delete the style "%s"?  Its paragraphs become body text.';
 
   { ---- View > Program language ---- }
+  rsScreenFontsTitle = 'Screen Fonts';
+  rsScreenFontReveal = 'Reveal Codes';
+  rsScreenFontStatus = 'Status bar';
+  rsScreenFontSample = '%s, %d pt';
+  rsScreenFontIsDefault = '(default)';
+  rsScreenFontChange = '&Change...';
+  rsScreenFontBold = '&Bold';
+  rsScreenFontDefault = '&Default';
+  rsScreenFontsNote = 'The document itself grows with the zoom (View menu); menus and ' +
+    'dialogs follow the text size set for the whole computer.';
   rsUILanguageTitle = 'Program Language';
   rsUILanguagePrompt = 'Language of the menus, dialogs and messages:';
   rsUILanguageAuto = 'Same as the computer (%s)';

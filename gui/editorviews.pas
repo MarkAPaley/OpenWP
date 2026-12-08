@@ -223,6 +223,9 @@ type
     FVisPara: array of Integer;       { paragraph of each visual line }
     FDirty: Boolean;
     FRowHeight: Integer;
+    FTextFont: string;       { '' for the default (Courier New) }
+    FTextSize: Integer;      { points; 0 for the default }
+    FTextBold: Boolean;
     FTotalHeight: Integer;
     FGoalX: Integer;
     FKeepGoal: Boolean;
@@ -249,6 +252,9 @@ type
     procedure DocumentChanged; override;
     procedure CaretChanged; override;
     property OnEditCode: TCodeEditEvent read FOnEditCode write FOnEditCode;
+    { The pane's font (View > Screen fonts): AName '' and ASize 0 keep the
+      defaults, 10-point Courier New grown with the desktop's text size. }
+    procedure SetTextFont(const AName: string; ASize: Integer; ABold: Boolean);
   end;
 
 implementation
@@ -1769,10 +1775,29 @@ end;
 
 procedure TRevealView.SetBaseFont;
 begin
-  Canvas.Font.Name := 'Courier New';
-  Canvas.Font.Size := ScaledPt(10);     { grows with the desktop's text }
-  Canvas.Font.Style := [];
+  if FTextFont <> '' then
+    Canvas.Font.Name := FTextFont
+  else
+    Canvas.Font.Name := 'Courier New';
+  if FTextSize > 0 then
+    Canvas.Font.Size := FTextSize       { chosen: exactly that size }
+  else
+    Canvas.Font.Size := ScaledPt(10);   { grows with the desktop's text }
+  if FTextBold then
+    Canvas.Font.Style := [fsBold]
+  else
+    Canvas.Font.Style := [];
   Canvas.Font.Color := clBlack;
+end;
+
+procedure TRevealView.SetTextFont(const AName: string; ASize: Integer; ABold: Boolean);
+begin
+  FTextFont := AName;
+  FTextSize := ASize;
+  FTextBold := ABold;
+  FDirty := True;           { the rows are measured in this font }
+  Invalidate;
+  ClampScroll;
 end;
 
 function TRevealView.ChipColor(E: TInlineElement): TColor;

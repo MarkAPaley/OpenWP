@@ -504,6 +504,10 @@ msgstr "페이지 너비(&W)"
 msgid "Program &language..."
 msgstr "프로그램 언어(&L)..."
 
+#: uistrings.rsmenuscreenfonts
+msgid "Screen &fonts..."
+msgstr "화면 글꼴(&F)..."
+
 #: uistrings.rsmenuhelp
 msgid "&Help"
 msgstr "도움말(&H)"
@@ -2233,6 +2237,44 @@ msgstr "스타일 삭제"
 #, object-pascal-format
 msgid "Delete the style \"%s\"?  Its paragraphs become body text."
 msgstr "\"%s\" 스타일을 삭제하시겠습니까?  그 문단은 본문이 됩니다."
+
+#: uistrings.rsscreenfontstitle
+msgid "Screen Fonts"
+msgstr "화면 글꼴"
+
+#: uistrings.rsscreenfontreveal
+msgid "Reveal Codes"
+msgstr "코드 표시"
+
+#: uistrings.rsscreenfontstatus
+msgid "Status bar"
+msgstr "상태 표시줄"
+
+#: uistrings.rsscreenfontsample
+#, object-pascal-format
+msgid "%s, %d pt"
+msgstr "%s, %d pt"
+
+#: uistrings.rsscreenfontisdefault
+msgid "(default)"
+msgstr "(기본값)"
+
+#: uistrings.rsscreenfontchange
+msgid "&Change..."
+msgstr "변경(&C)..."
+
+#: uistrings.rsscreenfontbold
+msgctxt "uistrings.rsscreenfontbold"
+msgid "&Bold"
+msgstr "굵게(&B)"
+
+#: uistrings.rsscreenfontdefault
+msgid "&Default"
+msgstr "기본값(&D)"
+
+#: uistrings.rsscreenfontsnote
+msgid "The document itself grows with the zoom (View menu); menus and dialogs follow the text size set for the whole computer."
+msgstr "문서 자체는 확대/축소(보기 메뉴)로 커지며, 메뉴와 대화 상자는 컴퓨터 전체에 설정된 텍스트 크기를 따릅니다."
 
 #: uistrings.rsuilanguagetitle
 msgid "Program Language"

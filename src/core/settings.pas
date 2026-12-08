@@ -39,6 +39,7 @@ const
   { Section and key names, so the same spelling is used everywhere. }
   SecWindow = 'Window';
   SecView = 'View';
+  SecScreenFonts = 'ScreenFonts';
   SecFiles = 'Files';
   SecPrint = 'Print';
   SecFind = 'Find';

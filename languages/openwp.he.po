@@ -504,6 +504,10 @@ msgstr "&רוחב עמוד"
 msgid "Program &language..."
 msgstr "&שפת התוכנית..."
 
+#: uistrings.rsmenuscreenfonts
+msgid "Screen &fonts..."
+msgstr "גופני &מסך..."
+
 #: uistrings.rsmenuhelp
 msgid "&Help"
 msgstr "ע&זרה"
@@ -2233,6 +2237,44 @@ msgstr "מחיקת סגנון"
 #, object-pascal-format
 msgid "Delete the style \"%s\"?  Its paragraphs become body text."
 msgstr "למחוק את הסגנון \"%s\"?  הפסקאות שלו יהפכו לטקסט רגיל."
+
+#: uistrings.rsscreenfontstitle
+msgid "Screen Fonts"
+msgstr "גופני מסך"
+
+#: uistrings.rsscreenfontreveal
+msgid "Reveal Codes"
+msgstr "הצגת קודים"
+
+#: uistrings.rsscreenfontstatus
+msgid "Status bar"
+msgstr "שורת המצב"
+
+#: uistrings.rsscreenfontsample
+#, object-pascal-format
+msgid "%s, %d pt"
+msgstr "%s, %d נק׳"
+
+#: uistrings.rsscreenfontisdefault
+msgid "(default)"
+msgstr "(ברירת מחדל)"
+
+#: uistrings.rsscreenfontchange
+msgid "&Change..."
+msgstr "&שינוי..."
+
+#: uistrings.rsscreenfontbold
+msgctxt "uistrings.rsscreenfontbold"
+msgid "&Bold"
+msgstr "&מודגש"
+
+#: uistrings.rsscreenfontdefault
+msgid "&Default"
+msgstr "&ברירת מחדל"
+
+#: uistrings.rsscreenfontsnote
+msgid "The document itself grows with the zoom (View menu); menus and dialogs follow the text size set for the whole computer."
+msgstr "המסמך עצמו גדל עם הזום (תפריט תצוגה); התפריטים ותיבות הדו-שיח עוקבים אחר גודל הטקסט שהוגדר למחשב כולו."
 
 #: uistrings.rsuilanguagetitle
 msgid "Program Language"

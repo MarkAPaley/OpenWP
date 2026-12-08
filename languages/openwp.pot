@@ -134,6 +134,7 @@ msgid "F&ormat"
 msgstr ""
 
 #: uistrings.rsmenubold
+msgctxt "uistrings.rsmenubold"
 msgid "&Bold"
 msgstr ""
 
@@ -500,6 +501,10 @@ msgstr ""
 
 #: uistrings.rsmenuuilanguage
 msgid "Program &language..."
+msgstr ""
+
+#: uistrings.rsmenuscreenfonts
+msgid "Screen &fonts..."
 msgstr ""
 
 #: uistrings.rsmenuhelp
@@ -2219,6 +2224,44 @@ msgstr ""
 #: uistrings.rsdeletestyleask
 #, object-pascal-format
 msgid "Delete the style \"%s\"?  Its paragraphs become body text."
+msgstr ""
+
+#: uistrings.rsscreenfontstitle
+msgid "Screen Fonts"
+msgstr ""
+
+#: uistrings.rsscreenfontreveal
+msgid "Reveal Codes"
+msgstr ""
+
+#: uistrings.rsscreenfontstatus
+msgid "Status bar"
+msgstr ""
+
+#: uistrings.rsscreenfontsample
+#, object-pascal-format
+msgid "%s, %d pt"
+msgstr ""
+
+#: uistrings.rsscreenfontisdefault
+msgid "(default)"
+msgstr ""
+
+#: uistrings.rsscreenfontchange
+msgid "&Change..."
+msgstr ""
+
+#: uistrings.rsscreenfontbold
+msgctxt "uistrings.rsscreenfontbold"
+msgid "&Bold"
+msgstr ""
+
+#: uistrings.rsscreenfontdefault
+msgid "&Default"
+msgstr ""
+
+#: uistrings.rsscreenfontsnote
+msgid "The document itself grows with the zoom (View menu); menus and dialogs follow the text size set for the whole computer."
 msgstr ""
 
 #: uistrings.rsuilanguagetitle

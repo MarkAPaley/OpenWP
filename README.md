@@ -112,6 +112,8 @@ On Windows without the shell scripts, the equivalent for the tests is
       uistrings.pas      the GUI's text, as resource strings
       uitranslation.pas  loads the chosen .po files (at start-up, or on a change)
       uilanguagedialog.pas View > Program language
+      screenfontsdialog.pas View > Screen fonts
+      statusline.pas     the status bar, drawn in any chosen font
       dialogfit.pas      buttons fitted to their text, text-size scaling
       OpenWP.lpr / .lpi  program and Lazarus project
     tests/               FPCUnit suite (797 tests)
@@ -749,6 +751,20 @@ On Windows without the shell scripts, the equivalent for the tests is
   label names on a sheet, the Font dialog's list) are scaled on Windows by
   how much larger than normal the message font is; on Linux they follow
   the font resolution, which Large Text raises.
+* **Screen fonts** (View > Screen fonts): the font, size and boldness of
+  the two things in the window that are the program's own text, the Reveal
+  Codes pane and the status bar, for comfort over long hours.  Each row
+  previews its choice in that font, with Change... (the Font dialog; a size
+  of 6 to 48 points, or a percentage of the default), Bold and Default.
+  Changes apply at once and are kept in the `[ScreenFonts]` section of
+  `OpenWP.ini` (`RevealCodesFont`, `RevealCodesSize`, `RevealCodesBold`,
+  `StatusBarFont`, `StatusBarSize`, `StatusBarBold`; an empty name or a size
+  of 0 is the default).  A chosen size is used as is; the defaults still
+  grow with the desktop's text size.  The status bar is drawn by OpenWP
+  itself (the `statusline` unit), since Windows' own ignores a chosen font;
+  its height follows the font.  Menus are left to the system: drawing them
+  ourselves would mean redoing the whole menu look on Windows and is not
+  possible with GTK menus on Linux.
 * **Settings** (`OpenWP.ini`): remembers the window position and size (and
   whether it was maximized), the zoom, whether Reveal Codes is shown and how
   tall it is, page view, the last folder used in the open and save dialogs, and
