@@ -28,16 +28,10 @@ and an optional copy on another drive guard against the rest (see
 
 ## What's new
 
-### 0.23
+### 0.24 (not released yet)
 
 New:
 
-* **The same document in two windows:** opening a document that is
-  already open in another OpenWP window shows it read-only, on grey paper
-  with `READ-ONLY` in the status bar, so it can be read, copied and
-  printed without any risk of changing it.
-* **View > Page width:** the page zooms to fill the window's width.  It is
-  on by default and turns off when you zoom by hand.
 * **View > Center page:** when you have zoomed in so the page is wider
   than the window, scrolls sideways to put the page in the middle.  A page
   narrower than the window is always kept centred.
@@ -49,6 +43,28 @@ New:
   the edge of the window, faster the further out it is.
 * **Ctrl+Up and Ctrl+Down** move by paragraph; with Shift they select
   whole paragraphs.
+
+Improved:
+
+* **Dialog buttons** are as tall as the desktop theme wants as well as
+  wide enough, so no caption is cut off; OK and Cancel use the same small
+  pictures whatever the theme.
+
+Fixed:
+
+* **Up, Down, Page Up and Page Down** move the cursor again outside
+  tables (broken in 0.22 and 0.23).
+
+### 0.23
+
+New:
+
+* **The same document in two windows:** opening a document that is
+  already open in another OpenWP window shows it read-only, on grey paper
+  with `READ-ONLY` in the status bar, so it can be read, copied and
+  printed without any risk of changing it.
+* **View > Page width:** the page zooms to fill the window's width.  It is
+  on by default and turns off when you zoom by hand.
 * **View > Screen fonts:** the font, size and boldness of the Reveal Codes
   pane and the status bar.
 * **Instant language switch:** choosing another program language changes
