@@ -516,6 +516,18 @@ resourcestring
     'and Reveal Codes shows them.';
   rsAboutBuilt = 'Built with Free Pascal %s for %s and the Lazarus LCL (%s).';
   rsAboutMemory = 'Total allocated memory: %s (heap obtained from the system: %s)';
+  rsAboutSettings = 'Settings file: %s';
+  rsAboutLicense = 'Free software under the Mozilla Public License 2.0, provided as is, ' +
+    'without warranty of any kind.';
+  rsAboutTrademark = 'WordPerfect is a trademark of Corel Corporation; %s is not ' +
+    'affiliated with nor endorsed by Corel.';
+  rsAboutIncludes = 'Includes the Liberation Sans fonts (SIL Open Font License), the PDF ' +
+    'writer of Free Pascal''s Free Component Library and the Lazarus LCL (modified LGPL); ' +
+    'the Windows builds also include Hunspell and its American English dictionary.  ' +
+    'License shows every notice in full.';
+  rsAboutWebsiteHint = 'Open the project''s website: source code, releases and bug reports';
+  rsAboutCopyDetails = '&Copy details';
+  rsAboutCopied = 'Copied';
 
   { ---- Headers, footers, footnotes ---- }
   rsHeaderA = 'Header A';

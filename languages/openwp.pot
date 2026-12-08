@@ -1787,6 +1787,36 @@ msgstr ""
 msgid "Total allocated memory: %s (heap obtained from the system: %s)"
 msgstr ""
 
+#: uistrings.rsaboutsettings
+#, object-pascal-format
+msgid "Settings file: %s"
+msgstr ""
+
+#: uistrings.rsaboutlicense
+msgid "Free software under the Mozilla Public License 2.0, provided as is, without warranty of any kind."
+msgstr ""
+
+#: uistrings.rsabouttrademark
+#, object-pascal-format
+msgid "WordPerfect is a trademark of Corel Corporation; %s is not affiliated with nor endorsed by Corel."
+msgstr ""
+
+#: uistrings.rsaboutincludes
+msgid "Includes the Liberation Sans fonts (SIL Open Font License), the PDF writer of Free Pascal's Free Component Library and the Lazarus LCL (modified LGPL); the Windows builds also include Hunspell and its American English dictionary.  License shows every notice in full."
+msgstr ""
+
+#: uistrings.rsaboutwebsitehint
+msgid "Open the project's website: source code, releases and bug reports"
+msgstr ""
+
+#: uistrings.rsaboutcopydetails
+msgid "&Copy details"
+msgstr ""
+
+#: uistrings.rsaboutcopied
+msgid "Copied"
+msgstr ""
+
 #: uistrings.rsheadera
 msgctxt "uistrings.rsheadera"
 msgid "Header A"

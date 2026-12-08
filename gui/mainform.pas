@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, SpecialCharDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, UILanguageDialog, OpenDocuments, StatusLine, ScreenFontsDialog, DialogFit, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, SpecialCharDialog, AboutDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, UILanguageDialog, OpenDocuments, StatusLine, ScreenFontsDialog, DialogFit, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage;
 
 type
   TMainForm = class(TForm)
@@ -3727,15 +3727,11 @@ var
   Heap: TFPCHeapStatus;
 begin
   Heap := GetFPCHeapStatus;
-  MessageDlg(Format(rsAboutTitle, [AppName]),
-    AppName + ' ' + AppVersion + BuildTag + LineEnding +
-    AppTagline + LineEnding + LineEnding +
-    'Copyright (C) 2026 Mark A Paley' + LineEnding + LineEnding +
-    rsAboutInspired + LineEnding + LineEnding +
+  ShowAbout(AppName + ' ' + AppVersion + BuildTag,
     Format(rsAboutBuilt, [{$I %FPCVERSION%}, {$I %FPCTARGETCPU%} + '-' + {$I %FPCTARGETOS%},
-      WidgetSetName]) + LineEnding + LineEnding +
-    Format(rsAboutMemory, [FormatBytes(Heap.CurrHeapUsed), FormatBytes(Heap.CurrHeapSize)]),
-    mtInformation, [mbOK], 0);
+      WidgetSetName]) + LineEnding +
+    Format(rsAboutSettings, [FSettings.FileName]) + LineEnding +
+    Format(rsAboutMemory, [FormatBytes(Heap.CurrHeapUsed), FormatBytes(Heap.CurrHeapSize)]));
 end;
 
 procedure TMainForm.DoTogglePage(Sender: TObject);

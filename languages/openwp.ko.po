@@ -1796,6 +1796,36 @@ msgstr "Free Pascal %s(%s용)와 Lazarus LCL(%s)로 빌드했습니다."
 msgid "Total allocated memory: %s (heap obtained from the system: %s)"
 msgstr "할당된 전체 메모리: %s (시스템에서 받은 힙: %s)"
 
+#: uistrings.rsaboutsettings
+#, object-pascal-format
+msgid "Settings file: %s"
+msgstr "설정 파일: %s"
+
+#: uistrings.rsaboutlicense
+msgid "Free software under the Mozilla Public License 2.0, provided as is, without warranty of any kind."
+msgstr "Mozilla Public License 2.0에 따른 자유 소프트웨어이며, 어떠한 보증도 없이 있는 그대로 제공됩니다."
+
+#: uistrings.rsabouttrademark
+#, object-pascal-format
+msgid "WordPerfect is a trademark of Corel Corporation; %s is not affiliated with nor endorsed by Corel."
+msgstr "WordPerfect는 Corel Corporation의 상표입니다. %s은(는) Corel과 제휴하거나 Corel의 보증을 받지 않았습니다."
+
+#: uistrings.rsaboutincludes
+msgid "Includes the Liberation Sans fonts (SIL Open Font License), the PDF writer of Free Pascal's Free Component Library and the Lazarus LCL (modified LGPL); the Windows builds also include Hunspell and its American English dictionary.  License shows every notice in full."
+msgstr "Liberation Sans 글꼴(SIL Open Font License), Free Pascal Free Component Library의 PDF 작성기, Lazarus LCL(수정된 LGPL)이 포함되어 있습니다. Windows 판에는 Hunspell과 미국 영어 사전도 들어 있습니다.  라이선스에서 모든 고지를 전부 볼 수 있습니다."
+
+#: uistrings.rsaboutwebsitehint
+msgid "Open the project's website: source code, releases and bug reports"
+msgstr "프로젝트 웹사이트 열기: 소스 코드, 릴리스, 버그 신고"
+
+#: uistrings.rsaboutcopydetails
+msgid "&Copy details"
+msgstr "세부 정보 복사(&C)"
+
+#: uistrings.rsaboutcopied
+msgid "Copied"
+msgstr "복사됨"
+
 #: uistrings.rsheadera
 msgctxt "uistrings.rsheadera"
 msgid "Header A"

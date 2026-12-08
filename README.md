@@ -69,6 +69,10 @@ New:
 
 Improved:
 
+* **Help > About** is a proper window: the license and warranty, a link to
+  the project's website, the WordPerfect trademark notice, the parts made by
+  others, the build and where the settings file is, with Copy details (for
+  a bug report) and License buttons.
 * **Dialog buttons** are as tall as the desktop theme wants as well as
   wide enough, so no caption is cut off; OK and Cancel use the same small
   pictures whatever the theme.

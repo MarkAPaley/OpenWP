@@ -1796,6 +1796,36 @@ msgstr "Собрано с помощью Free Pascal %s для %s и Lazarus LCL
 msgid "Total allocated memory: %s (heap obtained from the system: %s)"
 msgstr "Всего выделено памяти: %s (куча, полученная от системы: %s)"
 
+#: uistrings.rsaboutsettings
+#, object-pascal-format
+msgid "Settings file: %s"
+msgstr "Файл настроек: %s"
+
+#: uistrings.rsaboutlicense
+msgid "Free software under the Mozilla Public License 2.0, provided as is, without warranty of any kind."
+msgstr "Свободная программа по лицензии Mozilla Public License 2.0, предоставляется «как есть», без каких-либо гарантий."
+
+#: uistrings.rsabouttrademark
+#, object-pascal-format
+msgid "WordPerfect is a trademark of Corel Corporation; %s is not affiliated with nor endorsed by Corel."
+msgstr "WordPerfect — товарный знак Corel Corporation; %s не связан с Corel и не одобрен ею."
+
+#: uistrings.rsaboutincludes
+msgid "Includes the Liberation Sans fonts (SIL Open Font License), the PDF writer of Free Pascal's Free Component Library and the Lazarus LCL (modified LGPL); the Windows builds also include Hunspell and its American English dictionary.  License shows every notice in full."
+msgstr "Включает шрифты Liberation Sans (SIL Open Font License), модуль записи PDF из Free Component Library Free Pascal и Lazarus LCL (изменённая LGPL); версии для Windows также включают Hunspell и его словарь американского английского.  Кнопка «Лицензия» показывает все уведомления полностью."
+
+#: uistrings.rsaboutwebsitehint
+msgid "Open the project's website: source code, releases and bug reports"
+msgstr "Открыть сайт проекта: исходный код, выпуски и сообщения об ошибках"
+
+#: uistrings.rsaboutcopydetails
+msgid "&Copy details"
+msgstr "&Копировать сведения"
+
+#: uistrings.rsaboutcopied
+msgid "Copied"
+msgstr "Скопировано"
+
 #: uistrings.rsheadera
 msgctxt "uistrings.rsheadera"
 msgid "Header A"
