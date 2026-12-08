@@ -496,6 +496,10 @@ msgstr "축소(&O)"
 msgid "&Actual size"
 msgstr "실제 크기(&A)"
 
+#: uistrings.rsmenupagewidth
+msgid "Page &width"
+msgstr "페이지 너비(&W)"
+
 #: uistrings.rsmenuuilanguage
 msgid "Program &language..."
 msgstr "프로그램 언어(&L)..."

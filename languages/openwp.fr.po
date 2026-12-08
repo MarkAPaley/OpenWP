@@ -496,6 +496,10 @@ msgstr "Zoom a&rrière"
 msgid "&Actual size"
 msgstr "&Taille réelle"
 
+#: uistrings.rsmenupagewidth
+msgid "Page &width"
+msgstr "Lar&geur de page"
+
 #: uistrings.rsmenuuilanguage
 msgid "Program &language..."
 msgstr "&Langue du programme..."

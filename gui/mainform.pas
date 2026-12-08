@@ -29,7 +29,7 @@ type
     FMenuEdit: TMenuItem;
     FFindForm: TFindForm;
     FMiUndo, FMiRedo: TMenuItem;
-    FMiShowCodes, FMiPage: TMenuItem;
+    FMiShowCodes, FMiPage, FMiPageWidth: TMenuItem;
     FMiAddressFont: TMenuItem;      { Labels > Use address font; names the font }
     FMiStyle: TMenuItem;            { Format > Paragraph style, one item per style }
     FStyleMenuRevision: Integer;    { FDoc.StylesRevision when FMiStyle was built }
@@ -183,6 +183,7 @@ type
     procedure DoZoomIn(Sender: TObject);
     procedure DoZoomOut(Sender: TObject);
     procedure DoZoomReset(Sender: TObject);
+    procedure DoPageWidth(Sender: TObject);
     procedure DoAbout(Sender: TObject);
     procedure DoLicense(Sender: TObject);
     procedure DoPrivacy(Sender: TObject);
@@ -464,6 +465,8 @@ begin
 
   Z := FSettings.ReadInt(SecView, 'ZoomPercent', 100);
   FView.SetZoomPercent(Z);
+  { Page width is the default; zooming by hand turns it off. }
+  FView.FitPageWidth := FSettings.ReadBool(SecView, 'PageWidth', True);
   CH := FSettings.ReadInt(SecView, 'CodesHeight', FCodes.Height);
   { Kept in design pixels: scaled together with the window at start, by
     hand when the file is read again later (Help > Edit settings file). }
@@ -553,6 +556,7 @@ begin
   end;
   FSettings.WriteBool(SecWindow, 'Maximized', WindowState = wsMaximized);
   FSettings.WriteInt(SecView, 'ZoomPercent', FView.ZoomPercent);
+  FSettings.WriteBool(SecView, 'PageWidth', FView.FitPageWidth);
   FSettings.WriteInt(SecView, 'CodesHeight', Round(FCodes.Height / F));
   FSettings.WriteBool(SecView, 'RevealCodes', FMiShowCodes.Checked);
   FSettings.WriteBool(SecView, 'PageView', FMiPage.Checked);
@@ -806,6 +810,7 @@ begin
   AddItem(M, rsMenuZoomIn, @DoZoomIn, VK_ADD, [ssCtrl]);
   AddItem(M, rsMenuZoomOut, @DoZoomOut, VK_SUBTRACT, [ssCtrl]);
   AddItem(M, rsMenuActualSize, @DoZoomReset, VK_0, [ssCtrl]);
+  FMiPageWidth := AddItem(M, rsMenuPageWidth, @DoPageWidth);
   AddItem(M, '-', nil);
   { In another language the English word is added, so that someone who
     cannot read the translation can still find the way back. }
@@ -3091,6 +3096,8 @@ end;
 
 procedure TMainForm.ZoomChanged(Sender: TObject);
 begin
+  if FMiPageWidth <> nil then
+    FMiPageWidth.Checked := FView.FitPageWidth;
   UpdateStatus;
 end;
 
@@ -3107,6 +3114,12 @@ end;
 procedure TMainForm.DoZoomReset(Sender: TObject);
 begin
   FView.ZoomReset;
+end;
+
+{ View > Page width: the zoom follows the window until zoomed by hand. }
+procedure TMainForm.DoPageWidth(Sender: TObject);
+begin
+  FView.FitPageWidth := True;
 end;
 
 function WidgetSetName: string;

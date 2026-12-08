@@ -118,10 +118,14 @@ type
     FPictures: TStringList;          { decoded pictures by unique id }
     FMaxPageWidth: Integer;
     FZoom: Double;
+    FFitWidth: Boolean;
     FOnZoomChanged: TNotifyEvent;
     procedure SetZoomAt(ANew: Double; AnchorX, AnchorY: Integer);
+    procedure SetFitWidth(AValue: Boolean);
+    function FitZoom: Boolean;
     function GetZoomPercent: Integer;
     procedure EnsureLayout;
+    procedure LayOut;
     function WindowTextWidth: Integer;
     function PageWidthOf(APage: Integer): Integer;
     function PageLeft(APage: Integer): Integer;
@@ -161,6 +165,11 @@ type
     { Sets the zoom (25 to 500 percent). }
     procedure SetZoomPercent(APercent: Integer);
     property ZoomPercent: Integer read GetZoomPercent;
+    { Page width: in page view the zoom follows the window, so that the
+      widest page (or label sheet) just fits across it.  Zooming by hand
+      (in, out, actual size, Ctrl+wheel, SetZoomPercent) turns it off; the
+      wrap-to-window view keeps the zoom it had. }
+    property FitPageWidth: Boolean read FFitWidth write SetFitWidth;
     property OnZoomChanged: TNotifyEvent read FOnZoomChanged write FOnZoomChanged;
     { Show the pages (True) or wrap the text to the window. }
     property PageMode: Boolean read FPageMode write SetPageMode;
@@ -717,6 +726,19 @@ begin
 end;
 
 procedure TDocumentView.EnsureLayout;
+begin
+  LayOut;
+  if FitZoom then
+  begin
+    LayOut;
+    ClampScroll;
+    if Assigned(FOnZoomChanged) then
+      FOnZoomChanged(Self);
+  end;
+end;
+
+{ Lays the document out again if anything changed since the last time. }
+procedure TDocumentView.LayOut;
 var
   I, Y, W: Integer;
   G: TPageGeometry;
@@ -757,6 +779,53 @@ begin
     end;
     FPageTops[FLayout.PageCount] := Y;
   end;
+end;
+
+{ With page width on, in page view, after a layout: sets the zoom at which
+  the widest page (or the label sheet) fits across the window, and marks
+  the layout for redoing.  True when the zoom changed.  Lengths scale with
+  the zoom, so one correction is enough. }
+function TDocumentView.FitZoom: Boolean;
+var
+  Wide, Room: Integer;
+  NewZoom: Double;
+begin
+  Result := False;
+  if not (FFitWidth and FPageMode) or (FLayout.PageCount = 0) then
+    Exit;
+  if FSheet then
+    Wide := FSheetW
+  else
+    Wide := FMaxPageWidth;
+  Room := ClientWidth - 2 * DeskMargin - 1;
+  { Fit as if the vertical scroll bar were showing: otherwise a zoom that
+    makes it appear would narrow the window and call for another zoom,
+    which might make it disappear again. }
+  if (VertScrollBar <> nil) and not VertScrollBar.Visible then
+    Dec(Room, VertScrollBar.Width);
+  if (Wide <= 0) or (Room < 50) then
+    Exit;
+  NewZoom := FZoom * Room / Wide;
+  if NewZoom < 0.25 then NewZoom := 0.25;
+  if NewZoom > 5.0 then NewZoom := 5.0;
+  if Abs(NewZoom - FZoom) < 0.002 then
+    Exit;
+  FScrollY := Round(FScrollY * NewZoom / FZoom);
+  FScrollX := 0;
+  FZoom := NewZoom;
+  FDirty := True;
+  Result := True;
+end;
+
+procedure TDocumentView.SetFitWidth(AValue: Boolean);
+begin
+  if FFitWidth = AValue then
+    Exit;
+  FFitWidth := AValue;
+  FDirty := True;
+  Invalidate;
+  if Assigned(FOnZoomChanged) then
+    FOnZoomChanged(Self);
 end;
 
 function TDocumentView.PageLayout: TDocumentLayout;
@@ -1290,8 +1359,13 @@ begin
   { Snap to exactly 100% when close, so it is easy to come back. }
   if Abs(ANew - 1.0) < 0.04 then
     ANew := 1.0;
+  FFitWidth := False;            { zoomed by hand }
   if Abs(ANew - FZoom) < 1e-6 then
+  begin
+    if Assigned(FOnZoomChanged) then
+      FOnZoomChanged(Self);
     Exit;
+  end;
   Ratio := ANew / FZoom;
   FScrollX := Round((FScrollX + AnchorX) * Ratio) - AnchorX;
   FScrollY := Round((FScrollY + AnchorY) * Ratio) - AnchorY;

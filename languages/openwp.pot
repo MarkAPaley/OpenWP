@@ -494,6 +494,10 @@ msgstr ""
 msgid "&Actual size"
 msgstr ""
 
+#: uistrings.rsmenupagewidth
+msgid "Page &width"
+msgstr ""
+
 #: uistrings.rsmenuuilanguage
 msgid "Program &language..."
 msgstr ""

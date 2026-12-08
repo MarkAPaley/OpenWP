@@ -496,6 +496,10 @@ msgstr "Ver&kleinern"
 msgid "&Actual size"
 msgstr "&Originalgröße"
 
+#: uistrings.rsmenupagewidth
+msgid "Page &width"
+msgstr "Seiten&breite"
+
 #: uistrings.rsmenuuilanguage
 msgid "Program &language..."
 msgstr "&Programmsprache..."

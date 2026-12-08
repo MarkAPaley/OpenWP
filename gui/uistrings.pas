@@ -154,6 +154,7 @@ resourcestring
   rsMenuZoomIn = 'Zoom &in';
   rsMenuZoomOut = 'Zoom &out';
   rsMenuActualSize = '&Actual size';
+  rsMenuPageWidth = 'Page &width';
   rsMenuUILanguage = 'Program &language...';
 
   rsMenuHelp = '&Help';

@@ -496,6 +496,10 @@ msgstr "הק&טנה"
 msgid "&Actual size"
 msgstr "גודל &אמיתי"
 
+#: uistrings.rsmenupagewidth
+msgid "Page &width"
+msgstr "&רוחב עמוד"
+
 #: uistrings.rsmenuuilanguage
 msgid "Program &language..."
 msgstr "&שפת התוכנית..."

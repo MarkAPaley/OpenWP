@@ -496,6 +496,10 @@ msgstr "&Uitzoomen"
 msgid "&Actual size"
 msgstr "&Werkelijke grootte"
 
+#: uistrings.rsmenupagewidth
+msgid "Page &width"
+msgstr "Pagina&breedte"
+
 #: uistrings.rsmenuuilanguage
 msgid "Program &language..."
 msgstr "Programma&taal..."
