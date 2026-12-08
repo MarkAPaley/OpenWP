@@ -33,10 +33,15 @@ type
     FTimer: TTimer;
     FCaretOn: Boolean;
     FDragging: Boolean;
+    FDragPos: TPoint;          { where the pointer is while dragging }
+    FAutoScroll: TTimer;       { scrolls while it is outside the control }
     FHorzBar, FVertBar: TScrollBar;
     FSyncingBar: Boolean;
     FShaded: Boolean;
     procedure TimerTick(Sender: TObject);
+    procedure AutoScrollTick(Sender: TObject);
+    procedure DragTo(X, Y: Integer);
+    procedure StopAutoScroll;
     procedure SetHorzBar(AValue: TScrollBar);
     procedure SetVertBar(AValue: TScrollBar);
     procedure ScrollBarChange(Sender: TObject);
@@ -300,11 +305,16 @@ begin
   FTimer.Interval := 530;
   FTimer.OnTimer := @TimerTick;
   FTimer.Enabled := True;
+  FAutoScroll := TTimer.Create(Self);
+  FAutoScroll.Interval := 40;
+  FAutoScroll.OnTimer := @AutoScrollTick;
+  FAutoScroll.Enabled := False;
 end;
 
 destructor TEditorControl.Destroy;
 begin
   FTimer.Enabled := False;
+  FAutoScroll.Enabled := False;
   inherited Destroy;
 end;
 
@@ -331,6 +341,8 @@ end;
 procedure TEditorControl.DoExit;
 begin
   inherited DoExit;
+  FDragging := False;
+  StopAutoScroll;
   Invalidate;
 end;
 
@@ -595,13 +607,76 @@ procedure TEditorControl.MouseMove(Shift: TShiftState; X, Y: Integer);
 begin
   inherited MouseMove(Shift, X, Y);
   if FDragging and (ssLeft in Shift) then
-    PlaceCaretAt(X, Y, True);
+    DragTo(X, Y)
+  else if FAutoScroll.Enabled then
+    StopAutoScroll;
 end;
 
 procedure TEditorControl.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 begin
   inherited MouseUp(Button, Shift, X, Y);
   FDragging := False;
+  StopAutoScroll;
+end;
+
+{ Selecting by dragging.  Inside the control the selection follows the
+  pointer.  Outside it, it reaches to the edge the pointer is past, and the
+  timer keeps scrolling (and extending) for as long as the button is held,
+  faster the further out the pointer is, as other editors do. }
+procedure TEditorControl.DragTo(X, Y: Integer);
+var
+  Outside: Boolean;
+begin
+  FDragPos := Point(X, Y);
+  Outside := (Y < 0) or (Y >= ClientHeight) or
+    ((ContentWidth > ClientWidth) and ((X < 0) or (X >= ClientWidth)));
+  PlaceCaretAt(EnsureRange(X, 0, Max(0, ClientWidth - 1)),
+    EnsureRange(Y, 0, Max(0, ClientHeight - 1)), True);
+  if Outside <> FAutoScroll.Enabled then
+    FAutoScroll.Enabled := Outside;
+end;
+
+procedure TEditorControl.StopAutoScroll;
+begin
+  FAutoScroll.Enabled := False;
+end;
+
+procedure TEditorControl.AutoScrollTick(Sender: TObject);
+
+  { Pixels to scroll this tick for a pointer ADist pixels past the edge. }
+  function Speed(ADist, AView: Integer): Integer;
+  begin
+    Result := Min(2 + ADist div 2, Max(20, AView div 2));
+  end;
+
+var
+  OldX, OldY: Integer;
+begin
+  if not FDragging or not HandleAllocated then
+  begin
+    StopAutoScroll;
+    Exit;
+  end;
+  OldX := FScrollX;
+  OldY := FScrollY;
+  if FDragPos.Y < 0 then
+    Dec(FScrollY, Speed(-FDragPos.Y, ClientHeight))
+  else if FDragPos.Y >= ClientHeight then
+    Inc(FScrollY, Speed(FDragPos.Y - ClientHeight + 1, ClientHeight));
+  if ContentWidth > ClientWidth then
+  begin
+    if FDragPos.X < 0 then
+      Dec(FScrollX, Speed(-FDragPos.X, ClientWidth))
+    else if FDragPos.X >= ClientWidth then
+      Inc(FScrollX, Speed(FDragPos.X - ClientWidth + 1, ClientWidth));
+  end;
+  ClampScroll;
+  if (FScrollX = OldX) and (FScrollY = OldY) then
+    Exit;                  { at the start or end: nothing more to show }
+  Invalidate;
+  { The text now at the edge joins the selection. }
+  PlaceCaretAt(EnsureRange(FDragPos.X, 0, Max(0, ClientWidth - 1)),
+    EnsureRange(FDragPos.Y, 0, Max(0, ClientHeight - 1)), True);
 end;
 
 { The wheel scrolls up and down; with Shift, sideways. }
