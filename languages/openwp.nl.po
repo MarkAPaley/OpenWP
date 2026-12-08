@@ -335,6 +335,107 @@ msgstr "Vast koppel&teken (breekt nooit de regel af)"
 msgid "S&oft hyphen (where a word may divide)"
 msgstr "&Zacht afbreekstreepje (waar een woord afgebroken mag worden)"
 
+#: uistrings.rsmenuemdash
+msgid "E&m dash"
+msgstr "E&m-streepje"
+
+#: uistrings.rsmenuendash
+msgid "En d&ash"
+msgstr "E&n-streepje"
+
+#: uistrings.rsmenusymbol
+msgid "Sym&bol"
+msgstr "S&ymbool"
+
+#: uistrings.rsmenuspecialchar
+msgid "Special cha&racter..."
+msgstr "Spe&ciaal teken..."
+
+#: uistrings.rsmenusectionsign
+msgid "%s  &Section sign"
+msgstr "%s  &Paragraafteken"
+
+#: uistrings.rsmenupilcrow
+msgid "%s  &Paragraph sign"
+msgstr "%s  &Alineateken"
+
+#: uistrings.rsmenucopyrightsign
+msgid "%s  &Copyright sign"
+msgstr "%s  &Copyrightteken"
+
+#: uistrings.rsmenuregisteredsign
+msgid "%s  &Registered sign"
+msgstr "%s  &Gedeponeerd merk"
+
+#: uistrings.rsmenutrademarksign
+msgid "%s  &Trademark sign"
+msgstr "%s  &Handelsmerk"
+
+#: uistrings.rsmenudegreesign
+msgid "%s  &Degree sign"
+msgstr "%s  Gra&denteken"
+
+#: uistrings.rsspecialchartitle
+msgid "Special Character"
+msgstr "Speciaal teken"
+
+#: uistrings.rsspecialcharsearch
+msgid "&Search (name or code):"
+msgstr "&Zoeken (naam of code):"
+
+#: uistrings.rsspecialcharinsert
+msgctxt "uistrings.rsspecialcharinsert"
+msgid "&Insert"
+msgstr "&Invoegen"
+
+#: uistrings.rsspecialcharnone
+msgid "No character matches the search."
+msgstr "Geen teken komt overeen met de zoekopdracht."
+
+#: uistrings.rsspecialcharhint
+msgid "Double-click a character, or choose it and press Insert.  The search looks through the English names, such as \"section\" or \"arrow\", and takes a code such as U+00A7."
+msgstr "Dubbelklik op een teken, of kies het en klik op Invoegen.  Er wordt gezocht in de Engelse namen, zoals ‘section’ of ‘arrow’, of op een code zoals U+00A7."
+
+#: uistrings.rschargroupall
+msgid "All"
+msgstr "Alle"
+
+#: uistrings.rschargrouppunctuation
+msgid "Punctuation"
+msgstr "Leestekens"
+
+#: uistrings.rschargrouplegal
+msgid "Legal and business"
+msgstr "Juridisch en zakelijk"
+
+#: uistrings.rschargroupcurrency
+msgid "Currency"
+msgstr "Valuta"
+
+#: uistrings.rschargroupmaths
+msgid "Mathematics"
+msgstr "Wiskunde"
+
+#: uistrings.rschargroupnumbers
+msgid "Fractions and numbers"
+msgstr "Breuken en getallen"
+
+#: uistrings.rschargrouparrows
+msgid "Arrows"
+msgstr "Pijlen"
+
+#: uistrings.rschargroupgreek
+msgid "Greek"
+msgstr "Grieks"
+
+#: uistrings.rschargroupshapes
+msgid "Shapes"
+msgstr "Vormen"
+
+#: uistrings.rschargroupletters
+msgid "Letters with accents"
+msgstr "Letters met accenten"
+
 #: uistrings.rsmenulabels
 msgid "&Labels"
 msgstr "Eti&ketten"

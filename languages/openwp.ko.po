@@ -335,6 +335,107 @@ msgstr "고정 하이픈 (줄을 나누지 않음)(&Y)"
 msgid "S&oft hyphen (where a word may divide)"
 msgstr "선택 하이픈 (단어를 나눌 수 있는 곳)(&O)"
 
+#: uistrings.rsmenuemdash
+msgid "E&m dash"
+msgstr "전각 대시(&M)"
+
+#: uistrings.rsmenuendash
+msgid "En d&ash"
+msgstr "반각 대시(&A)"
+
+#: uistrings.rsmenusymbol
+msgid "Sym&bol"
+msgstr "기호(&B)"
+
+#: uistrings.rsmenuspecialchar
+msgid "Special cha&racter..."
+msgstr "특수 문자(&R)..."
+
+#: uistrings.rsmenusectionsign
+msgid "%s  &Section sign"
+msgstr "%s  절 기호(&S)"
+
+#: uistrings.rsmenupilcrow
+msgid "%s  &Paragraph sign"
+msgstr "%s  단락 기호(&P)"
+
+#: uistrings.rsmenucopyrightsign
+msgid "%s  &Copyright sign"
+msgstr "%s  저작권 기호(&C)"
+
+#: uistrings.rsmenuregisteredsign
+msgid "%s  &Registered sign"
+msgstr "%s  등록 상표 기호(&R)"
+
+#: uistrings.rsmenutrademarksign
+msgid "%s  &Trademark sign"
+msgstr "%s  상표 기호(&T)"
+
+#: uistrings.rsmenudegreesign
+msgid "%s  &Degree sign"
+msgstr "%s  도 기호(&D)"
+
+#: uistrings.rsspecialchartitle
+msgid "Special Character"
+msgstr "특수 문자"
+
+#: uistrings.rsspecialcharsearch
+msgid "&Search (name or code):"
+msgstr "검색 (이름 또는 코드)(&S):"
+
+#: uistrings.rsspecialcharinsert
+msgctxt "uistrings.rsspecialcharinsert"
+msgid "&Insert"
+msgstr "삽입(&I)"
+
+#: uistrings.rsspecialcharnone
+msgid "No character matches the search."
+msgstr "검색과 일치하는 문자가 없습니다."
+
+#: uistrings.rsspecialcharhint
+msgid "Double-click a character, or choose it and press Insert.  The search looks through the English names, such as \"section\" or \"arrow\", and takes a code such as U+00A7."
+msgstr "문자를 두 번 누르거나, 선택한 뒤 삽입을 누르십시오.  검색은 영어 이름(예: section, arrow)에서 찾으며, U+00A7 같은 코드도 받습니다."
+
+#: uistrings.rschargroupall
+msgid "All"
+msgstr "전체"
+
+#: uistrings.rschargrouppunctuation
+msgid "Punctuation"
+msgstr "문장 부호"
+
+#: uistrings.rschargrouplegal
+msgid "Legal and business"
+msgstr "법률 및 비즈니스"
+
+#: uistrings.rschargroupcurrency
+msgid "Currency"
+msgstr "통화"
+
+#: uistrings.rschargroupmaths
+msgid "Mathematics"
+msgstr "수학"
+
+#: uistrings.rschargroupnumbers
+msgid "Fractions and numbers"
+msgstr "분수 및 숫자"
+
+#: uistrings.rschargrouparrows
+msgid "Arrows"
+msgstr "화살표"
+
+#: uistrings.rschargroupgreek
+msgid "Greek"
+msgstr "그리스 문자"
+
+#: uistrings.rschargroupshapes
+msgid "Shapes"
+msgstr "도형"
+
+#: uistrings.rschargroupletters
+msgid "Letters with accents"
+msgstr "악센트가 있는 문자"
+
 #: uistrings.rsmenulabels
 msgid "&Labels"
 msgstr "레이블(&L)"

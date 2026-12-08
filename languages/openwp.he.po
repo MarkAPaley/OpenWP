@@ -335,6 +335,107 @@ msgstr "מקף ק&שיח (לעולם לא שובר שורה)"
 msgid "S&oft hyphen (where a word may divide)"
 msgstr "מקף &רך (היכן שמותר לחלק מילה)"
 
+#: uistrings.rsmenuemdash
+msgid "E&m dash"
+msgstr "קו מפריד &ארוך"
+
+#: uistrings.rsmenuendash
+msgid "En d&ash"
+msgstr "קו מפריד &בינוני"
+
+#: uistrings.rsmenusymbol
+msgid "Sym&bol"
+msgstr "סמ&ל"
+
+#: uistrings.rsmenuspecialchar
+msgid "Special cha&racter..."
+msgstr "תו מי&וחד..."
+
+#: uistrings.rsmenusectionsign
+msgid "%s  &Section sign"
+msgstr "%s  סימן &סעיף"
+
+#: uistrings.rsmenupilcrow
+msgid "%s  &Paragraph sign"
+msgstr "%s  סימן &פסקה"
+
+#: uistrings.rsmenucopyrightsign
+msgid "%s  &Copyright sign"
+msgstr "%s  סימן זכויות &יוצרים"
+
+#: uistrings.rsmenuregisteredsign
+msgid "%s  &Registered sign"
+msgstr "%s  סימן &רשום"
+
+#: uistrings.rsmenutrademarksign
+msgid "%s  &Trademark sign"
+msgstr "%s  סימן &מסחרי"
+
+#: uistrings.rsmenudegreesign
+msgid "%s  &Degree sign"
+msgstr "%s  סימן מ&עלה"
+
+#: uistrings.rsspecialchartitle
+msgid "Special Character"
+msgstr "תו מיוחד"
+
+#: uistrings.rsspecialcharsearch
+msgid "&Search (name or code):"
+msgstr "&חיפוש (שם או קוד):"
+
+#: uistrings.rsspecialcharinsert
+msgctxt "uistrings.rsspecialcharinsert"
+msgid "&Insert"
+msgstr "&הוספה"
+
+#: uistrings.rsspecialcharnone
+msgid "No character matches the search."
+msgstr "אין תו שתואם את החיפוש."
+
+#: uistrings.rsspecialcharhint
+msgid "Double-click a character, or choose it and press Insert.  The search looks through the English names, such as \"section\" or \"arrow\", and takes a code such as U+00A7."
+msgstr "יש ללחוץ פעמיים על תו, או לבחור אותו וללחוץ על הוספה.  החיפוש עובר על השמות באנגלית, כמו section או arrow, ומקבל קוד כמו U+00A7."
+
+#: uistrings.rschargroupall
+msgid "All"
+msgstr "הכול"
+
+#: uistrings.rschargrouppunctuation
+msgid "Punctuation"
+msgstr "פיסוק"
+
+#: uistrings.rschargrouplegal
+msgid "Legal and business"
+msgstr "משפטי ועסקי"
+
+#: uistrings.rschargroupcurrency
+msgid "Currency"
+msgstr "מטבע"
+
+#: uistrings.rschargroupmaths
+msgid "Mathematics"
+msgstr "מתמטיקה"
+
+#: uistrings.rschargroupnumbers
+msgid "Fractions and numbers"
+msgstr "שברים ומספרים"
+
+#: uistrings.rschargrouparrows
+msgid "Arrows"
+msgstr "חצים"
+
+#: uistrings.rschargroupgreek
+msgid "Greek"
+msgstr "יוונית"
+
+#: uistrings.rschargroupshapes
+msgid "Shapes"
+msgstr "צורות"
+
+#: uistrings.rschargroupletters
+msgid "Letters with accents"
+msgstr "אותיות עם סימנים"
+
 #: uistrings.rsmenulabels
 msgid "&Labels"
 msgstr "&תוויות"

@@ -1511,8 +1511,10 @@ begin
     Key := 0;
     Exit;
   end;
-  { Ctrl+Shift+minus is the hard hyphen, not zoom. }
-  if Ctrl and ((Key = VK_SUBTRACT) or ((Key = VK_OEM_MINUS) and not Extend)) then
+  { Ctrl+Shift+minus is the hard hyphen and Ctrl+Alt+minus the dashes (the
+    Insert menu), not zoom. }
+  if Ctrl and not (ssAlt in Shift) and
+    ((Key = VK_SUBTRACT) or ((Key = VK_OEM_MINUS) and not Extend)) then
   begin
     ZoomOut;
     Key := 0;

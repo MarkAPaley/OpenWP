@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, UILanguageDialog, OpenDocuments, StatusLine, ScreenFontsDialog, DialogFit, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, SpecialCharDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, UILanguageDialog, OpenDocuments, StatusLine, ScreenFontsDialog, DialogFit, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage;
 
 type
   TMainForm = class(TForm)
@@ -103,6 +103,10 @@ type
     procedure DoSuppressPageNumber(Sender: TObject);
     procedure DoHardHyphen(Sender: TObject);
     procedure DoSoftHyphen(Sender: TObject);
+    procedure DoEmDash(Sender: TObject);
+    procedure DoEnDash(Sender: TObject);
+    procedure DoInsertSymbol(Sender: TObject);
+    procedure DoSpecialChar(Sender: TObject);
     procedure DoInsertDate(Sender: TObject);
     procedure DoDocumentInfo(Sender: TObject);
     procedure DoDocumentSettings(Sender: TObject);
@@ -691,7 +695,7 @@ end;
 procedure TMainForm.BuildMenus;
 var
   Bar: TMainMenu;
-  M: TMenuItem;
+  M, Sub: TMenuItem;
   S: string;
 
   function Top(const ACaption: string): TMenuItem;
@@ -806,6 +810,16 @@ begin
   AddItem(M, rsMenuHardSpace, @DoHardSpace, VK_SPACE, [ssCtrl]);
   AddItem(M, rsMenuHardHyphen, @DoHardHyphen, VK_OEM_MINUS, [ssCtrl, ssShift]);
   AddItem(M, rsMenuSoftHyphen, @DoSoftHyphen);
+  AddItem(M, rsMenuEmDash, @DoEmDash, VK_OEM_MINUS, [ssCtrl, ssAlt]);
+  AddItem(M, rsMenuEnDash, @DoEnDash, VK_OEM_MINUS, [ssCtrl, ssAlt, ssShift]);
+  Sub := AddItem(M, rsMenuSymbol, nil);
+  AddItem(Sub, Format(rsMenuSectionSign, [UTF8Encode(WideChar($00A7))]), @DoInsertSymbol).Tag := $00A7;
+  AddItem(Sub, Format(rsMenuPilcrow, [UTF8Encode(WideChar($00B6))]), @DoInsertSymbol).Tag := $00B6;
+  AddItem(Sub, Format(rsMenuCopyrightSign, [UTF8Encode(WideChar($00A9))]), @DoInsertSymbol).Tag := $00A9;
+  AddItem(Sub, Format(rsMenuRegisteredSign, [UTF8Encode(WideChar($00AE))]), @DoInsertSymbol).Tag := $00AE;
+  AddItem(Sub, Format(rsMenuTrademarkSign, [UTF8Encode(WideChar($2122))]), @DoInsertSymbol).Tag := $2122;
+  AddItem(Sub, Format(rsMenuDegreeSign, [UTF8Encode(WideChar($00B0))]), @DoInsertSymbol).Tag := $00B0;
+  AddItem(M, rsMenuSpecialChar, @DoSpecialChar);
 
   M := Top(rsMenuLabels);
   AddItem(M, rsMenuEnvelope, @DoEnvelope);
@@ -1771,6 +1785,30 @@ end;
 procedure TMainForm.DoHardSpace(Sender: TObject);
 begin
   FEditor.TypeText(WideChar($00A0));
+end;
+
+procedure TMainForm.DoEmDash(Sender: TObject);
+begin
+  FEditor.TypeText(WideChar($2014));
+end;
+
+procedure TMainForm.DoEnDash(Sender: TObject);
+begin
+  FEditor.TypeText(WideChar($2013));
+end;
+
+{ Insert > Symbol: each item's Tag is its character. }
+procedure TMainForm.DoInsertSymbol(Sender: TObject);
+begin
+  FEditor.TypeText(WideChar((Sender as TMenuItem).Tag));
+end;
+
+procedure TMainForm.DoSpecialChar(Sender: TObject);
+var
+  Code: Cardinal;
+begin
+  if AskSpecialChar(U8(FEditor.FormattingAtCaret.FontFamily), Code) then
+    FEditor.TypeText(WideChar(Code));
 end;
 
 procedure TMainForm.DoHardHyphen(Sender: TObject);

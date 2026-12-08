@@ -110,6 +110,36 @@ resourcestring
   rsMenuHardSpace = 'Hard &space (never breaks the line)';
   rsMenuHardHyphen = 'Hard h&yphen (never breaks the line)';
   rsMenuSoftHyphen = 'S&oft hyphen (where a word may divide)';
+  rsMenuEmDash = 'E&m dash';
+  rsMenuEnDash = 'En d&ash';
+  rsMenuSymbol = 'Sym&bol';
+  rsMenuSpecialChar = 'Special cha&racter...';
+  { Insert > Symbol: the character, then its name. }
+  rsMenuSectionSign = '%s  &Section sign';
+  rsMenuPilcrow = '%s  &Paragraph sign';
+  rsMenuCopyrightSign = '%s  &Copyright sign';
+  rsMenuRegisteredSign = '%s  &Registered sign';
+  rsMenuTrademarkSign = '%s  &Trademark sign';
+  rsMenuDegreeSign = '%s  &Degree sign';
+
+  { Insert > Special character }
+  rsSpecialCharTitle = 'Special Character';
+  rsSpecialCharSearch = '&Search (name or code):';
+  rsSpecialCharInsert = '&Insert';
+  rsSpecialCharNone = 'No character matches the search.';
+  rsSpecialCharHint = 'Double-click a character, or choose it and press Insert.  The ' +
+    'search looks through the English names, such as "section" or "arrow", and takes a ' +
+    'code such as U+00A7.';
+  rsCharGroupAll = 'All';
+  rsCharGroupPunctuation = 'Punctuation';
+  rsCharGroupLegal = 'Legal and business';
+  rsCharGroupCurrency = 'Currency';
+  rsCharGroupMaths = 'Mathematics';
+  rsCharGroupNumbers = 'Fractions and numbers';
+  rsCharGroupArrows = 'Arrows';
+  rsCharGroupGreek = 'Greek';
+  rsCharGroupShapes = 'Shapes';
+  rsCharGroupLetters = 'Letters with accents';
 
   rsMenuLabels = '&Labels';
   rsMenuEnvelope = '#10 &Envelope';

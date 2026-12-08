@@ -335,6 +335,107 @@ msgstr "Geschützter Bindes&trich (bricht nie die Zeile)"
 msgid "S&oft hyphen (where a word may divide)"
 msgstr "&Weicher Trennstrich (wo ein Wort getrennt werden darf)"
 
+#: uistrings.rsmenuemdash
+msgid "E&m dash"
+msgstr "Gev&iertstrich"
+
+#: uistrings.rsmenuendash
+msgid "En d&ash"
+msgstr "&Halbgeviertstrich"
+
+#: uistrings.rsmenusymbol
+msgid "Sym&bol"
+msgstr "Sy&mbol"
+
+#: uistrings.rsmenuspecialchar
+msgid "Special cha&racter..."
+msgstr "Sonder&zeichen..."
+
+#: uistrings.rsmenusectionsign
+msgid "%s  &Section sign"
+msgstr "%s  &Paragrafenzeichen"
+
+#: uistrings.rsmenupilcrow
+msgid "%s  &Paragraph sign"
+msgstr "%s  &Absatzmarke"
+
+#: uistrings.rsmenucopyrightsign
+msgid "%s  &Copyright sign"
+msgstr "%s  &Copyright-Zeichen"
+
+#: uistrings.rsmenuregisteredsign
+msgid "%s  &Registered sign"
+msgstr "%s  &Eingetragene Marke"
+
+#: uistrings.rsmenutrademarksign
+msgid "%s  &Trademark sign"
+msgstr "%s  &Markenzeichen"
+
+#: uistrings.rsmenudegreesign
+msgid "%s  &Degree sign"
+msgstr "%s  &Gradzeichen"
+
+#: uistrings.rsspecialchartitle
+msgid "Special Character"
+msgstr "Sonderzeichen"
+
+#: uistrings.rsspecialcharsearch
+msgid "&Search (name or code):"
+msgstr "&Suchen (Name oder Code):"
+
+#: uistrings.rsspecialcharinsert
+msgctxt "uistrings.rsspecialcharinsert"
+msgid "&Insert"
+msgstr "&Einfügen"
+
+#: uistrings.rsspecialcharnone
+msgid "No character matches the search."
+msgstr "Kein Zeichen passt zur Suche."
+
+#: uistrings.rsspecialcharhint
+msgid "Double-click a character, or choose it and press Insert.  The search looks through the English names, such as \"section\" or \"arrow\", and takes a code such as U+00A7."
+msgstr "Doppelklicken Sie auf ein Zeichen, oder wählen Sie es und klicken Sie auf Einfügen.  Gesucht wird in den englischen Namen, etwa „section“ oder „arrow“, oder nach einem Code wie U+00A7."
+
+#: uistrings.rschargroupall
+msgid "All"
+msgstr "Alle"
+
+#: uistrings.rschargrouppunctuation
+msgid "Punctuation"
+msgstr "Satzzeichen"
+
+#: uistrings.rschargrouplegal
+msgid "Legal and business"
+msgstr "Recht und Geschäft"
+
+#: uistrings.rschargroupcurrency
+msgid "Currency"
+msgstr "Währungen"
+
+#: uistrings.rschargroupmaths
+msgid "Mathematics"
+msgstr "Mathematik"
+
+#: uistrings.rschargroupnumbers
+msgid "Fractions and numbers"
+msgstr "Brüche und Zahlen"
+
+#: uistrings.rschargrouparrows
+msgid "Arrows"
+msgstr "Pfeile"
+
+#: uistrings.rschargroupgreek
+msgid "Greek"
+msgstr "Griechisch"
+
+#: uistrings.rschargroupshapes
+msgid "Shapes"
+msgstr "Formen"
+
+#: uistrings.rschargroupletters
+msgid "Letters with accents"
+msgstr "Buchstaben mit Akzent"
+
 #: uistrings.rsmenulabels
 msgid "&Labels"
 msgstr "Eti&ketten"

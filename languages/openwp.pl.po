@@ -336,6 +336,107 @@ msgstr "Twardy &łącznik (nigdy nie łamie wiersza)"
 msgid "S&oft hyphen (where a word may divide)"
 msgstr "Miękki łącznik (&gdzie wyraz może się dzielić)"
 
+#: uistrings.rsmenuemdash
+msgid "E&m dash"
+msgstr "Pa&uza"
+
+#: uistrings.rsmenuendash
+msgid "En d&ash"
+msgstr "Półpau&za"
+
+#: uistrings.rsmenusymbol
+msgid "Sym&bol"
+msgstr "Sym&bol"
+
+#: uistrings.rsmenuspecialchar
+msgid "Special cha&racter..."
+msgstr "Znak &specjalny..."
+
+#: uistrings.rsmenusectionsign
+msgid "%s  &Section sign"
+msgstr "%s  Znak &paragrafu"
+
+#: uistrings.rsmenupilcrow
+msgid "%s  &Paragraph sign"
+msgstr "%s  Znak &akapitu"
+
+#: uistrings.rsmenucopyrightsign
+msgid "%s  &Copyright sign"
+msgstr "%s  Znak &copyright"
+
+#: uistrings.rsmenuregisteredsign
+msgid "%s  &Registered sign"
+msgstr "%s  Znak &zastrzeżony"
+
+#: uistrings.rsmenutrademarksign
+msgid "%s  &Trademark sign"
+msgstr "%s  Znak &towarowy"
+
+#: uistrings.rsmenudegreesign
+msgid "%s  &Degree sign"
+msgstr "%s  Znak &stopnia"
+
+#: uistrings.rsspecialchartitle
+msgid "Special Character"
+msgstr "Znak specjalny"
+
+#: uistrings.rsspecialcharsearch
+msgid "&Search (name or code):"
+msgstr "&Szukaj (nazwa lub kod):"
+
+#: uistrings.rsspecialcharinsert
+msgctxt "uistrings.rsspecialcharinsert"
+msgid "&Insert"
+msgstr "&Wstaw"
+
+#: uistrings.rsspecialcharnone
+msgid "No character matches the search."
+msgstr "Żaden znak nie pasuje do wyszukiwania."
+
+#: uistrings.rsspecialcharhint
+msgid "Double-click a character, or choose it and press Insert.  The search looks through the English names, such as \"section\" or \"arrow\", and takes a code such as U+00A7."
+msgstr "Kliknij dwukrotnie znak albo wybierz go i kliknij Wstaw.  Wyszukiwanie przegląda angielskie nazwy, takie jak „section” czy „arrow”, i przyjmuje kod, np. U+00A7."
+
+#: uistrings.rschargroupall
+msgid "All"
+msgstr "Wszystkie"
+
+#: uistrings.rschargrouppunctuation
+msgid "Punctuation"
+msgstr "Interpunkcja"
+
+#: uistrings.rschargrouplegal
+msgid "Legal and business"
+msgstr "Prawo i biznes"
+
+#: uistrings.rschargroupcurrency
+msgid "Currency"
+msgstr "Waluty"
+
+#: uistrings.rschargroupmaths
+msgid "Mathematics"
+msgstr "Matematyka"
+
+#: uistrings.rschargroupnumbers
+msgid "Fractions and numbers"
+msgstr "Ułamki i liczby"
+
+#: uistrings.rschargrouparrows
+msgid "Arrows"
+msgstr "Strzałki"
+
+#: uistrings.rschargroupgreek
+msgid "Greek"
+msgstr "Greckie"
+
+#: uistrings.rschargroupshapes
+msgid "Shapes"
+msgstr "Kształty"
+
+#: uistrings.rschargroupletters
+msgid "Letters with accents"
+msgstr "Litery z akcentami"
+
 #: uistrings.rsmenulabels
 msgid "&Labels"
 msgstr "E&tykiety"

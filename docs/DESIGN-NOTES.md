@@ -647,11 +647,9 @@ first shown (found by testing: the window grew 4% per start at 100 dpi).
 the same day.  Done before: direct printing, page
 numbering options, find and replace, word-wise movement and selection,
 pictures in ODT both ways, fill the sheet with a label, grapheme-aware
-caret, floating pictures.)
+caret, floating pictures; Insert > Special character on 2026-12-08.)
 * WordPerfect 6+ paragraph numbers read as `LIST` codes, so imported
   outlines renumber themselves.
-* Insert > Special character: a searchable picker (no recently-used list:
-  nothing about what was typed is remembered).
 * Table extras: header rows repeated on each page, cells joined down across
   rows, shading, vertical alignment.
 * Not chosen for now: shaping through a library (HarfBuzz or Pango) and a

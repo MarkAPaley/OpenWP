@@ -46,6 +46,14 @@ New:
   the edge of the window, faster the further out it is.
 * **Ctrl+Up and Ctrl+Down** move by paragraph; with Shift they select
   whole paragraphs.
+* **Dashes and symbols:** Insert > Em dash (Ctrl+Alt+minus) and En dash
+  (Ctrl+Alt+Shift+minus), and Insert > Symbol for the section, paragraph,
+  copyright, registered, trademark and degree signs.
+* **Insert > Special character:** about 240 characters in groups
+  (punctuation, legal, currency, mathematics, fractions, arrows, Greek,
+  shapes and accented letters), searched by English name or by code such
+  as U+00A7, drawn in the font at the cursor.  Nothing about what you
+  insert is remembered.
 
 Improved:
 

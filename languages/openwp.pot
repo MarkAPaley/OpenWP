@@ -334,6 +334,107 @@ msgstr ""
 msgid "S&oft hyphen (where a word may divide)"
 msgstr ""
 
+#: uistrings.rsmenuemdash
+msgid "E&m dash"
+msgstr ""
+
+#: uistrings.rsmenuendash
+msgid "En d&ash"
+msgstr ""
+
+#: uistrings.rsmenusymbol
+msgid "Sym&bol"
+msgstr ""
+
+#: uistrings.rsmenuspecialchar
+msgid "Special cha&racter..."
+msgstr ""
+
+#: uistrings.rsmenusectionsign
+msgid "%s  &Section sign"
+msgstr ""
+
+#: uistrings.rsmenupilcrow
+msgid "%s  &Paragraph sign"
+msgstr ""
+
+#: uistrings.rsmenucopyrightsign
+msgid "%s  &Copyright sign"
+msgstr ""
+
+#: uistrings.rsmenuregisteredsign
+msgid "%s  &Registered sign"
+msgstr ""
+
+#: uistrings.rsmenutrademarksign
+msgid "%s  &Trademark sign"
+msgstr ""
+
+#: uistrings.rsmenudegreesign
+msgid "%s  &Degree sign"
+msgstr ""
+
+#: uistrings.rsspecialchartitle
+msgid "Special Character"
+msgstr ""
+
+#: uistrings.rsspecialcharsearch
+msgid "&Search (name or code):"
+msgstr ""
+
+#: uistrings.rsspecialcharinsert
+msgctxt "uistrings.rsspecialcharinsert"
+msgid "&Insert"
+msgstr ""
+
+#: uistrings.rsspecialcharnone
+msgid "No character matches the search."
+msgstr ""
+
+#: uistrings.rsspecialcharhint
+msgid "Double-click a character, or choose it and press Insert.  The search looks through the English names, such as \"section\" or \"arrow\", and takes a code such as U+00A7."
+msgstr ""
+
+#: uistrings.rschargroupall
+msgid "All"
+msgstr ""
+
+#: uistrings.rschargrouppunctuation
+msgid "Punctuation"
+msgstr ""
+
+#: uistrings.rschargrouplegal
+msgid "Legal and business"
+msgstr ""
+
+#: uistrings.rschargroupcurrency
+msgid "Currency"
+msgstr ""
+
+#: uistrings.rschargroupmaths
+msgid "Mathematics"
+msgstr ""
+
+#: uistrings.rschargroupnumbers
+msgid "Fractions and numbers"
+msgstr ""
+
+#: uistrings.rschargrouparrows
+msgid "Arrows"
+msgstr ""
+
+#: uistrings.rschargroupgreek
+msgid "Greek"
+msgstr ""
+
+#: uistrings.rschargroupshapes
+msgid "Shapes"
+msgstr ""
+
+#: uistrings.rschargroupletters
+msgid "Letters with accents"
+msgstr ""
+
 #: uistrings.rsmenulabels
 msgid "&Labels"
 msgstr ""

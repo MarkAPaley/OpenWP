@@ -336,6 +336,107 @@ msgstr "Н&ерозривний дефіс (ніколи не розриває �
 msgid "S&oft hyphen (where a word may divide)"
 msgstr "&М'який перенос (де слово може розділитися)"
 
+#: uistrings.rsmenuemdash
+msgid "E&m dash"
+msgstr "Довге &тире"
+
+#: uistrings.rsmenuendash
+msgid "En d&ash"
+msgstr "&Середнє тире"
+
+#: uistrings.rsmenusymbol
+msgid "Sym&bol"
+msgstr "Симво&л"
+
+#: uistrings.rsmenuspecialchar
+msgid "Special cha&racter..."
+msgstr "Спеціальний зн&ак..."
+
+#: uistrings.rsmenusectionsign
+msgid "%s  &Section sign"
+msgstr "%s  Знак &параграфа"
+
+#: uistrings.rsmenupilcrow
+msgid "%s  &Paragraph sign"
+msgstr "%s  Знак &абзацу"
+
+#: uistrings.rsmenucopyrightsign
+msgid "%s  &Copyright sign"
+msgstr "%s  Знак &копірайту"
+
+#: uistrings.rsmenuregisteredsign
+msgid "%s  &Registered sign"
+msgstr "%s  &Зареєстрована торгова марка"
+
+#: uistrings.rsmenutrademarksign
+msgid "%s  &Trademark sign"
+msgstr "%s  &Торгова марка"
+
+#: uistrings.rsmenudegreesign
+msgid "%s  &Degree sign"
+msgstr "%s  Знак &градуса"
+
+#: uistrings.rsspecialchartitle
+msgid "Special Character"
+msgstr "Спеціальний знак"
+
+#: uistrings.rsspecialcharsearch
+msgid "&Search (name or code):"
+msgstr "&Пошук (назва або код):"
+
+#: uistrings.rsspecialcharinsert
+msgctxt "uistrings.rsspecialcharinsert"
+msgid "&Insert"
+msgstr "&Вставити"
+
+#: uistrings.rsspecialcharnone
+msgid "No character matches the search."
+msgstr "Жоден знак не відповідає пошуку."
+
+#: uistrings.rsspecialcharhint
+msgid "Double-click a character, or choose it and press Insert.  The search looks through the English names, such as \"section\" or \"arrow\", and takes a code such as U+00A7."
+msgstr "Двічі клацніть знак або виберіть його й натисніть «Вставити».  Пошук іде за англійськими назвами, як-от «section» чи «arrow», і приймає код на кшталт U+00A7."
+
+#: uistrings.rschargroupall
+msgid "All"
+msgstr "Усі"
+
+#: uistrings.rschargrouppunctuation
+msgid "Punctuation"
+msgstr "Пунктуація"
+
+#: uistrings.rschargrouplegal
+msgid "Legal and business"
+msgstr "Право та бізнес"
+
+#: uistrings.rschargroupcurrency
+msgid "Currency"
+msgstr "Валюти"
+
+#: uistrings.rschargroupmaths
+msgid "Mathematics"
+msgstr "Математика"
+
+#: uistrings.rschargroupnumbers
+msgid "Fractions and numbers"
+msgstr "Дроби та числа"
+
+#: uistrings.rschargrouparrows
+msgid "Arrows"
+msgstr "Стрілки"
+
+#: uistrings.rschargroupgreek
+msgid "Greek"
+msgstr "Грецькі"
+
+#: uistrings.rschargroupshapes
+msgid "Shapes"
+msgstr "Фігури"
+
+#: uistrings.rschargroupletters
+msgid "Letters with accents"
+msgstr "Літери з діакритикою"
+
 #: uistrings.rsmenulabels
 msgid "&Labels"
 msgstr "&Етикетки"
