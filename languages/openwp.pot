@@ -1150,6 +1150,10 @@ msgstr ""
 msgid "&Add to dictionary"
 msgstr ""
 
+#: uistrings.rspopupnosuggestions
+msgid "(No suggestions)"
+msgstr ""
+
 #: uistrings.rsnotindictionary
 msgid "Not in dictionary:"
 msgstr ""

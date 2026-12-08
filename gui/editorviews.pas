@@ -155,6 +155,7 @@ type
     procedure Resize; override;
     procedure SetShaded(AValue: Boolean); override;
     procedure KeyDown(var Key: Word; Shift: TShiftState); override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
     procedure PlaceCaretAt(X, Y: Integer; Extend: Boolean); override;
     function ContentHeight: Integer; override;
     function ContentWidth: Integer; override;
@@ -163,6 +164,13 @@ type
       MousePos: TPoint): Boolean; override;
   public
     constructor Create(AOwner: TComponent; AEditor: TEditor); reintroduce;
+    { The paragraph and text column under a point of the control. }
+    procedure TextPositionAt(X, Y: Integer; out AParagraph, AColumn: Integer);
+    { Where a menu opened from the keyboard goes: just below the caret, in
+      the control's coordinates. }
+    function CaretMenuPoint: TPoint;
+    { Right click, the Menu key or Shift+F10. }
+    property OnContextPopup;
     destructor Destroy; override;
     procedure DocumentChanged; override;
     procedure CaretChanged; override;
@@ -1215,7 +1223,15 @@ end;
 
 procedure TDocumentView.PlaceCaretAt(X, Y: Integer; Extend: Boolean);
 var
-  PI, Line, Col, Pg: Integer;
+  PI, Col: Integer;
+begin
+  TextPositionAt(X, Y, PI, Col);
+  FEditor.SetCaretAtTextColumn(PI, Col, Extend);
+end;
+
+procedure TDocumentView.TextPositionAt(X, Y: Integer; out AParagraph, AColumn: Integer);
+var
+  PI, Line, Pg: Integer;
   Doc: Integer;
   LocalY: Double;
 begin
@@ -1238,8 +1254,51 @@ begin
   end;
   FLayout.LineAtPoint(Pg, X + FScrollX - TextOriginX(Pg), LocalY, PI, Line);
   Pg := FLayout.Paragraphs[PI].Lines[Line].Page;
-  Col := FLayout.ColumnAt(PI, Line, X + FScrollX - TextOriginX(Pg));
-  FEditor.SetCaretAtTextColumn(PI, Col, Extend);
+  AParagraph := PI;
+  AColumn := FLayout.ColumnAt(PI, Line, X + FScrollX - TextOriginX(Pg));
+end;
+
+{ A right click moves the caret to the point, as a left click does, unless
+  it falls inside the selection: then the selection stays, for the menu's
+  Cut and Copy. }
+procedure TDocumentView.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  A, B: TCaretPos;
+  P, Col, ColA, ColB: Integer;
+  Inside: Boolean;
+begin
+  if Button <> mbRight then
+  begin
+    inherited MouseDown(Button, Shift, X, Y);
+    Exit;
+  end;
+  if not Focused and CanFocus then
+    SetFocus;
+  FEditor.Mode := FViewMode;
+  TextPositionAt(X, Y, P, Col);
+  Inside := False;
+  if FEditor.HasSelection then
+  begin
+    FEditor.SelectionBounds(A, B);
+    ColA := FEditor.TextColumnOf(A);
+    ColB := FEditor.TextColumnOf(B);
+    Inside := ((P > A.Paragraph) or ((P = A.Paragraph) and (Col >= ColA))) and
+      ((P < B.Paragraph) or ((P = B.Paragraph) and (Col <= ColB)));
+  end;
+  if not Inside then
+    FEditor.SetCaretAtTextColumn(P, Col, False);
+end;
+
+function TDocumentView.CaretMenuPoint: TPoint;
+var
+  R: TRect;
+begin
+  CaretRect(R);
+  Result := Point(R.Left - FScrollX, R.Bottom - FScrollY);
+  if Result.X < 0 then Result.X := 0;
+  if Result.Y < 0 then Result.Y := 0;
+  if Result.X > ClientWidth then Result.X := ClientWidth;
+  if Result.Y > ClientHeight then Result.Y := ClientHeight;
 end;
 
 { Up and down move by visual line and keep the horizontal position (within

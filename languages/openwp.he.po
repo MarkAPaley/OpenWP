@@ -1154,6 +1154,10 @@ msgstr "דלג על הכול"
 msgid "&Add to dictionary"
 msgstr "הוספה ל&מילון"
 
+#: uistrings.rspopupnosuggestions
+msgid "(No suggestions)"
+msgstr "(אין הצעות)"
+
 #: uistrings.rsnotindictionary
 msgid "Not in dictionary:"
 msgstr "לא במילון:"

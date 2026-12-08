@@ -161,6 +161,17 @@ type
     property WordsChanged: Integer read GetChanged;
   end;
 
+{ For the document's right-click menu: the word to check that a text column
+  of a paragraph falls in or just after, by the same rules as a spelling
+  check.  False when there is none there. }
+function SpellWordAt(AEditor: TEditor; AParagraph, AColumn: Integer;
+  const AOptions: TSpellWordOptions; out AWord: TSpellWord): Boolean;
+{ Replaces such a word as one undo step, leaving codes inside it where they
+  are when they lie outside the part that changes, and puts the caret after
+  it. }
+procedure ChangeSpellWord(AEditor: TEditor; AParagraph: Integer;
+  const AWord: TSpellWord; const ANew: UnicodeString);
+
 { The personal dictionary: one word per line, UTF-8. }
 function LoadWordList(const AFileName: string): TWordList;
 procedure AppendWordToList(const AFileName: string; const AWord: UnicodeString);
@@ -517,6 +528,35 @@ begin
     FEditor.TypeText(Mid);
   end;
   Result := Length(NewPts) - Length(Old);
+end;
+
+function CleanReplacement(const S: UnicodeString): UnicodeString; forward;
+
+function SpellWordAt(AEditor: TEditor; AParagraph, AColumn: Integer;
+  const AOptions: TSpellWordOptions; out AWord: TSpellWord): Boolean;
+begin
+  AWord := Default(TSpellWord);
+  Result := (AParagraph >= 0) and (AParagraph < AEditor.Document.ParagraphCount) and
+    NextSpellWord(ParagraphPoints(AEditor, AParagraph), AColumn - 1, AOptions, AWord) and
+    (AWord.From <= AColumn);
+end;
+
+procedure ChangeSpellWord(AEditor: TEditor; AParagraph: Integer;
+  const AWord: TSpellWord; const ANew: UnicodeString);
+var
+  Delta: Integer;
+  S: UnicodeString;
+begin
+  S := CleanReplacement(ANew);
+  if S = AWord.Word then
+    Exit;
+  AEditor.BeginGroup(rsUndoSpelling);
+  try
+    Delta := ApplyChange(AEditor, AParagraph, AWord, S);
+  finally
+    AEditor.EndGroup;
+  end;
+  AEditor.SetCaretAtTextColumn(AParagraph, AWord.Till + Delta, False);
 end;
 
 procedure TSpellSession.CaretAfterCurrent(ADelta: Integer);

@@ -337,6 +337,7 @@ resourcestring
   rsSpellSkip = '&Skip';
   rsSpellSkipAll = 'Skip all';
   rsSpellAdd = '&Add to dictionary';
+  rsPopupNoSuggestions = '(No suggestions)';
   rsNotInDictionary = 'Not in dictionary:';
   rsSpellIn = 'In %s:';
   rsChangeTo = 'Change &to:';

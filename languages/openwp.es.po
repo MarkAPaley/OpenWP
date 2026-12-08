@@ -1154,6 +1154,10 @@ msgstr "Omitir todas"
 msgid "&Add to dictionary"
 msgstr "&Añadir al diccionario"
 
+#: uistrings.rspopupnosuggestions
+msgid "(No suggestions)"
+msgstr "(Sin sugerencias)"
+
 #: uistrings.rsnotindictionary
 msgid "Not in dictionary:"
 msgstr "No está en el diccionario:"

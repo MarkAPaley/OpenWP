@@ -1154,6 +1154,10 @@ msgstr "모두 건너뛰기"
 msgid "&Add to dictionary"
 msgstr "사전에 추가(&A)"
 
+#: uistrings.rspopupnosuggestions
+msgid "(No suggestions)"
+msgstr "(제안 없음)"
+
 #: uistrings.rsnotindictionary
 msgid "Not in dictionary:"
 msgstr "사전에 없음:"

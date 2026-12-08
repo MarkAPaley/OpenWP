@@ -1154,6 +1154,10 @@ msgstr "Alles overslaan"
 msgid "&Add to dictionary"
 msgstr "Aan woordenboek &toevoegen"
 
+#: uistrings.rspopupnosuggestions
+msgid "(No suggestions)"
+msgstr "(Geen suggesties)"
+
 #: uistrings.rsnotindictionary
 msgid "Not in dictionary:"
 msgstr "Niet in het woordenboek:"

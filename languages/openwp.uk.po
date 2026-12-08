@@ -1155,6 +1155,10 @@ msgstr "Пропустити всі"
 msgid "&Add to dictionary"
 msgstr "&Додати до словника"
 
+#: uistrings.rspopupnosuggestions
+msgid "(No suggestions)"
+msgstr "(Немає варіантів)"
+
 #: uistrings.rsnotindictionary
 msgid "Not in dictionary:"
 msgstr "Немає у словнику:"

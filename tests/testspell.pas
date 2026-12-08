@@ -56,6 +56,8 @@ type
     procedure EditingByHandCarriesOn;
     procedure ButtonsAfterAnEditDoNothing;
     procedure SwitchingSpellerChecksTheWordAgain;
+    procedure WordAtAColumn;
+    procedure ChangeWordFromTheMenu;
   end;
 
   TSpellContentTests = class(TTestCase)
@@ -306,6 +308,50 @@ begin
   Ed.Undo;
   AssertU('I recieve mail', Doc.Paragraphs[0].PlainText);
   AssertInvariants('after undo', Doc);
+end;
+
+procedure TSpellSessionTests.WordAtAColumn;
+var
+  W: TSpellWord;
+  O: TSpellWordOptions;
+begin
+  Load('the recieve, NASA mat');
+  O.SkipAllCaps := True;
+  AssertTrue('at the start', SpellWordAt(Ed, 0, 4, O, W));
+  AssertU('recieve', W.Word);
+  AssertTrue('inside', SpellWordAt(Ed, 0, 7, O, W));
+  AssertU('recieve', W.Word);
+  AssertTrue('just after', SpellWordAt(Ed, 0, 11, O, W));
+  AssertU('recieve', W.Word);
+  AssertEquals(4, W.From);
+  AssertEquals(11, W.Till);
+  AssertFalse('on the space after the comma', SpellWordAt(Ed, 0, 12, O, W));
+  AssertFalse('a word in capitals is not checked', SpellWordAt(Ed, 0, 15, O, W));
+  AssertTrue('column 0', SpellWordAt(Ed, 0, 0, O, W));
+  AssertU('the', W.Word);
+  AssertFalse('no such paragraph', SpellWordAt(Ed, 3, 0, O, W));
+end;
+
+procedure TSpellSessionTests.ChangeWordFromTheMenu;
+var
+  W: TSpellWord;
+  O: TSpellWordOptions;
+  P: TParagraph;
+begin
+  P := Doc.Paragraphs[0];
+  Doc.AppendText(P, 'I re');
+  Doc.AppendElement(P, ToggleOn(tgBold));
+  Doc.AppendText(P, 'cieve mail');
+  Ed.ResetState;
+  O.SkipAllCaps := True;
+  AssertTrue(SpellWordAt(Ed, 0, 5, O, W));
+  ChangeSpellWord(Ed, 0, W, 'receive');
+  AssertU('I receive mail', P.PlainText);
+  AssertTrue('the code is still inside the word', P[1] is TToggleElement);
+  AssertEquals('caret after the word', 9, Ed.TextColumnOf(Ed.Caret));
+  AssertInvariants('after the change', Doc);
+  Ed.Undo;
+  AssertU('one undo step', 'I recieve mail', P.PlainText);
 end;
 
 procedure TSpellSessionTests.ChangeKeepsACodeInsideTheWord;

@@ -70,6 +70,10 @@ type
     FSpeller: THunspellSpeller;
     FSpellSession: TSpellSession;
     FSpellSkipped: TStringList;     { Skip all, until the program closes }
+    FPopup: TPopupMenu;             { the document's right-click menu }
+    FPopupWord: TSpellWord;         { the misspelled word it was opened on }
+    FPopupPara: Integer;
+    FPopupSuggestions: TWordList;
     FSpellLanguage: string;         { the dictionary in use }
     FSpellChoice: string;           { the one chosen in the Spelling window; '' = the region's }
     FSkipCapitals: Boolean;
@@ -188,6 +192,10 @@ type
     procedure DoZoomReset(Sender: TObject);
     procedure DoPageWidth(Sender: TObject);
     procedure DoCenterPage(Sender: TObject);
+    procedure ViewContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+    function SpellingForPopup(out AWord: TSpellWord; out AParagraph: Integer): Boolean;
+    procedure DoPopupSuggestion(Sender: TObject);
+    procedure DoPopupAddWord(Sender: TObject);
     procedure DoAbout(Sender: TObject);
     procedure DoLicense(Sender: TObject);
     procedure DoPrivacy(Sender: TObject);
@@ -313,6 +321,7 @@ begin
   FView.Parent := FViewPanel;
   FView.Align := alClient;
   FView.OnZoomChanged := @ZoomChanged;
+  FView.OnContextPopup := @ViewContextPopup;
   FView.HorzScrollBar := FHBar;
   FView.VertScrollBar := FVBar;
 
@@ -3214,6 +3223,149 @@ end;
 procedure TMainForm.DoPageWidth(Sender: TObject);
 begin
   FView.FitPageWidth := True;
+end;
+
+{ ---- the document's right-click menu ---- }
+
+{ The misspelled word at the caret (or at the start of a selection inside
+  one paragraph), when a dictionary can be loaded without asking anything. }
+function TMainForm.SpellingForPopup(out AWord: TSpellWord; out AParagraph: Integer): Boolean;
+var
+  A, B: TCaretPos;
+  Col: Integer;
+  Err: string;
+  Names: TStringList;
+begin
+  Result := False;
+  AWord := Default(TSpellWord);
+  if FEditor.HasSelection then
+  begin
+    FEditor.SelectionBounds(A, B);
+    if A.Paragraph <> B.Paragraph then
+      Exit;
+  end
+  else
+    A := FEditor.Caret;
+  AParagraph := A.Paragraph;
+  Col := FEditor.TextColumnOf(A);
+  if not SpellWordAt(FEditor, AParagraph, Col, SpellOptions, AWord) then
+    Exit;
+  { A selection must not reach past the word. }
+  if FEditor.HasSelection and (FEditor.TextColumnOf(B) > AWord.Till) then
+    Exit;
+  if FSpeller = nil then
+  begin
+    { LoadSpeller explains what is missing; a right click stays quiet. }
+    if not LoadHunspellLibrary(Err) then
+      Exit;
+    Names := TStringList.Create;
+    try
+      ListDictionaries(Names);
+      if Names.Count = 0 then
+        Exit;
+    finally
+      Names.Free;
+    end;
+    if not LoadSpeller('') then
+      Exit;
+  end;
+  if (FSpellSkipped <> nil) and (FSpellSkipped.IndexOf(UTF8Encode(AWord.Word)) >= 0) then
+    Exit;
+  Result := not FSpeller.IsCorrect(AWord.Word);
+end;
+
+procedure TMainForm.ViewContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+const
+  MaxSuggestions = 6;
+var
+  Mi, Sub: TMenuItem;
+  I: Integer;
+  Editable, InTable: Boolean;
+
+  function Add(AParent: TMenuItem; const ACaption: string; AHandler: TNotifyEvent;
+    AEnabled: Boolean = True; AKey: Word = 0; AShift: TShiftState = []): TMenuItem;
+  begin
+    Result := AddItem(AParent, ACaption, AHandler, AKey, AShift);
+    Result.Enabled := AEnabled;
+  end;
+
+begin
+  Handled := True;
+  FreeAndNil(FPopup);
+  FPopup := TPopupMenu.Create(Self);
+  Mi := FPopup.Items;
+  Editable := not FReadOnly;
+  FPopupSuggestions := nil;
+  if SpellingForPopup(FPopupWord, FPopupPara) then
+  begin
+    FPopupSuggestions := FSpeller.Suggest(FPopupWord.Word);
+    if Length(FPopupSuggestions) > MaxSuggestions then
+      SetLength(FPopupSuggestions, MaxSuggestions);
+    for I := 0 to High(FPopupSuggestions) do
+    begin
+      FPopupSuggestions[I] := DocumentForm(FPopupSuggestions[I], FPopupWord.Word);
+      { No accelerator: an ampersand in a word is shown as it is. }
+      Add(Mi, StringReplace(UTF8Encode(FPopupSuggestions[I]), '&', '&&', [rfReplaceAll]),
+        @DoPopupSuggestion, Editable).Tag := I;
+    end;
+    if Length(FPopupSuggestions) = 0 then
+      Add(Mi, rsPopupNoSuggestions, nil, False);
+    Add(Mi, rsSpellAdd, @DoPopupAddWord);
+    Add(Mi, '-', nil);
+  end;
+  Add(Mi, rsMenuCut, @DoCut, Editable and FEditor.HasSelection, VK_X, [ssCtrl]);
+  Add(Mi, rsMenuCopy, @DoCopy, FEditor.HasSelection, VK_C, [ssCtrl]);
+  Add(Mi, rsMenuPaste, @DoPaste, Editable and Clipboard.HasFormat(CF_TEXT), VK_V, [ssCtrl]);
+  Add(Mi, '-', nil);
+  Add(Mi, rsMenuFont, @DoFont, Editable, VK_F9);
+  Add(Mi, rsMenuParagraph, @DoParagraph, Editable);
+  InTable := FEditor.InTableAtCaret;
+  if InTable then
+  begin
+    Add(Mi, '-', nil);
+    Sub := Add(Mi, rsMenuTable, nil, Editable);
+    Add(Sub, rsMenuRowBelow, @DoRowBelow);
+    Add(Sub, rsMenuRowAbove, @DoRowAbove);
+    Add(Sub, rsMenuDeleteRow, @DoDeleteRow);
+    Add(Sub, '-', nil);
+    Add(Sub, rsMenuColumnRight, @DoColumnRight);
+    Add(Sub, rsMenuColumnLeft, @DoColumnLeft);
+    Add(Sub, rsMenuDeleteColumn, @DoDeleteColumn);
+    Add(Sub, '-', nil);
+    Add(Sub, rsMenuJoinCells, @DoJoinCells);
+    Add(Sub, rsMenuSplitCell, @DoSplitCell);
+    Add(Sub, '-', nil);
+    Add(Sub, rsMenuTableFormat, @DoTableFormat);
+    Add(Sub, rsMenuCellLines, @DoCellLines);
+  end;
+  { (-1, -1): opened from the keyboard, so it goes by the caret. }
+  if (MousePos.X = -1) and (MousePos.Y = -1) then
+    MousePos := FView.CaretMenuPoint;
+  MousePos := FView.ClientToScreen(MousePos);
+  FPopup.PopUp(MousePos.X, MousePos.Y);
+end;
+
+procedure TMainForm.DoPopupSuggestion(Sender: TObject);
+var
+  I: Integer;
+begin
+  I := (Sender as TMenuItem).Tag;
+  if (I < 0) or (I > High(FPopupSuggestions)) then
+    Exit;
+  ChangeSpellWord(FEditor, FPopupPara, FPopupWord, FPopupSuggestions[I]);
+end;
+
+procedure TMainForm.DoPopupAddWord(Sender: TObject);
+begin
+  if FSpeller = nil then
+    Exit;
+  FSpeller.AddWord(FPopupWord.Word);
+  try
+    AppendWordToList(PersonalDictionaryFile, FPopupWord.Word);
+  except
+    on E: Exception do
+      ReportError(Format(rsPersonalNotSaved, [PersonalDictionaryFile]), E);
+  end;
 end;
 
 { View > Center page: scrolls sideways to put the caret's page in the

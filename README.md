@@ -41,6 +41,10 @@ New:
 * **View > Center page:** when you have zoomed in so the page is wider
   than the window, scrolls sideways to put the page in the middle.  A page
   narrower than the window is always kept centred.
+* **Right-click menu** in the document: Cut, Copy, Paste, Font and
+  Paragraph, and the table commands when you click in a table.  On a
+  misspelled word it offers suggestions and Add to dictionary.  Right-click
+  inside a selection to keep it; anywhere else moves the cursor there first.
 * **View > Screen fonts:** the font, size and boldness of the Reveal Codes
   pane and the status bar.
 * **Instant language switch:** choosing another program language changes
