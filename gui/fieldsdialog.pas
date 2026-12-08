@@ -115,7 +115,7 @@ begin
     if High(Edits) >= 0 then
       F.ActiveControl := Edits[0];
     ScaleToScreen(F);
-    FitWrappedLabels(F);
+    FitToText(F);
     if F.ShowModal = mrOk then
     begin
       for I := 0 to High(Edits) do
@@ -171,7 +171,7 @@ begin
     F.ClientHeight := 140;
     F.ActiveControl := Box;
     ScaleToScreen(F);
-    FitWrappedLabels(F);
+    FitToText(F);
     if F.ShowModal = mrOk then
     begin
       AValue := Box.Text;

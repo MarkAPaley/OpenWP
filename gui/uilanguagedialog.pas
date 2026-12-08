@@ -207,7 +207,7 @@ begin
 
     ScaleToScreen(F);
 
-    FitWrappedLabels(F);
+    FitToText(F);
     if (F.ShowModal = mrOk) and (List.ItemIndex >= 0) then
     begin
       I := List.ItemIndex;

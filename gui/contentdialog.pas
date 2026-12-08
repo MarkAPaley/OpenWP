@@ -24,6 +24,9 @@ function EditContent(const ACaption: string; AKind: TContentKind;
 
 implementation
 
+uses
+  DialogFit;
+
 type
   TContentForm = class(TForm)
   private
@@ -261,6 +264,7 @@ begin
   AResult := nil;
   F := TContentForm.CreateFor(ACaption, AKind, AContent, AOccurrence);
   try
+    FitButtons(F);
     Result := F.ShowModal = mrOk;
     if Result then
     begin

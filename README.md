@@ -112,6 +112,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       uistrings.pas      the GUI's text, as resource strings
       uitranslation.pas  loads the chosen .po files at start-up
       uilanguagedialog.pas View > Program language
+      dialogfit.pas      buttons fitted to their text, text-size scaling
       OpenWP.lpr / .lpi  program and Lazarus project
     tests/               FPCUnit suite (797 tests)
     languages/           translations: openwp.pot (template), openwp.xx.po,

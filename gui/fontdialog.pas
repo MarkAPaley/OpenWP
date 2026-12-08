@@ -364,6 +364,7 @@ begin
   F := TFontForm.Make(AFamilies, AFamily, ASize);
   try
     F.ApplyPlace(APlace);
+    FitButtons(F);
     if F.ShowModal = mrOk then
     begin
       AFamily := Trim(F.FamilyText.Text);

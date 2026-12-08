@@ -346,7 +346,7 @@ begin
     I := FDoc.IndexOfStyle(Cur.Id) + 1;
   Fill(I);
   ScaleToScreen(FForm);
-  FitWrappedLabels(FForm);
+  FitToText(FForm);
   FForm.ShowModal;
   Result := FChanged;
 end;

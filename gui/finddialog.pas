@@ -40,6 +40,9 @@ type
 
 implementation
 
+uses
+  DialogFit;
+
 const
   Captions: array[TFindCommand] of string = (rsFindNext, rsFindPrevious,
     rsFindReplaceBtn, rsFindReplaceAll);
@@ -108,6 +111,7 @@ begin
   B.SetBounds(372, 10 + 4 * 32, 136, 28);
   ClientHeight := 10 + 5 * 32 + 8;
   FStatus.Top := ClientHeight - 28;
+  FitButtons(Self);
 end;
 
 procedure TFindForm.ButtonClick(Sender: TObject);

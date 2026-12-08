@@ -53,6 +53,7 @@ begin
     Memo.SelStart := 0;
     F.ActiveControl := Memo;
     ScaleToScreen(F);
+    FitToText(F);
     F.ShowModal;
   finally
     F.Free;

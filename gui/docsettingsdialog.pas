@@ -110,7 +110,7 @@ begin
 
     ScaleToScreen(F);
 
-    FitWrappedLabels(F);
+    FitToText(F);
     if F.ShowModal = mrOk then
     begin
       ATitle := UTF8Decode(Trim(EdTitle.Text));

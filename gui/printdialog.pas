@@ -112,7 +112,7 @@ begin
 
     ScaleToScreen(F);
 
-    FitWrappedLabels(F);
+    FitToText(F);
     if F.ShowModal = mrOk then
     begin
       if Box.ItemIndex = Box.Items.Count - 1 then

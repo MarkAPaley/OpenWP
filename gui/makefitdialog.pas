@@ -135,6 +135,7 @@ begin
     F.ClientHeight := Y + 42;
     F.ActiveControl := Pages;
     ScaleToScreen(F);
+    FitToText(F);
 
     { Asked again until the minimums are numbers in range, or cancelled. }
     while F.ShowModal = mrOk do

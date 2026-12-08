@@ -107,7 +107,7 @@ begin
 
     ScaleToScreen(F);
 
-    FitWrappedLabels(F);
+    FitToText(F);
     while F.ShowModal = mrOk do
     begin
       Got := [];
@@ -213,7 +213,7 @@ begin
 
     ScaleToScreen(F);
 
-    FitWrappedLabels(F);
+    FitToText(F);
     if F.ShowModal = mrOk then
     begin
       APosition := TPageNumPosition(PosBox.ItemIndex);

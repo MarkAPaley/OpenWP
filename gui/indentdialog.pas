@@ -78,7 +78,7 @@ begin
 
     ScaleToScreen(F);
 
-    FitWrappedLabels(F);
+    FitToText(F);
     repeat
       Ok.ModalResult := mrOk;
       if F.ShowModal <> mrOk then

@@ -61,6 +61,9 @@ type
 
 implementation
 
+uses
+  DialogFit;
+
 const
   Captions: array[scChange..scAdd] of string = (rsSpellChange, rsSpellChangeAll, rsSpellSkip,
     rsSpellSkipAll, rsSpellAdd);
@@ -150,6 +153,7 @@ begin
   FStatus.SetBounds(12, 256, 496, 20);
   FStatus.Font.Style := [fsItalic];
   ClientHeight := 284;
+  FitButtons(Self);
 end;
 
 procedure TSpellForm.Send(ACommand: TSpellCommand);

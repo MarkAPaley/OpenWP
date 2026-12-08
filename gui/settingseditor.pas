@@ -18,6 +18,9 @@ function EditSettingsFile(const AFileName: string): Boolean;
 
 implementation
 
+uses
+  DialogFit;
+
 type
   TSettingsEditorForm = class(TForm)
   private
@@ -170,6 +173,7 @@ var
 begin
   F := TSettingsEditorForm.CreateFor(AFileName);
   try
+    FitButtons(F);
     F.ShowModal;
     Result := F.FSaved;
   finally
