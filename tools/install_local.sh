@@ -16,4 +16,6 @@ install -D -m 755 "$1" "$HOME/.local/bin/openwp"
 mkdir -p "$HOME/.local/share/openwp/languages"
 install -m 644 "$ROOT"/languages/*.po "$HOME/.local/share/openwp/languages/"
 mkdir -p "$(dirname "$1")/languages"
-install -m 644 "$ROOT"/languages/*.po "$(dirname "$1")/languages/"
+# cp, not install: the project may be on a drive (NTFS, say) whose files
+# take no permission changes.
+cp -f "$ROOT"/languages/*.po "$(dirname "$1")/languages/"
