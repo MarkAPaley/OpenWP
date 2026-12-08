@@ -35,6 +35,7 @@ type
     FDragging: Boolean;
     FHorzBar, FVertBar: TScrollBar;
     FSyncingBar: Boolean;
+    FShaded: Boolean;
     procedure TimerTick(Sender: TObject);
     procedure SetHorzBar(AValue: TScrollBar);
     procedure SetVertBar(AValue: TScrollBar);
@@ -64,6 +65,9 @@ type
     procedure EnsureCaretVisible;
     function ShowCaret: Boolean;
     procedure ClampScroll;
+    procedure SetShaded(AValue: Boolean); virtual;
+    { The colour of the paper: white, or grey when shaded. }
+    function PaperColor: TColor;
   public
     constructor Create(AOwner: TComponent; AEditor: TEditor; AMode: TCaretMode); reintroduce;
     destructor Destroy; override;
@@ -80,6 +84,9 @@ type
       than the control. }
     property HorzScrollBar: TScrollBar read FHorzBar write SetHorzBar;
     property VertScrollBar: TScrollBar read FVertBar write SetVertBar;
+    { Shaded: the paper is grey, to show at a glance that the document
+      cannot be changed here (it is open read-only). }
+    property Shaded: Boolean read FShaded write SetShaded;
   end;
 
   { ---- normal view ---- }
@@ -146,6 +153,7 @@ type
   protected
     procedure Paint; override;
     procedure Resize; override;
+    procedure SetShaded(AValue: Boolean); override;
     procedure KeyDown(var Key: Word; Shift: TShiftState); override;
     procedure PlaceCaretAt(X, Y: Integer; Extend: Boolean); override;
     function ContentHeight: Integer; override;
@@ -403,6 +411,25 @@ end;
 function TEditorControl.ContentWidth: Integer;
 begin
   Result := 0;
+end;
+
+function TEditorControl.PaperColor: TColor;
+begin
+  if FShaded then
+    Result := RGBToColor(208, 208, 208)
+  else
+    Result := clWhite;
+end;
+
+{ The Reveal Codes pane is all paper; the document view overrides this, as
+  its own colour is the desk the pages lie on. }
+procedure TEditorControl.SetShaded(AValue: Boolean);
+begin
+  if FShaded = AValue then
+    Exit;
+  FShaded := AValue;
+  Color := PaperColor;
+  Invalidate;
 end;
 
 procedure TEditorControl.EnsureCaretVisible;
@@ -704,6 +731,14 @@ begin
   FDirty := True;          { the layout only works again if the width changed }
   Invalidate;
   ClampScroll;             { a wider window may need less scrolling, or none }
+end;
+
+procedure TDocumentView.SetShaded(AValue: Boolean);
+begin
+  if FShaded = AValue then
+    Exit;
+  FShaded := AValue;
+  Invalidate;
 end;
 
 procedure TDocumentView.SetPageMode(AValue: Boolean);
@@ -1030,7 +1065,7 @@ begin
       if P < FLayout.PageCount then
       begin
         Canvas.Pen.Color := RGBToColor(120, 120, 126);
-        Canvas.Brush.Color := clWhite;
+        Canvas.Brush.Color := PaperColor;
       end
       else
       begin
@@ -1522,13 +1557,13 @@ begin
         PageTop(Pg) + Round(G.PageHeight) - Sy);
       Canvas.Brush.Color := RGBToColor(150, 150, 155);
       Canvas.FillRect(Rect(PageR.Left + 3, PageR.Top + 3, PageR.Right + 3, PageR.Bottom + 3));
-      Canvas.Brush.Color := clWhite;
+      Canvas.Brush.Color := PaperColor;
       Canvas.FillRect(PageR);
     end;
   end
   else
   begin
-    Canvas.Brush.Color := clWhite;
+    Canvas.Brush.Color := PaperColor;
     Canvas.FillRect(ClientRect);
   end;
 

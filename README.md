@@ -89,6 +89,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       recoveryrecord.pas Reed-Solomon recovery record
       salvage.pas        reading what is left of a damaged document.xml
       timedbackup.pas    timed backups and the ones a crash left behind
+      opendocuments.pas  which documents other running copies have open
       documentinfo.pas   word and character counts, the date as text
       editcommands.pas   undoable commands, transactions, undo manager
       editor.pas         TEditor: caret, selection, typing, formatting, clipboard
@@ -112,7 +113,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       uitranslation.pas  loads the chosen .po files at start-up
       uilanguagedialog.pas View > Program language
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (772 tests)
+    tests/               FPCUnit suite (797 tests)
     languages/           translations: openwp.pot (template), openwp.xx.po,
                          lclstrconsts.xx.po (the LCL's, from Lazarus)
     tools/make_pot.py    writes languages/openwp.pot from the .rsj files
@@ -729,6 +730,17 @@ On Windows without the shell scripts, the equivalent for the tests is
     is turned into its Wine name (`Z:\...`).
   - Portable mode never offers one, since it must leave nothing behind; the
     menu command still works.
+* **The same document in two windows**: each running copy of OpenWP notes
+  which document it has open (a small file per process in a folder in the
+  user's temporary folder, `OpenWP-open`; a note left by a crash is ignored
+  once its process has gone).  Opening a document another window already
+  has opens it **read-only**: grey paper, `READ-ONLY` at the start of the
+  status bar and "(read-only)" in the title.  It can be read, searched,
+  copied and printed; every change is refused (the first refusal explains
+  why, later ones beep), and Save becomes Save As, which makes an editable
+  copy under another name.  Saving over a document open in another window
+  is refused too.  This is also a way to look at a document while being
+  sure not to change it: open it a second time and work in the grey window.
 * **Settings** (`OpenWP.ini`): remembers the window position and size (and
   whether it was maximized), the zoom, whether Reveal Codes is shown and how
   tall it is, page view, the last folder used in the open and save dialogs, and

@@ -558,6 +558,29 @@ msgstr "Bladeren..."
 msgid "Untitled"
 msgstr "Naamloos"
 
+#: uistrings.rscaptionreadonly
+msgid "(read-only)"
+msgstr "(alleen-lezen)"
+
+#: uistrings.rsstatusreadonly
+msgid "READ-ONLY"
+msgstr "ALLEEN-LEZEN"
+
+#: uistrings.rsreadonlyexplain
+msgid ""
+"This document is open in another OpenWP window, so here it is read-only: it can be read, copied and printed, but not changed.\n"
+"\n"
+"To change a copy of it, save it under another name with File > Save As."
+msgstr ""
+"Dit document is geopend in een ander OpenWP-venster en is hier daarom alleen-lezen: het kan worden gelezen, gekopieerd en afgedrukt, maar niet gewijzigd.\n"
+"\n"
+"Wilt u een kopie wijzigen, sla het dan onder een andere naam op met Bestand > Opslaan als."
+
+#: uistrings.rssaveopenelsewhere
+#, object-pascal-format
+msgid "%s is open in another OpenWP window.  Save it there, or choose another name."
+msgstr "%s is geopend in een ander OpenWP-venster.  Sla het daar op, of kies een andere naam."
+
 #: uistrings.rsstatusparagraph
 #, object-pascal-format
 msgid "Paragraph %d of %d, slot %d"
@@ -2245,6 +2268,10 @@ msgstr "Alles vervangen"
 #: corestrings.rsundotyping
 msgid "Typing"
 msgstr "Typen"
+
+#: corestrings.rsdocumentreadonly
+msgid "The document is read-only."
+msgstr "Het document is alleen-lezen."
 
 #: corestrings.rsundonewparagraph
 msgid "New paragraph"

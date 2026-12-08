@@ -85,6 +85,16 @@ type
     procedure RunRandomSession(ASeed: Integer);
   end;
 
+  TReadOnlyTests = class(TEditorTestCase)
+  private
+    procedure AssertRefused(const ACommand: string);
+  published
+    procedure EveryChangeIsRefusedAndNothingChanges;
+    procedure MovingSelectingAndCopyingStillWork;
+    procedure UndoAndRedoDoNothing;
+    procedure TurningItOffAllowsChangesAgain;
+  end;
+
 implementation
 
 { TEditorTestCase }
@@ -699,11 +709,94 @@ begin
   end;
 end;
 
+{ TReadOnlyTests }
+
+{ Runs the named command on a read-only editor: it must raise
+  EDocumentReadOnly and leave the document exactly as it was. }
+procedure TReadOnlyTests.AssertRefused(const ACommand: string);
+var
+  Before: UnicodeString;
+  Raised: Boolean;
+begin
+  Before := Reveal;
+  Raised := False;
+  try
+    if ACommand = 'type' then Ed.TypeText('X')
+    else if ACommand = 'enter' then Ed.InsertParagraphBreak
+    else if ACommand = 'backspace' then Ed.DeleteBackward
+    else if ACommand = 'delete' then Ed.DeleteForward
+    else if ACommand = 'bold' then Ed.ToggleBold
+    else if ACommand = 'cut' then Ed.Cut
+    else if ACommand = 'paste' then Ed.Paste
+    else Fail('unknown command ' + ACommand);
+  except
+    on E: EDocumentReadOnly do
+      Raised := True;
+  end;
+  AssertTrue(ACommand + ' is refused', Raised);
+  AssertU(ACommand + ' changes nothing', Before, Reveal);
+end;
+
+procedure TReadOnlyTests.EveryChangeIsRefusedAndNothingChanges;
+begin
+  Ed.TypeText('Hello world');
+  Ed.SetCaret(0, 6, False);
+  Ed.SetCaret(0, 11, True);
+  Ed.Copy;
+  Ed.ReadOnly := True;
+  AssertRefused('type');
+  AssertRefused('enter');
+  AssertRefused('backspace');
+  AssertRefused('delete');
+  AssertRefused('bold');
+  AssertRefused('cut');
+  AssertRefused('paste');
+  { A refused command leaves no action half open: once allowed again,
+    an edit is one undo step. }
+  Ed.ReadOnly := False;
+  Ed.TypeText('there');
+  AssertU('edits work again', 'Hello there', Doc.Paragraphs[0].PlainText);
+  Ed.Undo;
+  AssertU('one undo step', 'Hello world', Doc.Paragraphs[0].PlainText);
+end;
+
+procedure TReadOnlyTests.MovingSelectingAndCopyingStillWork;
+begin
+  Ed.TypeText('Hello world');
+  Ed.ReadOnly := True;
+  Ed.SetCaret(0, 0, False);
+  Ed.SetCaret(0, 5, True);
+  AssertTrue('selection', Ed.HasSelection);
+  Ed.Copy;
+  AssertU('copied', 'Hello', Ed.ClipboardText);
+  AssertCaret('caret moved', 0, 5);
+end;
+
+procedure TReadOnlyTests.UndoAndRedoDoNothing;
+begin
+  Ed.TypeText('Hello');
+  Ed.ReadOnly := True;
+  AssertFalse('cannot undo', Ed.CanUndo);
+  Ed.Undo;
+  AssertU('undo did nothing', 'Hello', Doc.Paragraphs[0].PlainText);
+  Ed.ReadOnly := False;
+  AssertTrue('can undo again', Ed.CanUndo);
+end;
+
+procedure TReadOnlyTests.TurningItOffAllowsChangesAgain;
+begin
+  Ed.ReadOnly := True;
+  Ed.ReadOnly := False;
+  Ed.TypeText('Hi');
+  AssertU('typed', 'Hi', Doc.Paragraphs[0].PlainText);
+end;
+
 initialization
   RegisterTest(TMovementTests);
   RegisterTest(TTypingAndDeletingTests);
   RegisterTest(TFormattingCommandTests);
   RegisterTest(TClipboardTests);
   RegisterTest(TUndoTests);
+  RegisterTest(TReadOnlyTests);
 
 end.

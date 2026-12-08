@@ -558,6 +558,29 @@ msgstr "Обзор..."
 msgid "Untitled"
 msgstr "Без имени"
 
+#: uistrings.rscaptionreadonly
+msgid "(read-only)"
+msgstr "(только чтение)"
+
+#: uistrings.rsstatusreadonly
+msgid "READ-ONLY"
+msgstr "ТОЛЬКО ЧТЕНИЕ"
+
+#: uistrings.rsreadonlyexplain
+msgid ""
+"This document is open in another OpenWP window, so here it is read-only: it can be read, copied and printed, but not changed.\n"
+"\n"
+"To change a copy of it, save it under another name with File > Save As."
+msgstr ""
+"Этот документ открыт в другом окне OpenWP, поэтому здесь он доступен только для чтения: его можно читать, копировать и печатать, но не изменять.\n"
+"\n"
+"Чтобы изменить копию, сохраните его под другим именем через Файл > Сохранить как."
+
+#: uistrings.rssaveopenelsewhere
+#, object-pascal-format
+msgid "%s is open in another OpenWP window.  Save it there, or choose another name."
+msgstr "%s открыт в другом окне OpenWP.  Сохраните его там или выберите другое имя."
+
 #: uistrings.rsstatusparagraph
 #, object-pascal-format
 msgid "Paragraph %d of %d, slot %d"
@@ -2245,6 +2268,10 @@ msgstr "Заменить все"
 #: corestrings.rsundotyping
 msgid "Typing"
 msgstr "Ввод"
+
+#: corestrings.rsdocumentreadonly
+msgid "The document is read-only."
+msgstr "Документ доступен только для чтения."
 
 #: corestrings.rsundonewparagraph
 msgid "New paragraph"

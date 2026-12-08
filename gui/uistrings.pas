@@ -174,6 +174,13 @@ resourcestring
 
   { ---- Main window ---- }
   rsUntitled = 'Untitled';
+  rsCaptionReadOnly = '(read-only)';
+  rsStatusReadOnly = 'READ-ONLY';
+  rsReadOnlyExplain = 'This document is open in another OpenWP window, so here it is ' +
+    'read-only: it can be read, copied and printed, but not changed.' + LineEnding +
+    LineEnding + 'To change a copy of it, save it under another name with File > Save As.';
+  rsSaveOpenElsewhere = '%s is open in another OpenWP window.  Save it there, ' +
+    'or choose another name.';
   rsStatusParagraph = 'Paragraph %d of %d, slot %d';
   rsStatusSelection = '(selection)';
   rsStatusSheetCell = '%s, sheet %d of %d';

@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, UILanguageDialog, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, UILanguageDialog, OpenDocuments, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage;
 
 type
   TMainForm = class(TForm)
@@ -35,6 +35,8 @@ type
     FStyleMenuRevision: Integer;    { FDoc.StylesRevision when FMiStyle was built }
     FFileName: string;
     FModified: Boolean;
+    FReadOnly: Boolean;              { open in another window: look, don't touch }
+    FReadOnlyExplained: Boolean;
     FSettings: TAppSettings;
     FLastDir: string;
     FPrinter: string;
@@ -233,6 +235,9 @@ type
     function SaveTo(const AFileName: string): Boolean;
     procedure OpenFile(const AFileName: string);
     procedure ReportError(const AMessage: string; E: Exception);
+    procedure SetReadOnly(AValue: Boolean);
+    procedure ReadOnlyRefused;
+    procedure AppException(Sender: TObject; E: Exception);
   public
     constructor Create(TheOwner: TComponent); override;
     destructor Destroy; override;
@@ -313,6 +318,7 @@ begin
 
   FEditor.OnDocumentChanged := @EditorDocumentChanged;
   FEditor.OnCaretChanged := @EditorCaretChanged;
+  Application.OnException := @AppException;
   BuildMenus;
   RebuildStyleMenu;
   ActiveControl := FView;     { safe before the window is shown }
@@ -594,6 +600,7 @@ procedure TMainForm.FormClose(Sender: TObject; var CloseAction: TCloseAction);
 begin
   { Closing normally: the changes were saved or deliberately discarded. }
   RemoveOwnBackup(BackupDir);
+  ClaimDocument('');
   SaveSettings;
 end;
 
@@ -939,7 +946,14 @@ var
 begin
   if FFileName = '' then N := rsUntitled else N := ExtractFileName(FFileName);
   if FModified then N := N + ' *';
+  if FReadOnly then N := N + ' ' + rsCaptionReadOnly;
   Caption := N + ' - ' + AppName;
+  { Every change of document passes here: tell other OpenWP windows which
+    one this window has, unless it only looks at it. }
+  if FReadOnly then
+    ClaimDocument('')
+  else
+    ClaimDocument(FFileName);
 end;
 
 procedure TMainForm.UpdateStatus;
@@ -958,6 +972,8 @@ begin
     Format(rsStatusParagraph, [C.Paragraph + 1, FDoc.ParagraphCount, C.Slot]),
     string(IfThen(FEditor.HasSelection, '   ' + rsStatusSelection, ''))]) +
     U8(Info);
+  if FReadOnly then
+    FStatus.SimpleText := '  ' + rsStatusReadOnly + '   |' + FStatus.SimpleText;
 end;
 
 function TMainForm.SheetStatus: string;
@@ -984,7 +1000,42 @@ end;
 
 procedure TMainForm.ReportError(const AMessage: string; E: Exception);
 begin
-  MessageDlg(AppName, AMessage + LineEnding + E.Message, mtError, [mbOK], 0);
+  if E is EDocumentReadOnly then
+    ReadOnlyRefused
+  else
+    MessageDlg(AppName, AMessage + LineEnding + E.Message, mtError, [mbOK], 0);
+end;
+
+{ Read-only: the document is open in another OpenWP window, so this one
+  shows it on grey paper, says so in the title and status bars, and the
+  editor refuses every change.  Save As makes an editable copy. }
+procedure TMainForm.SetReadOnly(AValue: Boolean);
+begin
+  FReadOnly := AValue;
+  FReadOnlyExplained := False;
+  FEditor.ReadOnly := AValue;
+  FView.Shaded := AValue;
+  FCodes.Shaded := AValue;
+end;
+
+{ A change was refused: the first time it is explained, after that a beep. }
+procedure TMainForm.ReadOnlyRefused;
+begin
+  if FReadOnlyExplained then
+  begin
+    Beep;
+    Exit;
+  end;
+  FReadOnlyExplained := True;
+  MessageDlg(AppName, rsReadOnlyExplain, mtInformation, [mbOK], 0);
+end;
+
+procedure TMainForm.AppException(Sender: TObject; E: Exception);
+begin
+  if E is EDocumentReadOnly then
+    ReadOnlyRefused
+  else
+    Application.ShowException(E);
 end;
 
 function TMainForm.ConfirmDiscard: Boolean;
@@ -1004,6 +1055,7 @@ procedure TMainForm.DoNew(Sender: TObject);
 begin
   if not ConfirmDiscard then
     Exit;
+  SetReadOnly(False);
   FDoc.Reset;
   ApplyAppDefaults;
   FFileName := '';
@@ -1011,6 +1063,7 @@ begin
   FModified := False;
   DocumentReplaced;
   UpdateCaption;
+  UpdateStatus;
 end;
 
 procedure TMainForm.OpenFile(const AFileName: string);
@@ -1089,6 +1142,10 @@ begin
     FEditor.ResetState;
     FModified := False;
   end;
+  { Open in another window: here it can only be looked at. }
+  SetReadOnly((FFileName <> '') and DocumentOpenElsewhere(FFileName));
+  if FReadOnly then
+    FModified := False;
   DocumentReplaced;
   if (FFileName = '') and (Report.Outcome = loSalvaged) then
     FSuggestedName := AFileName
@@ -1100,6 +1157,7 @@ begin
     FDirtySince := Now;
   end;
   UpdateCaption;
+  UpdateStatus;                  { shows READ-ONLY, or no longer }
 end;
 
 procedure TMainForm.DoOpen(Sender: TObject);
@@ -1130,6 +1188,12 @@ end;
 function TMainForm.SaveTo(const AFileName: string): Boolean;
 begin
   Result := False;
+  if DocumentOpenElsewhere(AFileName) then
+  begin
+    MessageDlg(AppName, Format(rsSaveOpenElsewhere, [ExtractFileName(AFileName)]),
+      mtWarning, [mbOK], 0);
+    Exit;
+  end;
   try
     SaveDocumentToFile(FDoc, AFileName, FVersions);
   except
@@ -1141,6 +1205,7 @@ begin
   end;
   FFileName := AFileName;
   FModified := False;
+  SetReadOnly(False);            { saved under a name of its own }
   FSuggestedName := '';
   FUnbackedChanges := False;
   RemoveOwnBackup(BackupDir);
@@ -1164,6 +1229,7 @@ begin
       end;
     end;
   UpdateCaption;
+  UpdateStatus;                  { READ-ONLY goes once saved as a copy }
   Result := True;
 end;
 
@@ -1360,7 +1426,7 @@ end;
 
 procedure TMainForm.DoSave(Sender: TObject);
 begin
-  if FFileName = '' then
+  if (FFileName = '') or FReadOnly then
     DoSaveAs(Sender)
   else
     SaveTo(FFileName);
@@ -2503,6 +2569,11 @@ end;
 
 procedure TMainForm.DoNormalPages(Sender: TObject);
 begin
+  if FReadOnly then
+  begin
+    ReadOnlyRefused;
+    Exit;
+  end;
   FDoc.Sheet := NoSheet;
   FEditor.SetPageSetup(DefaultPage, True);
   EditorDocumentChanged(nil);

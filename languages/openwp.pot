@@ -556,6 +556,26 @@ msgstr ""
 msgid "Untitled"
 msgstr ""
 
+#: uistrings.rscaptionreadonly
+msgid "(read-only)"
+msgstr ""
+
+#: uistrings.rsstatusreadonly
+msgid "READ-ONLY"
+msgstr ""
+
+#: uistrings.rsreadonlyexplain
+msgid ""
+"This document is open in another OpenWP window, so here it is read-only: it can be read, copied and printed, but not changed.\n"
+"\n"
+"To change a copy of it, save it under another name with File > Save As."
+msgstr ""
+
+#: uistrings.rssaveopenelsewhere
+#, object-pascal-format
+msgid "%s is open in another OpenWP window.  Save it there, or choose another name."
+msgstr ""
+
 #: uistrings.rsstatusparagraph
 #, object-pascal-format
 msgid "Paragraph %d of %d, slot %d"
@@ -2234,6 +2254,10 @@ msgstr ""
 
 #: corestrings.rsundotyping
 msgid "Typing"
+msgstr ""
+
+#: corestrings.rsdocumentreadonly
+msgid "The document is read-only."
 msgstr ""
 
 #: corestrings.rsundonewparagraph

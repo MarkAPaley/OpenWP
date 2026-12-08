@@ -19,6 +19,7 @@ resourcestring
   rsUndoDelete = 'Delete';
   rsUndoReplaceAll = 'Replace all';
   rsUndoTyping = 'Typing';
+  rsDocumentReadOnly = 'The document is read-only.';
   rsUndoNewParagraph = 'New paragraph';
   rsUndoDocumentSettings = 'Document settings';
   rsUndoDocumentDefaults = 'Document defaults';

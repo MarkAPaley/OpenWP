@@ -52,9 +52,14 @@ type
     EndPara: Integer;
   end;
 
+  { Raised by an editing command while the editor is read-only; nothing has
+    changed when it is raised. }
+  EDocumentReadOnly = class(Exception);
+
   TEditor = class
   private
     FDoc: TDocument;
+    FReadOnly: Boolean;
     FUndo: TUndoManager;
     FCaret, FAnchor: TCaretPos;
     FMode: TCaretMode;
@@ -135,6 +140,10 @@ type
     property Anchor: TCaretPos read FAnchor;
     property Mode: TCaretMode read FMode write SetMode;
     property HasSelection: Boolean read GetHasSelection;
+    { Read-only: every command that would change the document raises
+      EDocumentReadOnly before it changes anything, and undo and redo do
+      nothing.  Moving the caret, selecting and copying still work. }
+    property ReadOnly: Boolean read FReadOnly write FReadOnly;
     property OnDocumentChanged: TNotifyEvent read FOnDocumentChanged write FOnDocumentChanged;
     property OnCaretChanged: TNotifyEvent read FOnCaretChanged write FOnCaretChanged;
 
@@ -575,6 +584,10 @@ end;
 
 procedure TEditor.BeginAction(const AName: string; ATyping: Boolean);
 begin
+  { Every change to the document starts here (an action, or a group of
+    them), so this one check keeps a read-only document unchanged. }
+  if FReadOnly and (FDepth = 0) then
+    raise EDocumentReadOnly.Create(rsDocumentReadOnly);
   Inc(FDepth);
   if FDepth > 1 then
     Exit;
@@ -4293,12 +4306,12 @@ end;
 
 function TEditor.CanUndo: Boolean;
 begin
-  Result := FUndo.CanUndo;
+  Result := FUndo.CanUndo and not FReadOnly;
 end;
 
 function TEditor.CanRedo: Boolean;
 begin
-  Result := FUndo.CanRedo;
+  Result := FUndo.CanRedo and not FReadOnly;
 end;
 
 function TEditor.UndoDepth: Integer;
@@ -4320,6 +4333,8 @@ procedure TEditor.Undo;
 var
   T: TTransaction;
 begin
+  if FReadOnly then
+    Exit;
   FTypingValid := False;
   T := FUndo.Undo;
   if T = nil then
@@ -4335,6 +4350,8 @@ procedure TEditor.Redo;
 var
   T: TTransaction;
 begin
+  if FReadOnly then
+    Exit;
   FTypingValid := False;
   T := FUndo.Redo;
   if T = nil then
