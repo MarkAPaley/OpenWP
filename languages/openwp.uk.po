@@ -1159,6 +1159,32 @@ msgstr "&Додати до словника"
 msgid "(No suggestions)"
 msgstr "(Немає варіантів)"
 
+#: uistrings.rspopupeditcode
+msgid "&Edit code..."
+msgstr "&Змінити код..."
+
+#: uistrings.rspopupdeletecode
+msgid "&Delete code"
+msgstr "Вида&лити код"
+
+#: uistrings.rspopupparagraph
+msgid "Pa&ragraph..."
+msgstr "&Абзац..."
+
+#: uistrings.rspopuptable
+msgid "Ta&ble"
+msgstr "Та&блиця"
+
+#: uistrings.rspopupfont
+msgctxt "uistrings.rspopupfont"
+msgid "&Font..."
+msgstr "&Шрифт..."
+
+#: uistrings.rspopupaddword
+msgctxt "uistrings.rspopupaddword"
+msgid "&Add to dictionary"
+msgstr "&Додати до словника"
+
 #: uistrings.rsnotindictionary
 msgid "Not in dictionary:"
 msgstr "Немає у словнику:"

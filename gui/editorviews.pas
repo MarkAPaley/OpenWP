@@ -83,6 +83,11 @@ type
       were dropped).  False, and the caret untouched, when the point is
       outside the control. }
     function PlaceCaretAtScreen(const AScreenPt: TPoint): Boolean;
+    { Where a menu opened from the keyboard goes: just below the caret, in
+      the control's coordinates. }
+    function CaretMenuPoint: TPoint;
+    { Right click, the Menu key or Shift+F10. }
+    property OnContextPopup;
     property Editor: TEditor read FEditor;
     { Scroll bars placed by the owner (below and beside the control) that the
       control drives: each shown only while the content is wider or taller
@@ -171,11 +176,6 @@ type
     constructor Create(AOwner: TComponent; AEditor: TEditor); reintroduce;
     { The paragraph and text column under a point of the control. }
     procedure TextPositionAt(X, Y: Integer; out AParagraph, AColumn: Integer);
-    { Where a menu opened from the keyboard goes: just below the caret, in
-      the control's coordinates. }
-    function CaretMenuPoint: TPoint;
-    { Right click, the Menu key or Shift+F10. }
-    property OnContextPopup;
     destructor Destroy; override;
     procedure DocumentChanged; override;
     procedure CaretChanged; override;
@@ -264,10 +264,16 @@ type
     function ContentWidth: Integer; override;
     procedure CaretRect(out R: TRect); override;
     procedure DblClick; override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
     constructor Create(AOwner: TComponent; AEditor: TEditor); reintroduce;
     procedure DocumentChanged; override;
     procedure CaretChanged; override;
+    { The code chip under a point of the control: its paragraph, its item
+      (the caret slot just before it) and its element index. }
+    function CodeAt(X, Y: Integer; out AParagraph, AItem, AElement: Integer): Boolean;
+    { The code just after the caret, the one Delete would remove. }
+    function CodeAtCaret(out AParagraph, AItem, AElement: Integer): Boolean;
     property OnEditCode: TCodeEditEvent read FOnEditCode write FOnEditCode;
     { The pane's font (View > Screen fonts): AName '' and ASize 0 keep the
       defaults, 10-point Courier New grown with the desktop's text size. }
@@ -1364,7 +1370,7 @@ begin
     FEditor.SetCaretAtTextColumn(P, Col, False);
 end;
 
-function TDocumentView.CaretMenuPoint: TPoint;
+function TEditorControl.CaretMenuPoint: TPoint;
 var
   R: TRect;
 begin
@@ -2302,24 +2308,98 @@ end;
 procedure TRevealView.DblClick;
 var
   Pt: TPoint;
-  V, PI, Line, I: Integer;
-  Row: TRevealRow;
+  PI, Item, Element: Integer;
 begin
   inherited DblClick;
-  if FDirty then BuildLayout;
   Pt := ScreenToClient(Mouse.CursorPos);
-  V := VisAtY(Pt.Y + FScrollY);
-  PI := FVisPara[V];
-  Row := FRows[PI];
-  Line := V - Row.FirstVis;
-  for I := 0 to High(Row.ItemIsCode) do
-    if Row.ItemIsCode[I] and (Row.ItemLine[I] = Line) and (Pt.X >= Row.ItemX[I]) and
-      (Pt.X < Row.ItemX[I] + Row.ItemW[I]) then
+  if CodeAt(Pt.X, Pt.Y, PI, Item, Element) and Assigned(FOnEditCode) then
+    FOnEditCode(Self, PI, Element);
+end;
+
+function TRevealView.CodeAt(X, Y: Integer; out AParagraph, AItem, AElement: Integer): Boolean;
+var
+  V, Line, I: Integer;
+begin
+  Result := False;
+  AParagraph := -1;
+  AItem := -1;
+  AElement := -1;
+  if FDirty then BuildLayout;
+  if Length(FVisPara) = 0 then
+    Exit;
+  V := VisAtY(Y + FScrollY);
+  AParagraph := FVisPara[V];
+  Line := V - FRows[AParagraph].FirstVis;
+  with FRows[AParagraph] do
+    for I := 0 to High(ItemIsCode) do
+      if ItemIsCode[I] and (ItemLine[I] = Line) and (X >= ItemX[I]) and
+        (X < ItemX[I] + ItemW[I]) then
+      begin
+        AItem := I;
+        AElement := ItemElement[I];
+        Exit(True);
+      end;
+end;
+
+function TRevealView.CodeAtCaret(out AParagraph, AItem, AElement: Integer): Boolean;
+var
+  C: TCaretPos;
+begin
+  Result := False;
+  AItem := -1;
+  AElement := -1;
+  if FDirty then BuildLayout;
+  C := FEditor.Caret;
+  AParagraph := C.Paragraph;
+  if (C.Paragraph < 0) or (C.Paragraph > High(FRows)) then
+    Exit;
+  with FRows[C.Paragraph] do
+    if (C.Slot >= 0) and (C.Slot <= High(ItemIsCode)) and ItemIsCode[C.Slot] then
     begin
-      if Assigned(FOnEditCode) then
-        FOnEditCode(Self, PI, Row.ItemElement[I]);
-      Exit;
+      AItem := C.Slot;
+      AElement := ItemElement[C.Slot];
+      Result := True;
     end;
+end;
+
+{ A right click moves the caret to the point, unless it falls inside the
+  selection, which stays for the menu's Cut and Copy.  On a code chip the
+  caret goes just before the code, where Delete would remove it. }
+procedure TRevealView.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+var
+  A, B, C: TCaretPos;
+  V, PI, Item, Element: Integer;
+begin
+  if Button <> mbRight then
+  begin
+    inherited MouseDown(Button, Shift, X, Y);
+    Exit;
+  end;
+  if not Focused and CanFocus then
+    SetFocus;
+  FEditor.Mode := FViewMode;
+  if FDirty then BuildLayout;
+  if Length(FVisPara) = 0 then
+    Exit;
+  if CodeAt(X, Y, PI, Item, Element) then
+  begin
+    C.Paragraph := PI;
+    C.Slot := Item;
+  end
+  else
+  begin
+    V := VisAtY(Y + FScrollY);
+    C.Paragraph := FVisPara[V];
+    C.Slot := NearestSlot(FRows[C.Paragraph], V - FRows[C.Paragraph].FirstVis, X);
+  end;
+  if FEditor.HasSelection then
+  begin
+    FEditor.SelectionBounds(A, B);
+    if ((C.Paragraph > A.Paragraph) or ((C.Paragraph = A.Paragraph) and (C.Slot >= A.Slot))) and
+      ((C.Paragraph < B.Paragraph) or ((C.Paragraph = B.Paragraph) and (C.Slot <= B.Slot))) then
+      Exit;
+  end;
+  FEditor.SetCaret(C.Paragraph, C.Slot, False);
 end;
 
 procedure TRevealView.Paint;

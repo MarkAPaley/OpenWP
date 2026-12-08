@@ -338,6 +338,15 @@ resourcestring
   rsSpellSkipAll = 'Skip all';
   rsSpellAdd = '&Add to dictionary';
   rsPopupNoSuggestions = '(No suggestions)';
+  rsPopupEditCode = '&Edit code...';
+  rsPopupDeleteCode = '&Delete code';
+  { The right-click menus' own captions, so that no two items there share a
+    letter in any language (in English the main menus' Paragraph and Table
+    clash with Paste and Cut). }
+  rsPopupParagraph = 'Pa&ragraph...';
+  rsPopupTable = 'Ta&ble';
+  rsPopupFont = '&Font...';
+  rsPopupAddWord = '&Add to dictionary';
   rsNotInDictionary = 'Not in dictionary:';
   rsSpellIn = 'In %s:';
   rsChangeTo = 'Change &to:';

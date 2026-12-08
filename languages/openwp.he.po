@@ -1158,6 +1158,32 @@ msgstr "הוספה ל&מילון"
 msgid "(No suggestions)"
 msgstr "(אין הצעות)"
 
+#: uistrings.rspopupeditcode
+msgid "&Edit code..."
+msgstr "&עריכת קוד..."
+
+#: uistrings.rspopupdeletecode
+msgid "&Delete code"
+msgstr "מ&חיקת קוד"
+
+#: uistrings.rspopupparagraph
+msgid "Pa&ragraph..."
+msgstr "פ&סקה..."
+
+#: uistrings.rspopuptable
+msgid "Ta&ble"
+msgstr "&טבלה"
+
+#: uistrings.rspopupfont
+msgctxt "uistrings.rspopupfont"
+msgid "&Font..."
+msgstr "גו&פן..."
+
+#: uistrings.rspopupaddword
+msgctxt "uistrings.rspopupaddword"
+msgid "&Add to dictionary"
+msgstr "הוספה ל&מילון"
+
 #: uistrings.rsnotindictionary
 msgid "Not in dictionary:"
 msgstr "לא במילון:"

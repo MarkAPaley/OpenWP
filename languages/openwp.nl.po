@@ -1158,6 +1158,32 @@ msgstr "Aan woordenboek &toevoegen"
 msgid "(No suggestions)"
 msgstr "(Geen suggesties)"
 
+#: uistrings.rspopupeditcode
+msgid "&Edit code..."
+msgstr "&Code bewerken..."
+
+#: uistrings.rspopupdeletecode
+msgid "&Delete code"
+msgstr "Code &verwijderen"
+
+#: uistrings.rspopupparagraph
+msgid "Pa&ragraph..."
+msgstr "&Alinea..."
+
+#: uistrings.rspopuptable
+msgid "Ta&ble"
+msgstr "Ta&bel"
+
+#: uistrings.rspopupfont
+msgctxt "uistrings.rspopupfont"
+msgid "&Font..."
+msgstr "Lettert&ype..."
+
+#: uistrings.rspopupaddword
+msgctxt "uistrings.rspopupaddword"
+msgid "&Add to dictionary"
+msgstr "Aan woordenboek &toevoegen"
+
 #: uistrings.rsnotindictionary
 msgid "Not in dictionary:"
 msgstr "Niet in het woordenboek:"

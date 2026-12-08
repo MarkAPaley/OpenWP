@@ -1158,6 +1158,32 @@ msgstr "사전에 추가(&A)"
 msgid "(No suggestions)"
 msgstr "(제안 없음)"
 
+#: uistrings.rspopupeditcode
+msgid "&Edit code..."
+msgstr "코드 편집(&E)..."
+
+#: uistrings.rspopupdeletecode
+msgid "&Delete code"
+msgstr "코드 삭제(&D)"
+
+#: uistrings.rspopupparagraph
+msgid "Pa&ragraph..."
+msgstr "문단(&R)..."
+
+#: uistrings.rspopuptable
+msgid "Ta&ble"
+msgstr "표(&B)"
+
+#: uistrings.rspopupfont
+msgctxt "uistrings.rspopupfont"
+msgid "&Font..."
+msgstr "글꼴(&F)..."
+
+#: uistrings.rspopupaddword
+msgctxt "uistrings.rspopupaddword"
+msgid "&Add to dictionary"
+msgstr "사전에 추가(&A)"
+
 #: uistrings.rsnotindictionary
 msgid "Not in dictionary:"
 msgstr "사전에 없음:"

@@ -1158,6 +1158,32 @@ msgstr "Zum Wörterbuch &hinzufügen"
 msgid "(No suggestions)"
 msgstr "(Keine Vorschläge)"
 
+#: uistrings.rspopupeditcode
+msgid "&Edit code..."
+msgstr "&Code bearbeiten..."
+
+#: uistrings.rspopupdeletecode
+msgid "&Delete code"
+msgstr "Code &löschen"
+
+#: uistrings.rspopupparagraph
+msgid "Pa&ragraph..."
+msgstr "A&bsatz..."
+
+#: uistrings.rspopuptable
+msgid "Ta&ble"
+msgstr "&Tabelle"
+
+#: uistrings.rspopupfont
+msgctxt "uistrings.rspopupfont"
+msgid "&Font..."
+msgstr "&Schrift..."
+
+#: uistrings.rspopupaddword
+msgctxt "uistrings.rspopupaddword"
+msgid "&Add to dictionary"
+msgstr "Zum Wörterbuch &hinzufügen"
+
 #: uistrings.rsnotindictionary
 msgid "Not in dictionary:"
 msgstr "Nicht im Wörterbuch:"

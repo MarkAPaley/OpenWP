@@ -1158,6 +1158,32 @@ msgstr "&Добавить в словарь"
 msgid "(No suggestions)"
 msgstr "(Нет вариантов)"
 
+#: uistrings.rspopupeditcode
+msgid "&Edit code..."
+msgstr "&Изменить код..."
+
+#: uistrings.rspopupdeletecode
+msgid "&Delete code"
+msgstr "&Удалить код"
+
+#: uistrings.rspopupparagraph
+msgid "Pa&ragraph..."
+msgstr "А&бзац..."
+
+#: uistrings.rspopuptable
+msgid "Ta&ble"
+msgstr "&Таблица"
+
+#: uistrings.rspopupfont
+msgctxt "uistrings.rspopupfont"
+msgid "&Font..."
+msgstr "&Шрифт..."
+
+#: uistrings.rspopupaddword
+msgctxt "uistrings.rspopupaddword"
+msgid "&Add to dictionary"
+msgstr "&Добавить в словарь"
+
 #: uistrings.rsnotindictionary
 msgid "Not in dictionary:"
 msgstr "Нет в словаре:"

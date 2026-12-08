@@ -74,6 +74,7 @@ type
     FPopupWord: TSpellWord;         { the misspelled word it was opened on }
     FPopupPara: Integer;
     FPopupSuggestions: TWordList;
+    FPopupCodePara, FPopupCodeItem, FPopupCodeElement: Integer;   { Reveal Codes }
     FSpellLanguage: string;         { the dictionary in use }
     FSpellChoice: string;           { the one chosen in the Spelling window; '' = the region's }
     FSkipCapitals: Boolean;
@@ -193,6 +194,13 @@ type
     procedure DoPageWidth(Sender: TObject);
     procedure DoCenterPage(Sender: TObject);
     procedure ViewContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+    procedure CodesContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+    function PopupItem(AParent: TMenuItem; const ACaption: string; AHandler: TNotifyEvent;
+      AEnabled: Boolean = True; AKey: Word = 0; AShift: TShiftState = []): TMenuItem;
+    procedure AddPopupEditItems(AMenu: TMenuItem);
+    procedure ShowPopup(AView: TEditorControl; MousePos: TPoint);
+    procedure DoPopupEditCode(Sender: TObject);
+    procedure DoPopupDeleteCode(Sender: TObject);
     function SpellingForPopup(out AWord: TSpellWord; out AParagraph: Integer): Boolean;
     procedure DoPopupSuggestion(Sender: TObject);
     procedure DoPopupAddWord(Sender: TObject);
@@ -294,6 +302,7 @@ begin
   FCodes.Align := alBottom;
   FCodes.Height := 190;
   FCodes.OnEditCode := @EditCodeRequested;
+  FCodes.OnContextPopup := @CodesContextPopup;
 
   FSplitter := TSplitter.Create(Self);
   FSplitter.Parent := Self;
@@ -3274,21 +3283,63 @@ begin
   Result := not FSpeller.IsCorrect(AWord.Word);
 end;
 
+function TMainForm.PopupItem(AParent: TMenuItem; const ACaption: string;
+  AHandler: TNotifyEvent; AEnabled: Boolean; AKey: Word; AShift: TShiftState): TMenuItem;
+begin
+  Result := AddItem(AParent, ACaption, AHandler, AKey, AShift);
+  Result.Enabled := AEnabled;
+end;
+
+{ What both right-click menus have: the clipboard, Font and Paragraph, and
+  the table commands when the caret is in a table. }
+procedure TMainForm.AddPopupEditItems(AMenu: TMenuItem);
+var
+  Sub: TMenuItem;
+  Editable: Boolean;
+begin
+  Editable := not FReadOnly;
+  PopupItem(AMenu, rsMenuCut, @DoCut, Editable and FEditor.HasSelection, VK_X, [ssCtrl]);
+  PopupItem(AMenu, rsMenuCopy, @DoCopy, FEditor.HasSelection, VK_C, [ssCtrl]);
+  PopupItem(AMenu, rsMenuPaste, @DoPaste, Editable and Clipboard.HasFormat(CF_TEXT), VK_V, [ssCtrl]);
+  PopupItem(AMenu, '-', nil);
+  PopupItem(AMenu, rsPopupFont, @DoFont, Editable, VK_F9);
+  PopupItem(AMenu, rsPopupParagraph, @DoParagraph, Editable);
+  if FEditor.InTableAtCaret then
+  begin
+    PopupItem(AMenu, '-', nil);
+    Sub := PopupItem(AMenu, rsPopupTable, nil, Editable);
+    PopupItem(Sub, rsMenuRowBelow, @DoRowBelow);
+    PopupItem(Sub, rsMenuRowAbove, @DoRowAbove);
+    PopupItem(Sub, rsMenuDeleteRow, @DoDeleteRow);
+    PopupItem(Sub, '-', nil);
+    PopupItem(Sub, rsMenuColumnRight, @DoColumnRight);
+    PopupItem(Sub, rsMenuColumnLeft, @DoColumnLeft);
+    PopupItem(Sub, rsMenuDeleteColumn, @DoDeleteColumn);
+    PopupItem(Sub, '-', nil);
+    PopupItem(Sub, rsMenuJoinCells, @DoJoinCells);
+    PopupItem(Sub, rsMenuSplitCell, @DoSplitCell);
+    PopupItem(Sub, '-', nil);
+    PopupItem(Sub, rsMenuTableFormat, @DoTableFormat);
+    PopupItem(Sub, rsMenuCellLines, @DoCellLines);
+  end;
+end;
+
+{ (-1, -1): opened from the keyboard, so the menu goes by the caret. }
+procedure TMainForm.ShowPopup(AView: TEditorControl; MousePos: TPoint);
+begin
+  if (MousePos.X = -1) and (MousePos.Y = -1) then
+    MousePos := AView.CaretMenuPoint;
+  MousePos := AView.ClientToScreen(MousePos);
+  FPopup.PopUp(MousePos.X, MousePos.Y);
+end;
+
 procedure TMainForm.ViewContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
 const
   MaxSuggestions = 6;
 var
-  Mi, Sub: TMenuItem;
+  Mi: TMenuItem;
   I: Integer;
-  Editable, InTable: Boolean;
-
-  function Add(AParent: TMenuItem; const ACaption: string; AHandler: TNotifyEvent;
-    AEnabled: Boolean = True; AKey: Word = 0; AShift: TShiftState = []): TMenuItem;
-  begin
-    Result := AddItem(AParent, ACaption, AHandler, AKey, AShift);
-    Result.Enabled := AEnabled;
-  end;
-
+  Editable: Boolean;
 begin
   Handled := True;
   FreeAndNil(FPopup);
@@ -3305,44 +3356,55 @@ begin
     begin
       FPopupSuggestions[I] := DocumentForm(FPopupSuggestions[I], FPopupWord.Word);
       { No accelerator: an ampersand in a word is shown as it is. }
-      Add(Mi, StringReplace(UTF8Encode(FPopupSuggestions[I]), '&', '&&', [rfReplaceAll]),
+      PopupItem(Mi, StringReplace(UTF8Encode(FPopupSuggestions[I]), '&', '&&', [rfReplaceAll]),
         @DoPopupSuggestion, Editable).Tag := I;
     end;
     if Length(FPopupSuggestions) = 0 then
-      Add(Mi, rsPopupNoSuggestions, nil, False);
-    Add(Mi, rsSpellAdd, @DoPopupAddWord);
-    Add(Mi, '-', nil);
+      PopupItem(Mi, rsPopupNoSuggestions, nil, False);
+    PopupItem(Mi, rsPopupAddWord, @DoPopupAddWord);
+    PopupItem(Mi, '-', nil);
   end;
-  Add(Mi, rsMenuCut, @DoCut, Editable and FEditor.HasSelection, VK_X, [ssCtrl]);
-  Add(Mi, rsMenuCopy, @DoCopy, FEditor.HasSelection, VK_C, [ssCtrl]);
-  Add(Mi, rsMenuPaste, @DoPaste, Editable and Clipboard.HasFormat(CF_TEXT), VK_V, [ssCtrl]);
-  Add(Mi, '-', nil);
-  Add(Mi, rsMenuFont, @DoFont, Editable, VK_F9);
-  Add(Mi, rsMenuParagraph, @DoParagraph, Editable);
-  InTable := FEditor.InTableAtCaret;
-  if InTable then
-  begin
-    Add(Mi, '-', nil);
-    Sub := Add(Mi, rsMenuTable, nil, Editable);
-    Add(Sub, rsMenuRowBelow, @DoRowBelow);
-    Add(Sub, rsMenuRowAbove, @DoRowAbove);
-    Add(Sub, rsMenuDeleteRow, @DoDeleteRow);
-    Add(Sub, '-', nil);
-    Add(Sub, rsMenuColumnRight, @DoColumnRight);
-    Add(Sub, rsMenuColumnLeft, @DoColumnLeft);
-    Add(Sub, rsMenuDeleteColumn, @DoDeleteColumn);
-    Add(Sub, '-', nil);
-    Add(Sub, rsMenuJoinCells, @DoJoinCells);
-    Add(Sub, rsMenuSplitCell, @DoSplitCell);
-    Add(Sub, '-', nil);
-    Add(Sub, rsMenuTableFormat, @DoTableFormat);
-    Add(Sub, rsMenuCellLines, @DoCellLines);
-  end;
-  { (-1, -1): opened from the keyboard, so it goes by the caret. }
+  AddPopupEditItems(Mi);
+  ShowPopup(FView, MousePos);
+end;
+
+{ The Reveal Codes pane's menu: on a code, Edit code (as a double click
+  does) and Delete code (as Delete just before it does); then what the
+  document's menu has. }
+procedure TMainForm.CodesContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+var
+  Mi: TMenuItem;
+  OnCode: Boolean;
+begin
+  Handled := True;
+  FreeAndNil(FPopup);
+  FPopup := TPopupMenu.Create(Self);
+  Mi := FPopup.Items;
   if (MousePos.X = -1) and (MousePos.Y = -1) then
-    MousePos := FView.CaretMenuPoint;
-  MousePos := FView.ClientToScreen(MousePos);
-  FPopup.PopUp(MousePos.X, MousePos.Y);
+    OnCode := FCodes.CodeAtCaret(FPopupCodePara, FPopupCodeItem, FPopupCodeElement)
+  else
+    OnCode := FCodes.CodeAt(MousePos.X, MousePos.Y, FPopupCodePara, FPopupCodeItem,
+      FPopupCodeElement);
+  if OnCode then
+  begin
+    PopupItem(Mi, rsPopupEditCode, @DoPopupEditCode, not FReadOnly);
+    PopupItem(Mi, rsPopupDeleteCode, @DoPopupDeleteCode, not FReadOnly);
+    PopupItem(Mi, '-', nil);
+  end;
+  AddPopupEditItems(Mi);
+  ShowPopup(FCodes, MousePos);
+end;
+
+procedure TMainForm.DoPopupEditCode(Sender: TObject);
+begin
+  EditCodeRequested(FCodes, FPopupCodePara, FPopupCodeElement);
+end;
+
+procedure TMainForm.DoPopupDeleteCode(Sender: TObject);
+begin
+  FEditor.Mode := cmCodes;
+  FEditor.SetCaret(FPopupCodePara, FPopupCodeItem, False);
+  FEditor.DeleteForward;
 end;
 
 procedure TMainForm.DoPopupSuggestion(Sender: TObject);

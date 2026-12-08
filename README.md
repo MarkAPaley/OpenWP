@@ -39,6 +39,9 @@ New:
   Paragraph, and the table commands when you click in a table.  On a
   misspelled word it offers suggestions and Add to dictionary.  Right-click
   inside a selection to keep it; anywhere else moves the cursor there first.
+  The Reveal Codes pane has one too: on a code it offers Edit code (as a
+  double click does) and Delete code, then the same clipboard, Font,
+  Paragraph and table commands.
 * **Selecting by dragging** keeps scrolling while the mouse is held past
   the edge of the window, faster the further out it is.
 * **Ctrl+Up and Ctrl+Down** move by paragraph; with Shift they select
