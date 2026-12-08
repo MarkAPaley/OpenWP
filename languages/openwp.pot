@@ -318,6 +318,10 @@ msgstr ""
 msgid "&Column break"
 msgstr ""
 
+#: uistrings.rsmenuhorzline
+msgid "Horizontal &line"
+msgstr ""
+
 #: uistrings.rsmenudate
 msgid "&Date (as text)"
 msgstr ""
@@ -1975,6 +1979,10 @@ msgstr ""
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr ""
 
+#: uistrings.rshorzlinenothing
+msgid "A horizontal line has nothing to change. Delete it to remove the line."
+msgstr ""
+
 #: uistrings.rscolumnbreaknothing
 msgid "A column break has nothing to change. Delete it to remove the break."
 msgstr ""
@@ -2554,6 +2562,10 @@ msgstr ""
 
 #: corestrings.rsundocolumnbreak
 msgid "Column break"
+msgstr ""
+
+#: corestrings.rsundohorzline
+msgid "Horizontal line"
 msgstr ""
 
 #: corestrings.rsundoformatting

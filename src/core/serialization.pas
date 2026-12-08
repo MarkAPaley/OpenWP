@@ -364,6 +364,8 @@ var
             end;
           ikColumnBreak:
             SB.Append(UnicodeString('<columnbreak/>'));
+          ikHorzLine:
+            SB.Append(UnicodeString('<horizontalline/>'));
           ikEndnotePlace:
             if TEndnotePlaceElement(E).Restart then
               SB.Append(UnicodeString('<endnoteplacement restart="true"/>'))
@@ -694,6 +696,8 @@ var
                 end
                 else if Name = 'columnbreak' then
                   ADoc.AppendElement(P, TColumnBreakElement.Create)
+                else if Name = 'horizontalline' then
+                  ADoc.AppendElement(P, THorzLineElement.Create)
                 else if Name = 'endnoteplacement' then
                   ADoc.AppendElement(P, TEndnotePlaceElement.Create(XE.GetAttribute('restart') = 'true'))
                 else if Name = 'tabledef' then

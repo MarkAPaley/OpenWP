@@ -1323,6 +1323,7 @@ begin
     ikPageBreak: Result := True;
     ikColumns: Result := ColumnDefEquals(TColumnsElement(A).Def, TColumnsElement(B).Def);
     ikColumnBreak: Result := True;
+    ikHorzLine: Result := True;
     ikEndnotePlace: Result := TEndnotePlaceElement(A).Restart = TEndnotePlaceElement(B).Restart;
     ikTableDef: Result := TableDefEquals(TTableDefElement(A).Def, TTableDefElement(B).Def);
     ikTableRow, ikTableOff: Result := True;
@@ -1420,7 +1421,8 @@ begin
   { A style code is kept even where it changes nothing: it says what the
     paragraph is (a heading), which exports and later style edits need. }
   Result := AKind in [ikUnknown, ikPageBreak, ikColumnBreak, ikHeaderFooter, ikFootnote, ikPageNumber,
-    ikPageNumbering, ikTableDef, ikTableRow, ikTableCell, ikTableOff, ikStyle, ikEndnotePlace];
+    ikPageNumbering, ikTableDef, ikTableRow, ikTableCell, ikTableOff, ikStyle, ikEndnotePlace,
+    ikHorzLine];
 end;
 
 { The first words of a content document, for Reveal Codes. }

@@ -320,6 +320,10 @@ msgstr "&Edytuj przypis (dolny lub końcowy)..."
 msgid "&Column break"
 msgstr "P&odział kolumny"
 
+#: uistrings.rsmenuhorzline
+msgid "Horizontal &line"
+msgstr "&Linia pozioma"
+
 #: uistrings.rsmenudate
 msgid "&Date (as text)"
 msgstr "&Data (jako tekst)"
@@ -1988,6 +1992,10 @@ msgstr "W kodzie numeru strony nie ma nic do zmiany. Usuń go, aby usunąć nume
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr "W podziale strony nie ma nic do zmiany. Usuń go, aby usunąć podział."
 
+#: uistrings.rshorzlinenothing
+msgid "A horizontal line has nothing to change. Delete it to remove the line."
+msgstr "W linii poziomej nie ma nic do zmiany. Usuń ją, aby usunąć linię."
+
 #: uistrings.rscolumnbreaknothing
 msgid "A column break has nothing to change. Delete it to remove the break."
 msgstr "W podziale kolumny nie ma nic do zmiany. Usuń go, aby usunąć podział."
@@ -2568,6 +2576,10 @@ msgstr "Wypełnienie etykiet"
 #: corestrings.rsundocolumnbreak
 msgid "Column break"
 msgstr "Podział kolumny"
+
+#: corestrings.rsundohorzline
+msgid "Horizontal line"
+msgstr "Linia pozioma"
 
 #: corestrings.rsundoformatting
 msgid "Formatting"

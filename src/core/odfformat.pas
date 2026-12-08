@@ -155,6 +155,7 @@ type
     FSectCount: Integer;
     FParaFmt: TFormattingState;       { paragraph formatting of the one being written }
     FKeepTogether, FKeepNext: Boolean;  { block protect in the one being written }
+    FHasRule: Boolean;                  { a horizontal line code: a border below it }
     { The paragraph style of the one being written (nil: none, and always in
       headers and footers), and the text properties it sets: text is then
       always given a text style, or it would take the style's. }
@@ -434,6 +435,8 @@ begin
     Props := Props + ' fo:keep-together="always"';
   if FKeepNext then
     Props := Props + ' fo:keep-with-next="always"';
+  if FHasRule then
+    Props := Props + ' fo:border-bottom="0.75pt solid #000000" fo:padding-bottom="2pt"';
   Stops := '';
   Tabs := AFmt.TabStops;
   Last := 0;
@@ -755,6 +758,11 @@ begin
   for EI := 0 to P.Count - 1 do
     if IsParagraphCode(P[EI].Kind) then
       ApplyElement(Fmt, P[EI]);
+  { A horizontal line code makes a border under the paragraph. }
+  FHasRule := False;
+  for EI := 0 to P.Count - 1 do
+    if P[EI].Kind = ikHorzLine then
+      FHasRule := True;
   { Direction, as the layout takes it: in force at the first text. }
   Probe := AState;
   FKeepTogether := AState.BlockProtect;
@@ -1131,7 +1139,7 @@ end;
 function TOdfExporter.ContentParasXml(ADoc: TDocument; AInNote: Boolean): UnicodeString;
 var
   SavedBody: TUnicodeStringBuilder;
-  SavedBreak, SavedIn, SavedInNote, SavedPage, SavedKeepT, SavedKeepN: Boolean;
+  SavedBreak, SavedIn, SavedInNote, SavedPage, SavedKeepT, SavedKeepN, SavedRule: Boolean;
   SavedNote: TFootnoteElement;
   SavedList: TListCounters;
   SavedFmt, State: TFormattingState;
@@ -1169,6 +1177,7 @@ begin
   SavedNote := FPendingNote;
   SavedKeepT := FKeepTogether;
   SavedKeepN := FKeepNext;
+  SavedRule := FHasRule;
   SavedStyle := FParaStyle;
   SavedStyleSet := FStyleSet;
   FBody := TUnicodeStringBuilder.Create;
@@ -1205,6 +1214,7 @@ begin
     FPendingNote := SavedNote;
     FKeepTogether := SavedKeepT;
     FKeepNext := SavedKeepN;
+    FHasRule := SavedRule;
     FParaStyle := SavedStyle;
     FStyleSet := SavedStyleSet;
     FListNo := SavedList;
@@ -2174,6 +2184,19 @@ begin
   else if U = 'px' then APoints := V * 0.75
   else Exit;
   Result := True;
+end;
+
+{ True when a border value (fo:border-bottom="0.5pt solid #000000") draws a
+  line: not none, not hidden, and not of no width. }
+function BorderIsLine(const AValue: string): Boolean;
+var
+  T: string;
+  W: Double;
+begin
+  T := LowerCase(Trim(AValue));
+  Result := (T <> '') and (T <> 'none') and (Pos('hidden', T) = 0);
+  if Result and ParseLength(Copy(T, 1, Pos(' ', T + ' ') - 1), W) then
+    Result := W > 0;
 end;
 
 function ParsePercent(const AText: string; out APercent: Double): Boolean;
@@ -3462,6 +3485,12 @@ begin
         Start := I + 1;
       end;
     EmitChunk(Start, N, Chunk = 0);
+    { A line under the paragraph (a bottom border) is a horizontal line code. }
+    S := Props.Values['fo:border-bottom'];
+    if S = '' then
+      S := Props.Values['fo:border'];
+    if BorderIsLine(S) then
+      FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], THorzLineElement.Create);
   finally
     FParaStyle := nil;
     Props.Free;
@@ -3731,16 +3760,6 @@ var
   C: TCellSide;
   All, V: string;
 
-  function IsLine(const AValue: string): Boolean;
-  var
-    T: string;
-    W: Double;
-  begin
-    T := LowerCase(Trim(AValue));
-    Result := (T <> '') and (T <> 'none') and (Pos('hidden', T) = 0);
-    if Result and ParseLength(Copy(T, 1, Pos(' ', T + ' ') - 1), W) then
-      Result := W > 0;
-  end;
 
 begin
   Result := [];
@@ -3753,7 +3772,7 @@ begin
     V := St.Props.Values['fo:border-' + SideName[C]];
     if V = '' then
       V := All;
-    if IsLine(V) then
+    if BorderIsLine(V) then
       Include(Result, C);
   end;
 end;

@@ -319,6 +319,10 @@ msgstr "Notiz &bearbeiten (Fuß- oder Endnote)..."
 msgid "&Column break"
 msgstr "&Spaltenumbruch"
 
+#: uistrings.rsmenuhorzline
+msgid "Horizontal &line"
+msgstr "Horizontale &Linie"
+
 #: uistrings.rsmenudate
 msgid "&Date (as text)"
 msgstr "&Datum (als Text)"
@@ -1987,6 +1991,10 @@ msgstr "Bei einem Seitenzahlcode gibt es nichts zu ändern. Löschen Sie ihn, um
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr "Bei einem Seitenumbruch gibt es nichts zu ändern. Löschen Sie ihn, um den Umbruch zu entfernen."
 
+#: uistrings.rshorzlinenothing
+msgid "A horizontal line has nothing to change. Delete it to remove the line."
+msgstr "Bei einer horizontalen Linie gibt es nichts zu ändern. Löschen Sie sie, um die Linie zu entfernen."
+
 #: uistrings.rscolumnbreaknothing
 msgid "A column break has nothing to change. Delete it to remove the break."
 msgstr "Bei einem Spaltenumbruch gibt es nichts zu ändern. Löschen Sie ihn, um den Umbruch zu entfernen."
@@ -2567,6 +2575,10 @@ msgstr "Etiketten füllen"
 #: corestrings.rsundocolumnbreak
 msgid "Column break"
 msgstr "Spaltenumbruch"
+
+#: corestrings.rsundohorzline
+msgid "Horizontal line"
+msgstr "Horizontale Linie"
 
 #: corestrings.rsundoformatting
 msgid "Formatting"

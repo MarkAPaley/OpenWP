@@ -319,6 +319,10 @@ msgstr "주석 편집 (각주 또는 미주)(&E)..."
 msgid "&Column break"
 msgstr "단 나누기(&C)"
 
+#: uistrings.rsmenuhorzline
+msgid "Horizontal &line"
+msgstr "가로줄(&L)"
+
 #: uistrings.rsmenudate
 msgid "&Date (as text)"
 msgstr "날짜 (텍스트로)(&D)"
@@ -1987,6 +1991,10 @@ msgstr "페이지 번호 코드에는 바꿀 것이 없습니다. 번호를 없�
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr "페이지 나누기에는 바꿀 것이 없습니다. 나누기를 없애려면 삭제하십시오."
 
+#: uistrings.rshorzlinenothing
+msgid "A horizontal line has nothing to change. Delete it to remove the line."
+msgstr "가로줄에는 바꿀 것이 없습니다. 줄을 없애려면 지우십시오."
+
 #: uistrings.rscolumnbreaknothing
 msgid "A column break has nothing to change. Delete it to remove the break."
 msgstr "단 나누기에는 바꿀 것이 없습니다. 나누기를 없애려면 삭제하십시오."
@@ -2567,6 +2575,10 @@ msgstr "레이블 채우기"
 #: corestrings.rsundocolumnbreak
 msgid "Column break"
 msgstr "단 나누기"
+
+#: corestrings.rsundohorzline
+msgid "Horizontal line"
+msgstr "가로줄"
 
 #: corestrings.rsundoformatting
 msgid "Formatting"

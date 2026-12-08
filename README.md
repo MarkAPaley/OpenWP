@@ -54,6 +54,11 @@ New:
   shapes and accented letters), searched by English name or by code such
   as U+00A7, drawn in the font at the cursor.  Nothing about what you
   insert is remembered.
+* **Insert > Horizontal line** (Ctrl+F11, as in WordPerfect): a line
+  across the page, margin to margin.  It is a `[HORIZONTAL LINE]` code
+  that draws a line under its paragraph; inserted in an empty paragraph,
+  the line stands on its own.  Written to Word and OpenDocument files as a
+  bottom border, and their bottom borders read back as the line.
 * **Smart quotes**, on by default: a typed " or ' becomes the curly
   quotation mark it stands for: opening after a space, a bracket, a dash or
   the start of a paragraph, closing elsewhere, and an apostrophe inside a
@@ -697,6 +702,18 @@ On Windows without the shell scripts, the equivalent for the tests is
   both.  WordPerfect 6 files bring their newspaper and balanced newspaper
   columns and column breaks in; parallel columns come in as plain
   paragraphs.  WordPerfect 5.1 export leaves columns out.
+* **Horizontal lines** (Insert > Horizontal line, Ctrl+F11): puts
+  `[HORIZONTAL LINE]` at the cursor and starts a new paragraph, as a page
+  break does.  The code draws a thin line under its paragraph, from the
+  left indent to the right one: margin to margin unless the paragraph is
+  indented, and as wide as the column or table cell it is in.  In a
+  paragraph with no text the line runs through the middle of the empty
+  line, so pressing Enter and then Ctrl+F11 gives a line on its own; after
+  text it goes half a line below it, under a heading for instance.  Indent
+  the paragraph for a shorter line.  Delete the code to remove the line.
+  Written to Word and OpenDocument files as a bottom border on the
+  paragraph, and a bottom border read from either comes in as the code;
+  WordPerfect 5.1 export and plain text leave it out.
 * **Tables** (Table menu; Table > Create table, F12), after WordPerfect's
   table codes.  The cells are ordinary paragraphs, so typing, formatting,
   find, spelling and undo work in them as anywhere else; codes at the start

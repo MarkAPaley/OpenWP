@@ -106,6 +106,7 @@ resourcestring
   rsMenuEndnotePlacement = 'Endnote &placement...';
   rsMenuEditFootnote = '&Edit note (footnote or endnote)...';
   rsMenuColumnBreak = '&Column break';
+  rsMenuHorzLine = 'Horizontal &line';
   rsMenuDate = '&Date (as text)';
   rsMenuHardSpace = 'Hard &space (never breaks the line)';
   rsMenuHardHyphen = 'Hard h&yphen (never breaks the line)';
@@ -576,6 +577,7 @@ resourcestring
     '"number 1 start 5", "body 2" or "none".';
   rsPageNumberNothing = 'A page number code has nothing to change. Delete it to remove the number.';
   rsPageBreakNothing = 'A page break has nothing to change. Delete it to remove the break.';
+  rsHorzLineNothing = 'A horizontal line has nothing to change. Delete it to remove the line.';
   rsColumnBreakNothing = 'A column break has nothing to change. Delete it to remove the break.';
   rsNewerCode = 'This code comes from a newer version and cannot be edited here.';
 

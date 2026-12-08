@@ -319,6 +319,10 @@ msgstr "&Изменить сноску (обычную или концевую).
 msgid "&Column break"
 msgstr "&Разрыв колонки"
 
+#: uistrings.rsmenuhorzline
+msgid "Horizontal &line"
+msgstr "&Горизонтальная линия"
+
 #: uistrings.rsmenudate
 msgid "&Date (as text)"
 msgstr "Да&та (текстом)"
@@ -1987,6 +1991,10 @@ msgstr "В коде номера страницы нечего изменять.
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr "В разрыве страницы нечего изменять. Удалите его, чтобы убрать разрыв."
 
+#: uistrings.rshorzlinenothing
+msgid "A horizontal line has nothing to change. Delete it to remove the line."
+msgstr "В горизонтальной линии нечего изменять. Удалите её, чтобы убрать линию."
+
 #: uistrings.rscolumnbreaknothing
 msgid "A column break has nothing to change. Delete it to remove the break."
 msgstr "В разрыве колонки нечего изменять. Удалите его, чтобы убрать разрыв."
@@ -2567,6 +2575,10 @@ msgstr "Заполнение наклеек"
 #: corestrings.rsundocolumnbreak
 msgid "Column break"
 msgstr "Разрыв колонки"
+
+#: corestrings.rsundohorzline
+msgid "Horizontal line"
+msgstr "Горизонтальная линия"
 
 #: corestrings.rsundoformatting
 msgid "Formatting"

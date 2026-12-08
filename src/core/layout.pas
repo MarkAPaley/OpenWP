@@ -171,6 +171,11 @@ type
     Marker: UnicodeString;
     MarkerX: Double;
     MarkerFont: TFontSpec;
+    { A horizontal line code's line, drawn under this line (the paragraph's
+      last): RuleY down from the line's top, from RuleX1 to RuleX2 measured
+      like the line's own X (from ColX). }
+    HasRule: Boolean;
+    RuleY, RuleX1, RuleX2: Double;
   end;
 
   { The header or footer code in force for one of the four slots (ID 0:
@@ -2497,7 +2502,8 @@ end;
 
 function TDocumentLayout.PageRules(APage: Integer): TRuleArray;
 var
-  I, N: Integer;
+  I, N, Q: Integer;
+  Y: Double;
 begin
   Result := nil;
   N := 0;
@@ -2508,6 +2514,25 @@ begin
       Result[N] := FRules[I];
       Inc(N);
     end;
+  { Horizontal line codes: under their paragraph's last line. }
+  for I := 0 to High(FOrder) do
+  begin
+    Q := High(FOrder[I].Para.Lines);
+    if (Q < 0) or not FOrder[I].Para.Lines[Q].HasRule or
+      (FOrder[I].Para.Lines[Q].Page <> APage) then
+      Continue;
+    with FOrder[I].Para.Lines[Q] do
+    begin
+      Y := PageY + RuleY;
+      SetLength(Result, N + 1);
+      Result[N].Page := APage;
+      Result[N].X1 := ColX + RuleX1;
+      Result[N].Y1 := Y;
+      Result[N].X2 := ColX + RuleX2;
+      Result[N].Y2 := Y;
+      Inc(N);
+    end;
+  end;
 end;
 
 function TDocumentLayout.TableVertical(AParagraph, ALine, ADelta: Integer;
@@ -2779,6 +2804,8 @@ var
   CellLines: TCellSides;
   OwnLines: Boolean;
   StartCarried: Boolean;
+  HasRule: Boolean;
+  Natural: Double;
 
   { The top of line ALine, from the paragraph's first line (a line not
     built yet starts below those that are). }
@@ -3492,6 +3519,7 @@ begin
   Lay.PNCodes := nil;
   Col := 0;
   SawText := False;
+  HasRule := False;
   PendingBreak := False;
   PendingCol := False;
   PendingNote := nil;
@@ -3662,6 +3690,8 @@ begin
         PendingCol := True;
       PendingBreak := True;
     end
+    else if E.Kind = ikHorzLine then
+      HasRule := True
     else if E.Kind = ikFootnote then
     begin
       PendingNote := E;
@@ -3842,6 +3872,29 @@ begin
     Lay.Lines[I].Col := 0;
     Lay.Lines[I].ColX := 0;
     Lay.Lines[I].ColW := W;
+    Lay.Lines[I].HasRule := False;
+    Lay.Lines[I].RuleY := 0;
+    Lay.Lines[I].RuleX1 := 0;
+    Lay.Lines[I].RuleX2 := 0;
+  end;
+  { 4a. A horizontal line code: the line goes under the last line, between
+       the paragraph's indents.  With no text it runs through the middle of
+       the empty line; under text the last line is made taller by half a
+       line of its font, with the line in the middle of that room. }
+  if HasRule then
+  begin
+    K := High(Lay.Lines);
+    Lay.Lines[K].HasRule := True;
+    Lay.Lines[K].RuleX1 := Fmt.LeftIndent * U;
+    Lay.Lines[K].RuleX2 := Max(Lay.Lines[K].RuleX1, W - Fmt.RightIndent * U);
+    if Length(Segs) = 0 then
+      Lay.Lines[K].RuleY := Lay.Lines[K].Height / 2
+    else
+    begin
+      Natural := Lay.Lines[K].Height / LineMult;
+      Lay.Lines[K].RuleY := Lay.Lines[K].Height + Natural / 4;
+      Lay.Lines[K].Height := Lay.Lines[K].Height + Natural / 2;
+    end;
   end;
   if Marker <> '' then
   begin

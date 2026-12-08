@@ -85,6 +85,7 @@ type
     HasBefore, HasAfter, HasLine: Boolean;
     Before, After, LineMult: Double;
     PageBreakBefore, Bidi: ShortInt;
+    BottomLine: ShortInt;          { w:pBdr's w:bottom: a horizontal line code }
     HasTabs: Boolean;
     Tabs: array of TDxTab;
     NumId, NumLvl: Integer;
@@ -287,6 +288,26 @@ begin
     Result := 1;
 end;
 
+{ 1 when a w:pBdr draws a line at the bottom, 0 when it has none. }
+function BottomBorderOf(APBdr: TDOMElement): ShortInt;
+var
+  C: TDOMNode;
+  V: string;
+begin
+  Result := 0;
+  C := APBdr.FirstChild;
+  while C <> nil do
+  begin
+    if IsEl(C, 'w:bottom') then
+    begin
+      V := LowerCase(AttrUtf8(TDOMElement(C), 'w:val'));
+      if (V <> '') and (V <> 'nil') and (V <> 'none') then
+        Result := 1;
+    end;
+    C := C.NextSibling;
+  end;
+end;
+
 function Twips(const S: string; out APoints: Double): Boolean;
 var
   V: Integer;
@@ -328,6 +349,7 @@ begin
   Result.After := 0;
   Result.LineMult := 1;
   Result.PageBreakBefore := Unset;
+  Result.BottomLine := Unset;
   Result.Bidi := Unset;
   Result.HasTabs := False;
   Result.Tabs := nil;
@@ -588,6 +610,8 @@ begin
         Result.Bidi := OnOff(E)
       else if Name = 'w:pageBreakBefore' then
         Result.PageBreakBefore := OnOff(E)
+      else if Name = 'w:pBdr' then
+        Result.BottomLine := BottomBorderOf(E)
       else if Name = 'w:sectPr' then
         ASection := E
       else if Name = 'w:ind' then
@@ -708,6 +732,7 @@ begin
   if S.HasAfter then begin D.HasAfter := True; D.After := S.After; end;
   if S.HasLine then begin D.HasLine := True; D.LineMult := S.LineMult; end;
   if S.PageBreakBefore <> Unset then D.PageBreakBefore := S.PageBreakBefore;
+  if S.BottomLine <> Unset then D.BottomLine := S.BottomLine;
   if S.Bidi <> Unset then D.Bidi := S.Bidi;
   if S.NumId <> Unset then begin D.NumId := S.NumId; D.NumLvl := S.NumLvl; end;
   if S.HasTabs then
@@ -2107,6 +2132,9 @@ begin
     end;
   EmitChunk(Start, FPieceCount, Brk, ColBrk);
   FParaStyle := nil;
+  { A line under the paragraph (a bottom border) is a horizontal line code. }
+  if P.BottomLine = 1 then
+    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], THorzLineElement.Create);
 
   if HasSect then
     Inc(FSection);

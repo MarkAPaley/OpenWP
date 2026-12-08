@@ -136,6 +136,7 @@ type
     FPendingBreak: Boolean;   { a page break carried to the next paragraph }
     FParaFmt: TFormattingState;
     FKeepTogether, FKeepNext: Boolean;   { block protect in the paragraph being written }
+    FHasRule: Boolean;                    { a horizontal line code: a border below it }
     { The paragraph style of the paragraph being written (nil: none), and
       what it sets: those run properties are written out even where they
       are the document default, or Word would take the style's. }
@@ -442,7 +443,11 @@ begin
     Result := Result + '<w:pageBreakBefore/>';
   { Two lines at least at the foot and the head of a page, as the layout
     does (which also keeps paragraphs of three lines together). }
-  Result := Result + '<w:widowControl/>' + FNumPr + TabsXml(AFmt);
+  Result := Result + '<w:widowControl/>' + FNumPr;
+  if FHasRule then
+    Result := Result + '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" ' +
+      'w:color="000000"/></w:pBdr>';
+  Result := Result + TabsXml(AFmt);
   if ARTL then
     Result := Result + '<w:bidi/>';
   Result := Result + '<w:spacing w:before="' + Twips(AFmt.SpaceBefore) + '" w:after="' +
@@ -568,6 +573,11 @@ begin
   for EI := 0 to P.Count - 1 do
     if IsParagraphCode(P[EI].Kind) then
       ApplyElement(Fmt, P[EI]);
+  { A horizontal line code makes a border under the paragraph. }
+  FHasRule := False;
+  for EI := 0 to P.Count - 1 do
+    if P[EI].Kind = ikHorzLine then
+      FHasRule := True;
   { Direction, as the layout takes it: in force at the first text. }
   Probe := AState;
   FKeepTogether := AState.BlockProtect;
@@ -1003,7 +1013,7 @@ var
   SavedParas: array of TDxOutPara;
   SavedBreak, SavedIn, SavedPage: Boolean;
   SavedNote: TFootnoteElement;
-  SavedKeepT, SavedKeepN: Boolean;
+  SavedKeepT, SavedKeepN, SavedRule: Boolean;
   SavedStyle: IParagraphStyle;
   SavedStyleSet: TFormattingProperties;
   SavedList: TListCounters;
@@ -1037,6 +1047,7 @@ begin
   SavedNote := FPendingNote;
   SavedKeepT := FKeepTogether;
   SavedKeepN := FKeepNext;
+  SavedRule := FHasRule;
   SavedStyle := FParaStyle;
   SavedStyleSet := FStyleSet;
   FParas := nil;
@@ -1079,6 +1090,7 @@ begin
     FPendingNote := SavedNote;
     FKeepTogether := SavedKeepT;
     FKeepNext := SavedKeepN;
+    FHasRule := SavedRule;
     FParaStyle := SavedStyle;
     FStyleSet := SavedStyleSet;
     FListNo := SavedList;

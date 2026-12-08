@@ -319,6 +319,10 @@ msgstr "Editar no&ta (al pie o al final)..."
 msgid "&Column break"
 msgstr "Salto de &columna"
 
+#: uistrings.rsmenuhorzline
+msgid "Horizontal &line"
+msgstr "Línea &horizontal"
+
 #: uistrings.rsmenudate
 msgid "&Date (as text)"
 msgstr "&Fecha (como texto)"
@@ -1987,6 +1991,10 @@ msgstr "Un código de número de página no tiene nada que cambiar. Bórrelo par
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr "Un salto de página no tiene nada que cambiar. Bórrelo para quitar el salto."
 
+#: uistrings.rshorzlinenothing
+msgid "A horizontal line has nothing to change. Delete it to remove the line."
+msgstr "Una línea horizontal no tiene nada que cambiar. Elimínela para quitar la línea."
+
 #: uistrings.rscolumnbreaknothing
 msgid "A column break has nothing to change. Delete it to remove the break."
 msgstr "Un salto de columna no tiene nada que cambiar. Bórrelo para quitar el salto."
@@ -2567,6 +2575,10 @@ msgstr "Llenar etiquetas"
 #: corestrings.rsundocolumnbreak
 msgid "Column break"
 msgstr "Salto de columna"
+
+#: corestrings.rsundohorzline
+msgid "Horizontal line"
+msgstr "Línea horizontal"
 
 #: corestrings.rsundoformatting
 msgid "Formatting"

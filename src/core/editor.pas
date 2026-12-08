@@ -259,6 +259,10 @@ type
     { Inserts a hard column break at the caret and starts a new paragraph, so
       the text after the caret begins in the next column. }
     procedure InsertColumnBreak;
+    { A horizontal line code at the caret, then a new paragraph, as a page
+      break is put in: in an empty paragraph it makes a line on its own,
+      after text a line under that text.  The caret goes on below it. }
+    procedure InsertHorizontalLine;
     { Inserts a picture at the caret: a [Graphic] code followed by its object
       character.  AWidth is in points; 0 fits the width of the text area. }
     procedure InsertGraphic(const AImage: IWpImage; const AName: UnicodeString;
@@ -2221,6 +2225,11 @@ end;
 procedure TEditor.InsertColumnBreak;
 begin
   InsertHardBreak(TColumnBreakElement.Create, rsUndoColumnBreak);
+end;
+
+procedure TEditor.InsertHorizontalLine;
+begin
+  InsertHardBreak(THorzLineElement.Create, rsUndoHorzLine);
 end;
 
 procedure TEditor.InsertHardBreak(ACode: TInlineElement; const AName: string);

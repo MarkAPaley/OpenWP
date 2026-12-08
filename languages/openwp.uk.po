@@ -320,6 +320,10 @@ msgstr "Редагувати виноску (&звичайну чи кінцев
 msgid "&Column break"
 msgstr "Р&озрив колонки"
 
+#: uistrings.rsmenuhorzline
+msgid "Horizontal &line"
+msgstr "&Горизонтальна лінія"
+
 #: uistrings.rsmenudate
 msgid "&Date (as text)"
 msgstr "&Дата (як текст)"
@@ -1988,6 +1992,10 @@ msgstr "У коді номера сторінки нічого змінюват�
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr "У розриві сторінки нічого змінювати. Видаліть його, щоб прибрати розрив."
 
+#: uistrings.rshorzlinenothing
+msgid "A horizontal line has nothing to change. Delete it to remove the line."
+msgstr "У горизонтальній лінії нічого змінювати. Видаліть її, щоб прибрати лінію."
+
 #: uistrings.rscolumnbreaknothing
 msgid "A column break has nothing to change. Delete it to remove the break."
 msgstr "У розриві колонки нічого змінювати. Видаліть його, щоб прибрати розрив."
@@ -2568,6 +2576,10 @@ msgstr "Заповнення етикеток"
 #: corestrings.rsundocolumnbreak
 msgid "Column break"
 msgstr "Розрив колонки"
+
+#: corestrings.rsundohorzline
+msgid "Horizontal line"
+msgstr "Горизонтальна лінія"
 
 #: corestrings.rsundoformatting
 msgid "Formatting"

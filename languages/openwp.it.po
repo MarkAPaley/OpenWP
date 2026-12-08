@@ -320,6 +320,10 @@ msgstr "&Modifica nota (a piè di pagina o di chiusura)..."
 msgid "&Column break"
 msgstr "Interruzione di &colonna"
 
+#: uistrings.rsmenuhorzline
+msgid "Horizontal &line"
+msgstr "Linea o&rizzontale"
+
 #: uistrings.rsmenudate
 msgid "&Date (as text)"
 msgstr "Data (come &testo)"
@@ -1988,6 +1992,10 @@ msgstr "Un codice di numero di pagina non ha nulla da modificare. Eliminatelo pe
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr "Un'interruzione di pagina non ha nulla da modificare. Eliminatela per togliere l'interruzione."
 
+#: uistrings.rshorzlinenothing
+msgid "A horizontal line has nothing to change. Delete it to remove the line."
+msgstr "Una linea orizzontale non ha nulla da modificare. Eliminala per togliere la linea."
+
 #: uistrings.rscolumnbreaknothing
 msgid "A column break has nothing to change. Delete it to remove the break."
 msgstr "Un'interruzione di colonna non ha nulla da modificare. Eliminatela per togliere l'interruzione."
@@ -2568,6 +2576,10 @@ msgstr "Riempi etichette"
 #: corestrings.rsundocolumnbreak
 msgid "Column break"
 msgstr "Interruzione di colonna"
+
+#: corestrings.rsundohorzline
+msgid "Horizontal line"
+msgstr "Linea orizzontale"
 
 #: corestrings.rsundoformatting
 msgid "Formatting"

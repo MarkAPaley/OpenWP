@@ -319,6 +319,10 @@ msgstr "Noot &bewerken (voetnoot of eindnoot)..."
 msgid "&Column break"
 msgstr "K&olomeinde"
 
+#: uistrings.rsmenuhorzline
+msgid "Horizontal &line"
+msgstr "&Horizontale lijn"
+
 #: uistrings.rsmenudate
 msgid "&Date (as text)"
 msgstr "&Datum (als tekst)"
@@ -1987,6 +1991,10 @@ msgstr "Bij een paginanummercode valt niets te wijzigen. Verwijder hem om het nu
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr "Bij een pagina-einde valt niets te wijzigen. Verwijder het om het einde weg te halen."
 
+#: uistrings.rshorzlinenothing
+msgid "A horizontal line has nothing to change. Delete it to remove the line."
+msgstr "Een horizontale lijn heeft niets om te wijzigen. Verwijder hem om de lijn weg te halen."
+
 #: uistrings.rscolumnbreaknothing
 msgid "A column break has nothing to change. Delete it to remove the break."
 msgstr "Bij een kolomeinde valt niets te wijzigen. Verwijder het om het einde weg te halen."
@@ -2567,6 +2575,10 @@ msgstr "Etiketten vullen"
 #: corestrings.rsundocolumnbreak
 msgid "Column break"
 msgstr "Kolomeinde"
+
+#: corestrings.rsundohorzline
+msgid "Horizontal line"
+msgstr "Horizontale lijn"
 
 #: corestrings.rsundoformatting
 msgid "Formatting"

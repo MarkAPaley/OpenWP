@@ -36,6 +36,7 @@ resourcestring
   rsUndoPageBreak = 'Page break';
   rsUndoFillLabels = 'Fill labels';
   rsUndoColumnBreak = 'Column break';
+  rsUndoHorzLine = 'Horizontal line';
   rsUndoFormatting = 'Formatting';
   rsUndoNormalize = 'Normalize';
   rsUndoParagraphFormat = 'Paragraph format';

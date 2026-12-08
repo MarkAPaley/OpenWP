@@ -27,7 +27,7 @@ type
     ikDirection, ikAlignment, ikIndent, ikSpacing, ikTabSet, ikPageSetup,
     ikPageBreak, ikImage, ikHeaderFooter, ikFootnote, ikPageNumber, ikList, ikPageNumbering,
     ikColumns, ikColumnBreak, ikTableDef, ikTableRow, ikTableCell, ikTableOff, ikStyle,
-    ikEndnotePlace, ikUnknown);
+    ikEndnotePlace, ikHorzLine, ikUnknown);
 
   TToggleKind = (tgBold, tgItalic, tgUnderline, tgSuperscript, tgBlockProtect);
 
@@ -289,6 +289,18 @@ type
   { A hard page break: the text after it starts on a new page.  It carries no
     formatting state. }
   TPageBreakElement = class(TInlineElement)
+  public
+    function Kind: TInlineKind; override;
+    function Clone: TInlineElement; override;
+    function CodeLabel: UnicodeString; override;
+  end;
+
+  { A horizontal line under its paragraph, from the left indent to the right
+    one (margin to margin unless the paragraph is indented; the width of the
+    column or table cell it is in).  In a paragraph with no text the line
+    runs through the middle of its empty line, so a line on its own is an
+    empty paragraph holding this code.  It carries no formatting state. }
+  THorzLineElement = class(TInlineElement)
   public
     function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
@@ -1640,6 +1652,24 @@ end;
 function TPageBreakElement.CodeLabel: UnicodeString;
 begin
   Result := 'PAGE BREAK';
+end;
+
+{ THorzLineElement }
+
+function THorzLineElement.Kind: TInlineKind;
+begin
+  Result := ikHorzLine;
+end;
+
+function THorzLineElement.Clone: TInlineElement;
+begin
+  Result := THorzLineElement.Create;
+  Result.ID := ID;
+end;
+
+function THorzLineElement.CodeLabel: UnicodeString;
+begin
+  Result := 'HORIZONTAL LINE';
 end;
 
 { Columns }

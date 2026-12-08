@@ -218,6 +218,7 @@ type
     procedure DoEditSettings(Sender: TObject);
     procedure ZoomChanged(Sender: TObject);
     procedure DoPageBreak(Sender: TObject);
+    procedure DoHorizontalLine(Sender: TObject);
     procedure DoColumnBreak(Sender: TObject);
     procedure DoColumns(Sender: TObject);
     function AskColumns(var ADef: TColumnDef): Boolean;
@@ -817,6 +818,7 @@ begin
   AddItem(M, rsMenuEditFootnote, @DoEditFootnote, VK_F7, [ssCtrl, ssShift]);
   AddItem(M, '-', nil);
   AddItem(M, rsMenuColumnBreak, @DoColumnBreak, VK_RETURN, [ssCtrl, ssShift]);
+  AddItem(M, rsMenuHorzLine, @DoHorizontalLine, VK_F11, [ssCtrl]);
   AddItem(M, '-', nil);
   AddItem(M, rsMenuDate, @DoInsertDate, VK_D, [ssCtrl]);
   AddItem(M, '-', nil);
@@ -3112,6 +3114,12 @@ begin
   FEditor.InsertColumnBreak;
 end;
 
+{ Insert > Horizontal line (Ctrl+F11, as in WordPerfect). }
+procedure TMainForm.DoHorizontalLine(Sender: TObject);
+begin
+  FEditor.InsertHorizontalLine;
+end;
+
 { Asks for newspaper columns: how many (1 for none), the gap between them
   and whether they are balanced. }
 function TMainForm.AskColumns(var ADef: TColumnDef): Boolean;
@@ -4079,6 +4087,8 @@ begin
       ShowMessage(rsPageBreakNothing)
     else if E.Kind = ikColumnBreak then
       ShowMessage(rsColumnBreakNothing)
+    else if E.Kind = ikHorzLine then
+      ShowMessage(rsHorzLineNothing)
     else
       ShowMessage(rsNewerCode);
   end;

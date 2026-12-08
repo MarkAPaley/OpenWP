@@ -319,6 +319,10 @@ msgstr "&עריכת הערה (שוליים או סיום)..."
 msgid "&Column break"
 msgstr "מעבר עמו&דה"
 
+#: uistrings.rsmenuhorzline
+msgid "Horizontal &line"
+msgstr "קו או&פקי"
+
 #: uistrings.rsmenudate
 msgid "&Date (as text)"
 msgstr "&תאריך (כטקסט)"
@@ -1987,6 +1991,10 @@ msgstr "אין מה לשנות בקוד מספר עמוד. מחקו אותו כ�
 msgid "A page break has nothing to change. Delete it to remove the break."
 msgstr "אין מה לשנות במעבר עמוד. מחקו אותו כדי להסיר את המעבר."
 
+#: uistrings.rshorzlinenothing
+msgid "A horizontal line has nothing to change. Delete it to remove the line."
+msgstr "בקו אופקי אין מה לשנות. מחקו אותו כדי להסיר את הקו."
+
 #: uistrings.rscolumnbreaknothing
 msgid "A column break has nothing to change. Delete it to remove the break."
 msgstr "אין מה לשנות במעבר עמודה. מחקו אותו כדי להסיר את המעבר."
@@ -2567,6 +2575,10 @@ msgstr "מילוי תוויות"
 #: corestrings.rsundocolumnbreak
 msgid "Column break"
 msgstr "מעבר עמודה"
+
+#: corestrings.rsundohorzline
+msgid "Horizontal line"
+msgstr "קו אופקי"
 
 #: corestrings.rsundoformatting
 msgid "Formatting"
