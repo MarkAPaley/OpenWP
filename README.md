@@ -790,8 +790,8 @@ On Windows without the shell scripts, the equivalent for the tests is
   keeps in `%LOCALAPPDATA%\Packages\<package>\LocalCache\Local\OpenWP\`,
   which is where a Store app's AppData files really are.
 * **Languages of the program**: the menus, dialogs and messages come in
-  Spanish, French, German, Dutch, Brazilian Portuguese, Russian, Hebrew and
-  Korean as well as English.  These first translations were made by machine
+  Spanish, French, German, Dutch, Italian, Polish, Brazilian Portuguese,
+  Russian, Ukrainian, Hebrew and Korean as well as English.  These first translations were made by machine
   and want a native speaker's review.  **View > Program language** chooses
   one: "Same as the computer", English, or any language there is a file for,
   each listed in its own language and in alphabetical order (in a translated

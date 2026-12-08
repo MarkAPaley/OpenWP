@@ -1,0 +1,3306 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: OpenWP\n"
+"Language-Team: Ukrainian\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: uistrings.rsmenufile
+msgid "&File"
+msgstr "&Файл"
+
+#: uistrings.rsmenunew
+msgid "&New"
+msgstr "&Створити"
+
+#: uistrings.rsmenuopen
+msgid "&Open..."
+msgstr "&Відкрити..."
+
+#: uistrings.rsmenusave
+msgctxt "uistrings.rsmenusave"
+msgid "&Save"
+msgstr "&Зберегти"
+
+#: uistrings.rsmenusaveas
+msgid "Save &As..."
+msgstr "Зберегти &як..."
+
+#: uistrings.rsmenuexportodt
+msgid "Export as OD&T..."
+msgstr "&Експортувати як ODT..."
+
+#: uistrings.rsmenuexportdocx
+msgid "Export as Wor&d (.docx)..."
+msgstr "Експортувати як &Word (.docx)..."
+
+#: uistrings.rsmenuexportwpd
+msgid "Export as &WordPerfect..."
+msgstr "Е&кспортувати як WordPerfect..."
+
+#: uistrings.rsmenuexporttext
+msgid "Export as p&lain text..."
+msgstr "Експортувати як звичайний &текст..."
+
+#: uistrings.rsmenuexportpdf
+msgid "E&xport as PDF..."
+msgstr "Експортувати як &PDF..."
+
+#: uistrings.rsmenuprint
+msgid "&Print..."
+msgstr "&Друкувати..."
+
+#: uistrings.rsmenudocumentinfo
+msgid "Document &information..."
+msgstr "Відомості &про документ..."
+
+#: uistrings.rsmenudocumentsettings
+msgid "Document s&ettings..."
+msgstr "П&араметри документа..."
+
+#: uistrings.rsmenubackupsettings
+msgid "&Backup settings..."
+msgstr "Параметри &резервних копій..."
+
+#: uistrings.rsmenudesktopshortcut
+msgid "Create des&ktop shortcut"
+msgstr "Створити ярлик &на стільниці"
+
+#: uistrings.rsmenuquit
+msgid "&Quit"
+msgstr "В&ийти"
+
+#: uistrings.rsmenuedit
+msgid "&Edit"
+msgstr "&Редагування"
+
+#: uistrings.rsmenuundo
+msgid "&Undo"
+msgstr "&Скасувати"
+
+#: uistrings.rsmenuundonamed
+#, object-pascal-format
+msgid "&Undo %s"
+msgstr "&Скасувати: %s"
+
+#: uistrings.rsmenuredo
+msgid "&Redo"
+msgstr "&Повторити"
+
+#: uistrings.rsmenuredonamed
+#, object-pascal-format
+msgid "&Redo %s"
+msgstr "&Повторити: %s"
+
+#: uistrings.rsmenucut
+msgid "Cu&t"
+msgstr "&Вирізати"
+
+#: uistrings.rsmenucopy
+msgid "&Copy"
+msgstr "&Копіювати"
+
+#: uistrings.rsmenupaste
+msgid "&Paste"
+msgstr "Вс&тавити"
+
+#: uistrings.rsmenufindreplace
+msgid "&Find and replace..."
+msgstr "&Знайти і замінити..."
+
+#: uistrings.rsmenureplace
+msgid "R&eplace..."
+msgstr "З&амінити..."
+
+#: uistrings.rsmenufindnext
+msgctxt "uistrings.rsmenufindnext"
+msgid "Find &next"
+msgstr "Знайти &наступне"
+
+#: uistrings.rsmenufindprevious
+msgid "Find pre&vious"
+msgstr "Зна&йти попереднє"
+
+#: uistrings.rsmenuspelling
+msgid "&Spelling..."
+msgstr "П&равопис..."
+
+#: uistrings.rsmenuselectall
+msgid "Select &All"
+msgstr "В&иділити все"
+
+#: uistrings.rsmenuformat
+msgid "F&ormat"
+msgstr "Ф&ормат"
+
+#: uistrings.rsmenubold
+msgctxt "uistrings.rsmenubold"
+msgid "&Bold"
+msgstr "&Жирний"
+
+#: uistrings.rsmenuitalic
+msgid "&Italic"
+msgstr "&Курсив"
+
+#: uistrings.rsmenuunderline
+msgid "&Underline"
+msgstr "&Підкреслений"
+
+#: uistrings.rsmenusuperscript
+msgid "&Superscript"
+msgstr "&Верхній індекс"
+
+#: uistrings.rsmenufont
+msgid "&Font..."
+msgstr "&Шрифт..."
+
+#: uistrings.rsmenulanguage
+msgid "Lan&guage..."
+msgstr "&Мова..."
+
+#: uistrings.rsmenultr
+msgid "&Direction: left to right"
+msgstr "&Напрямок: зліва направо"
+
+#: uistrings.rsmenurtl
+msgid "Direction: rig&ht to left"
+msgstr "Напрямок: &справа наліво"
+
+#: uistrings.rsmenualignleft
+msgid "Align &left"
+msgstr "Вирівняти &ліворуч"
+
+#: uistrings.rsmenualigncentre
+msgid "Align &centre"
+msgstr "По &центру"
+
+#: uistrings.rsmenualignright
+msgid "Align &right"
+msgstr "В&ирівняти праворуч"
+
+#: uistrings.rsmenujustify
+msgid "&Justify"
+msgstr "&За шириною"
+
+#: uistrings.rsmenuindentmore
+msgid "Indent &more"
+msgstr "З&більшити відступ"
+
+#: uistrings.rsmenuindentless
+msgid "Indent l&ess"
+msgstr "Зм&еншити відступ"
+
+#: uistrings.rsmenufirstlineindent
+msgid "First line i&ndent..."
+msgstr "Відступ першого &рядка..."
+
+#: uistrings.rsmenuparagraph
+msgid "&Paragraph..."
+msgstr "&Абзац..."
+
+#: uistrings.rsmenutabset
+msgid "&Tab Set..."
+msgstr "&Табуляція..."
+
+#: uistrings.rsmenuparagraphstyle
+msgid "Paragraph st&yle"
+msgstr "Стил&ь абзацу"
+
+#: uistrings.rsmenunormalize
+msgid "Remove redund&ant codes"
+msgstr "Вил&учити зайві коди"
+
+#: uistrings.rsmenubodytextnostyle
+msgid "&Body text (no style)"
+msgstr "&Основний текст (без стилю)"
+
+#: uistrings.rsmenueditstyles
+msgid "&Edit styles..."
+msgstr "&Редагувати стилі..."
+
+#: uistrings.rsmenulists
+msgid "Li&sts"
+msgstr "&Списки"
+
+#: uistrings.rsmenubulletlist
+msgid "&Bulleted list"
+msgstr "&Маркований список"
+
+#: uistrings.rsmenunumberlist
+msgid "&Numbered list"
+msgstr "&Нумерований список"
+
+#: uistrings.rsmenulistlevelin
+msgid "List level &in (Tab at start of item)"
+msgstr "&Рівень списку глибше (Tab на початку пункту)"
+
+#: uistrings.rsmenulistlevelout
+msgid "List level &out (Shift+Tab)"
+msgstr "Рівень &списку вище (Shift+Tab)"
+
+#: uistrings.rsmenuliststart
+msgid "&Start numbering at..."
+msgstr "&Почати нумерацію з..."
+
+#: uistrings.rsmenulistbody
+msgid "Body &text in a list or outline"
+msgstr "&Основний текст у списку чи структурі"
+
+#: uistrings.rsmenulistscheme
+msgid "O&utline style..."
+msgstr "С&тиль структури..."
+
+#: uistrings.rsmenupage
+msgid "&Page"
+msgstr "С&торінка"
+
+#: uistrings.rsmenupagebreak
+msgid "Insert &page break"
+msgstr "&Вставити розрив сторінки"
+
+#: uistrings.rsmenupagenumbering
+msgid "Page nu&mbering..."
+msgstr "&Нумерація сторінок..."
+
+#: uistrings.rsmenunewpagenumber
+msgid "&New page number..."
+msgstr "Новий номер &сторінки..."
+
+#: uistrings.rsmenusuppresspagenumber
+msgid "&Suppress (this page)..."
+msgstr "&Приховати (на цій сторінці)..."
+
+#: uistrings.rsmenupagesetupall
+msgid "Page set&up (whole document)..."
+msgstr "Параметри сторінки (весь &документ)..."
+
+#: uistrings.rsmenupagesetuphere
+msgid "Page setup from &here on..."
+msgstr "Параметри сторінки &звідси далі..."
+
+#: uistrings.rsmenucolumns
+msgid "&Columns..."
+msgstr "&Колонки..."
+
+#: uistrings.rsmenublockprotect
+msgid "Block P&rotect (keep on one page)"
+msgstr "Захист &блоку (на одній сторінці)"
+
+#: uistrings.rsmenumakeitfit
+msgid "Make It F&it..."
+msgstr "&Умістити..."
+
+#: uistrings.rsmenuinsert
+msgid "&Insert"
+msgstr "&Вставка"
+
+#: uistrings.rsmenuheaderfooter
+msgid "&Header/Footer..."
+msgstr "&Колонтитул..."
+
+#: uistrings.rsmenufootnote
+msgid "&Footnote..."
+msgstr "&Виноска..."
+
+#: uistrings.rsmenuendnote
+msgid "E&ndnote..."
+msgstr "К&інцева виноска..."
+
+#: uistrings.rsmenuendnoteplacement
+msgid "Endnote &placement..."
+msgstr "&Розміщення кінцевих виносок..."
+
+#: uistrings.rsmenueditfootnote
+msgid "&Edit note (footnote or endnote)..."
+msgstr "Редагувати виноску (&звичайну чи кінцеву)..."
+
+#: uistrings.rsmenucolumnbreak
+msgid "&Column break"
+msgstr "Р&озрив колонки"
+
+#: uistrings.rsmenudate
+msgid "&Date (as text)"
+msgstr "&Дата (як текст)"
+
+#: uistrings.rsmenuhardspace
+msgid "Hard &space (never breaks the line)"
+msgstr "&Нерозривний пробіл (ніколи не розриває рядок)"
+
+#: uistrings.rsmenuhardhyphen
+msgid "Hard h&yphen (never breaks the line)"
+msgstr "Н&ерозривний дефіс (ніколи не розриває рядок)"
+
+#: uistrings.rsmenusofthyphen
+msgid "S&oft hyphen (where a word may divide)"
+msgstr "&М'який перенос (де слово може розділитися)"
+
+#: uistrings.rsmenulabels
+msgid "&Labels"
+msgstr "&Етикетки"
+
+#: uistrings.rsmenuenvelope
+msgid "#10 &Envelope"
+msgstr "&Конверт № 10"
+
+#: uistrings.rsmenulabelsol100
+msgid "&OL100 mailing labels (14 per sheet)"
+msgstr "&Адресні етикетки OL100 (14 на аркуші)"
+
+#: uistrings.rsmenulabelsol25
+msgid "OL&25 return address labels (80 per sheet)"
+msgstr "&Етикетки зворотної адреси OL25 (80 на аркуші)"
+
+#: uistrings.rsmenulabelsol125
+msgid "OL12&5 shipping labels (10 per sheet)"
+msgstr "&Транспортні етикетки OL125 (10 на аркуші)"
+
+#: uistrings.rsmenulabelsol125half
+msgid "OL125 shipping labels, &half sheet (5, one column)"
+msgstr "Транспортні етикетки &OL125, пів аркуша (5, одна колонка)"
+
+#: uistrings.rsmenulabelscustom
+msgid "&Custom label sheet..."
+msgstr "&Власний аркуш етикеток..."
+
+#: uistrings.rsmenunormalpages
+msgid "&Normal pages (no labels)"
+msgstr "&Звичайні сторінки (без етикеток)"
+
+#: uistrings.rsmenunextlabel
+msgid "Ne&xt label (page break)"
+msgstr "&Наступна етикетка (розрив сторінки)"
+
+#: uistrings.rsmenupostnet
+msgid "Insert &PostNet barcode..."
+msgstr "Вставити &штрихкод PostNet..."
+
+#: uistrings.rsmenuaddressfont
+msgid "&Use address font"
+msgstr "А&дресний шрифт"
+
+#: uistrings.rsmenufilllabels
+msgid "&Fill the sheet with this label"
+msgstr "Заповнити аркуш &цією етикеткою"
+
+#: uistrings.rsfillnosheet
+msgid "Filling works on a label sheet: choose one from the Labels menu first."
+msgstr "Заповнення працює на аркуші етикеток: спершу виберіть аркуш у меню Етикетки."
+
+#: uistrings.rsfillempty
+msgid "This label is empty: type the label first, then fill the sheet with it."
+msgstr "Ця етикетка порожня: спершу введіть етикетку, потім заповніть нею аркуш."
+
+#: uistrings.rsfilltoolong
+msgid "This label runs on past its own label: shorten it before filling the sheet."
+msgstr "Ця етикетка виходить за свої межі: скоротіть її перед заповненням аркуша."
+
+#: uistrings.rsfilllastonsheet
+msgid "This is the last label on its sheet: there is no label left to fill."
+msgstr "Це остання етикетка на аркуші: заповнювати більше нічого."
+
+#: uistrings.rsmenuaddressfontnamed
+#, object-pascal-format
+msgid "&Use address font (%s)"
+msgstr "А&дресний шрифт (%s)"
+
+#: uistrings.rsmenugraphics
+msgid "&Graphics"
+msgstr "&Графіка"
+
+#: uistrings.rsmenuinsertgraphic
+msgid "&Insert graphic..."
+msgstr "&Вставити зображення..."
+
+#: uistrings.rsmenuinsertpagegraphic
+msgid "Insert &page graphic..."
+msgstr "Вставити &зображення на сторінку..."
+
+#: uistrings.rsmenugraphicproperties
+msgid "Graphic p&roperties..."
+msgstr "В&ластивості зображення..."
+
+#: uistrings.rsmenutable
+msgid "&Table"
+msgstr "Т&аблиця"
+
+#: uistrings.rsmenucreatetable
+msgid "&Create table..."
+msgstr "&Створити таблицю..."
+
+#: uistrings.rsmenurowbelow
+msgid "Insert row &below"
+msgstr "&Вставити рядок нижче"
+
+#: uistrings.rsmenurowabove
+msgid "Insert row &above"
+msgstr "Вставити &рядок вище"
+
+#: uistrings.rsmenudeleterow
+msgid "&Delete row"
+msgstr "В&идалити рядок"
+
+#: uistrings.rsmenucolumnright
+msgid "Insert column &right"
+msgstr "Вставити стовпець &праворуч"
+
+#: uistrings.rsmenucolumnleft
+msgid "Insert column &left"
+msgstr "Вставити стовпець &ліворуч"
+
+#: uistrings.rsmenudeletecolumn
+msgid "Delete colu&mn"
+msgstr "Ви&далити стовпець"
+
+#: uistrings.rsmenujoincells
+msgid "&Join cells (selected, or with the cell to the right)"
+msgstr "&Об'єднати клітинки (виділені або з клітинкою праворуч)"
+
+#: uistrings.rsmenusplitcell
+msgid "&Split joined cell"
+msgstr "Розділити об'&єднану клітинку"
+
+#: uistrings.rsmenutableformat
+msgid "Column &widths and lines..."
+msgstr "&Ширина стовпців і лінії..."
+
+#: uistrings.rsmenucelllines
+msgid "C&ell lines..."
+msgstr "Лінії &клітинки..."
+
+#: uistrings.rsmenudeletetable
+msgid "Delete &table"
+msgstr "Видалити &таблицю"
+
+#: uistrings.rsmenuview
+msgid "&View"
+msgstr "В&игляд"
+
+#: uistrings.rsmenurevealcodes
+msgid "Reveal &Codes"
+msgstr "&Показати коди"
+
+#: uistrings.rsmenupageview
+msgid "&Page view"
+msgstr "Посторінковий &вигляд"
+
+#: uistrings.rsmenuzoomin
+msgid "Zoom &in"
+msgstr "&Збільшити"
+
+#: uistrings.rsmenuzoomout
+msgid "Zoom &out"
+msgstr "З&меншити"
+
+#: uistrings.rsmenuactualsize
+msgid "&Actual size"
+msgstr "&Справжній розмір"
+
+#: uistrings.rsmenupagewidth
+msgid "Page &width"
+msgstr "За &шириною сторінки"
+
+#: uistrings.rsmenuuilanguage
+msgid "Program &language..."
+msgstr "М&ова програми..."
+
+#: uistrings.rsmenuscreenfonts
+msgid "Screen &fonts..."
+msgstr "&Екранні шрифти..."
+
+#: uistrings.rsmenuhelp
+msgid "&Help"
+msgstr "&Довідка"
+
+#: uistrings.rsmenulicense
+msgid "&License..."
+msgstr "&Ліцензія..."
+
+#: uistrings.rsmenuprivacy
+msgid "&Privacy Policy..."
+msgstr "&Політика конфіденційності..."
+
+#: uistrings.rsmenueditsettings
+#, object-pascal-format
+msgid "Edit &settings file (%s)..."
+msgstr "&Редагувати файл параметрів (%s)..."
+
+#: uistrings.rsmenusettingsfolder
+msgid "Open settings &folder"
+msgstr "&Відкрити теку параметрів"
+
+#: uistrings.rsmenuabout
+#, object-pascal-format
+msgid "&About %s..."
+msgstr "Пр&о %s..."
+
+#: uistrings.rsok
+msgid "OK"
+msgstr "OK"
+
+#: uistrings.rscancel
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: uistrings.rsclose
+msgid "Close"
+msgstr "Закрити"
+
+#: uistrings.rsyes
+msgid "Yes"
+msgstr "Так"
+
+#: uistrings.rsno
+msgid "No"
+msgstr "Ні"
+
+#: uistrings.rsbrowse
+msgid "Browse..."
+msgstr "Огляд..."
+
+#: uistrings.rsuntitled
+msgid "Untitled"
+msgstr "Без назви"
+
+#: uistrings.rscaptionreadonly
+msgid "(read-only)"
+msgstr "(лише читання)"
+
+#: uistrings.rsstatusreadonly
+msgid "READ-ONLY"
+msgstr "ЛИШЕ ЧИТАННЯ"
+
+#: uistrings.rsreadonlyexplain
+msgid ""
+"This document is open in another OpenWP window, so here it is read-only: it can be read, copied and printed, but not changed.\n"
+"\n"
+"To change a copy of it, save it under another name with File > Save As."
+msgstr ""
+"Цей документ відкрито в іншому вікні OpenWP, тому тут він лише для читання: його можна читати, копіювати й друкувати, але не змінювати.\n"
+"\n"
+"Щоб змінити його копію, збережіть документ під іншою назвою через Файл > Зберегти як."
+
+#: uistrings.rssaveopenelsewhere
+#, object-pascal-format
+msgid "%s is open in another OpenWP window.  Save it there, or choose another name."
+msgstr "%s відкрито в іншому вікні OpenWP.  Збережіть його там або виберіть іншу назву."
+
+#: uistrings.rsstatusparagraph
+#, object-pascal-format
+msgid "Paragraph %d of %d, slot %d"
+msgstr "Абзац %d з %d, позиція %d"
+
+#: uistrings.rsstatusselection
+msgid "(selection)"
+msgstr "(виділення)"
+
+#: uistrings.rsstatussheetcell
+#, object-pascal-format
+msgid "%s, sheet %d of %d"
+msgstr "%s, аркуш %d з %d"
+
+#: uistrings.rsstatuslabel
+#, object-pascal-format
+msgid "Label %d, sheet %d of %d"
+msgstr "Етикетка %d, аркуш %d з %d"
+
+#: uistrings.rsstatuspage
+#, object-pascal-format
+msgid "Page %d of %d"
+msgstr "Сторінка %d з %d"
+
+#: uistrings.rsdiscardchanges
+msgid "Discard the changes to this document?"
+msgstr "Відкинути зміни в цьому документі?"
+
+#: uistrings.rswelcomelanguage
+msgid "en-US"
+msgstr "uk-UA"
+
+#: uistrings.rswelcometitle
+msgid "Welcome"
+msgstr "Ласкаво просимо"
+
+#: uistrings.rswelcomeheading
+msgid "Welcome to OpenWP"
+msgstr "Ласкаво просимо до OpenWP"
+
+#: uistrings.rswelcomemadeof
+msgid "The formatting you see above is made of "
+msgstr "Форматування, яке ви бачите вище, складається з"
+
+#: uistrings.rswelcomecodes
+msgid "codes"
+msgstr "кодів"
+
+#: uistrings.rswelcomeclick
+msgid ". Click into the lower pane to see them, delete one, or double-click a code to change it."
+msgstr ". Клацніть у нижній панелі, щоб побачити їх, видаліть будь-який або двічі клацніть код, щоб змінити його."
+
+#: uistrings.rswelcomekeys
+msgid "Ctrl+B, Ctrl+I, Ctrl+U format a selection. Ctrl+Z undoes. F11 hides the codes."
+msgstr "Ctrl+B, Ctrl+I, Ctrl+U форматують виділене. Ctrl+Z скасовує. F11 приховує коди."
+
+#: uistrings.rscannotopen
+#, object-pascal-format
+msgid "Cannot open %s"
+msgstr "Не вдається відкрити %s"
+
+#: uistrings.rscannotsave
+#, object-pascal-format
+msgid "Cannot save %s"
+msgstr "Не вдається зберегти %s"
+
+#: uistrings.rscannotexport
+#, object-pascal-format
+msgid "Cannot export %s"
+msgstr "Не вдається експортувати %s"
+
+#: uistrings.rsrepaired
+#, object-pascal-format
+msgid "%s was damaged and has been repaired."
+msgstr "Файл %s був пошкоджений і його відновлено."
+
+#: uistrings.rsrepairedsave
+msgid "Save the document to store the repaired copy."
+msgstr "Збережіть документ, щоб зберегти відновлену копію."
+
+#: uistrings.rsrecovered
+#, object-pascal-format
+msgid "%s was damaged.  What could be read has been recovered."
+msgstr "Файл %s був пошкоджений.  Те, що вдалося прочитати, відновлено."
+
+#: uistrings.rsrecoveredcheck
+msgid "Check the document before saving it; Save will ask for a name."
+msgstr "Перевірте документ, перш ніж зберігати його; команда Зберегти запитає назву."
+
+#: uistrings.rsfilterallsupported
+msgid "All supported documents"
+msgstr "Усі підтримувані документи"
+
+#: uistrings.rsfilteropenwp
+#, object-pascal-format
+msgid "OpenWP documents (*%s)"
+msgstr "Документи OpenWP (*%s)"
+
+#: uistrings.rsfilterodt
+#, object-pascal-format
+msgid "OpenDocument text (*%s)"
+msgstr "Текст OpenDocument (*%s)"
+
+#: uistrings.rsfilterwpdall
+#, object-pascal-format
+msgid "WordPerfect 5.x, 6 and later (*%s)"
+msgstr "WordPerfect 5.x, 6 і новіші (*%s)"
+
+#: uistrings.rsfilterwpd51
+#, object-pascal-format
+msgid "WordPerfect 5.1 (*%s)"
+msgstr "WordPerfect 5.1 (*%s)"
+
+#: uistrings.rsfilterdocx
+#, object-pascal-format
+msgid "Word (*%s)"
+msgstr "Word (*%s)"
+
+#: uistrings.rsfiltertext
+#, object-pascal-format
+msgid "Plain text (*%s)"
+msgstr "Звичайний текст (*%s)"
+
+#: uistrings.rsfilterprevious
+#, object-pascal-format
+msgid "Previous versions (*%s.bk1 ...)"
+msgstr "Попередні версії (*%s.bk1 ...)"
+
+#: uistrings.rsfilterallfiles
+msgid "All files"
+msgstr "Усі файли"
+
+#: uistrings.rsfilterpdf
+msgid "PDF files (*.pdf)"
+msgstr "Файли PDF (*.pdf)"
+
+#: uistrings.rsfilterpdffile
+msgid "PDF file (*.pdf)"
+msgstr "Файл PDF (*.pdf)"
+
+#: uistrings.rsfilterpsfile
+msgid "PostScript file (*.ps)"
+msgstr "Файл PostScript (*.ps)"
+
+#: uistrings.rsfilterpictures
+msgid "Pictures"
+msgstr "Зображення"
+
+#: uistrings.rssavedandcopied
+#, object-pascal-format
+msgid "Saved, and copied to %s"
+msgstr "Збережено й скопійовано до %s"
+
+#: uistrings.rscopyfailed
+#, object-pascal-format
+msgid "The document was saved, but the copy in %s could not be made."
+msgstr "Документ збережено, але не вдалося створити копію в %s."
+
+#: uistrings.rssavednotcopied
+#, object-pascal-format
+msgid "Saved, but not copied: %s"
+msgstr "Збережено, але не скопійовано: %s"
+
+#: uistrings.rsexportedpdf
+#, object-pascal-format
+msgid "Exported %d page(s) to %s"
+msgstr "Експортовано сторінок: %d до %s"
+
+#: uistrings.rspdffailed
+#, object-pascal-format
+msgid "The PDF could not be written: %s"
+msgstr "Не вдалося записати PDF: %s"
+
+#: uistrings.rsexportedto
+#, object-pascal-format
+msgid "Exported to %s"
+msgstr "Експортовано до %s"
+
+#: uistrings.rsexportedtext
+#, object-pascal-format
+msgid "Exported to %s (text only: formatting, page breaks and pictures are not written)"
+msgstr "Експортовано до %s (лише текст: форматування, розриви сторінок і зображення не записуються)"
+
+#: uistrings.rsexportedwpdlost
+#, object-pascal-format
+msgid "Exported to %s (%d character(s) without a WordPerfect equivalent became \"?\")"
+msgstr "Експортовано до %s (символи без відповідника у WordPerfect, %d, замінено на \"?\")"
+
+#: uistrings.rscannotopenfiles
+msgid "OpenWP cannot open these files:"
+msgstr "OpenWP не може відкрити ці файли:"
+
+#: uistrings.rstimedbackupmade
+#, object-pascal-format
+msgid "Timed backup made at %s"
+msgstr "Автоматичну резервну копію створено о %s"
+
+#: uistrings.rstimedbackupfailed
+#, object-pascal-format
+msgid "The timed backup could not be made in %s"
+msgstr "Не вдалося створити автоматичну резервну копію в %s"
+
+#: uistrings.rstimedbackup
+msgid "Timed backup"
+msgstr "Автоматична резервна копія"
+
+#: uistrings.rsanuntitleddocument
+msgid "an untitled document"
+msgstr "документа без назви"
+
+#: uistrings.rsorphanbackup
+#, object-pascal-format
+msgid "OpenWP did not close normally last time.  A timed backup of %s was made at %s."
+msgstr "Минулого разу OpenWP завершив роботу ненормально.  Автоматичну резервну копію %s створено о %s."
+
+#: uistrings.rsorphananotheropen
+msgid "Another backup is open already.  Delete this one, or keep it for later?"
+msgstr "Інша резервна копія вже відкрита.  Видалити цю чи залишити на потім?"
+
+#: uistrings.rsorphanask
+msgid "Open it now, delete it, or keep it for later?"
+msgstr "Відкрити її зараз, видалити чи залишити на потім?"
+
+#: uistrings.rsopenit
+msgid "Open it"
+msgstr "Відкрити"
+
+#: uistrings.rsdeleteit
+msgid "Delete it"
+msgstr "Видалити"
+
+#: uistrings.rskeepforlater
+msgid "Keep it for later"
+msgstr "Залишити на потім"
+
+#: uistrings.rsdesktopshortcut
+msgid "Desktop shortcut"
+msgstr "Ярлик на стільниці"
+
+#: uistrings.rsshortcutlinux
+msgid "It puts OpenWP in your applications menu and on your desktop."
+msgstr "Додає OpenWP до меню програм і на стільницю."
+
+#: uistrings.rsshortcutwine
+msgid "OpenWP is running under Wine, so this makes a Linux shortcut (in your applications menu and on your desktop) that starts this Windows copy of OpenWP through Wine."
+msgstr "OpenWP працює під Wine, тому буде створено ярлик Linux (у меню програм і на стільниці), який запускає цю Windows-копію OpenWP через Wine."
+
+#: uistrings.rsshortcutwindows
+msgid "It puts an OpenWP shortcut on your desktop."
+msgstr "Розміщує ярлик OpenWP на стільниці."
+
+#: uistrings.rsshortcutoffer
+msgid "OpenWP has no desktop shortcut.  Create one now?"
+msgstr "OpenWP не має ярлика на стільниці.  Створити його зараз?"
+
+#: uistrings.rsshortcutnoask
+msgid "If you choose No, OpenWP will not ask again; File > Create desktop shortcut makes one at any time."
+msgstr "Якщо ви виберете Ні, OpenWP більше не питатиме; команда Файл > Створити ярлик на стільниці створить його будь-коли."
+
+#: uistrings.rsshortcutmade
+msgid "The shortcut has been made."
+msgstr "Ярлик створено."
+
+#: uistrings.rsshortcuttryagain
+msgid "You can try again from File > Create desktop shortcut."
+msgstr "Можна спробувати ще раз через Файл > Створити ярлик на стільниці."
+
+#: uistrings.rsshortcutexists
+msgid "OpenWP already has a desktop shortcut.  Make it again?"
+msgstr "OpenWP уже має ярлик на стільниці.  Створити його знову?"
+
+#: uistrings.rsmakeitagain
+msgid "Make it again"
+msgstr "Створити знову"
+
+#: uistrings.rsshortcutnohome
+msgid "Your home folder could not be found."
+msgstr "Не вдалося знайти домашню теку."
+
+#: uistrings.rsshortcutnoprogram
+msgid "The program's own location could not be found."
+msgstr "Не вдалося знайти розташування програми."
+
+#: uistrings.rsshortcutnotwritten
+msgid "The shortcut could not be written."
+msgstr "Не вдалося записати ярлик."
+
+#: uistrings.rsshortcutwritten
+msgid "Written:"
+msgstr "Записано:"
+
+#: uistrings.rsshortcutnodesktop
+msgid "The desktop folder could not be found."
+msgstr "Не вдалося знайти теку стільниці."
+
+#: uistrings.rsshortcutnotsaved
+msgid "The shortcut could not be saved on the desktop:"
+msgstr "Не вдалося зберегти ярлик на стільниці:"
+
+#: uistrings.rsshortcutnotmade
+#, object-pascal-format
+msgid "The shortcut could not be made: %s"
+msgstr "Не вдалося створити ярлик: %s"
+
+#: uistrings.rscannotcreatefolder
+msgid "cannot create the folder"
+msgstr "не вдається створити теку"
+
+#: uistrings.rsnewpagenumber
+msgid "New Page Number"
+msgstr "Новий номер сторінки"
+
+#: uistrings.rsnumberthispage
+msgid "Number this page (and count on from it):"
+msgstr "Номер цієї сторінки (далі лічба йде від нього):"
+
+#: uistrings.rswholenumber1
+msgid "Please enter a whole number of 1 or more."
+msgstr "Введіть ціле число, не менше 1."
+
+#: uistrings.rspagesetup
+msgid "Page setup"
+msgstr "Параметри сторінки"
+
+#: uistrings.rspagesetuppaper
+msgid "Paper (letter, a4, legal)"
+msgstr "Папір (letter, a4, legal)"
+
+#: uistrings.rspagesetuporientation
+msgid "Orientation (portrait, landscape)"
+msgstr "Орієнтація (portrait = книжкова, landscape = альбомна)"
+
+#: uistrings.rspagesetupleft
+msgid "Left margin (inches, or with cm or mm)"
+msgstr "Ліве поле (дюйми або з cm чи mm)"
+
+#: uistrings.rspagesetupright
+msgid "Right margin"
+msgstr "Праве поле"
+
+#: uistrings.rspagesetuptop
+msgctxt "uistrings.rspagesetuptop"
+msgid "Top margin"
+msgstr "Верхнє поле"
+
+#: uistrings.rspagesetupbottom
+msgid "Bottom margin"
+msgstr "Нижнє поле"
+
+#: uistrings.rspapermustbe
+msgid "Paper must be letter, a4 or legal."
+msgstr "Папір має бути letter, a4 або legal."
+
+#: uistrings.rsorientationmustbe
+msgid "Orientation must be portrait or landscape."
+msgstr "Орієнтація має бути portrait або landscape."
+
+#: uistrings.rsmarginsinches
+msgid "Please enter each margin in inches (1), or with a unit: 2.5cm, 25mm, 72pt."
+msgstr "Введіть кожне поле в дюймах (1) або з одиницею: 2.5cm, 25mm, 72pt."
+
+#: uistrings.rsmarginsnoroom
+msgid "The margins leave no room for text on that paper."
+msgstr "З такими полями на цьому папері не лишається місця для тексту."
+
+#: uistrings.rscolumns
+msgctxt "uistrings.rscolumns"
+msgid "Columns"
+msgstr "Колонки"
+
+#: uistrings.rscolumnsnumber
+msgid "Number of columns (1 ends columns)"
+msgstr "Кількість колонок (1 завершує колонки)"
+
+#: uistrings.rscolumnsspace
+msgid "Space between columns (inches)"
+msgstr "Проміжок між колонками (дюйми)"
+
+#: uistrings.rscolumnsbalanced
+msgid "Balanced: even lengths at the end (yes, no)"
+msgstr "Вирівняні: однакова довжина в кінці (yes = так, no = ні)"
+
+#: uistrings.rscolumnsrange
+#, object-pascal-format
+msgid "Please enter a number of columns from 1 to %d."
+msgstr "Введіть кількість колонок від 1 до %d."
+
+#: uistrings.rscolumnsspacebad
+msgid "Please enter the space between columns as a number of inches."
+msgstr "Введіть проміжок між колонками як кількість дюймів."
+
+#: uistrings.rscolumnsbalancedbad
+msgid "Please enter yes or no for balanced columns."
+msgstr "Введіть yes або no для вирівняних колонок."
+
+#: uistrings.rsdocumentinformation
+msgid "Document Information"
+msgstr "Відомості про документ"
+
+#: uistrings.rsinfowords
+msgid "Words"
+msgstr "Слова"
+
+#: uistrings.rsinfocharacters
+msgid "Characters"
+msgstr "Символи"
+
+#: uistrings.rsinfocharactersnospaces
+msgid "Characters without spaces"
+msgstr "Символи без пробілів"
+
+#: uistrings.rsinfoparagraphs
+msgid "Paragraphs"
+msgstr "Абзаци"
+
+#: uistrings.rsinfopages
+msgid "Pages"
+msgstr "Сторінки"
+
+#: uistrings.rsinfofootnotes
+msgid "Footnotes and endnotes"
+msgstr "Виноски й кінцеві виноски"
+
+#: uistrings.rsinfowordsinfootnotes
+msgid "Words in notes"
+msgstr "Слова у виносках"
+
+#: uistrings.rsinfoinselection
+msgid "In the selection:"
+msgstr "У виділеному:"
+
+#: uistrings.rsinfolegalfiling
+msgid "Marked as a legal filing: Make It Fit is off."
+msgstr "Позначено як судовий документ: Умістити вимкнено."
+
+#: uistrings.rsfindreplace
+msgid "Find and replace"
+msgstr "Знайти і замінити"
+
+#: uistrings.rsfindfind
+msgid "Find:"
+msgstr "Знайти:"
+
+#: uistrings.rsfindreplacewith
+msgid "Replace with:"
+msgstr "Замінити на:"
+
+#: uistrings.rsfindmatchcase
+msgid "Match &case"
+msgstr "З урахуванням &регістру"
+
+#: uistrings.rsfindwholeword
+msgid "&Whole word"
+msgstr "Ціле &слово"
+
+#: uistrings.rsfindnext
+msgctxt "uistrings.rsfindnext"
+msgid "Find &next"
+msgstr "Знайти &наступне"
+
+#: uistrings.rsfindprevious
+msgid "Find &previous"
+msgstr "Знайти &попереднє"
+
+#: uistrings.rsfindreplacebtn
+msgid "&Replace"
+msgstr "&Замінити"
+
+#: uistrings.rsfindreplaceall
+msgid "Replace &all"
+msgstr "Замінити &все"
+
+#: uistrings.rsnotfound
+msgid "Not found"
+msgstr "Не знайдено"
+
+#: uistrings.rsreplaced
+msgid "Replaced"
+msgstr "Замінено"
+
+#: uistrings.rsnreplaced
+#, object-pascal-format
+msgid "%d replaced"
+msgstr "Замінено: %d"
+
+#: uistrings.rsspelling
+msgctxt "uistrings.rsspelling"
+msgid "Spelling"
+msgstr "Правопис"
+
+#: uistrings.rsnodictionaries
+msgid "No spelling dictionaries were found.  Put a pair of Hunspell files (such as en_US.aff and en_US.dic) in a folder called \"dict\" next to the program."
+msgstr "Не знайдено жодного словника правопису.  Покладіть пару файлів Hunspell (наприклад, en_US.aff і en_US.dic) у теку з назвою \"dict\" поруч із програмою."
+
+#: uistrings.rsnodictionariesunix
+msgid "No spelling dictionaries were found.  Put a pair of Hunspell files (such as en_US.aff and en_US.dic) in a folder called \"dict\" next to the program, or install a hunspell dictionary package (such as hunspell-en-us)."
+msgstr "Не знайдено жодного словника правопису.  Покладіть пару файлів Hunspell (наприклад, en_US.aff і en_US.dic) у теку з назвою \"dict\" поруч із програмою або встановіть пакунок словника hunspell (наприклад, hunspell-uk)."
+
+#: uistrings.rsdictionarynotloaded
+msgid "The dictionary could not be loaded."
+msgstr "Не вдалося завантажити словник."
+
+#: uistrings.rspersonalnotread
+#, object-pascal-format
+msgid "The personal dictionary could not be read: %s"
+msgstr "Не вдалося прочитати особистий словник: %s"
+
+#: uistrings.rspersonalnotsaved
+#, object-pascal-format
+msgid "The word could not be saved in the personal dictionary: %s"
+msgstr "Не вдалося зберегти слово в особистому словнику: %s"
+
+#: uistrings.rsonewordchecked
+msgid "1 word checked"
+msgstr "перевірено 1 слово"
+
+#: uistrings.rswordschecked
+#, object-pascal-format
+msgid "%d words checked"
+msgstr "перевірено слів: %d"
+
+#: uistrings.rsonechanged
+msgid ", 1 changed"
+msgstr ", змінено 1"
+
+#: uistrings.rsnchangedsuffix
+#, object-pascal-format
+msgid ", %d changed"
+msgstr ", змінено: %d"
+
+#: uistrings.rsnchanged
+#, object-pascal-format
+msgid "%d changed"
+msgstr "змінено: %d"
+
+#: uistrings.rsspellingcomplete
+#, object-pascal-format
+msgid "Spelling check complete: %s."
+msgstr "Перевірку правопису завершено: %s."
+
+#: uistrings.rsselectionchecked
+#, object-pascal-format
+msgid "Selection checked: %s."
+msgstr "Виділене перевірено: %s."
+
+#: uistrings.rsspellchange
+msgid "&Change"
+msgstr "&Змінити"
+
+#: uistrings.rsspellchangeall
+msgid "Change a&ll"
+msgstr "Змінити &всі"
+
+#: uistrings.rsspellskip
+msgid "&Skip"
+msgstr "&Пропустити"
+
+#: uistrings.rsspellskipall
+msgid "Skip all"
+msgstr "Пропустити всі"
+
+#: uistrings.rsspelladd
+msgid "&Add to dictionary"
+msgstr "&Додати до словника"
+
+#: uistrings.rsnotindictionary
+msgid "Not in dictionary:"
+msgstr "Немає у словнику:"
+
+#: uistrings.rsspellin
+#, object-pascal-format
+msgid "In %s:"
+msgstr "У: %s:"
+
+#: uistrings.rschangeto
+msgid "Change &to:"
+msgstr "Змінити &на:"
+
+#: uistrings.rssuggestions
+msgid "Suggestio&ns:"
+msgstr "Пр&опозиції:"
+
+#: uistrings.rsdictionary
+msgid "&Dictionary:"
+msgstr "&Словник:"
+
+#: uistrings.rsskipcapitals
+msgid "Skip words in CA&PITALS"
+msgstr "Пропускати слова ВЕЛИКИМИ &ЛІТЕРАМИ"
+
+#: uistrings.rscannotprint
+msgid "Cannot print"
+msgstr "Не вдається надрукувати"
+
+#: uistrings.rsprinttofile
+msgid "Print to File"
+msgstr "Друк у файл"
+
+#: uistrings.rsprint
+msgid "Print"
+msgstr "Друк"
+
+#: uistrings.rsprinttofileitem
+msgid "Print to file (PDF or PostScript)..."
+msgstr "Друк у файл (PDF або PostScript)..."
+
+#: uistrings.rsprinter
+msgid "Printer:"
+msgstr "Принтер:"
+
+#: uistrings.rssystemdefault
+msgid "System default"
+msgstr "Типовий системний"
+
+#: uistrings.rsnoprinters
+msgid "No printers were found.  Choose Print to file, or the system default (if there is no print command the PDF opens in your viewer)."
+msgstr "Принтерів не знайдено.  Виберіть Друк у файл або типовий системний принтер (якщо команди друку немає, PDF відкриється в переглядачі)."
+
+#: uistrings.rscopies
+msgid "Copies:"
+msgstr "Копії:"
+
+#: uistrings.rscannotprintthrough
+#, object-pascal-format
+msgid "OpenWP cannot print through \"%s\"; choose a printer or Print to File."
+msgstr "OpenWP не може друкувати через \"%s\"; виберіть принтер або Друк у файл."
+
+#: uistrings.rsfont
+msgctxt "uistrings.rsfont"
+msgid "Font"
+msgstr "Шрифт"
+
+#: uistrings.rsfonttype
+msgid "Font (type to jump to a name):"
+msgstr "Шрифт (вводьте, щоб перейти до назви):"
+
+#: uistrings.rsfontsize
+#, object-pascal-format
+msgid "Size (e.g. 10.25pt, 150%):"
+msgstr "Розмір (напр. 10.25pt, 150%):"
+
+#: uistrings.rsfontpreview
+msgid "AaBbYyZz  0123456789"
+msgstr "АаБбҐґЄєЇїЯя AaBb 0123456789"
+
+#: uistrings.rsnotasizelong
+#, object-pascal-format
+msgid "That is not a size. Use a number of points (14pt) or a percentage (150%)."
+msgstr "Це не розмір. Використайте кількість пунктів (14pt) або відсоток (150%)."
+
+#: uistrings.rsmakeitfit
+msgctxt "uistrings.rsmakeitfit"
+msgid "Make It Fit"
+msgstr "Умістити"
+
+#: uistrings.rscannotfit
+msgid "Cannot make the document fit"
+msgstr "Не вдається умістити документ"
+
+#: uistrings.rslanguage
+msgctxt "uistrings.rslanguage"
+msgid "Language"
+msgstr "Мова"
+
+#: uistrings.rslanguagetagexample
+msgid "Language tag, for example en-US or he-IL:"
+msgstr "Код мови, наприклад uk-UA або en-US:"
+
+#: uistrings.rsredundantremoved
+#, object-pascal-format
+msgid "%d redundant code(s) removed."
+msgstr "Вилучено зайвих кодів: %d."
+
+#: uistrings.rsstartnumberingat
+msgid "Start numbering at"
+msgstr "Почати нумерацію з"
+
+#: uistrings.rsstartnumberingprompt
+msgid ""
+"Number for this paragraph's item (the items after it count on from there;\n"
+"0 removes a restart):"
+msgstr ""
+"Номер пункту цього абзацу (наступні пункти лічаться від нього;\n"
+"0 скасовує новий початок):"
+
+#: uistrings.rswholenumber0
+msgid "Please enter a whole number, 0 or more."
+msgstr "Введіть ціле число, 0 або більше."
+
+#: uistrings.rsoutlinestyle
+msgctxt "uistrings.rsoutlinestyle"
+msgid "Outline style"
+msgstr "Стиль структури"
+
+#: uistrings.rsoutlinestyleask
+msgid "How should the numbered items of this list or outline be numbered?"
+msgstr "Як нумерувати пункти цього списку чи структури?"
+
+#: uistrings.rsoutlineparagraph
+msgctxt "uistrings.rsoutlineparagraph"
+msgid "Paragraph"
+msgstr "Абзац"
+
+#: uistrings.rsoutlineoutline
+msgid "Outline"
+msgstr "Структура"
+
+#: uistrings.rsoutlinelegal
+msgid "Legal"
+msgstr "Юридичний"
+
+#: uistrings.rsoutlineparagraphsample
+msgid "Paragraph:  1.  a.  i.  (1)  (a)  (i)  1)  a)  i)"
+msgstr "Абзац:  1.  a.  i.  (1)  (a)  (i)  1)  a)  i)"
+
+#: uistrings.rsoutlineoutlinesample
+msgid "Outline:  I.  A.  1.  a.  (1)  (a)  i)  a)  1)"
+msgstr "Структура:  I.  A.  1.  a.  (1)  (a)  i)  a)  1)"
+
+#: uistrings.rsoutlinelegalsample
+msgid "Legal:  1   1.1   1.1.1   1.1.1.1 ..."
+msgstr "Юридичний:  1   1.1   1.1.1   1.1.1.1 ..."
+
+#: uistrings.rsnotinnumberedlist
+msgid "Put the cursor in a numbered list or outline first (Lists > Numbered list starts one)."
+msgstr "Спершу поставте курсор у нумерований список чи структуру (Списки > Нумерований список починає новий)."
+
+#: uistrings.rscannotsetindent
+msgid "Cannot set the indent"
+msgstr "Не вдається встановити відступ"
+
+#: uistrings.rsparagraph
+msgctxt "uistrings.rsparagraph"
+msgid "Paragraph"
+msgstr "Абзац"
+
+#: uistrings.rsparaleft
+msgid "Left indent (points)"
+msgstr "Відступ ліворуч (пункти)"
+
+#: uistrings.rspararight
+msgid "Right indent (points)"
+msgstr "Відступ праворуч (пункти)"
+
+#: uistrings.rsparafirst
+msgid "First line indent (points, may be negative)"
+msgstr "Відступ першого рядка (пункти, може бути від'ємним)"
+
+#: uistrings.rsparabefore
+msgid "Space before (points)"
+msgstr "Інтервал перед (пункти)"
+
+#: uistrings.rsparaafter
+msgid "Space after (points)"
+msgstr "Інтервал після (пункти)"
+
+#: uistrings.rsparalinespacing
+msgid "Line spacing (1 = single)"
+msgstr "Міжрядковий інтервал (1 = одинарний)"
+
+#: uistrings.rsparabad
+msgid "Please enter numbers (with a dot for decimals); indents and spacing cannot be negative and line spacing must be above zero."
+msgstr "Введіть числа (з крапкою для десяткових); відступи й інтервали не можуть бути від'ємними, а міжрядковий інтервал має бути більшим за нуль."
+
+#: uistrings.rstabset
+msgid "Tab Set"
+msgstr "Табуляція"
+
+#: uistrings.rschangetabset
+msgid "Change Tab Set"
+msgstr "Змінити табуляцію"
+
+#: uistrings.rstabsethelp
+msgid ""
+"Tab stops in decimal inches from the left margin, e.g.  0.5  1.5C  3R.  4.5D\n"
+"Types: L left (default), C centre, R right, D decimal;  a final . adds a dot leader.\n"
+"Add  every 0.5  for stops that repeat after the last one.  \"default\" clears the set."
+msgstr ""
+"Позиції табуляції в десяткових дюймах від лівого поля, напр.  0.5  1.5C  3R.  4.5D\n"
+"Типи: L ліворуч (типово), C по центру, R праворуч, D десяткова;  крапка в кінці додає заповнювач з крапок.\n"
+"Додайте  every 0.5  для позицій, що повторюються після останньої.  \"default\" очищає набір."
+
+#: uistrings.rstabsetbadinput
+msgid "Please enter positions in inches, each optionally followed by L, C, R or D and a dot for a leader, for example:  0.5 1.5C 3R. every 0.5"
+msgstr "Введіть позиції в дюймах, кожну за потреби з L, C, R чи D і крапкою для заповнювача, наприклад:  0.5 1.5C 3R. every 0.5"
+
+#: uistrings.rsundofont
+msgctxt "uistrings.rsundofont"
+msgid "Font"
+msgstr "Шрифт"
+
+#: uistrings.rsundolabelform
+msgid "Label or envelope form"
+msgstr "Макет етикетки чи конверта"
+
+#: uistrings.rsundopostnet
+msgctxt "uistrings.rsundopostnet"
+msgid "Insert PostNet barcode"
+msgstr "Вставити штрихкод PostNet"
+
+#: uistrings.rsundoparagraphformat
+msgctxt "uistrings.rsundoparagraphformat"
+msgid "Paragraph format"
+msgstr "Формат абзацу"
+
+#: uistrings.rscustomlabelsheet
+msgid "Custom label sheet (inches)"
+msgstr "Власний аркуш етикеток (дюйми)"
+
+#: uistrings.rssheetwidth
+msgid "Sheet width"
+msgstr "Ширина аркуша"
+
+#: uistrings.rssheetheight
+msgid "Sheet height"
+msgstr "Висота аркуша"
+
+#: uistrings.rslabelwidth
+msgid "Label width"
+msgstr "Ширина етикетки"
+
+#: uistrings.rslabelheight
+msgid "Label height"
+msgstr "Висота етикетки"
+
+#: uistrings.rslabelsacross
+msgid "Labels across"
+msgstr "Етикеток по горизонталі"
+
+#: uistrings.rslabelsdown
+msgid "Labels down"
+msgstr "Етикеток по вертикалі"
+
+#: uistrings.rslabelleftmargin
+msgid "Left margin (sheet edge to first label)"
+msgstr "Ліве поле (від краю аркуша до першої етикетки)"
+
+#: uistrings.rslabeltopmargin
+msgctxt "uistrings.rslabeltopmargin"
+msgid "Top margin"
+msgstr "Верхнє поле"
+
+#: uistrings.rslabelhpitch
+msgid "Horizontal pitch (left edge to next left edge)"
+msgstr "Горизонтальний крок (від лівого краю до наступного лівого краю)"
+
+#: uistrings.rslabelvpitch
+msgid "Vertical pitch (top edge to next top edge)"
+msgstr "Вертикальний крок (від верхнього краю до наступного верхнього краю)"
+
+#: uistrings.rslabelinside
+msgid "Space kept free inside every label"
+msgstr "Вільне місце всередині кожної етикетки"
+
+#: uistrings.rslabelsbadnumbers
+msgid "Please enter numbers (with a dot for decimals); none may be negative."
+msgstr "Введіть числа (з крапкою для десяткових); жодне не може бути від'ємним."
+
+#: uistrings.rslabelsbadcounts
+msgid "Labels across and down must be whole numbers of at least 1."
+msgstr "Кількість етикеток по горизонталі й вертикалі має бути цілим числом, не меншим за 1."
+
+#: uistrings.rscustomlabels
+#, object-pascal-format
+msgid "Custom labels %s\" x %s\""
+msgstr "Власні етикетки %s\" x %s\""
+
+#: uistrings.rslabelsdonotfit
+msgid "Those measurements do not fit on the sheet."
+msgstr "Ці розміри не вміщуються на аркуші."
+
+#: uistrings.rscannotinsert
+#, object-pascal-format
+msgid "Cannot insert %s"
+msgstr "Не вдається вставити %s"
+
+#: uistrings.rsinsertpostnet
+msgctxt "uistrings.rsinsertpostnet"
+msgid "Insert PostNet barcode"
+msgstr "Вставити штрихкод PostNet"
+
+#: uistrings.rspostnetdigits
+msgid "ZIP, ZIP+4 or ZIP+4 and delivery point (5, 9 or 11 digits):"
+msgstr "ZIP, ZIP+4 або ZIP+4 і точка доставки (5, 9 або 11 цифр):"
+
+#: uistrings.rspostnetbad
+msgid "Enter 5, 9 or 11 digits, for example 90210 or 90210-1234."
+msgstr "Введіть 5, 9 або 11 цифр, наприклад 90210 або 90210-1234."
+
+#: uistrings.rscannotinsertbarcode
+msgid "Cannot insert the barcode"
+msgstr "Не вдається вставити штрихкод"
+
+#: uistrings.rscaretaftergraphic
+msgid "Put the caret just after a graphic first."
+msgstr "Спершу поставте курсор одразу після зображення."
+
+#: uistrings.rscaretincell
+msgid "Put the caret in a table cell first."
+msgstr "Спершу поставте курсор у клітинку таблиці."
+
+#: uistrings.rstableintable
+msgid "The caret is in a table already; a table cannot go inside another."
+msgstr "Курсор уже в таблиці; таблиця не може бути всередині іншої."
+
+#: uistrings.rsdeletetable
+msgctxt "uistrings.rsdeletetable"
+msgid "Delete table"
+msgstr "Видалити таблицю"
+
+#: uistrings.rsdeletetableask
+msgid "Delete the whole table and its text?"
+msgstr "Видалити всю таблицю разом із текстом?"
+
+#: uistrings.rssideshelp
+msgid "\"all\", \"none\", or the sides as letters: L left, T top, R right, B bottom"
+msgstr "\"all\" (усі), \"none\" (жодної) або сторони літерами: L ліва, T верхня, R права, B нижня"
+
+#: uistrings.rscreatetable
+msgctxt "uistrings.rscreatetable"
+msgid "Create table"
+msgstr "Створити таблицю"
+
+#: uistrings.rstablecolumns
+#, object-pascal-format
+msgid "Columns (1 to %d)"
+msgstr "Стовпці (від 1 до %d)"
+
+#: uistrings.rstablerows
+msgid "Rows"
+msgstr "Рядки"
+
+#: uistrings.rstablelines
+#, object-pascal-format
+msgid "Lines around every cell: %s"
+msgstr "Лінії навколо кожної клітинки: %s"
+
+#: uistrings.rstablerowsrange
+msgid "Please enter a number of rows from 1 to 1000."
+msgstr "Введіть кількість рядків від 1 до 1000."
+
+#: uistrings.rstablelinesbad
+#, object-pascal-format
+msgid "Please enter the lines as %s."
+msgstr "Введіть лінії як %s."
+
+#: uistrings.rstable
+msgctxt "uistrings.rstable"
+msgid "Table"
+msgstr "Таблиця"
+
+#: uistrings.rstablewidths
+#, object-pascal-format
+msgid "Widths of the %d columns (inches, separated by spaces)"
+msgstr "Ширина стовпців, %d (дюйми, через пробіл)"
+
+#: uistrings.rstablewidthscount
+#, object-pascal-format
+msgid "Please enter %d widths. To add or remove a column, use Table > Insert column or Delete column."
+msgstr "Введіть значень ширини: %d. Щоб додати чи вилучити стовпець, скористайтеся Таблиця > Вставити стовпець або Видалити стовпець."
+
+#: uistrings.rstablewidthbad
+msgid "Please enter each width as a number of inches, such as 1.5."
+msgstr "Введіть кожну ширину як кількість дюймів, наприклад 1.5."
+
+#: uistrings.rscelllines
+msgctxt "uistrings.rscelllines"
+msgid "Cell lines"
+msgstr "Лінії клітинки"
+
+#: uistrings.rscelllinesprompt
+#, object-pascal-format
+msgid "Lines of this cell: \"table\" (as the table says), %s"
+msgstr "Лінії цієї клітинки: \"table\" (як у таблиці), %s"
+
+#: uistrings.rscelllinesbad
+#, object-pascal-format
+msgid "Please enter \"table\" or %s."
+msgstr "Введіть \"table\" або %s."
+
+#: uistrings.rsunknownwidgetset
+msgid "unknown widgetset"
+msgstr "невідомий widgetset"
+
+#: uistrings.rslicensetitle
+#, object-pascal-format
+msgid "%s License"
+msgstr "Ліцензія %s"
+
+#: uistrings.rsprivacytitle
+#, object-pascal-format
+msgid "%s Privacy Policy"
+msgstr "Політика конфіденційності %s"
+
+#: uistrings.rssettingsfile
+msgid "Settings file"
+msgstr "Файл параметрів"
+
+#: uistrings.rssettingsnotcreated
+msgid "The settings file could not be created:"
+msgstr "Не вдалося створити файл параметрів:"
+
+#: uistrings.rsfoldernotopened
+msgid "The folder could not be opened:"
+msgstr "Не вдалося відкрити теку:"
+
+#: uistrings.rssettingsnotsaved
+msgid "The settings file could not be saved:"
+msgstr "Не вдалося зберегти файл параметрів:"
+
+#: uistrings.rssettingssaveask
+msgid "Save the changes to the settings file?"
+msgstr "Зберегти зміни у файлі параметрів?"
+
+#: uistrings.rssettingscaption
+#, object-pascal-format
+msgid "Settings file - %s"
+msgstr "Файл параметрів - %s"
+
+#: uistrings.rssettingschanged
+#, object-pascal-format
+msgid "Changed - %s"
+msgstr "Змінено - %s"
+
+#: uistrings.rssettingssave
+msgctxt "uistrings.rssettingssave"
+msgid "&Save"
+msgstr "&Зберегти"
+
+#: uistrings.rssettingsnote
+msgid "This is the file where OpenWP remembers its settings.  Changes take effect when you press Save (Ctrl+S).  The window's size and place, the zoom and the view are written again when OpenWP closes."
+msgstr "Це файл, у якому OpenWP запам'ятовує свої параметри.  Зміни набувають чинності, коли ви натискаєте Зберегти (Ctrl+S).  Розмір і положення вікна, масштаб і вигляд записуються знову, коли OpenWP закривається."
+
+#: uistrings.rsabouttitle
+#, object-pascal-format
+msgid "About %s"
+msgstr "Про %s"
+
+#: uistrings.rsaboutinspired
+msgid "Inspired by WordPerfect: the formatting instructions are part of the document, and Reveal Codes shows them."
+msgstr "Натхненний WordPerfect: вказівки форматування є частиною документа, і Показати коди їх показує."
+
+#: uistrings.rsaboutbuilt
+#, object-pascal-format
+msgid "Built with Free Pascal %s for %s and the Lazarus LCL (%s)."
+msgstr "Зібрано за допомогою Free Pascal %s для %s і Lazarus LCL (%s)."
+
+#: uistrings.rsaboutmemory
+#, object-pascal-format
+msgid "Total allocated memory: %s (heap obtained from the system: %s)"
+msgstr "Усього виділено пам'яті: %s (купа, отримана від системи: %s)"
+
+#: uistrings.rsheadera
+msgctxt "uistrings.rsheadera"
+msgid "Header A"
+msgstr "Верхній колонтитул A"
+
+#: uistrings.rsheaderb
+msgctxt "uistrings.rsheaderb"
+msgid "Header B"
+msgstr "Верхній колонтитул B"
+
+#: uistrings.rsfootera
+msgctxt "uistrings.rsfootera"
+msgid "Footer A"
+msgstr "Нижній колонтитул A"
+
+#: uistrings.rsfooterb
+msgctxt "uistrings.rsfooterb"
+msgid "Footer B"
+msgstr "Нижній колонтитул B"
+
+#: uistrings.rshfdiscontinued
+#, object-pascal-format
+msgid "%s is discontinued here; delete the code to print it again."
+msgstr "%s тут припинено; видаліть код, щоб друкувати знову."
+
+#: uistrings.rsfootnote
+msgid "Footnote"
+msgstr "Виноска"
+
+#: uistrings.rsendnote
+msgid "Endnote"
+msgstr "Кінцева виноска"
+
+#: uistrings.rsendnoterestart
+msgid "The endnotes so far will be printed here.  Number the endnotes after this point from i again?"
+msgstr "Кінцеві виноски, що були досі, буде надруковано тут.  Нумерувати кінцеві виноски після цього місця знову від i?"
+
+#: uistrings.rsheaderfooter
+msgid "Header/Footer"
+msgstr "Колонтитул"
+
+#: uistrings.rswhichheaderfooter
+msgid "Which header or footer:"
+msgstr "Який колонтитул:"
+
+#: uistrings.rshfalready
+#, object-pascal-format
+msgid "%s is already in the document.  Edit it, start a new one at the cursor, or stop printing it from the cursor on?"
+msgstr "%s уже є в документі.  Редагувати його, почати новий біля курсора чи припинити друкувати його від курсора?"
+
+#: uistrings.rshfedit
+msgid "Edit"
+msgstr "Редагувати"
+
+#: uistrings.rshfnewhere
+msgid "New here"
+msgstr "Новий тут"
+
+#: uistrings.rshfdiscontinuehere
+msgid "Discontinue here"
+msgstr "Припинити тут"
+
+#: uistrings.rshfcreateask
+#, object-pascal-format
+msgid "Create %s at the cursor?  It prints from this page on, or from the next page when text comes before it on this page."
+msgstr "Створити %s біля курсора?  Він друкується з цієї сторінки або з наступної, якщо на цій сторінці перед ним є текст."
+
+#: uistrings.rshfcreate
+msgid "Create"
+msgstr "Створити"
+
+#: uistrings.rsnofootnotehere
+msgid "There is no footnote or endnote in this paragraph."
+msgstr "У цьому абзаці немає виноски чи кінцевої виноски."
+
+#: uistrings.rschangecode
+msgctxt "uistrings.rschangecode"
+msgid "Change code"
+msgstr "Змінити код"
+
+#: uistrings.rsonoff
+#, object-pascal-format
+msgid "%s (on or off):"
+msgstr "%s (on або off):"
+
+#: uistrings.rsenteronoff
+msgid "Please enter \"on\" or \"off\"."
+msgstr "Введіть \"on\" або \"off\"."
+
+#: uistrings.rsfontfamily
+msgid "Font family:"
+msgstr "Гарнітура:"
+
+#: uistrings.rssizeshort
+#, object-pascal-format
+msgid "Size (14pt or 150%):"
+msgstr "Розмір (14pt або 150%):"
+
+#: uistrings.rsnotasize
+msgid "That is not a size."
+msgstr "Це не розмір."
+
+#: uistrings.rsalignmentprompt
+msgid "Alignment (start, left, center, right, justify):"
+msgstr "Вирівнювання (start, left, center, right, justify):"
+
+#: uistrings.rsalignmentbad
+msgid "Please enter start, left, center, right or justify."
+msgstr "Введіть start, left, center, right або justify."
+
+#: uistrings.rstablecodenothing
+msgid "This table code has nothing to change. Use the Table menu to add or remove rows and columns."
+msgstr "У цьому коді таблиці нічого змінювати. Рядки й стовпці додаються та вилучаються через меню Таблиця."
+
+#: uistrings.rsuseformatmenu
+msgid "Use Format > Paragraph or Page > Page setup to change this code, or delete it in the Reveal Codes pane."
+msgstr "Щоб змінити цей код, скористайтеся Формат > Абзац або Сторінка > Параметри сторінки, або видаліть його в панелі Показати коди."
+
+#: uistrings.rslanguagetag
+msgid "Language tag:"
+msgstr "Код мови:"
+
+#: uistrings.rsdirectionprompt
+msgid "Direction (ltr or rtl):"
+msgstr "Напрямок (ltr або rtl):"
+
+#: uistrings.rsdirectionbad
+msgid "Please enter \"ltr\" or \"rtl\"."
+msgstr "Введіть \"ltr\" або \"rtl\"."
+
+#: uistrings.rschangelistcode
+msgid "Change list code"
+msgstr "Змінити код списку"
+
+#: uistrings.rslistcodeprompt
+msgid ""
+"List: \"bullet 1\", \"number 2\", \"body 2\" (style and level 1 to 9),\n"
+"\"number 1 legal\" (scheme: paragraph, outline or legal),\n"
+"\"number 1 start 5\" (restart at 5) or \"none\" (end the list):"
+msgstr ""
+"Список: \"bullet 1\", \"number 2\", \"body 2\" (вид і рівень від 1 до 9),\n"
+"\"number 1 legal\" (схема: paragraph, outline або legal),\n"
+"\"number 1 start 5\" (почати знову з 5) або \"none\" (завершити список):"
+
+#: uistrings.rslistcodebad
+msgid "Please enter for example \"bullet 1\", \"number 2 outline\", \"number 1 start 5\", \"body 2\" or \"none\"."
+msgstr "Введіть, наприклад, \"bullet 1\", \"number 2 outline\", \"number 1 start 5\", \"body 2\" або \"none\"."
+
+#: uistrings.rspagenumbernothing
+msgid "A page number code has nothing to change. Delete it to remove the number."
+msgstr "У коді номера сторінки нічого змінювати. Видаліть його, щоб прибрати номер."
+
+#: uistrings.rspagebreaknothing
+msgid "A page break has nothing to change. Delete it to remove the break."
+msgstr "У розриві сторінки нічого змінювати. Видаліть його, щоб прибрати розрив."
+
+#: uistrings.rscolumnbreaknothing
+msgid "A column break has nothing to change. Delete it to remove the break."
+msgstr "У розриві колонки нічого змінювати. Видаліть його, щоб прибрати розрив."
+
+#: uistrings.rsnewercode
+msgid "This code comes from a newer version and cannot be edited here."
+msgstr "Цей код походить з новішої версії, і тут його не можна редагувати."
+
+#: uistrings.rsbackupcopyfolder
+msgid "Folder for a copy of every saved document"
+msgstr "Тека для копії кожного збереженого документа"
+
+#: uistrings.rsbackupsettings
+msgid "Backup Settings"
+msgstr "Параметри резервних копій"
+
+#: uistrings.rsbackupevery
+msgid "Timed backup every"
+msgstr "Автоматична резервна копія кожні"
+
+#: uistrings.rsbackupminutes
+#, object-pascal-format
+msgid "minutes (0 turns it off).  While the document has unsaved changes, a copy is kept in %s and offered back if OpenWP does not close normally."
+msgstr "хв (0 вимикає).  Доки документ має незбережені зміни, його копія зберігається в %s і пропонується знову, якщо OpenWP завершить роботу ненормально."
+
+#: uistrings.rsbackupversions
+msgid "Previous versions to keep"
+msgstr "Скільки попередніх версій зберігати"
+
+#: uistrings.rsbackupversionshelp
+msgid "Saving keeps the file as it was before as letter.owp.bk1, the one before that as .bk2, and so on.  Open them with File > Open."
+msgstr "Під час збереження файл у попередньому вигляді зберігається як лист.owp.bk1, той, що був перед ним, як .bk2, і так далі.  Відкривайте їх через Файл > Відкрити."
+
+#: uistrings.rsbackupalsocopy
+msgid "Also save a copy in:"
+msgstr "Також зберігати копію в:"
+
+#: uistrings.rsbackupnone
+msgctxt "uistrings.rsbackupnone"
+msgid "None"
+msgstr "Немає"
+
+#: uistrings.rsbackupcopyhelp
+msgid "Every time a document is saved, a copy with the same name goes to this folder, best on another drive (a USB stick, a network drive), with its own previous versions.  If the folder is not there when you save, the document is still saved and you are told.  Documents with the same name in different folders share one copy."
+msgstr "Щоразу, коли документ зберігається, його копія з тією самою назвою потрапляє до цієї теки, найкраще на іншому диску (флешка, мережевий диск), з власними попередніми версіями.  Якщо під час збереження теки немає, документ однаково зберігається, і вас про це повідомлять.  Документи з однаковою назвою в різних теках мають одну спільну копію."
+
+#: uistrings.rsbtnbold
+msgctxt "uistrings.rsbtnbold"
+msgid "Bold"
+msgstr "Жирний"
+
+#: uistrings.rsbtnitalic
+msgctxt "uistrings.rsbtnitalic"
+msgid "Italic"
+msgstr "Курсив"
+
+#: uistrings.rsbtnunderline
+msgctxt "uistrings.rsbtnunderline"
+msgid "Underline"
+msgstr "Підкреслений"
+
+#: uistrings.rsbtnleft
+msgctxt "uistrings.rsbtnleft"
+msgid "Left"
+msgstr "Ліворуч"
+
+#: uistrings.rsbtncentre
+msgid "Centre"
+msgstr "По центру"
+
+#: uistrings.rsbtnright
+msgctxt "uistrings.rsbtnright"
+msgid "Right"
+msgstr "Праворуч"
+
+#: uistrings.rsbtntable
+msgctxt "uistrings.rsbtntable"
+msgid "Table"
+msgstr "Таблиця"
+
+#: uistrings.rsbtnpagenumber
+msgid "Page number"
+msgstr "Номер сторінки"
+
+#: uistrings.rsprinton
+msgid "Print on:"
+msgstr "Друкувати на:"
+
+#: uistrings.rseverypage
+msgid "Every page"
+msgstr "Кожній сторінці"
+
+#: uistrings.rsoddpages
+msgid "Odd pages"
+msgstr "Непарних сторінках"
+
+#: uistrings.rsevenpages
+msgid "Even pages"
+msgstr "Парних сторінках"
+
+#: uistrings.rsdocumentsettings
+msgid "Document Settings"
+msgstr "Параметри документа"
+
+#: uistrings.rstitle
+msgid "Title:"
+msgstr "Назва:"
+
+#: uistrings.rslegalfiling
+msgid "Legal filing"
+msgstr "Судовий документ"
+
+#: uistrings.rsfootnotenumbers
+msgid "&Footnote numbers:"
+msgstr "Нумерація &виносок:"
+
+#: uistrings.rsendnotenumbers
+msgid "&Endnote numbers:"
+msgstr "Нумерація &кінцевих виносок:"
+
+#: uistrings.rslegalfilinghelp
+msgid "Turns Make It Fit off.  Some courts fix the font, the font size, the line spacing, the margins and even the word count of what is filed."
+msgstr "Вимикає Умістити.  Деякі суди визначають шрифт, його розмір, міжрядковий інтервал, поля і навіть кількість слів поданого документа."
+
+#: uistrings.rsgraphicproperties
+msgid "Graphic Properties"
+msgstr "Властивості зображення"
+
+#: uistrings.rsgraphicname
+#, object-pascal-format
+msgid "Graphic: %s"
+msgstr "Зображення: %s"
+
+#: uistrings.rsanchorparagraph
+msgid "Anchor to paragraph (in the line of text, taking room there)"
+msgstr "Прив'язати до абзацу (у рядку тексту, займаючи там місце)"
+
+#: uistrings.rsanchorpage
+msgid "Anchor to page (placed on the page; text runs over it)"
+msgstr "Прив'язати до сторінки (розміщено на сторінці; текст іде поверх)"
+
+#: uistrings.rsanchorfloat
+msgid "Float beside the text (the text wraps around it)"
+msgstr "Обтікання поруч із текстом (текст обтікає його)"
+
+#: uistrings.rsfloatside
+msgid "Side:"
+msgstr "Сторона:"
+
+#: uistrings.rshorizontalposition
+msgid "Horizontal position:"
+msgstr "Положення по горизонталі:"
+
+#: uistrings.rsposleft
+msgctxt "uistrings.rsposleft"
+msgid "Left"
+msgstr "Ліворуч"
+
+#: uistrings.rsposcenter
+msgid "Center"
+msgstr "По центру"
+
+#: uistrings.rsposright
+msgctxt "uistrings.rsposright"
+msgid "Right"
+msgstr "Праворуч"
+
+#: uistrings.rsverticalposition
+msgid "Vertical position:"
+msgstr "Положення по вертикалі:"
+
+#: uistrings.rspostop
+msgid "Top"
+msgstr "Угорі"
+
+#: uistrings.rsposmiddle
+msgid "Middle"
+msgstr "Посередині"
+
+#: uistrings.rsposbottom
+msgid "Bottom"
+msgstr "Унизу"
+
+#: uistrings.rswidth
+msgid "Width:"
+msgstr "Ширина:"
+
+#: uistrings.rsgraphicwidthhelp
+msgid "\"fit\": a paragraph picture fills the width of the text; a floating picture takes 40 percent of it; a page picture is made as large as fits inside the text area of the page (for a label, inside its margin).  Otherwise inches (1.5) or with a unit: 108pt, 3.8cm."
+msgstr "\"fit\": зображення в абзаці заповнює ширину тексту; зображення з обтіканням займає 40 відсотків її; зображення на сторінці стає таким великим, як уміщується в текстовій області сторінки (для етикетки: у межах її поля).  Інакше дюйми (1.5) або з одиницею: 108pt, 3.8cm."
+
+#: uistrings.rsnotawidth
+msgid "That is not a width.  Use \"fit\", or for example 1.5, 1.5\", 108pt or 3.8cm."
+msgstr "Це не ширина.  Використайте \"fit\" або, наприклад, 1.5, 1.5\", 108pt чи 3.8cm."
+
+#: uistrings.rsfirstlineindenttitle
+msgid "First Line Indent"
+msgstr "Відступ першого рядка"
+
+#: uistrings.rsfirstlineindent
+msgid "First line indent:"
+msgstr "Відступ першого рядка:"
+
+#: uistrings.rsfirstlineindenthelp
+msgid "inches (0.5), or with a unit: 36pt, 1.27cm, 12.7mm.  0 removes it; a negative amount hangs the first line out to the left."
+msgstr "дюйми (0.5) або з одиницею: 36pt, 1.27cm, 12.7mm.  0 вилучає його; від'ємне значення висуває перший рядок ліворуч."
+
+#: uistrings.rsindentfromhere
+msgid "Every paragraph from here on (until another indent code)"
+msgstr "Кожен абзац звідси далі (до наступного коду відступу)"
+
+#: uistrings.rsnotalength
+msgid "That is not a length.  Use for example 0.5, 0.5\", 36pt or 1.27cm."
+msgstr "Це не довжина.  Використайте, наприклад, 0.5, 0.5\", 36pt або 1.27cm."
+
+#: uistrings.rsnotbelow
+msgid "not below"
+msgstr "не менше"
+
+#: uistrings.rsfitonepage
+msgid "The document now takes 1 page."
+msgstr "Тепер документ займає 1 сторінку."
+
+#: uistrings.rsfitpages
+#, object-pascal-format
+msgid "The document now takes %d pages."
+msgstr "Тепер документ займає сторінок: %d."
+
+#: uistrings.rsfitpageswanted
+msgid "Number of pages wanted:"
+msgstr "Бажана кількість сторінок:"
+
+#: uistrings.rsfitwhat
+msgid "What may be adjusted:"
+msgstr "Що можна змінювати:"
+
+#: uistrings.rsfitfontsize
+#, object-pascal-format
+msgid "Font size (down to 70%)"
+msgstr "Розмір шрифту (до 70%)"
+
+#: uistrings.rsfitpoints
+msgid "points"
+msgstr "пунктів"
+
+#: uistrings.rsfitlinespacing
+#, object-pascal-format
+msgid "Line spacing (down to 90%)"
+msgstr "Міжрядковий інтервал (до 90%)"
+
+#: uistrings.rsfitlines
+msgid "lines"
+msgstr "рядків"
+
+#: uistrings.rsfitsides
+#, object-pascal-format
+msgid "Left and right margins (down to 60%)"
+msgstr "Ліве й праве поля (до 60%)"
+
+#: uistrings.rsfitinches
+msgid "inches"
+msgstr "дюймів"
+
+#: uistrings.rsfittopbottom
+#, object-pascal-format
+msgid "Top and bottom margins (down to 60%)"
+msgstr "Верхнє й нижнє поля (до 60%)"
+
+#: uistrings.rsfitmarginnote
+msgid "(the margin minimum is for all four margins)"
+msgstr "(мінімум полів стосується всіх чотирьох)"
+
+#: uistrings.rsfitcourt
+msgid "For a court filing, enter what the rules require, e.g. 12 points, 2 lines, 1 inch."
+msgstr "Для судового документа введіть те, чого вимагають правила, напр. 12 пунктів, 2 рядки, 1 дюйм."
+
+#: uistrings.rsfitenlarge
+msgid "Enlarge the text when the document is too short"
+msgstr "Збільшити текст, якщо документ закороткий"
+
+#: uistrings.rsfitminimumsbad
+msgid "Please enter the minimums as numbers (with a dot for decimals)."
+msgstr "Введіть мінімуми як числа (з крапкою для десяткових)."
+
+#: uistrings.rspagenumbering
+msgid "Page Numbering"
+msgstr "Нумерація сторінок"
+
+#: uistrings.rsposition
+msgid "Position:"
+msgstr "Положення:"
+
+#: uistrings.rsnumbers
+msgid "Numbers:"
+msgstr "Номери:"
+
+#: uistrings.rspagenumberinghelp
+msgid "The number is printed in the middle of the top or bottom margin.  Outside corner: on the right of odd pages and the left of even ones."
+msgstr "Номер друкується посередині верхнього чи нижнього поля.  Зовнішній кут: праворуч на непарних сторінках і ліворуч на парних."
+
+#: uistrings.rswholedocumentcode
+msgid "The whole document (a code at the very start)"
+msgstr "Увесь документ (код на самому початку)"
+
+#: uistrings.rsfromthispage
+msgid "From this page on (a code at the cursor)"
+msgstr "З цієї сторінки далі (код біля курсора)"
+
+#: uistrings.rssuppress
+msgid "Suppress"
+msgstr "Приховати"
+
+#: uistrings.rssuppresshelp
+msgid "On this page only, what you tick is not printed.  The page still counts, and the room of a header or footer goes to the text.  The code works on the page it is on when nothing comes before it there, otherwise on the next page."
+msgstr "Лише на цій сторінці позначене не друкується.  Сторінка однаково враховується, а місце колонтитула віддається тексту.  Код діє на сторінці, де він стоїть, якщо перед ним там нічого немає, інакше на наступній сторінці."
+
+#: uistrings.rssuppressheadera
+msgid "Header &A"
+msgstr "Верхній колонтитул &A"
+
+#: uistrings.rssuppressheaderb
+msgid "Header &B"
+msgstr "Верхній колонтитул &B"
+
+#: uistrings.rssuppressfootera
+msgid "&Footer A"
+msgstr "&Нижній колонтитул A"
+
+#: uistrings.rssuppressfooterb
+msgid "F&ooter B"
+msgstr "Нижній &колонтитул B"
+
+#: uistrings.rssuppresspagenumber
+msgid "&Page number"
+msgstr "Номер &сторінки"
+
+#: uistrings.rssuppressall
+msgid "Ti&ck all"
+msgstr "Позначити &все"
+
+#: uistrings.rssuppressnone
+msgid "Please tick at least one thing to suppress."
+msgstr "Позначте принаймні щось одне, що слід приховати."
+
+#: uistrings.rsbodytext
+msgctxt "uistrings.rsbodytext"
+msgid "Body text"
+msgstr "Основний текст"
+
+#: uistrings.rsstylenocode
+msgid "No style code: the document's own formatting (File > Document settings) and the codes before the paragraph."
+msgstr "Без коду стилю: власне форматування документа (Файл > Параметри документа) і коди перед абзацом."
+
+#: uistrings.rsstylesetsnothing
+msgid "Sets nothing."
+msgstr "Нічого не встановлює."
+
+#: uistrings.rsstylebuiltin
+msgid "Built in: it can be reset, not deleted."
+msgstr "Вбудований: його можна скинути, але не видалити."
+
+#: uistrings.rsstyleapply
+msgid "&Apply"
+msgstr "&Застосувати"
+
+#: uistrings.rsstylenewfrom
+msgid "&New from paragraph..."
+msgstr "&Новий з абзацу..."
+
+#: uistrings.rsstyleupdate
+msgid "&Update to match paragraph"
+msgstr "&Оновити за абзацом"
+
+#: uistrings.rsstylerename
+msgid "Rena&me..."
+msgstr "Пере&йменувати..."
+
+#: uistrings.rsstylereset
+msgid "&Reset"
+msgstr "&Скинути"
+
+#: uistrings.rsstyledelete
+msgid "&Delete"
+msgstr "&Видалити"
+
+#: uistrings.rsparagraphstyles
+msgid "Paragraph Styles"
+msgstr "Стилі абзаців"
+
+#: uistrings.rsstyleslabel
+msgid "&Styles:"
+msgstr "Ст&илі:"
+
+#: uistrings.rsstyleshelp
+msgid "To change a style, format a paragraph that has it the way you want (with the Font, Paragraph and other Format commands), then choose Update to match paragraph.  Every paragraph with that style changes.  Edit > Undo takes back any change made here."
+msgstr "Щоб змінити стиль, відформатуйте абзац із цим стилем так, як вам потрібно (командами Шрифт, Абзац та іншими з меню Формат), потім виберіть Оновити за абзацом.  Зміниться кожен абзац із цим стилем.  Редагування > Скасувати відміняє будь-яку зміну, зроблену тут."
+
+#: uistrings.rsstylename
+msgid "Style name:"
+msgstr "Назва стилю:"
+
+#: uistrings.rsstyleneedsname
+msgid "A style needs a name."
+msgstr "Стиль повинен мати назву."
+
+#: uistrings.rsstyleexists
+#, object-pascal-format
+msgid "There is already a style called \"%s\"."
+msgstr "Стиль із назвою \"%s\" уже існує."
+
+#: uistrings.rsnewstyle
+msgid "New Style"
+msgstr "Новий стиль"
+
+#: uistrings.rscursorbodytext
+msgid "The paragraph at the cursor is body text."
+msgstr "Абзац біля курсора — основний текст."
+
+#: uistrings.rscursorhasstyle
+#, object-pascal-format
+msgid "The paragraph at the cursor has the style \"%s\"."
+msgstr "Абзац біля курсора має стиль \"%s\"."
+
+#: uistrings.rsupdatestyle
+msgid "Update Style"
+msgstr "Оновити стиль"
+
+#: uistrings.rsupdatestyleask
+#, object-pascal-format
+msgid "%s  Make \"%s\" look like it, and give it that style?"
+msgstr "%s  Зробити \"%s\" таким самим і призначити абзацу цей стиль?"
+
+#: uistrings.rsrenamestyle
+msgid "Rename Style"
+msgstr "Перейменувати стиль"
+
+#: uistrings.rsdeletestyle
+msgid "Delete Style"
+msgstr "Видалити стиль"
+
+#: uistrings.rsdeletestyleask
+#, object-pascal-format
+msgid "Delete the style \"%s\"?  Its paragraphs become body text."
+msgstr "Видалити стиль \"%s\"?  Його абзаци стануть основним текстом."
+
+#: uistrings.rsscreenfontstitle
+msgid "Screen Fonts"
+msgstr "Екранні шрифти"
+
+#: uistrings.rsscreenfontreveal
+msgid "Reveal Codes"
+msgstr "Показати коди"
+
+#: uistrings.rsscreenfontstatus
+msgid "Status bar"
+msgstr "Рядок стану"
+
+#: uistrings.rsscreenfontsample
+#, object-pascal-format
+msgid "%s, %d pt"
+msgstr "%s, %d пт"
+
+#: uistrings.rsscreenfontisdefault
+msgid "(default)"
+msgstr "(типовий)"
+
+#: uistrings.rsscreenfontchange
+msgid "&Change..."
+msgstr "&Змінити..."
+
+#: uistrings.rsscreenfontbold
+msgctxt "uistrings.rsscreenfontbold"
+msgid "&Bold"
+msgstr "&Жирний"
+
+#: uistrings.rsscreenfontdefault
+msgid "&Default"
+msgstr "&Типовий"
+
+#: uistrings.rsscreenfontsnote
+msgid "The document itself grows with the zoom (View menu); menus and dialogs follow the text size set for the whole computer."
+msgstr "Сам документ збільшується разом із масштабом (меню Вигляд); меню й діалогові вікна відповідають розміру тексту, встановленому для всього комп'ютера."
+
+#: uistrings.rsuilanguagetitle
+msgid "Program Language"
+msgstr "Мова програми"
+
+#: uistrings.rsuilanguageprompt
+msgid "Language of the menus, dialogs and messages:"
+msgstr "Мова меню, діалогових вікон і повідомлень:"
+
+#: uistrings.rsuilanguageauto
+#, object-pascal-format
+msgid "Same as the computer (%s)"
+msgstr "Як у комп'ютері (%s)"
+
+#: uistrings.rsuilanguagenote
+msgid "The menus, dialogs and messages change to the new language as soon as you choose OK.  The language of your documents does not change."
+msgstr "Меню, діалогові вікна й повідомлення перейдуть на нову мову, щойно ви виберете OK.  Мова ваших документів не змінюється."
+
+#: corestrings.rsundodelete
+msgid "Delete"
+msgstr "Видалення"
+
+#: corestrings.rsundoreplaceall
+msgid "Replace all"
+msgstr "Замінити все"
+
+#: corestrings.rsundotyping
+msgid "Typing"
+msgstr "Введення"
+
+#: corestrings.rsdocumentreadonly
+msgid "The document is read-only."
+msgstr "Документ доступний лише для читання."
+
+#: corestrings.rsundonewparagraph
+msgid "New paragraph"
+msgstr "Новий абзац"
+
+#: corestrings.rsundodocumentsettings
+msgid "Document settings"
+msgstr "Параметри документа"
+
+#: corestrings.rsundodocumentdefaults
+msgid "Document defaults"
+msgstr "Типові параметри документа"
+
+#: corestrings.rsundochangecode
+msgctxt "corestrings.rsundochangecode"
+msgid "Change code"
+msgstr "Зміна коду"
+
+#: corestrings.rsundoinsertcode
+msgid "Insert code"
+msgstr "Вставлення коду"
+
+#: corestrings.rsundopagenumbering
+msgid "Page numbering"
+msgstr "Нумерація сторінок"
+
+#: corestrings.rsundoinsertgraphic
+msgid "Insert graphic"
+msgstr "Вставлення зображення"
+
+#: corestrings.rsundoinsertfootnote
+msgid "Insert footnote"
+msgstr "Вставлення виноски"
+
+#: corestrings.rsundoinsertendnote
+msgid "Insert endnote"
+msgstr "Вставлення кінцевої виноски"
+
+#: corestrings.rsundoinsertpagenumber
+msgid "Insert page number"
+msgstr "Вставлення номера сторінки"
+
+#: corestrings.rsundopagebreak
+msgid "Page break"
+msgstr "Розрив сторінки"
+
+#: corestrings.rsundofilllabels
+msgid "Fill labels"
+msgstr "Заповнення етикеток"
+
+#: corestrings.rsundocolumnbreak
+msgid "Column break"
+msgstr "Розрив колонки"
+
+#: corestrings.rsundoformatting
+msgid "Formatting"
+msgstr "Форматування"
+
+#: corestrings.rsundonormalize
+msgid "Normalize"
+msgstr "Нормалізація"
+
+#: corestrings.rsundoparagraphformat
+msgctxt "corestrings.rsundoparagraphformat"
+msgid "Paragraph format"
+msgstr "Формат абзацу"
+
+#: corestrings.rsundofirstlineindent
+msgid "First line indent"
+msgstr "Відступ першого рядка"
+
+#: corestrings.rsundoparagraphstyle
+msgid "Paragraph style"
+msgstr "Стиль абзацу"
+
+#: corestrings.rsundonewstyle
+msgid "New style"
+msgstr "Новий стиль"
+
+#: corestrings.rsundoupdatestyle
+msgid "Update style"
+msgstr "Оновлення стилю"
+
+#: corestrings.rsundorenamestyle
+msgid "Rename style"
+msgstr "Перейменування стилю"
+
+#: corestrings.rsundoresetstyle
+msgid "Reset style"
+msgstr "Скидання стилю"
+
+#: corestrings.rsundodeletestyle
+msgid "Delete style"
+msgstr "Видалення стилю"
+
+#: corestrings.rsundobulletedlist
+msgid "Bulleted list"
+msgstr "Маркований список"
+
+#: corestrings.rsundobodytext
+msgctxt "corestrings.rsundobodytext"
+msgid "Body text"
+msgstr "Основний текст"
+
+#: corestrings.rsundonumberedlist
+msgid "Numbered list"
+msgstr "Нумерований список"
+
+#: corestrings.rsundolistlevel
+msgid "List level"
+msgstr "Рівень списку"
+
+#: corestrings.rsundolistnumbering
+msgid "List numbering"
+msgstr "Нумерація списку"
+
+#: corestrings.rsundooutlinestyle
+msgctxt "corestrings.rsundooutlinestyle"
+msgid "Outline style"
+msgstr "Стиль структури"
+
+#: corestrings.rsundocreatetable
+msgctxt "corestrings.rsundocreatetable"
+msgid "Create table"
+msgstr "Створення таблиці"
+
+#: corestrings.rsundoinsertrow
+msgid "Insert row"
+msgstr "Вставлення рядка"
+
+#: corestrings.rsundodeleterow
+msgid "Delete row"
+msgstr "Видалення рядка"
+
+#: corestrings.rsundodeletetable
+msgctxt "corestrings.rsundodeletetable"
+msgid "Delete table"
+msgstr "Видалення таблиці"
+
+#: corestrings.rsundoinsertcolumn
+msgid "Insert column"
+msgstr "Вставлення стовпця"
+
+#: corestrings.rsundodeletecolumn
+msgid "Delete column"
+msgstr "Видалення стовпця"
+
+#: corestrings.rsundocelllines
+msgctxt "corestrings.rsundocelllines"
+msgid "Cell lines"
+msgstr "Лінії клітинки"
+
+#: corestrings.rsundojoincells
+msgid "Join cells"
+msgstr "Об'єднання клітинок"
+
+#: corestrings.rsundosplitcell
+msgid "Split cell"
+msgstr "Розділення клітинки"
+
+#: corestrings.rsundopaste
+msgid "Paste"
+msgstr "Вставлення"
+
+#: corestrings.rsundospelling
+msgctxt "corestrings.rsundospelling"
+msgid "Spelling"
+msgstr "Правопис"
+
+#: corestrings.rsundospellingchangeall
+msgid "Spelling: change all"
+msgstr "Правопис: змінити всі"
+
+#: corestrings.rsundomakeitfit
+msgctxt "corestrings.rsundomakeitfit"
+msgid "Make It Fit"
+msgstr "Умістити"
+
+#: corestrings.rserrthepackagehasnoparts
+#, object-pascal-format
+msgid "The package has no part \"%s\""
+msgstr "Пакунок не має частини \"%s\""
+
+#: corestrings.rserrthepackagehasnomanifestxml
+msgid "The package has no manifest.xml"
+msgstr "Пакунок не має manifest.xml"
+
+#: corestrings.rserrmanifestxmlhasthewrongroot
+msgid "manifest.xml has the wrong root element"
+msgstr "manifest.xml має неправильний кореневий елемент"
+
+#: corestrings.rserrmanifestxmlhasnovalidformat
+msgid "manifest.xml has no valid format version"
+msgstr "manifest.xml не має правильної версії формату"
+
+#: corestrings.rserrthepackageismissings
+#, object-pascal-format
+msgid "The package is missing \"%s\""
+msgstr "У пакунку бракує \"%s\""
+
+#: corestrings.rserrfilenotfounds
+#, object-pascal-format
+msgid "File not found: %s"
+msgstr "Файл не знайдено: %s"
+
+#: corestrings.rserrcannotwritestothedisk
+#, object-pascal-format
+msgid "Cannot write %s to the disk"
+msgstr "Не вдається записати %s на диск"
+
+#: corestrings.rserrcannotkeepthepreviousversionof
+#, object-pascal-format
+msgid "Cannot keep the previous version of %s"
+msgstr "Не вдається зберегти попередню версію %s"
+
+#: corestrings.rserrcannotwrites
+#, object-pascal-format
+msgid "Cannot write %s"
+msgstr "Не вдається записати %s"
+
+#: corestrings.rserrcannotreplaces
+#, object-pascal-format
+msgid "Cannot replace %s"
+msgstr "Не вдається замінити %s"
+
+#: corestrings.rserrthefoldersisnotavailable
+#, object-pascal-format
+msgid "The folder %s is not available (is the drive connected?)"
+msgstr "Тека %s недоступна (чи підключено диск?)"
+
+#: corestrings.rserrthereisnothingtoprint
+msgid "There is nothing to print."
+msgstr "Немає чого друкувати."
+
+#: corestrings.rserrnooutputfilewaschosen
+msgid "No output file was chosen."
+msgstr "Вихідний файл не вибрано."
+
+#: corestrings.rserrnoprintcommandlpandno
+msgid "No print command (lp) and no PDF viewer were found."
+msgstr "Не знайдено ні команди друку (lp), ні переглядача PDF."
+
+#: corestrings.rserrwindowshasnoprogramtoprint
+msgid "Windows has no program to print or open PDF files."
+msgstr "У Windows немає програми для друку чи відкриття файлів PDF."
+
+#: corestrings.rserrindentscannotbenegative
+msgid "Indents cannot be negative"
+msgstr "Відступи не можуть бути від'ємними"
+
+#: corestrings.rserranegativefirstlineindentcannot
+msgid "A negative first-line indent cannot be larger than the left indent"
+msgstr "Від'ємний відступ першого рядка не може бути більшим за відступ ліворуч"
+
+#: corestrings.rserrinvalidparagraphspacing
+msgid "Invalid paragraph spacing"
+msgstr "Неправильні інтервали абзацу"
+
+#: corestrings.rserrabuiltinstylecannotbe
+msgid "A built-in style cannot be deleted"
+msgstr "Вбудований стиль не можна видалити"
+
+#: corestrings.rserrthemarginsleavenoroomfor
+msgid "The margins leave no room for text on that paper"
+msgstr "З такими полями на цьому папері не лишається місця для тексту"
+
+#: corestrings.rserratablecannotgoinsideanother
+msgid "A table cannot go inside another table"
+msgstr "Таблиця не може бути всередині іншої таблиці"
+
+#: corestrings.rserrthecaretisnotina
+msgid "The caret is not in a table"
+msgstr "Курсор не в таблиці"
+
+#: corestrings.rserrselectcellsinsideonetableto
+msgid "Select cells inside one table to join them"
+msgstr "Щоб об'єднати клітинки, виділіть їх у межах однієї таблиці"
+
+#: corestrings.rserronlycellssidebysidein
+msgid "Only cells side by side in one row can be joined"
+msgstr "Об'єднувати можна лише сусідні клітинки в одному рядку"
+
+#: corestrings.rserrthereisnocelltothe
+msgid "There is no cell to the right to join with"
+msgstr "Праворуч немає клітинки для об'єднання"
+
+#: corestrings.rserrthiscellisnotjoined
+msgid "This cell is not joined"
+msgstr "Ця клітинка не об'єднана"
+
+#: corestrings.rserrexpectedasrootelement
+#, object-pascal-format
+msgid "Expected a <%s> root element"
+msgstr "Очікувався кореневий елемент <%s>"
+
+#: corestrings.rserrshasnovalidformatversion
+#, object-pascal-format
+msgid "<%s> has no valid format version"
+msgstr "<%s> не має правильної версії формату"
+
+#: corestrings.rserrinvalidformatversiond
+#, object-pascal-format
+msgid "Invalid format version %d"
+msgstr "Неправильна версія формату %d"
+
+#: corestrings.rserrinvalidtabledefinition
+msgid "Invalid table definition"
+msgstr "Неправильне визначення таблиці"
+
+#: corestrings.rserrtoggleonmustbetrueor
+msgid "Toggle \"on\" must be true or false"
+msgstr "\"on\" має бути true або false"
+
+#: corestrings.rserrinvalidfontsizevalue
+msgid "Invalid font size value"
+msgstr "Неправильне значення розміру шрифту"
+
+#: corestrings.rserrfontsizemodemustbeabsolute
+msgid "Font size mode must be absolute or relative"
+msgstr "Режим розміру шрифту має бути absolute або relative"
+
+#: corestrings.rserrunknownparagraphalignment
+msgid "Unknown paragraph alignment"
+msgstr "Невідоме вирівнювання абзацу"
+
+#: corestrings.rserrinvalidindent
+msgid "Invalid indent"
+msgstr "Неправильний відступ"
+
+#: corestrings.rserrinvalidtabstops
+msgid "Invalid tab stops"
+msgstr "Неправильні позиції табуляції"
+
+#: corestrings.rserrstylecodewithoutastyle
+msgid "Style code without a style"
+msgstr "Код стилю без стилю"
+
+#: corestrings.rserrinvalidlistcode
+msgid "Invalid list code"
+msgstr "Неправильний код списку"
+
+#: corestrings.rserrinvalidliststart
+msgid "Invalid list start"
+msgstr "Неправильний початок списку"
+
+#: corestrings.rserrinvalidlistscheme
+msgid "Invalid list scheme"
+msgstr "Неправильна схема списку"
+
+#: corestrings.rserrinvalidpagesetup
+msgid "Invalid page setup"
+msgstr "Неправильні параметри сторінки"
+
+#: corestrings.rserrinvalidcolumnscode
+msgid "Invalid columns code"
+msgstr "Неправильний код колонок"
+
+#: corestrings.rserrinvalidcellcode
+msgid "Invalid cell code"
+msgstr "Неправильний код клітинки"
+
+#: corestrings.rserrinvalidpicturereference
+msgid "Invalid picture reference"
+msgstr "Неправильне посилання на зображення"
+
+#: corestrings.rserrinvalidpictureposition
+msgid "Invalid picture position"
+msgstr "Неправильне положення зображення"
+
+#: corestrings.rserrdirectionmustbeltrorrtl
+msgid "Direction must be ltr or rtl"
+msgstr "Напрямок має бути ltr або rtl"
+
+#: corestrings.rserraheaderorfootermustbe
+msgid "A header or footer must be A or B"
+msgstr "Колонтитул має бути A або B"
+
+#: corestrings.rserrunknownheaderorfooteroccurrence
+msgid "Unknown header or footer occurrence"
+msgstr "Невідоме входження колонтитула"
+
+#: corestrings.rserrinvalidnewpagenumber
+msgid "Invalid new page number"
+msgstr "Неправильний новий номер сторінки"
+
+#: corestrings.rserrinvalidpagenumbering
+msgid "Invalid page numbering"
+msgstr "Неправильна нумерація сторінок"
+
+#: corestrings.rserrapictureinthedocumentcannot
+msgid "A picture in the document cannot be read"
+msgstr "Не вдається прочитати зображення в документі"
+
+#: corestrings.rserrinvalidbasefontsize
+msgid "Invalid base font size"
+msgstr "Неправильний базовий розмір шрифту"
+
+#: corestrings.rserrinvaliddefaultdirection
+msgid "Invalid default direction"
+msgstr "Неправильний типовий напрямок"
+
+#: corestrings.rserrinvaliddefaultalignment
+msgid "Invalid default alignment"
+msgstr "Неправильне типове вирівнювання"
+
+#: corestrings.rserrinvaliddefaulttabstops
+msgid "Invalid default tab stops"
+msgstr "Неправильні типові позиції табуляції"
+
+#: corestrings.rserrinvalidparagraphorpagedefaults
+msgid "Invalid paragraph or page defaults"
+msgstr "Неправильні типові параметри абзацу чи сторінки"
+
+#: corestrings.rserrstylesxmlhasnodefaultselement
+msgid "styles.xml has no <defaults> element"
+msgstr "styles.xml не має елемента <defaults>"
+
+#: corestrings.rserrinvalidlabelorenvelopedefinition
+msgid "Invalid label or envelope definition"
+msgstr "Неправильне визначення етикетки чи конверта"
+
+#: corestrings.rserrparagraphstylewithoutanid
+msgid "Paragraph style without an id"
+msgstr "Стиль абзацу без ідентифікатора"
+
+#: corestrings.rserrthewordperfectfilehasnodocument
+msgid "The WordPerfect file has no document area"
+msgstr "Файл WordPerfect не має області документа"
+
+#: corestrings.rserrnotawordperfectdocument
+msgid "Not a WordPerfect document"
+msgstr "Це не документ WordPerfect"
+
+#: corestrings.rserrthiswordperfectfileisnota
+msgid "This WordPerfect file is not a document"
+msgstr "Цей файл WordPerfect не є документом"
+
+#: corestrings.rserrthiswordperfectfileispasswordprotected
+msgid "This WordPerfect file is password-protected"
+msgstr "Цей файл WordPerfect захищено паролем"
+
+#: corestrings.rserrthefilehasnos
+#, object-pascal-format
+msgid "The file has no %s"
+msgstr "У файлі немає %s"
+
+#: corestrings.rserrsisnotvalidxmls
+#, object-pascal-format
+msgid "%s is not valid XML (%s)"
+msgstr "%s не є правильним XML (%s)"
+
+#: corestrings.rserrnotanopendocumentfilenomimetype
+msgid "Not an OpenDocument file (no mimetype entry)"
+msgstr "Це не файл OpenDocument (немає запису mimetype)"
+
+#: corestrings.rserrnotanopendocumentfile
+msgid "Not an OpenDocument file"
+msgstr "Це не файл OpenDocument"
+
+#: corestrings.rserrcontentxmlhasnoofficebody
+msgid "content.xml has no office:body"
+msgstr "content.xml не має office:body"
+
+#: corestrings.rserrthisopendocumentfileisnota
+msgid "This OpenDocument file is not a text document"
+msgstr "Цей файл OpenDocument не є текстовим документом"
+
+#: corestrings.rserrnotaworddocumentnoword
+msgid "Not a Word document (no word/document.xml)"
+msgstr "Це не документ Word (немає word/document.xml)"
+
+#: corestrings.rserrdocumentxmlhasnowbody
+msgid "document.xml has no w:body"
+msgstr "document.xml не має w:body"
+
+#: corestrings.rserrshasnofunctions
+#, object-pascal-format
+msgid "%s has no function %s."
+msgstr "%s не має функції %s."
+
+#: corestrings.rserrthedictionaryswasnotfound
+#, object-pascal-format
+msgid "The dictionary %s was not found."
+msgstr "Словник %s не знайдено."
+
+#: corestrings.rserrthedictionaryscouldnotbe
+#, object-pascal-format
+msgid "The dictionary %s could not be loaded."
+msgstr "Не вдалося завантажити словник %s."
+
+#: corestrings.rserrnotareadablepngorjpeg
+msgid "Not a readable PNG or JPEG picture"
+msgstr "Це не придатне до читання зображення PNG чи JPEG"
+
+#: corestrings.rserrapostnetbarcodeneeds59
+msgid "A POSTNET barcode needs 5, 9 or 11 digits."
+msgstr "Штрихкод POSTNET потребує 5, 9 або 11 цифр."
+
+#: corestrings.rserrmanifestnotxml
+#, object-pascal-format
+msgid "manifest.xml is not valid XML: %s"
+msgstr "manifest.xml не є правильним XML: %s"
+
+#: corestrings.rserrpackageversion
+#, object-pascal-format
+msgid "The package uses format version %d; this program reads up to %d"
+msgstr "Пакунок використовує версію формату %d; ця програма читає до версії %d"
+
+#: corestrings.rserrpartdamaged
+#, object-pascal-format
+msgid "\"%s\" is damaged: its checksum does not match the manifest"
+msgstr "\"%s\" пошкоджено: його контрольна сума не збігається з маніфестом"
+
+#: corestrings.rserrnotapackage
+#, object-pascal-format
+msgid "Not a valid package: %s"
+msgstr "Це не правильний пакунок: %s"
+
+#: corestrings.rserrreadbackdisk
+#, object-pascal-format
+msgid "%s did not read back as it was written; the disk may be full or failing"
+msgstr "%s після читання відрізняється від записаного; диск може бути переповнений або несправний"
+
+#: corestrings.rserrpartunreadable
+msgid "A part of the package cannot be read"
+msgstr "Не вдається прочитати частину пакунка"
+
+#: corestrings.rserrnotreadback
+#, object-pascal-format
+msgid "The document did not read back correctly, so it was not saved (%s)"
+msgstr "Документ не прочитався правильно, тому його не збережено (%s)"
+
+#: corestrings.rserrnotsametext
+msgid "The document did not read back with the same text, so it was not saved"
+msgstr "Документ не прочитався з тим самим текстом, тому його не збережено"
+
+#: corestrings.rssalvagedlines
+#, object-pascal-format
+msgid "%d damaged line(s) of the document were left out or patched."
+msgstr "Пошкоджені рядки документа (%d) пропущено або виправлено."
+
+#: corestrings.rssalvagedlinesnopictures
+#, object-pascal-format
+msgid "%d damaged line(s) of the document were left out or patched, and the pictures were left out."
+msgstr "Пошкоджені рядки документа (%d) пропущено або виправлено, а зображення пропущено."
+
+#: corestrings.rssalvagedtextonly
+msgid "Only the text could be recovered; the formatting was lost."
+msgstr "Вдалося відновити лише текст; форматування втрачено."
+
+#: corestrings.rsrepairedblocks
+#, object-pascal-format
+msgid "%d damaged block(s) of %d were rebuilt from the recovery data."
+msgstr "Пошкоджені блоки (%d з %d) відбудовано з даних відновлення."
+
+#: corestrings.rsrepairedindex
+msgid "The file's index was damaged; it was rebuilt."
+msgstr "Індекс файлу був пошкоджений; його відбудовано."
+
+#: corestrings.rstoodamaged
+#, object-pascal-format
+msgid "%d of %d blocks are damaged, more than the recovery data can rebuild"
+msgstr "Пошкоджено %d з %d блоків, більше, ніж можуть відбудувати дані відновлення"
+
+#: corestrings.rsnorecoverydata
+msgid "the file has no usable recovery data"
+msgstr "файл не має придатних даних відновлення"
+
+#: corestrings.rsnotrepairedsalvaged
+#, object-pascal-format
+msgid "It could not be repaired (%s). %s"
+msgstr "Його не вдалося відновити (%s). %s"
+
+#: corestrings.rsnotrepaired
+#, object-pascal-format
+msgid "%s (it could not be repaired: %s)"
+msgstr "%s (не вдалося відновити: %s)"
+
+#: corestrings.rserrmalformedxml
+#, object-pascal-format
+msgid "Malformed XML: %s"
+msgstr "Неправильний XML: %s"
+
+#: corestrings.rserrfileversion
+#, object-pascal-format
+msgid "The file uses format version %d; this program reads up to %d"
+msgstr "Файл використовує версію формату %d; ця програма читає до версії %d"
+
+#: corestrings.rserrunknowntoggle
+#, object-pascal-format
+msgid "Unknown toggle name \"%s\""
+msgstr "Невідома назва перемикача \"%s\""
+
+#: corestrings.rserrstylenumber
+#, object-pascal-format
+msgid "Invalid number in styles: %s"
+msgstr "Неправильне число в стилях: %s"
+
+#: corestrings.rserrwpdversion
+msgid "This WordPerfect version is not supported. Save the file as WordPerfect 5.1 (or as OpenDocument) from WordPerfect first."
+msgstr "Ця версія WordPerfect не підтримується. Спершу збережіть файл у WordPerfect як WordPerfect 5.1 (або як OpenDocument)."
+
+#: corestrings.rserrcolumnsdef
+#, object-pascal-format
+msgid "Columns need a count from 1 to %d and a gap that is not negative"
+msgstr "Колонкам потрібна кількість від 1 до %d і невід'ємний проміжок"
+
+#: corestrings.rserrtablesize
+#, object-pascal-format
+msgid "A table needs 1 to %d columns and 1 to 1000 rows"
+msgstr "Таблиці потрібно від 1 до %d стовпців і від 1 до 1000 рядків"
+
+#: corestrings.rserrtablemaxcolumns
+#, object-pascal-format
+msgid "A table can have at most %d columns"
+msgstr "Таблиця може мати щонайбільше %d стовпців"
+
+#: corestrings.rserrtablewidths
+#, object-pascal-format
+msgid "The table needs %d column widths of at least 1 point"
+msgstr "Таблиці потрібно %d значень ширини стовпців, кожне не менше 1 пункту"
+
+#: corestrings.rserrprintformat
+#, object-pascal-format
+msgid "OpenWP cannot print to a %s file; choose PDF or PostScript."
+msgstr "OpenWP не може друкувати у файл %s; виберіть PDF або PostScript."
+
+#: corestrings.rserrpagesneedgs
+msgid "Printing only some pages to a file needs Ghostscript (gs).  Install it, or print all pages."
+msgstr "Друк лише деяких сторінок у файл потребує Ghostscript (gs).  Встановіть його або друкуйте всі сторінки."
+
+#: corestrings.rserrcannotwritemsg
+#, object-pascal-format
+msgid "Cannot write %s: %s"
+msgstr "Не вдається записати %s: %s"
+
+#: corestrings.rsprintedto
+#, object-pascal-format
+msgid "Printed to %s."
+msgstr "Надруковано в %s."
+
+#: corestrings.rserrpsneedstool
+msgid "Printing to a PostScript file needs pdftops (poppler-utils) or Ghostscript."
+msgstr "Друк у файл PostScript потребує pdftops (poppler-utils) або Ghostscript."
+
+#: corestrings.rserrprintcommand
+#, object-pascal-format
+msgid "The print command failed: %s"
+msgstr "Команда друку не виконалася: %s"
+
+#: corestrings.rserrqueuenopdf
+#, object-pascal-format
+msgid "This printer queue cannot take PDF files (%s) and no PDF-to-PostScript converter was found."
+msgstr "Ця черга принтера не приймає файли PDF (%s), а перетворювача з PDF у PostScript не знайдено."
+
+#: corestrings.rserrqueuenopdfhelp
+msgid "Install cups-filters, or poppler-utils (pdftops), or ghostscript."
+msgstr "Встановіть cups-filters, або poppler-utils (pdftops), або ghostscript."
+
+#: corestrings.rserrpsconversion
+#, object-pascal-format
+msgid "Converting the PDF to PostScript failed: %s"
+msgstr "Перетворення PDF у PostScript не вдалося: %s"
+
+#: corestrings.rserrtextonlyqueue
+#, object-pascal-format
+msgid "The printer \"%s\" accepts neither PDF nor PostScript; it is probably a text-only or braille queue.  Choose a different printer."
+msgstr "Принтер \"%s\" не приймає ні PDF, ні PostScript; імовірно, це суто текстова чи брайлівська черга.  Виберіть інший принтер."
+
+#: corestrings.rssenttoprinter
+#, object-pascal-format
+msgid "Sent to printer %s."
+msgstr "Надіслано на принтер %s."
+
+#: corestrings.rssenttodefault
+msgid "Sent to the default printer."
+msgstr "Надіслано на типовий принтер."
+
+#: corestrings.rsopenedinviewer
+msgid "No print command was found, so the PDF was opened in your PDF viewer: print it from there."
+msgstr "Команду друку не знайдено, тому PDF відкрито в переглядачі PDF: надрукуйте його звідти."
+
+#: corestrings.rsopenedwindows
+msgid "No program is set to print PDF files, so the PDF was opened: print it from there."
+msgstr "Жодну програму не налаштовано для друку файлів PDF, тому PDF відкрито: надрукуйте його звідти."
+
+#: corestrings.rssenttoprinterprogram
+#, object-pascal-format
+msgid "Sent to printer %s through your PDF program."
+msgstr "Надіслано на принтер %s через вашу програму PDF."
+
+#: corestrings.rssenttodefaultprogram
+msgid "Sent to the default printer through your PDF program."
+msgstr "Надіслано на типовий принтер через вашу програму PDF."
+
+#: corestrings.rserrnotruetypefont
+#, object-pascal-format
+msgid "No TrueType font is installed that can be used for \"%s\"."
+msgstr "Не встановлено шрифту TrueType, придатного для \"%s\"."
+
+#: corestrings.rshunspellnotfoundwindows
+msgid "The Hunspell library (libhunspell.dll) was not found next to the program."
+msgstr "Бібліотеку Hunspell (libhunspell.dll) не знайдено поруч із програмою."
+
+#: corestrings.rshunspellnotfound
+msgid "The Hunspell library was not found.  Install it with your package manager (for example the package libhunspell-1.7-0)."
+msgstr "Бібліотеку Hunspell не знайдено.  Встановіть її менеджером пакунків (наприклад, пакунок libhunspell-1.7-0)."
+
+#: corestrings.rsspellheadera
+msgctxt "corestrings.rsspellheadera"
+msgid "Header A"
+msgstr "Верхній колонтитул A"
+
+#: corestrings.rsspellheaderb
+msgctxt "corestrings.rsspellheaderb"
+msgid "Header B"
+msgstr "Верхній колонтитул B"
+
+#: corestrings.rsspellfootera
+msgctxt "corestrings.rsspellfootera"
+msgid "Footer A"
+msgstr "Нижній колонтитул A"
+
+#: corestrings.rsspellfooterb
+msgctxt "corestrings.rsspellfooterb"
+msgid "Footer B"
+msgstr "Нижній колонтитул B"
+
+#: corestrings.rsspellfootnote
+#, object-pascal-format
+msgid "Footnote %d"
+msgstr "Виноска %d"
+
+#: corestrings.rsfitbadfontsize
+msgid "The smallest font size must be between 4 and 200 points."
+msgstr "Найменший розмір шрифту має бути від 4 до 200 пунктів."
+
+#: corestrings.rsfitbadlinespacing
+msgid "The smallest line spacing must be above 0 and at most 10."
+msgstr "Найменший міжрядковий інтервал має бути більшим за 0 і не більшим за 10."
+
+#: corestrings.rsfitbadmargin
+msgid "The smallest margin must be between 0 and 6 inches."
+msgstr "Найменше поле має бути від 0 до 6 дюймів."
+
+#: corestrings.rsfitandothers
+msgid ", and others"
+msgstr " та інше"
+
+#: corestrings.rsfitunchanged
+msgid " (unchanged)"
+msgstr " (без змін)"
+
+#: corestrings.rsfitfontsize
+msgid "Font size"
+msgstr "Розмір шрифту"
+
+#: corestrings.rsfitlinespacing
+msgid "Line spacing"
+msgstr "Міжрядковий інтервал"
+
+#: corestrings.rsfitsidemargins
+msgid "Left and right margins"
+msgstr "Ліве й праве поля"
+
+#: corestrings.rsfitendmargins
+msgid "Top and bottom margins"
+msgstr "Верхнє й нижнє поля"
+
+#: corestrings.rsfitonepage
+msgid "1 page"
+msgstr "1 стор."
+
+#: corestrings.rsfitpages
+#, object-pascal-format
+msgid "%d pages"
+msgstr "%d стор."
+
+#: corestrings.rsfitlegal
+msgid "Make It Fit is turned off for legal filings, whose court rules may fix the font, the font size, the line spacing, the margins and the word count."
+msgstr "Умістити вимкнено для судових документів, правила яких можуть визначати шрифт, його розмір, міжрядковий інтервал, поля й кількість слів."
+
+#: corestrings.rsfitlegalhow
+msgid "To use it anyway, clear \"Legal filing\" in File > Document settings."
+msgstr "Щоб усе ж скористатися цим, зніміть позначку \"Судовий документ\" у Файл > Параметри документа."
+
+#: corestrings.rsfitlabels
+msgid "Make It Fit is not available for labels and envelopes."
+msgstr "Умістити недоступне для етикеток і конвертів."
+
+#: corestrings.rsfitnothingchosen
+msgid "Choose at least one thing to adjust."
+msgstr "Виберіть принаймні щось одне для зміни."
+
+#: corestrings.rsfitalreadyfits
+#, object-pascal-format
+msgid "The document already fits in %s (it takes %s)."
+msgstr "Документ уже вміщується в %s (займає %s)."
+
+#: corestrings.rsfitcannotfit
+#, object-pascal-format
+msgid "Even with every chosen adjustment at its limit (or its minimum) the document still needs %s, not %s."
+msgstr "Навіть коли кожна вибрана зміна на межі (або на мінімумі), документ усе одно займає %s, а не %s."
+
+#: corestrings.rsfitcannotenlarge
+#, object-pascal-format
+msgid "The text cannot be enlarged without needing more than %s."
+msgstr "Текст не можна збільшити так, щоб документ не перевищив %s."
+
+#: corestrings.rsfitdone
+#, object-pascal-format
+msgid "The document now takes %s (was %s)."
+msgstr "Тепер документ займає %s (було %s)."
+
+#: corestrings.rsfitenlarged
+#, object-pascal-format
+msgid "The text was enlarged: the document now takes %s (was %s)."
+msgstr "Текст збільшено: тепер документ займає %s (було %s)."
+
+#: corestrings.rspropbold
+msgctxt "corestrings.rspropbold"
+msgid "Bold"
+msgstr "Жирний"
+
+#: corestrings.rspropitalic
+msgctxt "corestrings.rspropitalic"
+msgid "Italic"
+msgstr "Курсив"
+
+#: corestrings.rspropunderline
+msgctxt "corestrings.rspropunderline"
+msgid "Underline"
+msgstr "Підкреслений"
+
+#: corestrings.rspropsuperscript
+msgid "Superscript"
+msgstr "Верхній індекс"
+
+#: corestrings.rspropblockprotect
+msgid "Block Protect"
+msgstr "Захист блоку"
+
+#: corestrings.rspropfont
+msgctxt "corestrings.rspropfont"
+msgid "Font"
+msgstr "Шрифт"
+
+#: corestrings.rspropsize
+msgid "Size"
+msgstr "Розмір"
+
+#: corestrings.rsproplanguage
+msgctxt "corestrings.rsproplanguage"
+msgid "Language"
+msgstr "Мова"
+
+#: corestrings.rspropdirection
+msgid "Direction"
+msgstr "Напрямок"
+
+#: corestrings.rspropalignment
+msgid "Alignment"
+msgstr "Вирівнювання"
+
+#: corestrings.rspropindents
+msgid "Indents"
+msgstr "Відступи"
+
+#: corestrings.rspropspacing
+msgid "Spacing"
+msgstr "Інтервали"
+
+#: corestrings.rsproptabs
+msgid "Tabs"
+msgstr "Табуляція"
+
+#: corestrings.rsproppage
+msgid "Page"
+msgstr "Сторінка"
+
+#: corestrings.rspropgraphic
+msgid "Graphic"
+msgstr "Зображення"
+
+#: corestrings.rsproplist
+msgid "List"
+msgstr "Список"
+
+#: corestrings.rspropcolumns
+msgctxt "corestrings.rspropcolumns"
+msgid "Columns"
+msgstr "Колонки"
+
+#: corestrings.rsproptable
+msgctxt "corestrings.rsproptable"
+msgid "Table"
+msgstr "Таблиця"
+
+#: corestrings.rsexplaindefault
+msgid ", document default"
+msgstr ", типове для документа"
+
+#: corestrings.rsexplainsetby
+#, object-pascal-format
+msgid ", set by [%s] (id %d)"
+msgstr ", встановлено кодом [%s] (id %d)"
+
+#: corestrings.rsexplaingone
+msgid ", set by a code that no longer exists"
+msgstr ", встановлено кодом, якого вже немає"
+
+#: corestrings.rsposnone
+msgctxt "corestrings.rsposnone"
+msgid "None"
+msgstr "Немає"
+
+#: corestrings.rspostopleft
+msgid "Top left"
+msgstr "Угорі ліворуч"
+
+#: corestrings.rspostopcenter
+msgid "Top center"
+msgstr "Угорі по центру"
+
+#: corestrings.rspostopright
+msgid "Top right"
+msgstr "Угорі праворуч"
+
+#: corestrings.rspostopoutside
+msgid "Top, outside corner"
+msgstr "Угорі, зовнішній кут"
+
+#: corestrings.rsposbottomleft
+msgid "Bottom left"
+msgstr "Унизу ліворуч"
+
+#: corestrings.rsposbottomcenter
+msgid "Bottom center"
+msgstr "Унизу по центру"
+
+#: corestrings.rsposbottomright
+msgid "Bottom right"
+msgstr "Унизу праворуч"
+
+#: corestrings.rsposbottomoutside
+msgid "Bottom, outside corner"
+msgstr "Унизу, зовнішній кут"
+
+#: corestrings.rsstyletitle
+msgid "Title"
+msgstr "Назва"
+
+#: corestrings.rsstyleheading1
+msgid "Heading 1"
+msgstr "Заголовок 1"
+
+#: corestrings.rsstyleheading2
+msgid "Heading 2"
+msgstr "Заголовок 2"
+
+#: corestrings.rsstyleheading3
+msgid "Heading 3"
+msgstr "Заголовок 3"
+
+#: corestrings.rsstylequote
+msgid "Quote"
+msgstr "Цитата"
+
+#: corestrings.rssheetol100
+msgid "OL100 mailing labels, 4\" x 1.32\", 14 per sheet"
+msgstr "Адресні етикетки OL100, 4\" x 1.32\", 14 на аркуші"
+
+#: corestrings.rssheetol25
+msgid "OL25 return address labels, 1.75\" x 0.5\", 80 per sheet"
+msgstr "Етикетки зворотної адреси OL25, 1.75\" x 0.5\", 80 на аркуші"
+
+#: corestrings.rssheetol125
+msgid "OL125 shipping labels, 4\" x 2\", 10 per sheet"
+msgstr "Транспортні етикетки OL125, 4\" x 2\", 10 на аркуші"
+
+#: corestrings.rssheetol125half
+msgid "OL125 shipping labels, half sheet (1 column, 5 labels)"
+msgstr "Транспортні етикетки OL125, пів аркуша (1 колонка, 5 етикеток)"
+
+#: corestrings.rssheetenvelope10
+msgid "#10 envelope, 4 1/8\" x 9 1/2\""
+msgstr "Конверт № 10, 4 1/8\" x 9 1/2\""
+
+#: corestrings.rsreturnaddress
+msgid "Return address"
+msgstr "Зворотна адреса"
+
+#: corestrings.rsmailingaddress
+msgid "Mailing address"
+msgstr "Адреса одержувача"

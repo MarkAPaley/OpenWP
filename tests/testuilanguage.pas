@@ -395,7 +395,7 @@ begin
   if Root = '' then
     Ignore('languages folder not found');
   Root := Root + LanguagesFolderName;
-  AssertEquals('de,es,fr,he,ko,nl,pt_BR,ru', Joined(AvailableTranslations([Root], 'openwp')));
+  AssertEquals('de,es,fr,he,it,ko,nl,pl,pt_BR,ru,uk', Joined(AvailableTranslations([Root], 'openwp')));
 end;
 
 procedure TUILanguageTests.NativeNames;
