@@ -24,19 +24,24 @@ uses
   Looks at the word-wrapped, fixed-size labels placed directly on AForm. }
 procedure FitWrappedLabels(AForm: TForm);
 
-{ Makes every button on AForm (in panels and group boxes too) wide enough
-  for its caption in the font and language it is shown in.  A row of
-  buttons (OK, Cancel) on the right grows to the left while there is free
-  room, a row on the left grows to the right; a column of buttons grows to
-  the right and moves what is beside it.  The dialog is widened when there
-  is no room.  Call after ScaleToScreen, before ShowModal. }
+{ Makes every button on AForm (in panels and group boxes too) wide and
+  tall enough for its caption, and its picture, in the font, language and
+  desktop theme it is shown in: the widget itself is asked what it needs.
+  A row of buttons (OK, Cancel) on the right grows to the left while there
+  is free room, a row on the left grows to the right; a column of buttons
+  grows to the right and moves what is beside it.  The dialog is widened
+  when there is no room.  A row that needs more height grows downwards,
+  moving what is below it down and making the dialog taller.  Call after
+  ScaleToScreen, before ShowModal. }
 procedure FitButtons(AForm: TForm);
 
 { A button with the standard picture for its meaning beside its caption: a
   check mark for OK (and for a dialog's own "go ahead" button, such as
   Print), a cross for Cancel, and so on, which says what the button does
   to someone who cannot read the caption.  The pictures are the LCL's own,
-  in sizes for high-resolution screens.  Only the picture comes from AKind:
+  16 pixels at 96 dpi and the 150% or 200% versions on high-resolution
+  screens, whatever the desktop theme would offer: some themes give
+  32-pixel pictures that make the button too tall for its row.  Only the picture comes from AKind:
   the caller sets the caption, ModalResult, Default and Cancel as for any
   button (they start empty and off). }
 function StockButton(AOwner: TComponent; AKind: TBitBtnKind): TBitBtn;
@@ -72,7 +77,7 @@ implementation
 
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
-  Types, Math, Controls, StdCtrls, LCLType, LCLIntf;
+  Types, Math, Graphics, Controls, StdCtrls, LCLType, LCLIntf;
 
 var
   FTextScale: Double = 0;
@@ -235,9 +240,26 @@ begin
 end;
 
 function StockButton(AOwner: TComponent; AKind: TBitBtnKind): TBitBtn;
+var
+  Scale: Integer;
+  G: TCustomBitmap;
 begin
   Result := TBitBtn.Create(AOwner);
   Result.Kind := AKind;
+  { The LCL has each picture at exactly these scales. }
+  if Screen.PixelsPerInch >= 168 then
+    Scale := 200
+  else if Screen.PixelsPerInch >= 120 then
+    Scale := 150
+  else
+    Scale := 100;
+  G := GetDefaultButtonIcon(BitBtnImages[AKind], Scale);
+  if G <> nil then
+    try
+      Result.Glyph.Assign(G);     { this makes the kind bkCustom }
+    finally
+      G.Free;
+    end;
   { Setting the kind also sets these; each dialog decides them itself. }
   Result.Caption := '';
   Result.ModalResult := mrNone;
@@ -250,15 +272,189 @@ begin
   Result := (AControl is TButton) or (AControl is TBitBtn);
 end;
 
+{ What the widget itself (GTK, Windows, Qt) needs for the button: its
+  caption, picture, borders and focus frame in the current theme. }
+function PreferredWidth(AButton: TControl): Integer;
+var
+  W, H: Integer;
+begin
+  W := 0;
+  H := 0;
+  AButton.GetPreferredSize(W, H, True, False);
+  Result := W;
+end;
+
+function PreferredHeight(AButton: TControl): Integer;
+var
+  W, H: Integer;
+begin
+  W := 0;
+  H := 0;
+  AButton.GetPreferredSize(W, H, True, False);
+  Result := H;
+end;
+
+{ Makes AParent ADelta pixels taller, as Widen does wider. }
+procedure Heighten(AParent: TWinControl; ADelta: Integer);
+var
+  I, OldBottom: Integer;
+  C: TControl;
+  Up: TWinControl;
+begin
+  if (ADelta <= 0) or (AParent = nil) then
+    Exit;
+  if AParent is TCustomForm then
+  begin
+    AParent.ClientHeight := AParent.ClientHeight + ADelta;
+    Exit;
+  end;
+  if AParent.Align in [alLeft, alRight, alClient] then
+  begin
+    Heighten(AParent.Parent, ADelta);
+    Exit;
+  end;
+  Up := AParent.Parent;
+  OldBottom := AParent.Top + AParent.Height;
+  AParent.Height := AParent.Height + ADelta;
+  if Up = nil then
+    Exit;
+  { What sat below the box moves down with its bottom edge. }
+  if AParent.Align = alNone then
+    for I := 0 to Up.ControlCount - 1 do
+    begin
+      C := Up.Controls[I];
+      if (C <> AParent) and (C.Align = alNone) and (C.Top >= OldBottom) then
+        C.Top := C.Top + ADelta;
+    end;
+  Heighten(Up, ADelta);
+end;
+
+{ A row of buttons (or a lone one) as tall as the widget asks: the row
+  grows downwards, and whatever lies below it in AParent moves down. }
+{ The bottom of the lowest control placed in AParent by position. }
+function ContentBottom(AParent: TWinControl): Integer;
+var
+  I: Integer;
+begin
+  Result := 0;
+  for I := 0 to AParent.ControlCount - 1 do
+    if AParent.Controls[I].Visible and (AParent.Controls[I].Align = alNone) then
+      Result := Max(Result, AParent.Controls[I].Top + AParent.Controls[I].Height);
+end;
+
+function CompareTop(A, B: Pointer): Integer;
+begin
+  Result := TControl(A).Top - TControl(B).Top;
+end;
+
+procedure FitRowHeight(AParent: TWinControl; ARow: TList);
+var
+  I, J, Delta, OldBottom, Margin: Integer;
+  B, C: TControl;
+  Below, Moved: TList;
+begin
+  Delta := 0;
+  OldBottom := 0;
+  for I := 0 to ARow.Count - 1 do
+  begin
+    B := TControl(ARow[I]);
+    Delta := Max(Delta, PreferredHeight(B) - B.Height);
+    OldBottom := Max(OldBottom, B.Top + B.Height);
+  end;
+  if Delta <= 0 then
+    Exit;
+  { The room left below everything, kept as it was. }
+  Margin := Max(0, AParent.ClientHeight - ContentBottom(AParent));
+  { What lies below the row moves down: the controls under the row, the
+    ones under those, and so on, but not a list beside a column of
+    buttons. }
+  Below := TList.Create;
+  Moved := TList.Create;
+  try
+    for I := 0 to AParent.ControlCount - 1 do
+    begin
+      C := AParent.Controls[I];
+      if (ARow.IndexOf(C) < 0) and (C.Align = alNone) and (C.Top >= OldBottom) then
+        Below.Add(C);
+    end;
+    Below.Sort(@CompareTop);
+    for I := 0 to ARow.Count - 1 do
+      Moved.Add(ARow[I]);
+    for I := 0 to Below.Count - 1 do
+    begin
+      C := TControl(Below[I]);
+      for J := 0 to Moved.Count - 1 do
+        if (C.Left < TControl(Moved[J]).Left + TControl(Moved[J]).Width) and
+          (C.Left + C.Width > TControl(Moved[J]).Left) then
+        begin
+          Moved.Add(C);
+          Break;
+        end;
+    end;
+    for I := ARow.Count to Moved.Count - 1 do
+      TControl(Moved[I]).Top := TControl(Moved[I]).Top + Delta;
+  finally
+    Moved.Free;
+    Below.Free;
+  end;
+  for I := 0 to ARow.Count - 1 do
+  begin
+    B := TControl(ARow[I]);
+    B.Height := Max(B.Height, PreferredHeight(B));
+  end;
+  Heighten(AParent, ContentBottom(AParent) + Margin - AParent.ClientHeight);
+end;
+
+{ Every row of buttons in AParent, top to bottom, as tall as it needs. }
+procedure FitHeightsIn(AParent: TWinControl);
+var
+  Buttons, Row: TList;
+  I, Top: Integer;
+  B: TControl;
+begin
+  for I := 0 to AParent.ControlCount - 1 do
+    if (AParent.Controls[I] is TWinControl) and not IsButton(AParent.Controls[I]) then
+      FitHeightsIn(TWinControl(AParent.Controls[I]));
+  Buttons := TList.Create;
+  Row := TList.Create;
+  try
+    for I := 0 to AParent.ControlCount - 1 do
+      if IsButton(AParent.Controls[I]) and AParent.Controls[I].Visible then
+        Buttons.Add(AParent.Controls[I]);
+    while Buttons.Count > 0 do
+    begin
+      { The highest button left, and the ones level with it.  Their tops are
+        read again each time: a row moves the rows below it. }
+      Top := MaxInt;
+      for I := 0 to Buttons.Count - 1 do
+        Top := Min(Top, TControl(Buttons[I]).Top);
+      Row.Clear;
+      for I := Buttons.Count - 1 downto 0 do
+      begin
+        B := TControl(Buttons[I]);
+        if B.Top - Top <= Px(4) then
+        begin
+          Row.Add(B);
+          Buttons.Delete(I);
+        end;
+      end;
+      FitRowHeight(AParent, Row);
+    end;
+  finally
+    Row.Free;
+    Buttons.Free;
+  end;
+end;
+
 function NeededWidth(AForm: TForm; AButton: TControl): Integer;
 begin
   if AButton is TBitBtn then
   begin
     AForm.Canvas.Font := TBitBtn(AButton).Font;
     Result := AForm.Canvas.TextWidth(ShownCaption(TBitBtn(AButton).Caption));
-    { the picture (16 design pixels) and the space after it }
-    if TBitBtn(AButton).Kind <> bkCustom then
-      Inc(Result, Px(16) + TBitBtn(AButton).Spacing);
+    { the picture and the space after it }
+    if not TBitBtn(AButton).Glyph.Empty then
+      Inc(Result, TBitBtn(AButton).Glyph.Width + TBitBtn(AButton).Spacing);
   end
   else
   begin
@@ -266,6 +462,7 @@ begin
     Result := AForm.Canvas.TextWidth(ShownCaption(TButton(AButton).Caption));
   end;
   Inc(Result, Px(ButtonPadding));
+  Result := Max(Result, PreferredWidth(AButton));
 end;
 
 { Makes AParent ADelta pixels wider.  A panel that fills the width of its
@@ -484,6 +681,7 @@ procedure FitButtons(AForm: TForm);
 begin
   AForm.HandleNeeded;
   FitButtonsIn(AForm, AForm);
+  FitHeightsIn(AForm);
 end;
 
 procedure FitToText(AForm: TForm);
