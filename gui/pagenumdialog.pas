@@ -9,7 +9,7 @@ unit PageNumDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, DocumentTokens, UIStrings;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, DocumentTokens, UIStrings;
 
 { APosition and AStyle are shown and receive the choice.  AWholeDocument is
   shown when AAskScope (a new code; not when changing one in Reveal Codes)
@@ -50,7 +50,8 @@ var
   F: TForm;
   Hint: TLabel;
   Helper: TSuppressBoxes;
-  All, Ok, Cancel: TButton;
+  All: TButton;
+  Ok, Cancel: TBitBtn;
   Sp: TSuppressPart;
   Y: Integer;
   Got: TSuppressSet;
@@ -90,13 +91,13 @@ begin
     All.AutoSize := True;
     All.Left := 12;
     All.Top := Y;
-    Ok := TButton.Create(F);
+    Ok := StockButton(F, bkOK);
     Ok.Parent := F;
     Ok.Caption := rsOK;
     Ok.Default := True;
     Ok.ModalResult := mrOk;
     Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
-    Cancel := TButton.Create(F);
+    Cancel := StockButton(F, bkCancel);
     Cancel.Parent := F;
     Cancel.Caption := rsCancel;
     Cancel.Cancel := True;
@@ -134,7 +135,7 @@ var
   L1, L2, Hint: TLabel;
   PosBox, StyleBox: TComboBox;
   Whole, Here: TRadioButton;
-  Ok, Cancel: TButton;
+  Ok, Cancel: TBitBtn;
   P: TPageNumPosition;
   S: TPageNumStyle;
   Y: Integer;
@@ -196,13 +197,13 @@ begin
       Inc(Y, 60);
     end;
 
-    Ok := TButton.Create(F);
+    Ok := StockButton(F, bkOK);
     Ok.Parent := F;
     Ok.Caption := rsOK;
     Ok.Default := True;
     Ok.ModalResult := mrOk;
     Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
-    Cancel := TButton.Create(F);
+    Cancel := StockButton(F, bkCancel);
     Cancel.Parent := F;
     Cancel.Caption := rsCancel;
     Cancel.Cancel := True;

@@ -14,7 +14,7 @@ unit FontDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, Graphics, Types, LCLType,
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, Graphics, Types, LCLType,
   DocumentTokens, Settings, UIStrings;
 
 type
@@ -49,7 +49,7 @@ type
     FSize: TComboBox;
     FPreview: TLabel;
     FFamilyLabel, FSizeLabel: TLabel;
-    FOk, FCancel: TButton;
+    FOk, FCancel: TBitBtn;
     FUpdating: Boolean;
     FBaseW, FBaseH, FListPt: Integer;
     procedure DrawFontItem(Control: TWinControl; Index: Integer; ARect: TRect;
@@ -81,7 +81,7 @@ const
 constructor TFontForm.Make(AFamilies: TStrings; const AFamily, ASize: string);
 var
   Lbl: TLabel;
-  Ok, Cancel: TButton;
+  Ok, Cancel: TBitBtn;
   I: Integer;
 begin
   inherited CreateNew(nil);
@@ -140,13 +140,13 @@ begin
   FPreview.Color := clWindow;
   FPreview.Transparent := False;
 
-  Ok := TButton.Create(Self);
+  Ok := StockButton(Self, bkOK);
   Ok.Parent := Self;
   Ok.Caption := rsOK;
   Ok.ModalResult := mrOk;
   Ok.Default := True;
   Ok.SetBounds(ClientWidth - 180, 66 + RowHeight * 8 + 96, 80, 28);
-  Cancel := TButton.Create(Self);
+  Cancel := StockButton(Self, bkCancel);
   Cancel.Parent := Self;
   Cancel.Caption := rsCancel;
   Cancel.ModalResult := mrCancel;

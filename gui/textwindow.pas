@@ -9,7 +9,7 @@ unit TextWindow;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, UIStrings, DialogFit;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, UIStrings, DialogFit;
 
 procedure ShowTextWindow(const ACaption: string; const AText: UnicodeString);
 
@@ -20,7 +20,7 @@ var
   F: TForm;
   Memo: TMemo;
   Bar: TPanel;
-  Close: TButton;
+  Close: TBitBtn;
 begin
   F := TForm.CreateNew(nil);
   try
@@ -34,7 +34,7 @@ begin
     Bar.Align := alBottom;
     Bar.Height := 48;
     Bar.BevelOuter := bvNone;
-    Close := TButton.Create(F);
+    Close := StockButton(F, bkClose);
     Close.Parent := Bar;
     Close.Caption := rsClose;
     Close.ModalResult := mrOk;

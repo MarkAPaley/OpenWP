@@ -12,7 +12,7 @@ unit StylesDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, Dialogs, DocumentTokens,
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, Dialogs, DocumentTokens,
   DocumentModel, Editor, UIStrings;
 
 { Shows the window for AEditor's document.  Returns True when anything was
@@ -82,7 +82,7 @@ const
     rsStyleUpdate, rsStyleRename, rsStyleReset, rsStyleDelete, rsClose);
 var
   Lbl: TLabel;
-  Close: TButton;
+  Close: TBitBtn;
   BtnW, BtnH, ListW, X, Y, I: Integer;
 
   function Btn(AIndex: Integer; AClick: TNotifyEvent): TButton;
@@ -132,7 +132,11 @@ begin
   FReset := Btn(4, @ResetClick);
   FDelete := Btn(5, @DeleteClick);
   Inc(Y, 6);
-  Close := Btn(6, nil);
+  Close := StockButton(FForm, bkClose);
+  Close.Parent := FForm;
+  Close.Caption := Captions[6];
+  Close.SetBounds(X, Y, BtnW, BtnH);
+  Inc(Y, BtnH + 6);
   Close.ModalResult := mrCancel;
   Close.Cancel := True;
   FList.SetBounds(12, 36, ListW, Y - 6 - 36);

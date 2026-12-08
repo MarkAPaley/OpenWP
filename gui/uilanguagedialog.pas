@@ -16,7 +16,7 @@ unit UILanguageDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, UIStrings;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, UIStrings;
 
 { ASetting is the setting now ("auto", "en", "de", "pt-BR") and receives the
   new one.  Returns True on OK with a different choice. }
@@ -114,7 +114,7 @@ var
   F: TForm;
   Prompt, Note: TLabel;
   List: TListBox;
-  Ok, Cancel: TButton;
+  Ok, Cancel: TBitBtn;
   Handlers: TListHandlers;
   Folders, Suffixes: TStringArray;
   Values: TStringList;
@@ -190,13 +190,13 @@ begin
     Note.SetBounds(12, Y, 376, 40);
 
     Y := Note.Top + Note.Height + 12;
-    Ok := TButton.Create(F);
+    Ok := StockButton(F, bkOK);
     Ok.Parent := F;
     Ok.Caption := rsOK;
     Ok.Default := True;
     Ok.ModalResult := mrOk;
     Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
-    Cancel := TButton.Create(F);
+    Cancel := StockButton(F, bkCancel);
     Cancel.Parent := F;
     Cancel.Caption := rsCancel;
     Cancel.Cancel := True;

@@ -10,7 +10,7 @@ unit IndentDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, DocumentTokens, UIStrings;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, DocumentTokens, UIStrings;
 
 { APoints is the current first-line indent in points and receives the new one.
   AFromHere receives the scope.  Returns True on OK; the text typed is
@@ -28,7 +28,7 @@ var
   Lbl, Hint: TLabel;
   Amount: TEdit;
   CbHere: TCheckBox;
-  Ok, Cancel: TButton;
+  Ok, Cancel: TBitBtn;
   Value: Double;
 begin
   Result := False;
@@ -60,13 +60,13 @@ begin
     CbHere.Checked := AFromHere;
     CbHere.SetBounds(12, 100, 416, 22);
 
-    Ok := TButton.Create(F);
+    Ok := StockButton(F, bkOK);
     Ok.Parent := F;
     Ok.Caption := rsOK;
     Ok.Default := True;
     Ok.ModalResult := mrNone;       { set below, after the text is checked }
     Ok.SetBounds(F.ClientWidth - 180, 140, 80, 28);
-    Cancel := TButton.Create(F);
+    Cancel := StockButton(F, bkCancel);
     Cancel.Parent := F;
     Cancel.Caption := rsCancel;
     Cancel.ModalResult := mrCancel;

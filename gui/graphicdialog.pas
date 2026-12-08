@@ -11,7 +11,7 @@ unit GraphicDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, DocumentTokens, UIStrings;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, DocumentTokens, UIStrings;
 
 { AWidth is the width in points (0 fits) and receives the new one; APlace
   receives the anchor and position.  Returns True on OK; the width typed is
@@ -50,7 +50,7 @@ var
   Lbl, Hint: TLabel;
   Para: TRadioButton;
   Width: TEdit;
-  Ok, Cancel: TButton;
+  Ok, Cancel: TBitBtn;
   Value: Double;
   Txt: string;
   Inner: Integer;
@@ -147,12 +147,12 @@ begin
     Hint.WordWrap := True;
     Hint.SetBounds(12, 286, Inner, 84);
 
-    Ok := TButton.Create(F);
+    Ok := StockButton(F, bkOK);
     Ok.Parent := F;
     Ok.Caption := rsOK;
     Ok.Default := True;
     Ok.SetBounds(F.ClientWidth - 180, 382, 80, 28);
-    Cancel := TButton.Create(F);
+    Cancel := StockButton(F, bkCancel);
     Cancel.Parent := F;
     Cancel.Caption := rsCancel;
     Cancel.ModalResult := mrCancel;

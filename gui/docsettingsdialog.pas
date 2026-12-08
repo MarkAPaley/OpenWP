@@ -9,7 +9,7 @@ unit DocSettingsDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, DocumentTokens, UIStrings;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, DocumentTokens, UIStrings;
 
 { The arguments hold the current settings and receive the chosen ones.
   Returns True on OK. }
@@ -29,7 +29,7 @@ var
   EdTitle: TEdit;
   CbLegal: TCheckBox;
   FootBox, EndBox: TComboBox;
-  Ok, Cancel: TButton;
+  Ok, Cancel: TBitBtn;
   Y, LabelW: Integer;
 
   function StyleBox(const ACaption: string; AStyle: TPageNumStyle): TComboBox;
@@ -93,13 +93,13 @@ begin
     EndBox := StyleBox(rsEndnoteNumbers, AEndnoteStyle);
     Inc(Y, 8);
 
-    Ok := TButton.Create(F);
+    Ok := StockButton(F, bkOK);
     Ok.Parent := F;
     Ok.Caption := rsOK;
     Ok.ModalResult := mrOk;
     Ok.Default := True;
     Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
-    Cancel := TButton.Create(F);
+    Cancel := StockButton(F, bkCancel);
     Cancel.Parent := F;
     Cancel.Caption := rsCancel;
     Cancel.ModalResult := mrCancel;

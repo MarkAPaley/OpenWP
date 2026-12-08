@@ -10,7 +10,7 @@ unit ContentDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, Graphics, Dialogs,
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, Graphics, Dialogs,
   DocumentTokens, DocumentModel, Editor, EditorViews, TableDialogs, UIStrings;
 
 type
@@ -77,7 +77,7 @@ var
   Bar, Bottom: TPanel;
   X: Integer;
   Lbl: TLabel;
-  Ok, Cancel: TButton;
+  Ok, Cancel: TBitBtn;
 begin
   inherited CreateNew(nil);
   Caption := ACaption;
@@ -130,14 +130,14 @@ begin
   Bottom.Align := alBottom;
   Bottom.Height := 44;
   Bottom.BevelOuter := bvNone;
-  Ok := TButton.Create(Self);
+  Ok := StockButton(Self, bkOK);
   Ok.Parent := Bottom;
   Ok.Caption := rsOK;
   Ok.ModalResult := mrOk;
   Ok.TabStop := False;
   Ok.Anchors := [akTop, akRight];
   Ok.SetBounds(Bottom.ClientWidth - 180, 8, 80, 28);
-  Cancel := TButton.Create(Self);
+  Cancel := StockButton(Self, bkCancel);
   Cancel.Parent := Bottom;
   Cancel.Caption := rsCancel;
   Cancel.ModalResult := mrCancel;

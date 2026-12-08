@@ -10,7 +10,7 @@ unit SettingsEditor;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, ComCtrls, Dialogs,
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, ComCtrls, Dialogs,
   LCLType, Settings, UIStrings;
 
 { Shows AFileName for editing.  True when the user saved a changed file. }
@@ -42,7 +42,7 @@ constructor TSettingsEditorForm.CreateFor(const AFileName: string);
 var
   Note: TLabel;
   Bar: TPanel;
-  Save, Cancel: TButton;
+  Save, Cancel: TBitBtn;
 begin
   inherited CreateNew(nil);
   FFileName := AFileName;
@@ -64,14 +64,14 @@ begin
   Bar.Align := alBottom;
   Bar.Height := 48;
   Bar.BevelOuter := bvNone;
-  Cancel := TButton.Create(Self);
+  Cancel := StockButton(Self, bkCancel);
   Cancel.Parent := Bar;
   Cancel.Caption := rsCancel;
   Cancel.ModalResult := mrCancel;
   Cancel.Cancel := True;
   Cancel.SetBounds(Bar.Width - 96, 10, 84, 28);
   Cancel.Anchors := [akRight, akBottom];
-  Save := TButton.Create(Self);
+  Save := StockButton(Self, bkOK);
   Save.Parent := Bar;
   Save.Caption := rsSettingsSave;
   Save.OnClick := @SaveClick;

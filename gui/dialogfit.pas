@@ -18,7 +18,7 @@ unit DialogFit;
 interface
 
 uses
-  Forms;
+  Classes, Forms, Buttons;
 
 { Call after the dialog is built and its ClientHeight set, before ShowModal.
   Looks at the word-wrapped, fixed-size labels placed directly on AForm. }
@@ -31,6 +31,15 @@ procedure FitWrappedLabels(AForm: TForm);
   the right and moves what is beside it.  The dialog is widened when there
   is no room.  Call after ScaleToScreen, before ShowModal. }
 procedure FitButtons(AForm: TForm);
+
+{ A button with the standard picture for its meaning beside its caption: a
+  check mark for OK (and for a dialog's own "go ahead" button, such as
+  Print), a cross for Cancel, and so on, which says what the button does
+  to someone who cannot read the caption.  The pictures are the LCL's own,
+  in sizes for high-resolution screens.  Only the picture comes from AKind:
+  the caller sets the caption, ModalResult, Default and Cancel as for any
+  button (they start empty and off). }
+function StockButton(AOwner: TComponent; AKind: TBitBtnKind): TBitBtn;
 
 { FitButtons, then FitWrappedLabels: what every dialog built in code needs
   once it is built and scaled. }
@@ -63,7 +72,7 @@ implementation
 
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
-  Classes, Types, Math, Controls, StdCtrls, Buttons, LCLType, LCLIntf;
+  Types, Math, Controls, StdCtrls, LCLType, LCLIntf;
 
 var
   FTextScale: Double = 0;
@@ -223,6 +232,17 @@ begin
       Inc(I);
     end;
   end;
+end;
+
+function StockButton(AOwner: TComponent; AKind: TBitBtnKind): TBitBtn;
+begin
+  Result := TBitBtn.Create(AOwner);
+  Result.Kind := AKind;
+  { Setting the kind also sets these; each dialog decides them itself. }
+  Result.Caption := '';
+  Result.ModalResult := mrNone;
+  Result.Default := False;
+  Result.Cancel := False;
 end;
 
 function IsButton(AControl: TControl): Boolean;

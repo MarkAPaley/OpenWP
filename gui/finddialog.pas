@@ -9,7 +9,7 @@ unit FindDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, Graphics, LCLType, TextSearch, UIStrings;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, Graphics, LCLType, TextSearch, UIStrings;
 
 type
   TFindCommand = (fcFindNext, fcFindPrevious, fcReplace, fcReplaceAll);
@@ -51,6 +51,7 @@ constructor TFindForm.Create(AOwner: TComponent);
 var
   L: TLabel;
   B: TButton;
+  CloseBtn: TBitBtn;
   C: TFindCommand;
 begin
   inherited CreateNew(AOwner);
@@ -103,12 +104,12 @@ begin
     if C = fcFindNext then
       B.Default := True;
   end;
-  B := TButton.Create(Self);
-  B.Parent := Self;
-  B.Caption := rsClose;
-  B.Cancel := True;
-  B.ModalResult := mrCancel;
-  B.SetBounds(372, 10 + 4 * 32, 136, 28);
+  CloseBtn := StockButton(Self, bkClose);
+  CloseBtn.Parent := Self;
+  CloseBtn.Caption := rsClose;
+  CloseBtn.Cancel := True;
+  CloseBtn.ModalResult := mrCancel;
+  CloseBtn.SetBounds(372, 10 + 4 * 32, 136, 28);
   ClientHeight := 10 + 5 * 32 + 8;
   FStatus.Top := ClientHeight - 28;
   FitButtons(Self);

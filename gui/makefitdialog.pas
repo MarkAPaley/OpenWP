@@ -9,7 +9,7 @@ unit MakeFitDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, Spin, Dialogs, DocumentTokens, MakeFit, UIStrings,
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, Spin, Dialogs, DocumentTokens, MakeFit, UIStrings,
   DialogFit;
 
 { ACurrentPages is only shown.  AOptions holds the starting choices and
@@ -25,7 +25,7 @@ var
   Pages: TSpinEdit;
   CbFont, CbLine, CbSides, CbTopBottom, CbEnlarge: TCheckBox;
   EdFont, EdLine, EdMargin: TEdit;
-  Ok, Cancel: TButton;
+  Ok, Cancel: TBitBtn;
   Y: Integer;
   Chosen: TFitOptions;
   Problem: string;
@@ -120,13 +120,13 @@ begin
     CbEnlarge := Check(rsFitEnlarge, AOptions.AllowEnlarge);
     Inc(Y, 12);
 
-    Ok := TButton.Create(F);
+    Ok := StockButton(F, bkOK);
     Ok.Parent := F;
     Ok.Caption := rsMakeItFit;
     Ok.ModalResult := mrOk;
     Ok.Default := True;
     Ok.SetBounds(F.ClientWidth - 200, Y, 100, 28);
-    Cancel := TButton.Create(F);
+    Cancel := StockButton(F, bkCancel);
     Cancel.Parent := F;
     Cancel.Caption := rsCancel;
     Cancel.ModalResult := mrCancel;

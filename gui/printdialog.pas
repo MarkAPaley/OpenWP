@@ -13,7 +13,7 @@ unit PrintDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, Spin, UIStrings;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, Spin, UIStrings;
 
 { APrinters: the printer names to offer; ADefault: the system's default one
   ('' if unknown).  APrinter is the name to preselect ('' for the system
@@ -34,7 +34,7 @@ var
   Lbl, Note: TLabel;
   Box: TComboBox;
   Copies: TSpinEdit;
-  Ok, Cancel: TButton;
+  Ok, Cancel: TBitBtn;
   I, Y, Sel: Integer;
   First: string;
 begin
@@ -95,13 +95,13 @@ begin
     Copies.SetBounds(100, Y, 80, 28);
     Inc(Y, 46);
 
-    Ok := TButton.Create(F);
+    Ok := StockButton(F, bkOK);
     Ok.Parent := F;
     Ok.Caption := rsPrint;
     Ok.ModalResult := mrOk;
     Ok.Default := True;
     Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
-    Cancel := TButton.Create(F);
+    Cancel := StockButton(F, bkCancel);
     Cancel.Parent := F;
     Cancel.Caption := rsCancel;
     Cancel.ModalResult := mrCancel;

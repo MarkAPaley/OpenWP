@@ -8,7 +8,7 @@ unit FieldsDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, Graphics, UIStrings;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, Graphics, UIStrings;
 
 { Shows one labelled edit box per label.  AValues holds the initial values and
   receives the edited ones.  Returns True on OK. }
@@ -64,7 +64,7 @@ var
   F: TForm;
   Edits: array of TEdit;
   Lbl: TLabel;
-  Ok, Cancel: TButton;
+  Ok, Cancel: TBitBtn;
   Bmp: TBitmap;
   I, Y, H, LineH: Integer;
 begin
@@ -99,13 +99,13 @@ begin
       Inc(Y, 26 + 12);
     end;
     Inc(Y, 4);
-    Ok := TButton.Create(F);
+    Ok := StockButton(F, bkOK);
     Ok.Parent := F;
     Ok.Caption := rsOK;
     Ok.ModalResult := mrOk;
     Ok.Default := True;
     Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
-    Cancel := TButton.Create(F);
+    Cancel := StockButton(F, bkCancel);
     Cancel.Parent := F;
     Cancel.Caption := rsCancel;
     Cancel.ModalResult := mrCancel;
@@ -134,7 +134,7 @@ var
   F: TForm;
   Lbl: TLabel;
   Box: TComboBox;
-  Ok, Cancel: TButton;
+  Ok, Cancel: TBitBtn;
 begin
   Result := False;
   F := TForm.CreateNew(nil);
@@ -156,13 +156,13 @@ begin
     Box.Items.Assign(AItems);
     Box.SetBounds(12, 56, 376, 28);
     Box.Text := AValue;
-    Ok := TButton.Create(F);
+    Ok := StockButton(F, bkOK);
     Ok.Parent := F;
     Ok.Caption := rsOK;
     Ok.ModalResult := mrOk;
     Ok.Default := True;
     Ok.SetBounds(F.ClientWidth - 180, 100, 80, 28);
-    Cancel := TButton.Create(F);
+    Cancel := StockButton(F, bkCancel);
     Cancel.Parent := F;
     Cancel.Caption := rsCancel;
     Cancel.ModalResult := mrCancel;

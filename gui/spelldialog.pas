@@ -10,7 +10,7 @@ unit SpellDialog;
 interface
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, Graphics, LCLType, SpellCheck, UIStrings;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, Graphics, LCLType, SpellCheck, UIStrings;
 
 type
   TSpellCommand = (scChange, scChangeAll, scSkip, scSkipAll, scAdd, scLanguage,
@@ -72,6 +72,7 @@ constructor TSpellForm.Create(AOwner: TComponent);
 var
   L: TLabel;
   B: TButton;
+  CloseBtn: TBitBtn;
   C: TSpellCommand;
 begin
   inherited CreateNew(AOwner);
@@ -124,12 +125,12 @@ begin
       B.Default := True;
     FButtons[C] := B;
   end;
-  B := TButton.Create(Self);
-  B.Parent := Self;
-  B.Caption := rsClose;
-  B.Cancel := True;
-  B.OnClick := @CloseClick;
-  B.SetBounds(372, 10 + 5 * 32, 136, 28);
+  CloseBtn := StockButton(Self, bkClose);
+  CloseBtn.Parent := Self;
+  CloseBtn.Caption := rsClose;
+  CloseBtn.Cancel := True;
+  CloseBtn.OnClick := @CloseClick;
+  CloseBtn.SetBounds(372, 10 + 5 * 32, 136, 28);
 
   L := TLabel.Create(Self);
   L.Parent := Self;
