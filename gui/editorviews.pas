@@ -1381,7 +1381,7 @@ end;
 procedure TDocumentView.MoveVertical(ADelta: Integer; Extend: Boolean);
 var
   C: TCaretPos;
-  Line, TargetPara, TargetLine, Col: Integer;
+  Line, TargetPara, TargetLine, TablePara, TableLine, Col: Integer;
   X: Double;
 begin
   EnsureLayout;
@@ -1392,8 +1392,15 @@ begin
     X := FGoalX;
   TargetPara := C.Paragraph;
   TargetLine := Line + ADelta;
-  { In a table, up and down go to the row above or below. }
-  if FLayout.TableVertical(C.Paragraph, Line, ADelta, TargetPara, TargetLine) then
+  { In a table, up and down go to the row above or below.  TableVertical
+    sets its out parameters even when it answers no, so it gets its own:
+    given TargetPara and TargetLine, it wiped out the line computed above
+    and Up and Down went nowhere outside tables. }
+  if FLayout.TableVertical(C.Paragraph, Line, ADelta, TablePara, TableLine) then
+  begin
+    TargetPara := TablePara;
+    TargetLine := TableLine;
+  end
   else if TargetLine < 0 then
   begin
     Dec(TargetPara);
