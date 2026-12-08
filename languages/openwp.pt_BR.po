@@ -517,6 +517,10 @@ msgstr "Política de &privacidade..."
 msgid "Edit &settings file (%s)..."
 msgstr "Editar arquivo de &configurações (%s)..."
 
+#: uistrings.rsmenusettingsfolder
+msgid "Open settings &folder"
+msgstr "&Abrir pasta de configurações"
+
 #: uistrings.rsmenuabout
 #, object-pascal-format
 msgid "&About %s..."
@@ -1551,6 +1555,10 @@ msgstr "Arquivo de configurações"
 #: uistrings.rssettingsnotcreated
 msgid "The settings file could not be created:"
 msgstr "Não foi possível criar o arquivo de configurações:"
+
+#: uistrings.rsfoldernotopened
+msgid "The folder could not be opened:"
+msgstr "Não foi possível abrir a pasta:"
 
 #: uistrings.rssettingsnotsaved
 msgid "The settings file could not be saved:"

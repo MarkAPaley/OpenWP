@@ -515,6 +515,10 @@ msgstr ""
 msgid "Edit &settings file (%s)..."
 msgstr ""
 
+#: uistrings.rsmenusettingsfolder
+msgid "Open settings &folder"
+msgstr ""
+
 #: uistrings.rsmenuabout
 #, object-pascal-format
 msgid "&About %s..."
@@ -1543,6 +1547,10 @@ msgstr ""
 
 #: uistrings.rssettingsnotcreated
 msgid "The settings file could not be created:"
+msgstr ""
+
+#: uistrings.rsfoldernotopened
+msgid "The folder could not be opened:"
 msgstr ""
 
 #: uistrings.rssettingsnotsaved

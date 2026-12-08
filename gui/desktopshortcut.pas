@@ -23,7 +23,10 @@ unit DesktopShortcut;
     can be pinned instead (see RunningAsStoreApp).
 
   The icon is the one built into the program (AppIcon), so no icon file has
-  to be shipped.  Nothing here raises: failures come back as a message. }
+  to be shipped.  Nothing here raises: failures come back as a message.
+
+  Also here, as it needs the same knowledge of Windows and Store installs:
+  showing a file in the file manager (Help > Open settings folder). }
 
 {$I defines.inc}
 
@@ -35,6 +38,17 @@ type
 { True when this copy runs as a packaged app (installed from the Microsoft
   Store, or any MSIX package).  Then no shortcut is offered or made. }
 function RunningAsStoreApp: Boolean;
+
+{ Where a file or folder in the user's AppData really is.  A Store app's
+  new files in AppData go to its own private folder
+  (%LOCALAPPDATA%\Packages\<package family>\LocalCache\...), which only
+  the app sees as AppData; Explorer, outside the package, sees the private
+  folder.  Returns that private path when it exists, otherwise APath. }
+function RealAppDataPath(const APath: string): string;
+
+{ Opens the file manager at the folder that holds AFile, with AFile
+  selected where the file manager can do that (Windows Explorer). }
+function ShowInFileManager(const AFile: string): Boolean;
 
 { Which kind of shortcut this copy of the program makes. }
 function ShortcutKind: TShortcutKind;
@@ -60,8 +74,8 @@ implementation
 
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
-  {$IFDEF WINDOWS}Windows, ActiveX, ComObj, ShlObj, Settings,{$ENDIF}
-  Classes, SysUtils, Process, DesktopEntry, AppIcon, UIStrings;
+  {$IFDEF WINDOWS}Windows, ActiveX, ComObj, ShlObj, ShellApi, Settings,{$ENDIF}
+  Classes, SysUtils, Process, LCLIntf, DesktopEntry, AppIcon, UIStrings;
 
 const
   AppTitle = 'OpenWP';
@@ -264,6 +278,27 @@ type
   { kernel32 GetCurrentPackageFullName (Windows 8 and later). }
   TGetCurrentPackageFullName = function(var ALength: UINT32;
     AName: PWideChar): LONG; stdcall;
+
+{ This app's package family name, or '' when it is not packaged. }
+function PackageFamilyName: string;
+var
+  GetName: TGetCurrentPackageFullName;   { same signature }
+  Len: UINT32;
+  Buf: UnicodeString;
+begin
+  Result := '';
+  Pointer(GetName) := GetProcAddress(GetModuleHandle('kernel32.dll'),
+    'GetCurrentPackageFamilyName');
+  if not Assigned(GetName) then
+    Exit;
+  Len := 0;
+  GetName(Len, nil);
+  if Len = 0 then
+    Exit;
+  SetLength(Buf, Len);
+  if GetName(Len, PWideChar(Buf)) = ERROR_SUCCESS then
+    Result := UTF8Encode(UnicodeString(PWideChar(Buf)));
+end;
 {$ENDIF}
 
 function RunningAsStoreApp: Boolean;
@@ -289,6 +324,59 @@ begin
   Result := False;
 end;
 {$ENDIF}
+
+function RealAppDataPath(const APath: string): string;
+{$IFDEF WINDOWS}
+const
+  Kinds: array[0..1] of record Env, Sub: string; end = (
+    (Env: 'LOCALAPPDATA'; Sub: 'Local'), (Env: 'APPDATA'; Sub: 'Roaming'));
+var
+  Family, Root, Priv: string;
+  I: Integer;
+begin
+  Result := APath;
+  Family := PackageFamilyName;
+  if Family = '' then
+    Exit;
+  for I := Low(Kinds) to High(Kinds) do
+  begin
+    Root := IncludeTrailingPathDelimiter(GetEnvironmentVariable(Kinds[I].Env));
+    if (Length(Root) > 1) and SameFileName(Copy(APath, 1, Length(Root)), Root) then
+    begin
+      Priv := IncludeTrailingPathDelimiter(GetEnvironmentVariable('LOCALAPPDATA')) +
+        'Packages\' + Family + '\LocalCache\' + Kinds[I].Sub + '\' +
+        Copy(APath, Length(Root) + 1, MaxInt);
+      if FileExists(Priv) or DirectoryExists(Priv) then
+        Result := Priv;
+      Exit;
+    end;
+  end;
+end;
+{$ELSE}
+begin
+  Result := APath;
+end;
+{$ENDIF}
+
+function ShowInFileManager(const AFile: string): Boolean;
+{$IFDEF WINDOWS}
+var
+  F: string;
+{$ENDIF}
+begin
+  {$IFDEF WINDOWS}
+  { Wine's Explorer ignores /select; it opens the folder the plain way. }
+  if not RunningUnderWine then
+  begin
+    F := RealAppDataPath(AFile);
+    if FileExists(F) then
+      Exit(ShellExecuteW(0, 'open', 'explorer.exe',
+        PWideChar(UTF8Decode('/select,"' + F + '"')), nil, SW_SHOWNORMAL) > 32);
+    Exit(OpenDocument(ExtractFileDir(F)));
+  end;
+  {$ENDIF}
+  Result := OpenDocument(ExtractFileDir(AFile));
+end;
 
 function RunningUnderWine: Boolean;
 begin

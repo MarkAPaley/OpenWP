@@ -186,6 +186,7 @@ type
     procedure DoAbout(Sender: TObject);
     procedure DoLicense(Sender: TObject);
     procedure DoPrivacy(Sender: TObject);
+    procedure DoSettingsFolder(Sender: TObject);
     procedure DoEditSettings(Sender: TObject);
     procedure ZoomChanged(Sender: TObject);
     procedure DoPageBreak(Sender: TObject);
@@ -823,6 +824,7 @@ begin
   AddItem(M, rsMenuPrivacy, @DoPrivacy);
   AddItem(M, '-', nil);
   AddItem(M, Format(rsMenuEditSettings, [SettingsFileBaseName]), @DoEditSettings);
+  AddItem(M, rsMenuSettingsFolder, @DoSettingsFolder);
   AddItem(M, '-', nil);
   AddItem(M, Format(rsMenuAbout, [AppName]), @DoAbout);
 end;
@@ -3162,6 +3164,26 @@ begin
   LoadSettings;
   FView.Invalidate;
   UpdateStatus;
+end;
+
+{ Help > Open settings folder: the folder holding OpenWP.ini (in portable
+  mode, the program's own folder), with the file selected.  The settings
+  are saved first, so that the folder and the file are there to show. }
+procedure TMainForm.DoSettingsFolder(Sender: TObject);
+var
+  Ini: string;
+begin
+  SaveSettings;
+  Ini := FSettings.FileName;
+  if not DirectoryExists(ExtractFileDir(Ini)) then
+  begin
+    MessageDlg(rsSettingsFile, rsSettingsNotCreated + LineEnding + Ini,
+      mtError, [mbOK], 0);
+    Exit;
+  end;
+  if not ShowInFileManager(Ini) then
+    MessageDlg(rsSettingsFile, rsFolderNotOpened + LineEnding +
+      ExtractFileDir(Ini), mtError, [mbOK], 0);
 end;
 
 procedure TMainForm.DoUILanguage(Sender: TObject);

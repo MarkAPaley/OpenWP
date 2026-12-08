@@ -517,6 +517,10 @@ msgstr "개인정보 처리방침(&P)..."
 msgid "Edit &settings file (%s)..."
 msgstr "설정 파일 편집(&S) (%s)..."
 
+#: uistrings.rsmenusettingsfolder
+msgid "Open settings &folder"
+msgstr "설정 폴더 열기(&F)"
+
 #: uistrings.rsmenuabout
 #, object-pascal-format
 msgid "&About %s..."
@@ -1551,6 +1555,10 @@ msgstr "설정 파일"
 #: uistrings.rssettingsnotcreated
 msgid "The settings file could not be created:"
 msgstr "설정 파일을 만들지 못했습니다:"
+
+#: uistrings.rsfoldernotopened
+msgid "The folder could not be opened:"
+msgstr "폴더를 열지 못했습니다:"
 
 #: uistrings.rssettingsnotsaved
 msgid "The settings file could not be saved:"

@@ -748,7 +748,11 @@ On Windows without the shell scripts, the equivalent for the tests is
   edited by hand; a missing or damaged file just gives the defaults, and a
   window saved on a monitor that is no longer connected is moved back onto the
   screen.  Window sizes are stored in 96-dpi pixels so that they do not grow at
-  every start on a high-resolution screen.
+  every start on a high-resolution screen.  **Help > Open settings folder**
+  opens the folder in the file manager (with `OpenWP.ini` selected, on
+  Windows); for a Microsoft Store install that is the private copy Windows
+  keeps in `%LOCALAPPDATA%\Packages\<package>\LocalCache\Local\OpenWP\`,
+  which is where a Store app's AppData files really are.
 * **Languages of the program**: the menus, dialogs and messages come in
   Spanish, French, German, Dutch, Brazilian Portuguese, Russian, Hebrew and
   Korean as well as English.  These first translations were made by machine

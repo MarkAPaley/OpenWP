@@ -160,6 +160,7 @@ resourcestring
   rsMenuLicense = '&License...';
   rsMenuPrivacy = '&Privacy Policy...';
   rsMenuEditSettings = 'Edit &settings file (%s)...';
+  rsMenuSettingsFolder = 'Open settings &folder';
   rsMenuAbout = '&About %s...';
 
   { ---- Common buttons ---- }
@@ -445,6 +446,7 @@ resourcestring
   rsPrivacyTitle = '%s Privacy Policy';
   rsSettingsFile = 'Settings file';
   rsSettingsNotCreated = 'The settings file could not be created:';
+  rsFolderNotOpened = 'The folder could not be opened:';
   rsSettingsNotSaved = 'The settings file could not be saved:';
   rsSettingsSaveAsk = 'Save the changes to the settings file?';
   rsSettingsCaption = 'Settings file - %s';

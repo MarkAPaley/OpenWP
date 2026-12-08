@@ -517,6 +517,10 @@ msgstr "&Privacybeleid..."
 msgid "Edit &settings file (%s)..."
 msgstr "&Instellingenbestand bewerken (%s)..."
 
+#: uistrings.rsmenusettingsfolder
+msgid "Open settings &folder"
+msgstr "Instellingen&map openen"
+
 #: uistrings.rsmenuabout
 #, object-pascal-format
 msgid "&About %s..."
@@ -1551,6 +1555,10 @@ msgstr "Instellingenbestand"
 #: uistrings.rssettingsnotcreated
 msgid "The settings file could not be created:"
 msgstr "Het instellingenbestand kon niet worden gemaakt:"
+
+#: uistrings.rsfoldernotopened
+msgid "The folder could not be opened:"
+msgstr "De map kon niet worden geopend:"
 
 #: uistrings.rssettingsnotsaved
 msgid "The settings file could not be saved:"
