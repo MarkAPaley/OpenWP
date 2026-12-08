@@ -7,7 +7,10 @@ unit DesktopShortcut;
     a copy on the desktop.  The icon is copied to
     ~/.local/share/icons/hicolor/256x256/apps/openwp.png.
   Windows build: "OpenWP.lnk" on the desktop, with its icon copied to
-    %LOCALAPPDATA%\OpenWP\OpenWP.ico.
+    %LOCALAPPDATA%\OpenWP\OpenWP.ico.  An existing shortcut is looked for
+    on the user's desktop and on the one all users share (where the
+    installer puts its own when it installs for everyone), and a renamed
+    one counts when it starts this program.
   Windows build under Wine: a Windows shortcut would be useless on a Linux
     desktop, so a Linux desktop entry "OpenWP-Wine.desktop" is made instead
     (menu folder and desktop, as for the Linux build).  It starts this copy
@@ -590,15 +593,21 @@ end;
 { ---- Windows shortcut ---- }
 
 {$IFDEF WINDOWS}
-function WindowsDesktop: string;
+{ A shell folder (CSIDL_...), or '' when there is none. }
+function ShellFolder(ACsidl: Integer): string;
 var
   Buf: array[0..MAX_PATH] of WideChar;
 begin
   Buf[0] := #0;
-  if SHGetSpecialFolderPathW(0, @Buf[0], CSIDL_DESKTOPDIRECTORY, False) then
+  if SHGetSpecialFolderPathW(0, @Buf[0], ACsidl, False) then
     Result := UTF8Encode(UnicodeString(PWideChar(@Buf[0])))
   else
     Result := '';
+end;
+
+function WindowsDesktop: string;
+begin
+  Result := ShellFolder(CSIDL_DESKTOPDIRECTORY);
 end;
 
 function LinkFileName: string;
@@ -608,33 +617,65 @@ begin
     Result := IncludeTrailingPathDelimiter(Result) + AppTitle + '.lnk';
 end;
 
-function HaveWindowsShortcut: Boolean;
+{ The program a shortcut starts, or '' when the shortcut cannot be read.
+  COM must be initialised. }
+function LinkTarget(const ALnk: string): string;
 var
-  Lnk: string;
   Obj: IUnknown;
   Buf: array[0..MAX_PATH] of WideChar;
+begin
+  Result := '';
+  try
+    Obj := CreateComObject(CLSID_ShellLink);
+    Buf[0] := #0;
+    if Succeeded((Obj as IPersistFile).Load(PWideChar(UTF8Decode(ALnk)), STGM_READ)) and
+      Succeeded((Obj as IShellLinkW).GetPath(@Buf[0], MAX_PATH, nil, 0)) then
+      Result := UTF8Encode(UnicodeString(PWideChar(@Buf[0])));
+  except
+    Result := '';
+  end;
+end;
+
+{ Looks on the user's own desktop and on the desktop every user shares,
+  where the installer puts its shortcut when it installs for all users.
+  OpenWP.lnk counts unless it plainly points at a program that is gone
+  (anything unreadable is given the benefit of the doubt); a shortcut of
+  any other name counts when it starts this very program. }
+function HaveWindowsShortcut: Boolean;
+var
+  Desks: array[0..1] of string;
+  D, Lnk, Target, Me: string;
+  SR: TSearchRec;
   Inited: Boolean;
 begin
-  Lnk := LinkFileName;
-  if (Lnk = '') or not FileExists(Lnk) then
-    Exit(False);
-  { The shortcut is there; it counts unless it plainly points at a program
-    that is gone.  Anything unreadable is given the benefit of the doubt. }
-  Result := True;
+  Result := False;
+  Desks[0] := WindowsDesktop;
+  Desks[1] := ShellFolder(CSIDL_COMMON_DESKTOPDIRECTORY);
+  Me := ProgramFile;
   Inited := Succeeded(CoInitialize(nil));
   try
-    try
-      Obj := CreateComObject(CLSID_ShellLink);
-      Buf[0] := #0;
-      if Succeeded((Obj as IPersistFile).Load(PWideChar(UTF8Decode(Lnk)), STGM_READ)) and
-        Succeeded((Obj as IShellLinkW).GetPath(@Buf[0], MAX_PATH, nil, 0)) and
-        (Buf[0] <> #0) then
-        Result := FileExists(UTF8Encode(UnicodeString(PWideChar(@Buf[0]))));
-    except
-      Result := True;
+    for D in Desks do
+    begin
+      if D = '' then
+        Continue;
+      Lnk := IncludeTrailingPathDelimiter(D) + AppTitle + '.lnk';
+      if FileExists(Lnk) then
+      begin
+        Target := LinkTarget(Lnk);
+        if (Target = '') or FileExists(Target) then
+          Exit(True);
+      end;
+      if FindFirst(IncludeTrailingPathDelimiter(D) + '*.lnk', faAnyFile, SR) = 0 then
+        try
+          repeat
+            if SameFileName(LinkTarget(IncludeTrailingPathDelimiter(D) + SR.Name), Me) then
+              Exit(True);
+          until FindNext(SR) <> 0;
+        finally
+          FindClose(SR);
+        end;
     end;
   finally
-    Obj := nil;
     if Inited then
       CoUninitialize;
   end;

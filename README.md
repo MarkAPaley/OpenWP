@@ -718,7 +718,10 @@ On Windows without the shell scripts, the equivalent for the tests is
     `~/.local/share/icons/hicolor/256x256/apps/openwp.png`.  An entry already
     installed for every user (e.g. `/usr/share/applications`) counts.
   - Windows: `OpenWP.lnk` on the desktop, with the icon copied to
-    `%LOCALAPPDATA%\OpenWP\OpenWP.ico`.
+    `%LOCALAPPDATA%\OpenWP\OpenWP.ico`.  A shortcut already on the desktop
+    every user shares (where the installer puts its own when it installs
+    for everyone) counts, and so does one renamed by the user, as long as
+    it starts this `OpenWP.exe`.
   - The Windows build under Wine: a Linux entry `OpenWP-Wine.desktop`
     ("OpenWP (Wine)") in the same places as on Linux, which starts this
     `OpenWP.exe` with `env WINEPREFIX=... wine`, so it sits beside the Linux
