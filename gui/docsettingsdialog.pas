@@ -86,7 +86,7 @@ begin
     Lbl.WordWrap := True;
     Lbl.AutoSize := False;
     Lbl.SetBounds(32, Y, F.ClientWidth - 44, 40);
-    Lbl.Font.Size := 8;
+    Lbl.Font.Size := ScaledPt(8);
     Inc(Y, 52);
 
     FootBox := StyleBox(rsFootnoteNumbers, AFootnoteStyle);

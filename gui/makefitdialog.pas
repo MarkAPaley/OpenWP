@@ -111,7 +111,7 @@ begin
     Lbl.Parent := F;
     Lbl.Caption := rsFitMarginNote;
     Lbl.SetBounds(336, Y - 26 + 2, 190, 20);
-    Lbl.Font.Size := 8;
+    Lbl.Font.Size := ScaledPt(8);
     Lbl := TLabel.Create(F);
     Lbl.Parent := F;
     Lbl.Caption := rsFitCourt;

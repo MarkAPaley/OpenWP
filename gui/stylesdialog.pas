@@ -152,7 +152,7 @@ begin
   Lbl.Caption := rsStylesHelp;
   Lbl.WordWrap := True;
   Lbl.AutoSize := False;
-  Lbl.Font.Size := 8;
+  Lbl.Font.Size := ScaledPt(8);
   Lbl.SetBounds(12, Y, FForm.ClientWidth - 24, 48);
   Inc(Y, 48 + 12);
   FForm.ClientHeight := Y;

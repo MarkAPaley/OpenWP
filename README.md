@@ -741,6 +741,13 @@ On Windows without the shell scripts, the equivalent for the tests is
   copy under another name.  Saving over a document open in another window
   is refused too.  This is also a way to look at a document while being
   sure not to change it: open it a second time and work in the grey window.
+* **Larger text**: menus, dialogs and the status bar use the fonts the
+  desktop reports, read when OpenWP starts (restart it after changing
+  Windows' Accessibility > Text size or GNOME's Large Text).  The few
+  fixed sizes OpenWP sets itself (the Reveal Codes pane, notes in dialogs,
+  label names on a sheet, the Font dialog's list) are scaled on Windows by
+  how much larger than normal the message font is; on Linux they follow
+  the font resolution, which Large Text raises.
 * **Settings** (`OpenWP.ini`): remembers the window position and size (and
   whether it was maximized), the zoom, whether Reveal Codes is shown and how
   tall it is, page view, the last folder used in the open and save dialogs, and

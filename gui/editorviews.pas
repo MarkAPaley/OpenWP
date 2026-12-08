@@ -253,6 +253,9 @@ type
 
 implementation
 
+uses
+  DialogFit;
+
 const
   MarginX = 24;
   MarginY = 12;
@@ -1077,7 +1080,7 @@ begin
       begin
         Canvas.Brush.Style := bsClear;
         Canvas.Font.Name := 'Sans';
-        Canvas.Font.Size := 8;
+        Canvas.Font.Size := ScaledPt(8);
         Canvas.Font.Style := [];
         Canvas.Font.Color := RGBToColor(70, 70, 78);
         Canvas.TextOut(CX, CY - Canvas.TextHeight('Hg') - 1, UTF8Encode(Form.Cells[C].Name));
@@ -1767,7 +1770,7 @@ end;
 procedure TRevealView.SetBaseFont;
 begin
   Canvas.Font.Name := 'Courier New';
-  Canvas.Font.Size := 10;
+  Canvas.Font.Size := ScaledPt(10);     { grows with the desktop's text }
   Canvas.Font.Style := [];
   Canvas.Font.Color := clBlack;
 end;

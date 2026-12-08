@@ -34,10 +34,58 @@ procedure ScaleToScreen(AForm: TForm);
 function DesignPx(AForm: TForm; APx: Integer): Integer;
 function ScreenPx(AForm: TForm; ADesignPx: Integer): Integer;
 
+{ How much larger than normal the user has made the desktop's text: 1.0
+  normally, 1.5 with Windows' Accessibility > Text size at 150%.  On Windows
+  it is the message font's height against the 9-point font Windows uses by
+  default (at the screen's resolution, so display scaling does not count).
+  Elsewhere it is 1.0: GNOME's Large Text and its kind raise the font
+  resolution instead, which point sizes follow already.  Read once. }
+function TextScale: Double;
+
+{ A fixed point size for text in the program's own windows (a note under a
+  field, the Reveal Codes pane), scaled by TextScale so that it grows with
+  the rest of the desktop's text. }
+function ScaledPt(APoints: Integer): Integer;
+
 implementation
 
 uses
+  {$IFDEF WINDOWS}Windows,{$ENDIF}
   Classes, Types, Controls, StdCtrls, LCLType, LCLIntf;
+
+var
+  FTextScale: Double = 0;
+
+function TextScale: Double;
+{$IFDEF WINDOWS}
+var
+  M: NONCLIENTMETRICS;      { only the font height is read }
+  Normal: Double;
+{$ENDIF}
+begin
+  if FTextScale > 0 then
+    Exit(FTextScale);
+  FTextScale := 1.0;
+  {$IFDEF WINDOWS}
+  FillChar(M, SizeOf(M), 0);
+  M.cbSize := SizeOf(M);
+  if SystemParametersInfo(SPI_GETNONCLIENTMETRICS, SizeOf(M), @M, 0) and
+    (M.lfMessageFont.lfHeight <> 0) and (Screen.PixelsPerInch > 0) then
+  begin
+    Normal := 9 * Screen.PixelsPerInch / 72;
+    FTextScale := Abs(M.lfMessageFont.lfHeight) / Normal;
+    { Only ever larger, and within what Windows offers (225%). }
+    if FTextScale < 1.0 then FTextScale := 1.0;
+    if FTextScale > 2.5 then FTextScale := 2.5;
+  end;
+  {$ENDIF}
+  Result := FTextScale;
+end;
+
+function ScaledPt(APoints: Integer): Integer;
+begin
+  Result := Round(APoints * TextScale);
+end;
 
 function DesignPx(AForm: TForm; APx: Integer): Integer;
 begin

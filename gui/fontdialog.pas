@@ -38,6 +38,9 @@ function AskFont(AFamilies: TStrings; var AFamily, ASize: string;
 
 implementation
 
+uses
+  DialogFit;
+
 type
   TFontForm = class(TForm)
   private
@@ -184,7 +187,7 @@ begin
   Ratio := Sqrt((AWidth / FBaseW) * (AHeight / FBaseH)) * DesignTimePPI / PixelsPerInch;
   if Ratio < 1 then
     Ratio := 1;
-  Pt := Round(BaseListPt * Ratio);
+  Pt := Round(BaseListPt * Ratio * TextScale);
   if Pt > MaxListPt then
     Pt := MaxListPt;
   FListPt := Pt;
@@ -255,7 +258,7 @@ begin
   if FListPt > 0 then
     C.Font.Size := FListPt
   else
-    C.Font.Size := BaseListPt;
+    C.Font.Size := ScaledPt(BaseListPt);
   C.Brush.Style := bsClear;
   C.TextOut(ARect.Left + 6, ARect.Top + (ARect.Bottom - ARect.Top - C.TextHeight('Ag')) div 2, FontName);
 end;
