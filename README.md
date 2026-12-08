@@ -1073,6 +1073,9 @@ to look:
 * **A catalogue of every label sheet made.**  The Labels menu has only the
   few sheets listed above, so there are no long lists to scroll through;
   `Custom label sheet...` takes any other grid measured from its package.
+* **Moving text by dragging it.**  Dragging only ever selects; to move
+  text, cut and paste it.  Drag-and-drop makes it too easy to move a
+  passage by accident, sometimes without noticing.
 
 ## License
 
