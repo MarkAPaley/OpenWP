@@ -1794,8 +1794,13 @@ msgstr "Compilato con Free Pascal %s per %s e la LCL di Lazarus (%s)."
 
 #: uistrings.rsaboutmemory
 #, object-pascal-format
-msgid "Total allocated memory: %s (heap obtained from the system: %s)"
-msgstr "Memoria allocata in totale: %s (heap ottenuto dal sistema: %s)"
+msgid "Total allocated memory: %s"
+msgstr "Memoria allocata in totale: %s"
+
+#: uistrings.rsaboutheap
+#, object-pascal-format
+msgid "Heap obtained from the system: %s"
+msgstr "Heap ottenuto dal sistema: %s"
 
 #: uistrings.rsaboutsettings
 #, object-pascal-format

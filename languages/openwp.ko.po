@@ -1793,8 +1793,13 @@ msgstr "Free Pascal %s(%s용)와 Lazarus LCL(%s)로 빌드했습니다."
 
 #: uistrings.rsaboutmemory
 #, object-pascal-format
-msgid "Total allocated memory: %s (heap obtained from the system: %s)"
-msgstr "할당된 전체 메모리: %s (시스템에서 받은 힙: %s)"
+msgid "Total allocated memory: %s"
+msgstr "할당된 전체 메모리: %s"
+
+#: uistrings.rsaboutheap
+#, object-pascal-format
+msgid "Heap obtained from the system: %s"
+msgstr "시스템에서 받은 힙: %s"
 
 #: uistrings.rsaboutsettings
 #, object-pascal-format

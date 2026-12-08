@@ -1784,7 +1784,12 @@ msgstr ""
 
 #: uistrings.rsaboutmemory
 #, object-pascal-format
-msgid "Total allocated memory: %s (heap obtained from the system: %s)"
+msgid "Total allocated memory: %s"
+msgstr ""
+
+#: uistrings.rsaboutheap
+#, object-pascal-format
+msgid "Heap obtained from the system: %s"
 msgstr ""
 
 #: uistrings.rsaboutsettings

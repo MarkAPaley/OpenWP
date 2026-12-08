@@ -515,7 +515,8 @@ resourcestring
   rsAboutInspired = 'Inspired by WordPerfect: the formatting instructions are part of the document, ' +
     'and Reveal Codes shows them.';
   rsAboutBuilt = 'Built with Free Pascal %s for %s and the Lazarus LCL (%s).';
-  rsAboutMemory = 'Total allocated memory: %s (heap obtained from the system: %s)';
+  rsAboutMemory = 'Total allocated memory: %s';
+  rsAboutHeap = 'Heap obtained from the system: %s';
   rsAboutSettings = 'Settings file: %s';
   rsAboutLicense = 'Free software under the Mozilla Public License 2.0, provided as is, ' +
     'without warranty of any kind.';

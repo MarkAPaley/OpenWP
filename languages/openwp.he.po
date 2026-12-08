@@ -1793,8 +1793,13 @@ msgstr "נבנה באמצעות Free Pascal %s עבור %s ו-Lazarus LCL (%s)."
 
 #: uistrings.rsaboutmemory
 #, object-pascal-format
-msgid "Total allocated memory: %s (heap obtained from the system: %s)"
-msgstr "סך הזיכרון שהוקצה: %s (ערימה שהתקבלה מהמערכת: %s)"
+msgid "Total allocated memory: %s"
+msgstr "סך הזיכרון שהוקצה: %s"
+
+#: uistrings.rsaboutheap
+#, object-pascal-format
+msgid "Heap obtained from the system: %s"
+msgstr "ערימה שהתקבלה מהמערכת: %s"
 
 #: uistrings.rsaboutsettings
 #, object-pascal-format

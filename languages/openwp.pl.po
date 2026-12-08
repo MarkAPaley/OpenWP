@@ -1794,8 +1794,13 @@ msgstr "Zbudowany za pomocą Free Pascal %s dla %s i biblioteki Lazarus LCL (%s)
 
 #: uistrings.rsaboutmemory
 #, object-pascal-format
-msgid "Total allocated memory: %s (heap obtained from the system: %s)"
-msgstr "Przydzielona pamięć łącznie: %s (sterta pobrana z systemu: %s)"
+msgid "Total allocated memory: %s"
+msgstr "Przydzielona pamięć łącznie: %s"
+
+#: uistrings.rsaboutheap
+#, object-pascal-format
+msgid "Heap obtained from the system: %s"
+msgstr "Sterta pobrana z systemu: %s"
 
 #: uistrings.rsaboutsettings
 #, object-pascal-format

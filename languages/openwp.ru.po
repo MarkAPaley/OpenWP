@@ -1793,8 +1793,13 @@ msgstr "Собрано с помощью Free Pascal %s для %s и Lazarus LCL
 
 #: uistrings.rsaboutmemory
 #, object-pascal-format
-msgid "Total allocated memory: %s (heap obtained from the system: %s)"
-msgstr "Всего выделено памяти: %s (куча, полученная от системы: %s)"
+msgid "Total allocated memory: %s"
+msgstr "Всего выделено памяти: %s"
+
+#: uistrings.rsaboutheap
+#, object-pascal-format
+msgid "Heap obtained from the system: %s"
+msgstr "Куча, полученная от системы: %s"
 
 #: uistrings.rsaboutsettings
 #, object-pascal-format

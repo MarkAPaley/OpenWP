@@ -3527,13 +3527,16 @@ begin
   {$ENDIF}
 end;
 
-{ Bytes as a short text such as "12.4 MB". }
+{ Bytes as a short text such as "12.4 MB", with a no-break space (UTF-8)
+  so that the number and the unit stay on one line. }
 function FormatBytes(ABytes: PtrUInt): string;
+const
+  NoBreakSpace = #$C2#$A0;
 begin
   if ABytes >= 1024 * 1024 then
-    Result := FormatFloat('0.0', ABytes / (1024 * 1024)) + ' MB'
+    Result := FormatFloat('0.0', ABytes / (1024 * 1024)) + NoBreakSpace + 'MB'
   else
-    Result := FormatFloat('0.0', ABytes / 1024) + ' KB';
+    Result := FormatFloat('0.0', ABytes / 1024) + NoBreakSpace + 'KB';
 end;
 
 procedure TMainForm.DoLicense(Sender: TObject);
@@ -3731,7 +3734,8 @@ begin
     Format(rsAboutBuilt, [{$I %FPCVERSION%}, {$I %FPCTARGETCPU%} + '-' + {$I %FPCTARGETOS%},
       WidgetSetName]) + LineEnding +
     Format(rsAboutSettings, [FSettings.FileName]) + LineEnding +
-    Format(rsAboutMemory, [FormatBytes(Heap.CurrHeapUsed), FormatBytes(Heap.CurrHeapSize)]));
+    Format(rsAboutMemory, [FormatBytes(Heap.CurrHeapUsed)]) + LineEnding +
+    Format(rsAboutHeap, [FormatBytes(Heap.CurrHeapSize)]));
 end;
 
 procedure TMainForm.DoTogglePage(Sender: TObject);
