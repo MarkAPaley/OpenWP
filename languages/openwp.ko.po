@@ -2248,14 +2248,8 @@ msgid "Same as the computer (%s)"
 msgstr "컴퓨터와 같음(%s)"
 
 #: uistrings.rsuilanguagenote
-#, object-pascal-format
-msgid "The new language is used the next time %s is started.  The language of your documents does not change."
-msgstr "새 언어는 다음에 %s을(를) 시작할 때 사용됩니다.  문서의 언어는 바뀌지 않습니다."
-
-#: uistrings.rsuilanguagerestart
-#, object-pascal-format
-msgid "Close %s and start it again to see it in the new language."
-msgstr "새 언어로 보려면 %s을(를) 닫았다가 다시 시작하십시오."
+msgid "The menus, dialogs and messages change to the new language as soon as you choose OK.  The language of your documents does not change."
+msgstr "확인을 누르면 메뉴, 대화 상자, 메시지가 바로 새 언어로 바뀝니다.  문서의 언어는 바뀌지 않습니다."
 
 #: corestrings.rsundodelete
 msgid "Delete"

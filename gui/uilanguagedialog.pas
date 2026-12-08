@@ -186,7 +186,7 @@ begin
     Note.Parent := F;
     Note.AutoSize := False;
     Note.WordWrap := True;
-    Note.Caption := Format(rsUILanguageNote, [AppName]);
+    Note.Caption := rsUILanguageNote;
     Note.SetBounds(12, Y, 376, 40);
 
     Y := Note.Top + Note.Height + 12;

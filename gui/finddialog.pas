@@ -26,14 +26,16 @@ type
     function GetNeedle: UnicodeString;
     procedure SetNeedle(const AValue: UnicodeString);
     function GetReplacement: UnicodeString;
+    procedure SetReplacement(const AValue: UnicodeString);
     function GetOptions: TFindOptions;
+    procedure SetOptions(const AValue: TFindOptions);
   public
     constructor Create(AOwner: TComponent); override;
     { Shows the window with the Find box focused (and the text selected). }
     procedure Open(const ASeed: UnicodeString);
     property Needle: UnicodeString read GetNeedle write SetNeedle;
-    property Replacement: UnicodeString read GetReplacement;
-    property Options: TFindOptions read GetOptions;
+    property Replacement: UnicodeString read GetReplacement write SetReplacement;
+    property Options: TFindOptions read GetOptions write SetOptions;
     property OnCommand: TFindCommandEvent read FOnCommand write FOnCommand;
     procedure SetStatus(const AText: string);
   end;
@@ -137,10 +139,21 @@ begin
   Result := UTF8Decode(FReplace.Text);
 end;
 
+procedure TFindForm.SetReplacement(const AValue: UnicodeString);
+begin
+  FReplace.Text := UTF8Encode(AValue);
+end;
+
 function TFindForm.GetOptions: TFindOptions;
 begin
   Result.MatchCase := FCase.Checked;
   Result.WholeWord := FWord.Checked;
+end;
+
+procedure TFindForm.SetOptions(const AValue: TFindOptions);
+begin
+  FCase.Checked := AValue.MatchCase;
+  FWord.Checked := AValue.WholeWord;
 end;
 
 procedure TFindForm.SetStatus(const AText: string);

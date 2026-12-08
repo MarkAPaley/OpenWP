@@ -2248,14 +2248,8 @@ msgid "Same as the computer (%s)"
 msgstr "Как на компьютере (%s)"
 
 #: uistrings.rsuilanguagenote
-#, object-pascal-format
-msgid "The new language is used the next time %s is started.  The language of your documents does not change."
-msgstr "Новый язык будет использоваться при следующем запуске %s.  Язык ваших документов не меняется."
-
-#: uistrings.rsuilanguagerestart
-#, object-pascal-format
-msgid "Close %s and start it again to see it in the new language."
-msgstr "Закройте %s и запустите снова, чтобы увидеть программу на новом языке."
+msgid "The menus, dialogs and messages change to the new language as soon as you choose OK.  The language of your documents does not change."
+msgstr "Меню, диалоговые окна и сообщения переходят на новый язык сразу после нажатия OK.  Язык ваших документов не меняется."
 
 #: corestrings.rsundodelete
 msgid "Delete"

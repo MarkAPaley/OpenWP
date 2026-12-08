@@ -236,6 +236,9 @@ type
     procedure OpenFile(const AFileName: string);
     procedure ReportError(const AMessage: string; E: Exception);
     procedure SetReadOnly(AValue: Boolean);
+    procedure ChangeUILanguage(const ASetting: string);
+    procedure QueueUILanguage;
+    procedure ChangeUILanguageQueued(Data: PtrInt);
     procedure ReadOnlyRefused;
     procedure AppException(Sender: TObject; E: Exception);
   public
@@ -343,6 +346,7 @@ end;
 
 destructor TMainForm.Destroy;
 begin
+  Application.RemoveAsyncCalls(Self);   { a queued language change, say }
   FSpellSession.Free;
   FSpeller.Free;
   FSpellSkipped.Free;
@@ -420,7 +424,8 @@ begin
   FDateSettings := RegionFormatSettings;
   { The language of the program's own text was applied at start-up
     (UITranslation); read again so that a change made in the settings file
-    is kept when the settings are saved, and used at the next start. }
+    is kept when the settings are saved (Help > Edit settings file then
+    switches to it). }
   UILanguageSetting := Trim(FSettings.ReadString(SecInterface, 'Language', 'auto'));
   if UILanguageSetting = '' then
     UILanguageSetting := 'auto';
@@ -3233,8 +3238,11 @@ end;
   that the file shows them; after a save the file is read back and applied
   (the window's place is left alone: it is written again on closing). }
 procedure TMainForm.DoEditSettings(Sender: TObject);
+var
+  Before: string;
 begin
   SaveSettings;
+  Before := UILanguageSetting;
   if not FileExists(FSettings.FileName) then
   begin
     MessageDlg(rsSettingsFile, rsSettingsNotCreated +
@@ -3246,6 +3254,9 @@ begin
   FSettings.Free;
   FSettings := TAppSettings.Create(SettingsFileName);
   LoadSettings;
+  { A new [Interface] Language takes effect at once, as from the menu. }
+  if not SameText(UILanguageSetting, Before) then
+    QueueUILanguage;
   FView.Invalidate;
   UpdateStatus;
 end;
@@ -3279,8 +3290,72 @@ begin
     Exit;
   UILanguageSetting := S;
   SaveSettings;
-  MessageDlg(rsUILanguageTitle, Format(rsUILanguageRestart, [AppName]),
-    mtInformation, [mbOK], 0);
+  QueueUILanguage;
+end;
+
+{ The menus are rebuilt after the menu command that asked for it has
+  finished: the item clicked must not be freed while it is being clicked. }
+procedure TMainForm.QueueUILanguage;
+begin
+  Application.QueueAsyncCall(@ChangeUILanguageQueued, 0);
+end;
+
+procedure TMainForm.ChangeUILanguageQueued(Data: PtrInt);
+begin
+  ChangeUILanguage(UILanguageSetting);
+end;
+
+{ Switches the program's own text to another language at once: the strings
+  are loaded again (UITranslation), the menus are built again with the
+  check marks they had, and everything else that shows text is refreshed.
+  Dialogs need nothing: each is built when it opens.  The Find and Spelling
+  windows are kept from one use to the next, so they are made again,
+  keeping what was typed in Find; a spelling check in progress ends. }
+procedure TMainForm.ChangeUILanguage(const ASetting: string);
+var
+  Codes, Pages, Fit, FindShown: Boolean;
+  OldFind: TFindForm;
+  Old: TMainMenu;
+begin
+  LoadUILanguage(ASetting);
+
+  Codes := FMiShowCodes.Checked;
+  Pages := FMiPage.Checked;
+  Fit := FMiPageWidth.Checked;
+  Old := Menu;
+  Menu := nil;
+  Old.Free;
+  BuildMenus;
+  FMiShowCodes.Checked := Codes;
+  FMiPage.Checked := Pages;
+  FMiPageWidth.Checked := Fit;
+  FMiAddressFont.Caption := Format(rsMenuAddressFontNamed, [UTF8Encode(AddressFont)]);
+  FStyleMenuRevision := -1;
+  RebuildStyleMenu;
+
+  if FFindForm <> nil then
+  begin
+    OldFind := FFindForm;
+    FindShown := OldFind.Visible;
+    FFindForm := TFindForm.Create(Self);
+    FFindForm.OnCommand := @FindCommand;
+    FFindForm.Needle := OldFind.Needle;
+    FFindForm.Replacement := OldFind.Replacement;
+    FFindForm.Options := OldFind.Options;
+    OldFind.Free;
+    if FindShown then
+      FFindForm.Open(FFindForm.Needle);
+  end;
+  if FSpellForm <> nil then
+  begin
+    EndSpelling;
+    FreeAndNil(FSpellForm);
+  end;
+
+  FView.DocumentChanged;
+  FCodes.DocumentChanged;
+  UpdateCaption;
+  UpdateStatus;
 end;
 
 procedure TMainForm.DoAbout(Sender: TObject);

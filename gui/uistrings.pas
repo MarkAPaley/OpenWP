@@ -661,8 +661,8 @@ resourcestring
   rsUILanguageTitle = 'Program Language';
   rsUILanguagePrompt = 'Language of the menus, dialogs and messages:';
   rsUILanguageAuto = 'Same as the computer (%s)';
-  rsUILanguageNote = 'The new language is used the next time %s is started.  The language of your documents does not change.';
-  rsUILanguageRestart = 'Close %s and start it again to see it in the new language.';
+  rsUILanguageNote = 'The menus, dialogs and messages change to the new language as soon ' +
+    'as you choose OK.  The language of your documents does not change.';
 
 implementation
 

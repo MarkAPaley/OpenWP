@@ -110,7 +110,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       spelldialog.pas    the Spelling window
       desktopshortcut.pas the desktop shortcut (Linux, Windows, Wine)
       uistrings.pas      the GUI's text, as resource strings
-      uitranslation.pas  loads the chosen .po files at start-up
+      uitranslation.pas  loads the chosen .po files (at start-up, or on a change)
       uilanguagedialog.pas View > Program language
       dialogfit.pas      buttons fitted to their text, text-size scaling
       OpenWP.lpr / .lpi  program and Lazarus project
@@ -784,7 +784,10 @@ On Windows without the shell scripts, the equivalent for the tests is
   be edited directly: `auto` (the default) follows the computer (on Linux the
   `LANGUAGE` list, then `LC_ALL`, `LC_MESSAGES` and `LANG`; on Windows the
   user's locale), a tag such as `de` or `pt-BR` picks one, and `en` keeps
-  English.  A change takes effect at the next start.  The translations are
+  English.  A change takes effect at once, from the menu or from Help > Edit
+  settings file: the menus are rebuilt in the new language and every
+  dialog opens in it (an open Find window is rebuilt, keeping its text; a
+  spelling check in progress ends).  The translations are
   gettext files in a `languages` folder: the one in the settings folder is
   looked in first (so a translator can try a file there), then the one next to
   the program, then (on Linux) `../share/openwp/languages` from the program's

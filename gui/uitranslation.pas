@@ -2,8 +2,10 @@ unit UITranslation;
 
 { Puts the program's text, and the LCL's, into the language the settings
   choose (see UILanguage), by loading the .po files over the resource strings.
-  ApplyUILanguage must run before any window is made: menus and dialogs take
-  their text when they are built.  Changing the language takes a restart.
+  ApplyUILanguage runs before any window is made, as menus and dialogs take
+  their text when they are built.  LoadUILanguage changes the language later,
+  while the program runs: the main window then builds its menus again
+  (TMainForm.ChangeUILanguage), and every dialog is built when it is opened.
 
   A string is translated only when the .po entry is for the English the
   program has now (a file left behind by a newer or older version keeps the
@@ -24,6 +26,11 @@ var
 
 { Reads the setting and loads the translation it chooses. }
 procedure ApplyUILanguage;
+
+{ Puts every translated string back to English, then loads the translation
+  ASetting chooses ("auto", "en", "de", ...), and sets UILanguageSetting and
+  UILanguageLoaded to match. }
+procedure LoadUILanguage(const ASetting: string);
 
 implementation
 
@@ -64,17 +71,30 @@ end;
 procedure ApplyUILanguage;
 var
   S: TAppSettings;
-  Folders: TStringArray;
-  F, Suffix, LclSuffix: string;
+  Setting: string;
 begin
   S := TAppSettings.Create(SettingsFileName);
   try
-    UILanguageSetting := Trim(S.ReadString(SecInterface, 'Language', 'auto'));
+    Setting := S.ReadString(SecInterface, 'Language', 'auto');
   finally
     S.Free;
   end;
+  LoadUILanguage(Setting);
+end;
+
+procedure LoadUILanguage(const ASetting: string);
+var
+  Folders: TStringArray;
+  F, Suffix, LclSuffix: string;
+begin
+  UILanguageSetting := Trim(ASetting);
   if UILanguageSetting = '' then
     UILanguageSetting := 'auto';
+  { Back to the English compiled in (the strings of every unit, the LCL's
+    among them), so that a language with fewer entries, or English itself,
+    leaves nothing of the one before. }
+  ResetResourceTables;
+  UILanguageLoaded := '';
   Folders := LanguageFolders;
   F := FindTranslation(Folders, TranslationBaseName, UILanguageTags(UILanguageSetting), Suffix);
   if (F = '') or not LoadInto(F, ['uistrings', 'corestrings']) then
