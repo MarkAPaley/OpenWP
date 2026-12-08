@@ -501,6 +501,10 @@ msgstr "&Справжній розмір"
 msgid "Page &width"
 msgstr "За &шириною сторінки"
 
+#: uistrings.rsmenucenterpage
+msgid "Cen&ter page"
+msgstr "&Центрувати сторінку"
+
 #: uistrings.rsmenuuilanguage
 msgid "Program &language..."
 msgstr "М&ова програми..."

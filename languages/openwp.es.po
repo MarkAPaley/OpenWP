@@ -500,6 +500,10 @@ msgstr "&Tamaño real"
 msgid "Page &width"
 msgstr "&Ancho de página"
 
+#: uistrings.rsmenucenterpage
+msgid "Cen&ter page"
+msgstr "Ce&ntrar página"
+
 #: uistrings.rsmenuuilanguage
 msgid "Program &language..."
 msgstr "&Idioma del programa..."

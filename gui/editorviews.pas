@@ -178,6 +178,10 @@ type
       (in, out, actual size, Ctrl+wheel, SetZoomPercent) turns it off; the
       wrap-to-window view keeps the zoom it had. }
     property FitPageWidth: Boolean read FFitWidth write SetFitWidth;
+    { Scrolls sideways so that the page the caret is on (or the label
+      sheet) is in the middle of the window.  A page narrower than the
+      window is always centred, so this matters only when it is wider. }
+    procedure CenterPage;
     property OnZoomChanged: TNotifyEvent read FOnZoomChanged write FOnZoomChanged;
     { Show the pages (True) or wrap the text to the window. }
     property PageMode: Boolean read FPageMode write SetPageMode;
@@ -1429,6 +1433,29 @@ end;
 procedure TDocumentView.ZoomOut;
 begin
   SetZoomAt(FZoom / 1.1, ClientWidth div 2, ClientHeight div 2);
+end;
+
+procedure TDocumentView.CenterPage;
+var
+  Pg, Mid: Integer;
+begin
+  if not (FPageMode and HandleAllocated) then
+    Exit;
+  EnsureLayout;
+  if FLayout.PageCount = 0 then
+    Exit;
+  if FSheet then
+    Mid := FSheetLeft + FSheetW div 2
+  else
+  begin
+    Pg := CaretPageNumber - 1;
+    if Pg < 0 then Pg := 0;
+    if Pg >= FLayout.PageCount then Pg := FLayout.PageCount - 1;
+    Mid := PageLeft(Pg) + PageWidthOf(Pg) div 2;
+  end;
+  FScrollX := Mid - ClientWidth div 2;
+  ClampScroll;
+  Invalidate;
 end;
 
 procedure TDocumentView.SetZoomPercent(APercent: Integer);

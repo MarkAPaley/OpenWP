@@ -501,6 +501,10 @@ msgstr "&Rzeczywisty rozmiar"
 msgid "Page &width"
 msgstr "&Szerokość strony"
 
+#: uistrings.rsmenucenterpage
+msgid "Cen&ter page"
+msgstr "Wyśro&dkuj stronę"
+
 #: uistrings.rsmenuuilanguage
 msgid "Program &language..."
 msgstr "&Język programu..."

@@ -500,6 +500,10 @@ msgstr "&Werkelijke grootte"
 msgid "Page &width"
 msgstr "Pagina&breedte"
 
+#: uistrings.rsmenucenterpage
+msgid "Cen&ter page"
+msgstr "Pagina ce&ntreren"
+
 #: uistrings.rsmenuuilanguage
 msgid "Program &language..."
 msgstr "Programma&taal..."

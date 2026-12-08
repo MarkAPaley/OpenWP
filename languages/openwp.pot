@@ -499,6 +499,10 @@ msgstr ""
 msgid "Page &width"
 msgstr ""
 
+#: uistrings.rsmenucenterpage
+msgid "Cen&ter page"
+msgstr ""
+
 #: uistrings.rsmenuuilanguage
 msgid "Program &language..."
 msgstr ""

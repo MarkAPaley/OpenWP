@@ -500,6 +500,10 @@ msgstr "&Реальный размер"
 msgid "Page &width"
 msgstr "По &ширине страницы"
 
+#: uistrings.rsmenucenterpage
+msgid "Cen&ter page"
+msgstr "&Центрировать страницу"
+
 #: uistrings.rsmenuuilanguage
 msgid "Program &language..."
 msgstr "&Язык программы..."

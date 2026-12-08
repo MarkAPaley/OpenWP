@@ -500,6 +500,10 @@ msgstr "גודל &אמיתי"
 msgid "Page &width"
 msgstr "&רוחב עמוד"
 
+#: uistrings.rsmenucenterpage
+msgid "Cen&ter page"
+msgstr "מר&כוז עמוד"
+
 #: uistrings.rsmenuuilanguage
 msgid "Program &language..."
 msgstr "&שפת התוכנית..."

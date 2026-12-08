@@ -500,6 +500,10 @@ msgstr "실제 크기(&A)"
 msgid "Page &width"
 msgstr "페이지 너비(&W)"
 
+#: uistrings.rsmenucenterpage
+msgid "Cen&ter page"
+msgstr "페이지 가운데로(&T)"
+
 #: uistrings.rsmenuuilanguage
 msgid "Program &language..."
 msgstr "프로그램 언어(&L)..."

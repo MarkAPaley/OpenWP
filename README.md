@@ -38,6 +38,9 @@ New:
   printed without any risk of changing it.
 * **View > Page width:** the page zooms to fill the window's width.  It is
   on by default and turns off when you zoom by hand.
+* **View > Center page:** when you have zoomed in so the page is wider
+  than the window, scrolls sideways to put the page in the middle.  A page
+  narrower than the window is always kept centred.
 * **View > Screen fonts:** the font, size and boldness of the Reveal Codes
   pane and the status bar.
 * **Instant language switch:** choosing another program language changes

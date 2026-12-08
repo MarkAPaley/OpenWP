@@ -155,6 +155,7 @@ resourcestring
   rsMenuZoomOut = 'Zoom &out';
   rsMenuActualSize = '&Actual size';
   rsMenuPageWidth = 'Page &width';
+  rsMenuCenterPage = 'Cen&ter page';
   rsMenuUILanguage = 'Program &language...';
   rsMenuScreenFonts = 'Screen &fonts...';
 

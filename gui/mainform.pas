@@ -187,6 +187,7 @@ type
     procedure DoZoomOut(Sender: TObject);
     procedure DoZoomReset(Sender: TObject);
     procedure DoPageWidth(Sender: TObject);
+    procedure DoCenterPage(Sender: TObject);
     procedure DoAbout(Sender: TObject);
     procedure DoLicense(Sender: TObject);
     procedure DoPrivacy(Sender: TObject);
@@ -838,6 +839,7 @@ begin
   AddItem(M, rsMenuZoomOut, @DoZoomOut, VK_SUBTRACT, [ssCtrl]);
   AddItem(M, rsMenuActualSize, @DoZoomReset, VK_0, [ssCtrl]);
   FMiPageWidth := AddItem(M, rsMenuPageWidth, @DoPageWidth);
+  AddItem(M, rsMenuCenterPage, @DoCenterPage);
   AddItem(M, '-', nil);
   AddItem(M, rsMenuScreenFonts, @DoScreenFonts);
   { In another language the English word is added, so that someone who
@@ -3212,6 +3214,13 @@ end;
 procedure TMainForm.DoPageWidth(Sender: TObject);
 begin
   FView.FitPageWidth := True;
+end;
+
+{ View > Center page: scrolls sideways to put the caret's page in the
+  middle of the window. }
+procedure TMainForm.DoCenterPage(Sender: TObject);
+begin
+  FView.CenterPage;
 end;
 
 function WidgetSetName: string;
