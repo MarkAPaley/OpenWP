@@ -7,9 +7,13 @@
 # The program goes to ~/.local/bin/openwp and the translations to
 # ~/.local/share/openwp/languages, where the program looks for them
 # (<program folder>/../share/openwp/languages; see src/core/uilanguage.pas).
+# They are also put next to the built program (<program folder>/languages),
+# for the copy the IDE runs.
 set -e
 [ -n "$1" ] && [ -f "$1" ] || { echo "usage: $0 <built program>" >&2; exit 1; }
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 install -D -m 755 "$1" "$HOME/.local/bin/openwp"
 mkdir -p "$HOME/.local/share/openwp/languages"
 install -m 644 "$ROOT"/languages/*.po "$HOME/.local/share/openwp/languages/"
+mkdir -p "$(dirname "$1")/languages"
+install -m 644 "$ROOT"/languages/*.po "$(dirname "$1")/languages/"
