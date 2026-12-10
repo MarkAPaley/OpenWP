@@ -96,6 +96,19 @@ mkdir -p "$APPDIR/usr/bin/languages"
 cp languages/*.po "$APPDIR/usr/bin/languages/"
 
 cp LICENSE docs/LICENSE-*.txt docs/PRIVACY.md "$APPDIR/usr/share/doc/openwp/"
+# linuxdeploy copies each bundled library's licence (its Debian package's
+# /usr/share/doc/<package>/copyright) into the AppDir, but its dpkg-query
+# lookup fails for libpcre.so.3 and libselinux.so.1, which it finds under
+# /lib, so their licences are put in here.  libpcre3's BSD licence asks for
+# its notice to go with binary copies; libselinux1 is public domain.
+for PKG in libpcre3 libselinux1; do
+  if [ -f "/usr/share/doc/$PKG/copyright" ]; then
+    mkdir -p "$APPDIR/usr/share/doc/$PKG"
+    cp "/usr/share/doc/$PKG/copyright" "$APPDIR/usr/share/doc/$PKG/"
+  else
+    echo "   warning: no /usr/share/doc/$PKG/copyright -- its licence is not in the AppImage" >&2
+  fi
+done
 mkdir -p "$APPDIR/usr/share/doc/openwp/samples"
 cp samples/* "$APPDIR/usr/share/doc/openwp/samples/"
 
