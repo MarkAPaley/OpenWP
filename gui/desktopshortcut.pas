@@ -506,6 +506,23 @@ var
 begin
   if UnixHome = '' then
     Exit(False);
+  {$IFDEF WINDOWS}
+  { Under Wine nothing installs the program for the desktop, and several
+    copies (32- and 64-bit, a build folder, an installed one) may share one
+    entry name: only an entry on the desktop that starts this very program
+    counts, so that it is offered when the desktop has none, or one for
+    another copy. }
+  if ShortcutKind = skWine then
+  begin
+    Desk := DesktopFolder;
+    if Desk = '' then
+      Exit(EntryIsGood(MenuFolder + '/' + EntryFileName));
+    Desk := Desk + '/' + EntryFileName;
+    Result := EntryIsGood(Desk) and
+      (EntryProgram(ReadText(LocalName(Desk))) = UnixProgram);
+    Exit;
+  end;
+  {$ENDIF}
   if EntryIsGood(MenuFolder + '/' + EntryFileName) then
     Exit(True);
   { installed for every user, e.g. by a package }
