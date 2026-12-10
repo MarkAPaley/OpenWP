@@ -60,14 +60,15 @@ type
   private
     FData: TBytes;
     FFormat: TImageFormat;
-    FW, FH: Integer;
     FID: QWord;
+    FW, FH: Integer;
+
   public
     constructor Create(const AData: TBytes; AFormat: TImageFormat; AW, AH: Integer);
     function GetData: TBytes;
     function GetFormat: TImageFormat;
-    function GetPixelWidth: Integer;
     function GetPixelHeight: Integer;
+    function GetPixelWidth: Integer;
     function GetUniqueID: QWord;
   end;
 
@@ -95,14 +96,14 @@ begin
   Result := FFormat;
 end;
 
-function TWpImage.GetPixelWidth: Integer;
-begin
-  Result := FW;
-end;
-
 function TWpImage.GetPixelHeight: Integer;
 begin
   Result := FH;
+end;
+
+function TWpImage.GetPixelWidth: Integer;
+begin
+  Result := FW;
 end;
 
 function TWpImage.GetUniqueID: QWord;
@@ -114,6 +115,34 @@ function Be32(const D: TBytes; I: Integer): Cardinal;
 begin
   Result := (Cardinal(D[I]) shl 24) or (Cardinal(D[I + 1]) shl 16) or
     (Cardinal(D[I + 2]) shl 8) or Cardinal(D[I + 3]);
+end;
+
+function CreateImage(const AData: TBytes): IWpImage;
+var
+  F: TImageFormat;
+  W, H: Integer;
+begin
+  if not SniffImage(AData, F, W, H) then
+    raise EImageError.Create(rsErrNotAReadablePNGOrJPEG);
+  Result := TWpImage.Create(AData, F, W, H);
+end;
+
+function ImageExtension(AFormat: TImageFormat): string;
+begin
+  if AFormat = ifPng then
+    Result := '.png'
+  else
+    Result := '.jpg';
+end;
+
+function SameImage(const A, B: IWpImage): Boolean;
+begin
+  if A = B then
+    Exit(True);
+  if (A = nil) or (B = nil) then
+    Exit(False);
+  Result := (A.Format = B.Format) and (Length(A.Data) = Length(B.Data)) and
+    ((Length(A.Data) = 0) or (CompareByte(A.Data[0], B.Data[0], Length(A.Data)) = 0));
 end;
 
 function SniffImage(const AData: TBytes; out AFormat: TImageFormat;
@@ -178,34 +207,6 @@ begin
       Inc(I, 2 + Len);
     end;
   end;
-end;
-
-function CreateImage(const AData: TBytes): IWpImage;
-var
-  F: TImageFormat;
-  W, H: Integer;
-begin
-  if not SniffImage(AData, F, W, H) then
-    raise EImageError.Create(rsErrNotAReadablePNGOrJPEG);
-  Result := TWpImage.Create(AData, F, W, H);
-end;
-
-function SameImage(const A, B: IWpImage): Boolean;
-begin
-  if A = B then
-    Exit(True);
-  if (A = nil) or (B = nil) then
-    Exit(False);
-  Result := (A.Format = B.Format) and (Length(A.Data) = Length(B.Data)) and
-    ((Length(A.Data) = 0) or (CompareByte(A.Data[0], B.Data[0], Length(A.Data)) = 0));
-end;
-
-function ImageExtension(AFormat: TImageFormat): string;
-begin
-  if AFormat = ifPng then
-    Result := '.png'
-  else
-    Result := '.jpg';
 end;
 
 end.

@@ -31,6 +31,16 @@ implementation
 uses
   SysUtils;
 
+function AttrUtf8(El: TDOMElement; const AName: string): string;
+begin
+  Result := string(UTF8Encode(El.GetAttribute(UnicodeString(AName))));
+end;
+
+function HasAttr(El: TDOMElement; const AName: string): Boolean;
+begin
+  Result := El.hasAttribute(UnicodeString(AName));
+end;
+
 function XmlEsc(const S: UnicodeString): UnicodeString;
 var
   I: Integer;
@@ -67,16 +77,6 @@ begin
   finally
     SB.Free;
   end;
-end;
-
-function AttrUtf8(El: TDOMElement; const AName: string): string;
-begin
-  Result := string(UTF8Encode(El.GetAttribute(UnicodeString(AName))));
-end;
-
-function HasAttr(El: TDOMElement; const AName: string): Boolean;
-begin
-  Result := El.hasAttribute(UnicodeString(AName));
 end;
 
 end.

@@ -49,38 +49,41 @@ type
 
   TInsertCodeCommand = class(TEditCommand)
   private
+    FParagraph, FIndex: Integer;
     FPos: TDocumentPosition;
     FTemplate: TInlineElement;    { owned; keeps the ID once assigned }
-    FParagraph, FIndex: Integer;
+
   public
     constructor Create(ADoc: TDocument; const APos: TDocumentPosition;
       ACode: TInlineElement);
-    destructor Destroy; override;
     procedure Redo; override;
     procedure Undo; override;
+    destructor Destroy; override;
   end;
 
   TDeleteRangeCommand = class(TEditCommand)
   private
-    FFrom, FTill, FJoin: TDocumentPosition;
     FFragment: TDocumentFragment;
+    FFrom, FTill, FJoin: TDocumentPosition;
+
   public
     constructor Create(ADoc: TDocument; const A, B: TDocumentPosition);
-    destructor Destroy; override;
     procedure Redo; override;
     procedure Undo; override;
+    destructor Destroy; override;
   end;
 
   TRemoveElementCommand = class(TEditCommand)
   private
-    FParagraph, FIndex: Integer;
     FJoin: TDocumentPosition;
+    FParagraph, FIndex: Integer;
     FRemoved: TInlineElement;
+
   public
     constructor Create(ADoc: TDocument; AParagraph, AIndex: Integer);
-    destructor Destroy; override;
     procedure Redo; override;
     procedure Undo; override;
+    destructor Destroy; override;
   end;
 
   { Replaces the document's defaults (base font size, line spacing, paper). }
@@ -97,9 +100,10 @@ type
     filing. }
   TSetDocumentSettingsCommand = class(TEditCommand)
   private
-    FOldTitle, FNewTitle: UnicodeString;
-    FOldLegal, FNewLegal: Boolean;
     FOldFoot, FNewFoot, FOldEnd, FNewEnd: TPageNumStyle;
+    FOldLegal, FNewLegal: Boolean;
+    FOldTitle, FNewTitle: UnicodeString;
+
   public
     constructor Create(ADoc: TDocument; const ATitle: UnicodeString;
       ALegalFiling: Boolean; AFootnoteStyle, AEndnoteStyle: TPageNumStyle);
@@ -112,27 +116,29 @@ type
   { Gives a paragraph style a new name and new codes (the codes are copied). }
   TSetStyleCommand = class(TEditCommand)
   private
-    FStyle: IParagraphStyle;
-    FOldName, FNewName: UnicodeString;
     FOldCodes, FNewCodes: TInlineElementArray;
+    FOldName, FNewName: UnicodeString;
+    FStyle: IParagraphStyle;
     procedure Put(const AName: UnicodeString; const ACodes: array of TInlineElement);
+
   public
     constructor Create(ADoc: TDocument; const AStyle: IParagraphStyle;
       const AName: UnicodeString; const ACodes: array of TInlineElement);
-    destructor Destroy; override;
     procedure Redo; override;
     procedure Undo; override;
+    destructor Destroy; override;
   end;
 
   { Adds a paragraph style to the document's list, or (ARemove) takes it out;
     the opposite puts it back where it was. }
   TStyleListCommand = class(TEditCommand)
   private
-    FStyle: IParagraphStyle;
-    FRemove: Boolean;
     FIndex: Integer;
+    FRemove: Boolean;
+    FStyle: IParagraphStyle;
     procedure DoAdd;
     procedure DoRemove;
+
   public
     constructor Create(ADoc: TDocument; const AStyle: IParagraphStyle; ARemove: Boolean);
     procedure Redo; override;
@@ -160,14 +166,15 @@ type
 
   TInsertFragmentCommand = class(TEditCommand)
   private
-    FStart, FEnd: TDocumentPosition;
     FFragment: TDocumentFragment;   { owned }
+    FStart, FEnd: TDocumentPosition;
+
   public
     constructor Create(ADoc: TDocument; const APos: TDocumentPosition;
       AFragment: TDocumentFragment);
-    destructor Destroy; override;
     procedure Redo; override;
     procedure Undo; override;
+    destructor Destroy; override;
   end;
 
   { One undo step. }
@@ -176,43 +183,45 @@ type
     FCommands: TObjectList;
     FName: string;
     FTyping: Boolean;
+
   public
-    CaretBefore, AnchorBefore: TCaretPos;
     CaretAfter, AnchorAfter: TCaretPos;
+    CaretBefore, AnchorBefore: TCaretPos;
     constructor Create(const AName: string; ATyping: Boolean);
-    destructor Destroy; override;
+    function Count: Integer;
     { Runs ACmd now and records it; takes ownership. }
     procedure Execute(ACmd: TEditCommand);
-    procedure Undo;
     procedure Redo;
-    function Count: Integer;
+    procedure Undo;
+    destructor Destroy; override;
     property Name: string read FName;
     property Typing: Boolean read FTyping;
   end;
 
   TUndoManager = class
   private
-    FUndo: TObjectList;
-    FRedo: TObjectList;
     FLimit: Integer;
+    FRedo: TObjectList;
+    FUndo: TObjectList;
+
   public
     constructor Create(ALimit: Integer = 1000);
-    destructor Destroy; override;
+    function CanRedo: Boolean;
+    function CanUndo: Boolean;
+    procedure Clear;
+    { The most recent transaction, or nil. }
+    function Last: TTransaction;
     { Records a finished transaction; clears the redo history.  Takes
       ownership.  Empty transactions are discarded. }
     procedure Push(T: TTransaction);
-    { The most recent transaction, or nil. }
-    function Last: TTransaction;
-    function CanUndo: Boolean;
-    function CanRedo: Boolean;
-    function UndoCount: Integer;
-    function UndoName: string;
+    function Redo: TTransaction;
     function RedoName: string;
     { Moves the transaction between stacks and returns it so the caller can
       restore the caret; nil when there is nothing to do. }
     function Undo: TTransaction;
-    function Redo: TTransaction;
-    procedure Clear;
+    function UndoCount: Integer;
+    function UndoName: string;
+    destructor Destroy; override;
   end;
 
 implementation
@@ -259,12 +268,6 @@ begin
   FTemplate := ACode;
 end;
 
-destructor TInsertCodeCommand.Destroy;
-begin
-  FTemplate.Free;
-  inherited Destroy;
-end;
-
 procedure TInsertCodeCommand.Redo;
 var
   After: TDocumentPosition;
@@ -281,6 +284,12 @@ begin
   FPos := FDoc.RemoveElement(FParagraph, FIndex);
 end;
 
+destructor TInsertCodeCommand.Destroy;
+begin
+  FTemplate.Free;
+  inherited Destroy;
+end;
+
 { TDeleteRangeCommand }
 
 constructor TDeleteRangeCommand.Create(ADoc: TDocument; const A, B: TDocumentPosition);
@@ -288,12 +297,6 @@ begin
   inherited Create(ADoc);
   FFrom := A;
   FTill := B;
-end;
-
-destructor TDeleteRangeCommand.Destroy;
-begin
-  FFragment.Free;
-  inherited Destroy;
 end;
 
 procedure TDeleteRangeCommand.Redo;
@@ -315,6 +318,12 @@ begin
   FFrom := FDoc.SlotToPosition(FJoin.Paragraph, Slot);
 end;
 
+destructor TDeleteRangeCommand.Destroy;
+begin
+  FFragment.Free;
+  inherited Destroy;
+end;
+
 { TRemoveElementCommand }
 
 constructor TRemoveElementCommand.Create(ADoc: TDocument; AParagraph, AIndex: Integer);
@@ -322,12 +331,6 @@ begin
   inherited Create(ADoc);
   FParagraph := AParagraph;
   FIndex := AIndex;
-end;
-
-destructor TRemoveElementCommand.Destroy;
-begin
-  FRemoved.Free;
-  inherited Destroy;
 end;
 
 procedure TRemoveElementCommand.Redo;
@@ -340,6 +343,12 @@ end;
 procedure TRemoveElementCommand.Undo;
 begin
   FDoc.InsertCode(FJoin, FRemoved.Clone);
+end;
+
+destructor TRemoveElementCommand.Destroy;
+begin
+  FRemoved.Free;
+  inherited Destroy;
 end;
 
 { TSetDefaultsCommand }
@@ -420,17 +429,6 @@ begin
     FOldCodes[I] := AStyle.Codes[I].Clone;
 end;
 
-destructor TSetStyleCommand.Destroy;
-var
-  I: Integer;
-begin
-  for I := 0 to High(FOldCodes) do
-    FOldCodes[I].Free;
-  for I := 0 to High(FNewCodes) do
-    FNewCodes[I].Free;
-  inherited Destroy;
-end;
-
 procedure TSetStyleCommand.Put(const AName: UnicodeString;
   const ACodes: array of TInlineElement);
 begin
@@ -447,6 +445,17 @@ end;
 procedure TSetStyleCommand.Undo;
 begin
   Put(FOldName, FOldCodes);
+end;
+
+destructor TSetStyleCommand.Destroy;
+var
+  I: Integer;
+begin
+  for I := 0 to High(FOldCodes) do
+    FOldCodes[I].Free;
+  for I := 0 to High(FNewCodes) do
+    FNewCodes[I].Free;
+  inherited Destroy;
 end;
 
 { TStyleListCommand }
@@ -536,12 +545,6 @@ begin
   FFragment := AFragment;
 end;
 
-destructor TInsertFragmentCommand.Destroy;
-begin
-  FFragment.Free;
-  inherited Destroy;
-end;
-
 procedure TInsertFragmentCommand.Redo;
 var
   Slot: Integer;
@@ -558,6 +561,12 @@ begin
   FStart := FDoc.DeleteRange(FStart, FEnd);
 end;
 
+destructor TInsertFragmentCommand.Destroy;
+begin
+  FFragment.Free;
+  inherited Destroy;
+end;
+
 { TTransaction }
 
 constructor TTransaction.Create(const AName: string; ATyping: Boolean);
@@ -568,10 +577,9 @@ begin
   FTyping := ATyping;
 end;
 
-destructor TTransaction.Destroy;
+function TTransaction.Count: Integer;
 begin
-  FCommands.Free;
-  inherited Destroy;
+  Result := FCommands.Count;
 end;
 
 procedure TTransaction.Execute(ACmd: TEditCommand);
@@ -585,14 +593,6 @@ begin
   FCommands.Add(ACmd);
 end;
 
-procedure TTransaction.Undo;
-var
-  I: Integer;
-begin
-  for I := FCommands.Count - 1 downto 0 do
-    TEditCommand(FCommands[I]).Undo;
-end;
-
 procedure TTransaction.Redo;
 var
   I: Integer;
@@ -601,9 +601,18 @@ begin
     TEditCommand(FCommands[I]).Redo;
 end;
 
-function TTransaction.Count: Integer;
+procedure TTransaction.Undo;
+var
+  I: Integer;
 begin
-  Result := FCommands.Count;
+  for I := FCommands.Count - 1 downto 0 do
+    TEditCommand(FCommands[I]).Undo;
+end;
+
+destructor TTransaction.Destroy;
+begin
+  FCommands.Free;
+  inherited Destroy;
 end;
 
 { TUndoManager }
@@ -616,11 +625,28 @@ begin
   FRedo := TObjectList.Create(True);
 end;
 
-destructor TUndoManager.Destroy;
+function TUndoManager.CanRedo: Boolean;
 begin
-  FUndo.Free;
-  FRedo.Free;
-  inherited Destroy;
+  Result := FRedo.Count > 0;
+end;
+
+function TUndoManager.CanUndo: Boolean;
+begin
+  Result := FUndo.Count > 0;
+end;
+
+procedure TUndoManager.Clear;
+begin
+  FUndo.Clear;
+  FRedo.Clear;
+end;
+
+function TUndoManager.Last: TTransaction;
+begin
+  if FUndo.Count = 0 then
+    Result := nil
+  else
+    Result := TTransaction(FUndo[FUndo.Count - 1]);
 end;
 
 procedure TUndoManager.Push(T: TTransaction);
@@ -636,32 +662,14 @@ begin
     FUndo.Delete(0);
 end;
 
-function TUndoManager.Last: TTransaction;
+function TUndoManager.Redo: TTransaction;
 begin
-  if FUndo.Count = 0 then
-    Result := nil
-  else
-    Result := TTransaction(FUndo[FUndo.Count - 1]);
-end;
-
-function TUndoManager.CanUndo: Boolean;
-begin
-  Result := FUndo.Count > 0;
-end;
-
-function TUndoManager.CanRedo: Boolean;
-begin
-  Result := FRedo.Count > 0;
-end;
-
-function TUndoManager.UndoCount: Integer;
-begin
-  Result := FUndo.Count;
-end;
-
-function TUndoManager.UndoName: string;
-begin
-  if CanUndo then Result := Last.Name else Result := '';
+  Result := nil;
+  if not CanRedo then
+    Exit;
+  Result := TTransaction(FRedo.Extract(FRedo[FRedo.Count - 1]));
+  Result.Redo;
+  FUndo.Add(Result);
 end;
 
 function TUndoManager.RedoName: string;
@@ -682,20 +690,21 @@ begin
   FRedo.Add(Result);
 end;
 
-function TUndoManager.Redo: TTransaction;
+function TUndoManager.UndoCount: Integer;
 begin
-  Result := nil;
-  if not CanRedo then
-    Exit;
-  Result := TTransaction(FRedo.Extract(FRedo[FRedo.Count - 1]));
-  Result.Redo;
-  FUndo.Add(Result);
+  Result := FUndo.Count;
 end;
 
-procedure TUndoManager.Clear;
+function TUndoManager.UndoName: string;
 begin
-  FUndo.Clear;
-  FRedo.Clear;
+  if CanUndo then Result := Last.Name else Result := '';
+end;
+
+destructor TUndoManager.Destroy;
+begin
+  FUndo.Free;
+  FRedo.Free;
+  inherited Destroy;
 end;
 
 end.

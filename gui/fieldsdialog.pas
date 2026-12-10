@@ -27,6 +27,60 @@ implementation
 uses
   DialogFit;
 
+function AskChoice(const ACaption, APrompt: string; AItems: TStrings;
+  var AValue: string): Boolean;
+var
+  F: TForm;
+  Lbl: TLabel;
+  Box: TComboBox;
+  Ok, Cancel: TBitBtn;
+begin
+  Result := False;
+  F := TForm.CreateNew(nil);
+  try
+    F.Caption := ACaption;
+    F.BorderStyle := bsDialog;
+    F.Position := poScreenCenter;
+    F.ClientWidth := 400;
+    Lbl := TLabel.Create(F);
+    Lbl.Parent := F;
+    Lbl.Caption := APrompt;
+    Lbl.WordWrap := True;
+    Lbl.SetBounds(12, 14, 376, 36);
+    Box := TComboBox.Create(F);
+    Box.Parent := F;
+    Box.Style := csDropDown;
+    Box.AutoComplete := True;
+    Box.DropDownCount := 16;
+    Box.Items.Assign(AItems);
+    Box.SetBounds(12, 56, 376, 28);
+    Box.Text := AValue;
+    Ok := StockButton(F, bkOK);
+    Ok.Parent := F;
+    Ok.Caption := rsOK;
+    Ok.ModalResult := mrOk;
+    Ok.Default := True;
+    Ok.SetBounds(F.ClientWidth - 180, 100, 80, 28);
+    Cancel := StockButton(F, bkCancel);
+    Cancel.Parent := F;
+    Cancel.Caption := rsCancel;
+    Cancel.ModalResult := mrCancel;
+    Cancel.Cancel := True;
+    Cancel.SetBounds(F.ClientWidth - 92, 100, 80, 28);
+    F.ClientHeight := 140;
+    F.ActiveControl := Box;
+    ScaleToScreen(F);
+    FitToText(F);
+    if F.ShowModal = mrOk then
+    begin
+      AValue := Box.Text;
+      Result := True;
+    end;
+  finally
+    F.Free;
+  end;
+end;
+
 { How many lines AText takes when wrapped at spaces to AWidth pixels. }
 function WrappedLines(ACanvas: TCanvas; const AText: string; AWidth: Integer): Integer;
 var
@@ -124,60 +178,6 @@ begin
     end;
   finally
     Bmp.Free;
-    F.Free;
-  end;
-end;
-
-function AskChoice(const ACaption, APrompt: string; AItems: TStrings;
-  var AValue: string): Boolean;
-var
-  F: TForm;
-  Lbl: TLabel;
-  Box: TComboBox;
-  Ok, Cancel: TBitBtn;
-begin
-  Result := False;
-  F := TForm.CreateNew(nil);
-  try
-    F.Caption := ACaption;
-    F.BorderStyle := bsDialog;
-    F.Position := poScreenCenter;
-    F.ClientWidth := 400;
-    Lbl := TLabel.Create(F);
-    Lbl.Parent := F;
-    Lbl.Caption := APrompt;
-    Lbl.WordWrap := True;
-    Lbl.SetBounds(12, 14, 376, 36);
-    Box := TComboBox.Create(F);
-    Box.Parent := F;
-    Box.Style := csDropDown;
-    Box.AutoComplete := True;
-    Box.DropDownCount := 16;
-    Box.Items.Assign(AItems);
-    Box.SetBounds(12, 56, 376, 28);
-    Box.Text := AValue;
-    Ok := StockButton(F, bkOK);
-    Ok.Parent := F;
-    Ok.Caption := rsOK;
-    Ok.ModalResult := mrOk;
-    Ok.Default := True;
-    Ok.SetBounds(F.ClientWidth - 180, 100, 80, 28);
-    Cancel := StockButton(F, bkCancel);
-    Cancel.Parent := F;
-    Cancel.Caption := rsCancel;
-    Cancel.ModalResult := mrCancel;
-    Cancel.Cancel := True;
-    Cancel.SetBounds(F.ClientWidth - 92, 100, 80, 28);
-    F.ClientHeight := 140;
-    F.ActiveControl := Box;
-    ScaleToScreen(F);
-    FitToText(F);
-    if F.ShowModal = mrOk then
-    begin
-      AValue := Box.Text;
-      Result := True;
-    end;
-  finally
     F.Free;
   end;
 end;

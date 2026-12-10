@@ -85,35 +85,6 @@ begin
   Result := bcL;
 end;
 
-function ToCodePoints(const S: UnicodeString): TCardinalDynArray;
-var
-  I, N, K: Integer;
-  C, D: Cardinal;
-begin
-  Result := nil;
-  SetLength(Result, Length(S));
-  K := 0;
-  I := 1;
-  N := Length(S);
-  while I <= N do
-  begin
-    C := Ord(S[I]);
-    if (C >= $D800) and (C <= $DBFF) and (I < N) then
-    begin
-      D := Ord(S[I + 1]);
-      if (D >= $DC00) and (D <= $DFFF) then
-      begin
-        C := $10000 + ((C - $D800) shl 10) + (D - $DC00);
-        Inc(I);
-      end;
-    end;
-    Result[K] := C;
-    Inc(K);
-    Inc(I);
-  end;
-  SetLength(Result, K);
-end;
-
 function CodePointsToString(const CPs: TCardinalDynArray; First, Count: Integer): UnicodeString;
 var
   I: Integer;
@@ -280,6 +251,35 @@ begin
       end;
     end;
   end;
+end;
+
+function ToCodePoints(const S: UnicodeString): TCardinalDynArray;
+var
+  I, N, K: Integer;
+  C, D: Cardinal;
+begin
+  Result := nil;
+  SetLength(Result, Length(S));
+  K := 0;
+  I := 1;
+  N := Length(S);
+  while I <= N do
+  begin
+    C := Ord(S[I]);
+    if (C >= $D800) and (C <= $DBFF) and (I < N) then
+    begin
+      D := Ord(S[I + 1]);
+      if (D >= $DC00) and (D <= $DFFF) then
+      begin
+        C := $10000 + ((C - $D800) shl 10) + (D - $DC00);
+        Inc(I);
+      end;
+    end;
+    Result[K] := C;
+    Inc(K);
+    Inc(I);
+  end;
+  SetLength(Result, K);
 end;
 
 function VisualOrder(const Levels: TByteDynArray): TIntegerDynArray;

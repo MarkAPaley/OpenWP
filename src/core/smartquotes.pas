@@ -43,36 +43,18 @@ function StraightQuote(C: Cardinal): WideChar;
 
 implementation
 
-function Style(AOD, ACD, AOS, ACS: Word): TQuoteStyle;
+function IsLetterOrDigit(C: Cardinal): Boolean;
 begin
-  Result.OpenDouble := WideChar(AOD);
-  Result.CloseDouble := WideChar(ACD);
-  Result.OpenSingle := WideChar(AOS);
-  Result.CloseSingle := WideChar(ACS);
-end;
-
-function QuoteStyleFor(const ALanguage: UnicodeString): TQuoteStyle;
-var
-  L: UnicodeString;
-  I: Integer;
-begin
-  { The primary language: "de-CH" -> "de". }
-  L := LowerCase(ALanguage);
-  I := Pos('-', L);
-  if I = 0 then
-    I := Pos('_', L);
-  if I > 0 then
-    L := Copy(L, 1, I - 1);
-  if L = 'de' then
-    Result := Style($201E, $201C, $201A, $2018)           { „…“ ‚…‘ }
-  else if (L = 'fr') or (L = 'it') or (L = 'es') then
-    Result := Style($00AB, $00BB, $201C, $201D)           { «…» “…” }
-  else if (L = 'ru') or (L = 'uk') then
-    Result := Style($00AB, $00BB, $201E, $201C)           { «…» „…“ }
-  else if L = 'pl' then
-    Result := Style($201E, $201D, $00AB, $00BB)           { „…” «…» }
+  { Close enough for the choice it makes: the ASCII letters and digits,
+    and every letter-bearing block above them (accents, Greek, Cyrillic,
+    Hebrew and on), but not the general punctuation block. }
+  case C of
+    Ord('0')..Ord('9'), Ord('A')..Ord('Z'), Ord('a')..Ord('z'),
+    $C0..$D6, $D8..$F6, $F8..$1FFF, $3040..$9FFF, $AC00..$D7AF:
+      Result := True;
   else
-    Result := Style($201C, $201D, $2018, $2019);          { “…” ‘…’ }
+    Result := False;
+  end;
 end;
 
 { True after a character a quote opens after.  Which marks open depends on
@@ -86,20 +68,6 @@ begin
     $09, $20, $A0, $2000..$200A, $202F, $205F, $3000,     { spaces }
     Ord('('), Ord('['), Ord('{'), Ord('<'),
     $2013, $2014:                         { en and em dash }
-      Result := True;
-  else
-    Result := False;
-  end;
-end;
-
-function IsLetterOrDigit(C: Cardinal): Boolean;
-begin
-  { Close enough for the choice it makes: the ASCII letters and digits,
-    and every letter-bearing block above them (accents, Greek, Cyrillic,
-    Hebrew and on), but not the general punctuation block. }
-  case C of
-    Ord('0')..Ord('9'), Ord('A')..Ord('Z'), Ord('a')..Ord('z'),
-    $C0..$D6, $D8..$F6, $F8..$1FFF, $3040..$9FFF, $AC00..$D7AF:
       Result := True;
   else
     Result := False;
@@ -137,6 +105,38 @@ begin
   else
     Result := #0;
   end;
+end;
+
+function Style(AOD, ACD, AOS, ACS: Word): TQuoteStyle;
+begin
+  Result.OpenDouble := WideChar(AOD);
+  Result.CloseDouble := WideChar(ACD);
+  Result.OpenSingle := WideChar(AOS);
+  Result.CloseSingle := WideChar(ACS);
+end;
+
+function QuoteStyleFor(const ALanguage: UnicodeString): TQuoteStyle;
+var
+  L: UnicodeString;
+  I: Integer;
+begin
+  { The primary language: "de-CH" -> "de". }
+  L := LowerCase(ALanguage);
+  I := Pos('-', L);
+  if I = 0 then
+    I := Pos('_', L);
+  if I > 0 then
+    L := Copy(L, 1, I - 1);
+  if L = 'de' then
+    Result := Style($201E, $201C, $201A, $2018)           { „…“ ‚…‘ }
+  else if (L = 'fr') or (L = 'it') or (L = 'es') then
+    Result := Style($00AB, $00BB, $201C, $201D)           { «…» “…” }
+  else if (L = 'ru') or (L = 'uk') then
+    Result := Style($00AB, $00BB, $201E, $201C)           { «…» „…“ }
+  else if L = 'pl' then
+    Result := Style($201E, $201D, $00AB, $00BB)           { „…” «…» }
+  else
+    Result := Style($201C, $201D, $2018, $2019);          { “…” ‘…’ }
 end;
 
 end.

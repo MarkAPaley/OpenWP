@@ -304,21 +304,25 @@ const
     (C: $00C5; G: cgLetters; N: 'latin capital letter a with ring above')
   );
 
-function SpecialCharCount: Integer;
-begin
-  Result := Length(Chars);
-end;
-
-function SpecialCharAt(AIndex: Integer): TSpecialChar;
-begin
-  Result.Code := Chars[AIndex].C;
-  Result.Group := Chars[AIndex].G;
-  Result.Name := Chars[AIndex].N;
-end;
-
 function CodeText(ACode: Cardinal): string;
 begin
   Result := 'U+' + IntToHex(ACode, 4);
+end;
+
+{ True when a word of AName (after a space, a hyphen or a bracket, or at
+  the start) begins with AWord. }
+function NameHasWordStarting(const AName, AWord: string): Boolean;
+var
+  I: Integer;
+begin
+  I := Pos(AWord, AName);
+  while I > 0 do
+  begin
+    if (I = 1) or (AName[I - 1] in [' ', '-', '(']) then
+      Exit(True);
+    I := Pos(AWord, AName, I + 1);
+  end;
+  Result := False;
 end;
 
 { The code a query names, if it is one: "U+00A7", "u+a7", "00a7" (four or
@@ -356,22 +360,6 @@ begin
     ACode := V;
     Result := True;
   end;
-end;
-
-{ True when a word of AName (after a space, a hyphen or a bracket, or at
-  the start) begins with AWord. }
-function NameHasWordStarting(const AName, AWord: string): Boolean;
-var
-  I: Integer;
-begin
-  I := Pos(AWord, AName);
-  while I > 0 do
-  begin
-    if (I = 1) or (AName[I - 1] in [' ', '-', '(']) then
-      Exit(True);
-    I := Pos(AWord, AName, I + 1);
-  end;
-  Result := False;
 end;
 
 function FindSpecialChars(AGroup: TCharGroup; AAllGroups: Boolean;
@@ -428,6 +416,18 @@ begin
     end;
   end;
   SetLength(Result, N);
+end;
+
+function SpecialCharAt(AIndex: Integer): TSpecialChar;
+begin
+  Result.Code := Chars[AIndex].C;
+  Result.Group := Chars[AIndex].G;
+  Result.Name := Chars[AIndex].N;
+end;
+
+function SpecialCharCount: Integer;
+begin
+  Result := Length(Chars);
 end;
 
 end.

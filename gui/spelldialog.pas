@@ -20,43 +20,44 @@ type
 
   TSpellForm = class(TForm)
   private
-    FWord, FWordLabel: TLabel;
-    FChangeTo: TEdit;
-    FList: TListBox;
-    FLanguage: TComboBox;
-    FCapitals: TCheckBox;
-    FStatus: TLabel;
     FButtons: array[scChange..scAdd] of TButton;
-    FOnCommand: TSpellCommandEvent;
+    FCapitals: TCheckBox;
+    FChangeTo: TEdit;
     FFilling: Boolean;
+    FLanguage: TComboBox;
+    FList: TListBox;
+    FOnCommand: TSpellCommandEvent;
+    FStatus: TLabel;
+    FWord, FWordLabel: TLabel;
     procedure ButtonClick(Sender: TObject);
-    procedure CloseClick(Sender: TObject);
-    procedure ListClick(Sender: TObject);
-    procedure ListDblClick(Sender: TObject);
-    procedure LanguageChange(Sender: TObject);
     procedure CapitalsClick(Sender: TObject);
+    procedure CloseClick(Sender: TObject);
     procedure FormClosed(Sender: TObject; var CloseAction: TCloseAction);
-    procedure Send(ACommand: TSpellCommand);
     function GetChangeTo: UnicodeString;
     function GetLanguage: string;
     function GetSkipCapitals: Boolean;
+    procedure LanguageChange(Sender: TObject);
+    procedure ListClick(Sender: TObject);
+    procedure ListDblClick(Sender: TObject);
+    procedure Send(ACommand: TSpellCommand);
     procedure SetSkipCapitals(AValue: Boolean);
+
   public
     constructor Create(AOwner: TComponent); override;
+    procedure Open;
     { ANames holds Name=path pairs as ListDictionaries gives them (nil keeps
       the list); ACurrent is selected. }
     procedure SetLanguages(ANames: TStrings; const ACurrent: string);
+    procedure SetStatus(const AText: string);
+    { The check is complete (or cannot go on): the buttons are disabled. }
+    procedure ShowDone(const AText: string);
     { AWhere is '' in the body, else 'Header A', 'Footnote 2' and so on. }
     procedure ShowWord(const AWord: UnicodeString; const ASuggestions: TWordList;
       const AWhere: string);
-    { The check is complete (or cannot go on): the buttons are disabled. }
-    procedure ShowDone(const AText: string);
-    procedure SetStatus(const AText: string);
-    procedure Open;
     property ChangeTo: UnicodeString read GetChangeTo;
     property Language: string read GetLanguage;
-    property SkipCapitals: Boolean read GetSkipCapitals write SetSkipCapitals;
     property OnCommand: TSpellCommandEvent read FOnCommand write FOnCommand;
+    property SkipCapitals: Boolean read GetSkipCapitals write SetSkipCapitals;
   end;
 
 implementation
@@ -157,16 +158,16 @@ begin
   FitButtons(Self);
 end;
 
-procedure TSpellForm.Send(ACommand: TSpellCommand);
-begin
-  if Assigned(FOnCommand) then
-    FOnCommand(Self, ACommand);
-end;
-
 procedure TSpellForm.ButtonClick(Sender: TObject);
 begin
   FStatus.Caption := '';
   Send(TSpellCommand((Sender as TButton).Tag));
+end;
+
+procedure TSpellForm.CapitalsClick(Sender: TObject);
+begin
+  if not FFilling then
+    Send(scCapitals);
 end;
 
 procedure TSpellForm.CloseClick(Sender: TObject);
@@ -178,33 +179,6 @@ procedure TSpellForm.FormClosed(Sender: TObject; var CloseAction: TCloseAction);
 begin
   CloseAction := caHide;
   Send(scClose);
-end;
-
-procedure TSpellForm.ListClick(Sender: TObject);
-begin
-  if FList.ItemIndex >= 0 then
-    FChangeTo.Text := FList.Items[FList.ItemIndex];
-end;
-
-procedure TSpellForm.ListDblClick(Sender: TObject);
-begin
-  if FList.ItemIndex >= 0 then
-  begin
-    FChangeTo.Text := FList.Items[FList.ItemIndex];
-    Send(scChange);
-  end;
-end;
-
-procedure TSpellForm.LanguageChange(Sender: TObject);
-begin
-  if not FFilling then
-    Send(scLanguage);
-end;
-
-procedure TSpellForm.CapitalsClick(Sender: TObject);
-begin
-  if not FFilling then
-    Send(scCapitals);
 end;
 
 function TSpellForm.GetChangeTo: UnicodeString;
@@ -225,14 +199,38 @@ begin
   Result := FCapitals.Checked;
 end;
 
-procedure TSpellForm.SetSkipCapitals(AValue: Boolean);
+procedure TSpellForm.LanguageChange(Sender: TObject);
 begin
-  FFilling := True;
-  try
-    FCapitals.Checked := AValue;
-  finally
-    FFilling := False;
+  if not FFilling then
+    Send(scLanguage);
+end;
+
+procedure TSpellForm.ListClick(Sender: TObject);
+begin
+  if FList.ItemIndex >= 0 then
+    FChangeTo.Text := FList.Items[FList.ItemIndex];
+end;
+
+procedure TSpellForm.ListDblClick(Sender: TObject);
+begin
+  if FList.ItemIndex >= 0 then
+  begin
+    FChangeTo.Text := FList.Items[FList.ItemIndex];
+    Send(scChange);
   end;
+end;
+
+procedure TSpellForm.Open;
+begin
+  FStatus.Caption := '';
+  Show;
+  BringToFront;
+end;
+
+procedure TSpellForm.Send(ACommand: TSpellCommand);
+begin
+  if Assigned(FOnCommand) then
+    FOnCommand(Self, ACommand);
 end;
 
 procedure TSpellForm.SetLanguages(ANames: TStrings; const ACurrent: string);
@@ -251,6 +249,34 @@ begin
   finally
     FFilling := False;
   end;
+end;
+
+procedure TSpellForm.SetSkipCapitals(AValue: Boolean);
+begin
+  FFilling := True;
+  try
+    FCapitals.Checked := AValue;
+  finally
+    FFilling := False;
+  end;
+end;
+
+procedure TSpellForm.SetStatus(const AText: string);
+begin
+  FStatus.Caption := AText;
+end;
+
+procedure TSpellForm.ShowDone(const AText: string);
+var
+  C: TSpellCommand;
+begin
+  FWordLabel.Caption := rsNotInDictionary;
+  FWord.Caption := '';
+  FChangeTo.Text := '';
+  FList.Items.Clear;
+  for C := Low(FButtons) to High(FButtons) do
+    FButtons[C].Enabled := False;
+  FStatus.Caption := AText;
 end;
 
 procedure TSpellForm.ShowWord(const AWord: UnicodeString; const ASuggestions: TWordList;
@@ -286,31 +312,6 @@ begin
     FChangeTo.SetFocus;
     FChangeTo.SelectAll;
   end;
-end;
-
-procedure TSpellForm.ShowDone(const AText: string);
-var
-  C: TSpellCommand;
-begin
-  FWordLabel.Caption := rsNotInDictionary;
-  FWord.Caption := '';
-  FChangeTo.Text := '';
-  FList.Items.Clear;
-  for C := Low(FButtons) to High(FButtons) do
-    FButtons[C].Enabled := False;
-  FStatus.Caption := AText;
-end;
-
-procedure TSpellForm.SetStatus(const AText: string);
-begin
-  FStatus.Caption := AText;
-end;
-
-procedure TSpellForm.Open;
-begin
-  FStatus.Caption := '';
-  Show;
-  BringToFront;
 end;
 
 end.

@@ -38,30 +38,6 @@ implementation
 uses
   DOM, XMLRead, DocumentModel, Serialization;
 
-{ True when AInner, put in a document, loads: the line is well-formed and its
-  values make sense. }
-function Loads(const AInner: RawByteString): Boolean;
-var
-  S: TStringStream;
-  D: TDocument;
-begin
-  Result := False;
-  D := TDocument.Create;
-  S := TStringStream.Create('<?xml version="1.0" encoding="UTF-8"?>' + LineEnding +
-    '<document format="1">' + AInner + '</document>');
-  try
-    try
-      LoadDocumentXml(D, S);
-      Result := True;
-    except
-      Result := False;
-    end;
-  finally
-    S.Free;
-    D.Free;
-  end;
-end;
-
 { The value of attribute AName in ALine, or ''. }
 function AttrOf(const ALine, AName: RawByteString): RawByteString;
 var
@@ -76,32 +52,6 @@ begin
   while (B <= Length(ALine)) and (ALine[B] <> '"') do
     Inc(B);
   Result := Copy(ALine, A, B - A);
-end;
-
-function WellFormed(const ALine: RawByteString): Boolean;
-var
-  S: TStringStream;
-  X: TXMLDocument;
-begin
-  Result := False;
-  X := nil;
-  S := TStringStream.Create('<r>' + ALine + '</r>');
-  try
-    try
-      ReadXMLFile(X, S);
-      Result := True;
-    except
-      Result := False;
-    end;
-  finally
-    X.Free;
-    S.Free;
-  end;
-end;
-
-function StartsWith(const S, APrefix: RawByteString): Boolean;
-begin
-  Result := Copy(S, 1, Length(APrefix)) = APrefix;
 end;
 
 { The valid UTF-8 of S, with U+FFFD for each run of bad bytes and without
@@ -208,6 +158,35 @@ begin
   end;
 end;
 
+{ True when AInner, put in a document, loads: the line is well-formed and its
+  values make sense. }
+function Loads(const AInner: RawByteString): Boolean;
+var
+  S: TStringStream;
+  D: TDocument;
+begin
+  Result := False;
+  D := TDocument.Create;
+  S := TStringStream.Create('<?xml version="1.0" encoding="UTF-8"?>' + LineEnding +
+    '<document format="1">' + AInner + '</document>');
+  try
+    try
+      LoadDocumentXml(D, S);
+      Result := True;
+    except
+      Result := False;
+    end;
+  finally
+    S.Free;
+    D.Free;
+  end;
+end;
+
+function StartsWith(const S, APrefix: RawByteString): Boolean;
+begin
+  Result := Copy(S, 1, Length(APrefix)) = APrefix;
+end;
+
 { The text of a damaged <text> line, or '' when the line does not look like
   one. }
 function TextOfDamagedLine(const ALine: RawByteString): RawByteString;
@@ -228,6 +207,27 @@ begin
   Result := Copy(ALine, A, B - A);
   if Result <> '' then
     Result := '<text>' + EscapeLoose(CleanUtf8(Result)) + '</text>';
+end;
+
+function WellFormed(const ALine: RawByteString): Boolean;
+var
+  S: TStringStream;
+  X: TXMLDocument;
+begin
+  Result := False;
+  X := nil;
+  S := TStringStream.Create('<r>' + ALine + '</r>');
+  try
+    try
+      ReadXMLFile(X, S);
+      Result := True;
+    except
+      Result := False;
+    end;
+  finally
+    X.Free;
+    S.Free;
+  end;
 end;
 
 type

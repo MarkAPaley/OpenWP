@@ -31,36 +31,20 @@ type
   { The list's events: drawing a row, and double-clicking a language to
     choose it (event methods need an object). }
   TListHandlers = class
+    Fitted: Boolean;
     Form: TForm;
     List: TListBox;
     Rows: Integer;      { rows the list should show without scrolling }
-    Fitted: Boolean;
     procedure DoubleClick(Sender: TObject);
-    procedure Grow(Data: PtrInt);
     procedure DrawItem(Control: TWinControl; Index: Integer; ARect: TRect;
       State: TOwnerDrawState);
+    procedure Grow(Data: PtrInt);
   end;
 
 procedure TListHandlers.DoubleClick(Sender: TObject);
 begin
   if TListBox(Sender).ItemIndex >= 0 then
     Form.ModalResult := mrOk;
-end;
-
-{ Makes the list Data pixels taller, moving what lies below it down. }
-procedure TListHandlers.Grow(Data: PtrInt);
-var
-  I: Integer;
-  C: TControl;
-begin
-  for I := 0 to Form.ControlCount - 1 do
-  begin
-    C := Form.Controls[I];
-    if C.Top >= List.Top + List.Height then
-      C.Top := C.Top + Integer(Data);
-  end;
-  List.Height := List.Height + Integer(Data);
-  Form.ClientHeight := Form.ClientHeight + Integer(Data);
 end;
 
 { Rows are asked for at the height the tallest name needs (see
@@ -87,15 +71,20 @@ begin
   C.TextOut(ARect.Left + 4, ARect.Top + (ARect.Bottom - ARect.Top - C.TextHeight(Text)) div 2, Text);
 end;
 
-function IsAutoSetting(const S: string): Boolean;
+{ Makes the list Data pixels taller, moving what lies below it down. }
+procedure TListHandlers.Grow(Data: PtrInt);
+var
+  I: Integer;
+  C: TControl;
 begin
-  Result := (Trim(S) = '') or SameText(Trim(S), 'auto');
-end;
-
-{ The setting value for a translation file's suffix: "pt_BR" -> "pt-BR". }
-function SettingFor(const ASuffix: string): string;
-begin
-  Result := StringReplace(ASuffix, '_', '-', [rfReplaceAll]);
+  for I := 0 to Form.ControlCount - 1 do
+  begin
+    C := Form.Controls[I];
+    if C.Top >= List.Top + List.Height then
+      C.Top := C.Top + Integer(Data);
+  end;
+  List.Height := List.Height + Integer(Data);
+  Form.ClientHeight := Form.ClientHeight + Integer(Data);
 end;
 
 { What a setting gives in use: the suffix of the file it loads, 'en' when
@@ -107,6 +96,17 @@ begin
   if FindTranslation(AFolders, TranslationBaseName, UILanguageTags(ASetting), Suffix) = '' then
     Suffix := 'en';
   Result := Suffix;
+end;
+
+function IsAutoSetting(const S: string): Boolean;
+begin
+  Result := (Trim(S) = '') or SameText(Trim(S), 'auto');
+end;
+
+{ The setting value for a translation file's suffix: "pt_BR" -> "pt-BR". }
+function SettingFor(const ASuffix: string): string;
+begin
+  Result := StringReplace(ASuffix, '_', '-', [rfReplaceAll]);
 end;
 
 function AskUILanguage(var ASetting: string): Boolean;

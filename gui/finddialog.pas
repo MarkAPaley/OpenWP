@@ -18,26 +18,27 @@ type
 
   TFindForm = class(TForm)
   private
-    FFind, FReplace: TEdit;
     FCase, FWord: TCheckBox;
-    FStatus: TLabel;
+    FFind, FReplace: TEdit;
     FOnCommand: TFindCommandEvent;
+    FStatus: TLabel;
     procedure ButtonClick(Sender: TObject);
     function GetNeedle: UnicodeString;
-    procedure SetNeedle(const AValue: UnicodeString);
-    function GetReplacement: UnicodeString;
-    procedure SetReplacement(const AValue: UnicodeString);
     function GetOptions: TFindOptions;
+    function GetReplacement: UnicodeString;
+    procedure SetNeedle(const AValue: UnicodeString);
     procedure SetOptions(const AValue: TFindOptions);
+    procedure SetReplacement(const AValue: UnicodeString);
+
   public
     constructor Create(AOwner: TComponent); override;
     { Shows the window with the Find box focused (and the text selected). }
     procedure Open(const ASeed: UnicodeString);
-    property Needle: UnicodeString read GetNeedle write SetNeedle;
-    property Replacement: UnicodeString read GetReplacement write SetReplacement;
-    property Options: TFindOptions read GetOptions write SetOptions;
-    property OnCommand: TFindCommandEvent read FOnCommand write FOnCommand;
     procedure SetStatus(const AText: string);
+    property Needle: UnicodeString read GetNeedle write SetNeedle;
+    property OnCommand: TFindCommandEvent read FOnCommand write FOnCommand;
+    property Options: TFindOptions read GetOptions write SetOptions;
+    property Replacement: UnicodeString read GetReplacement write SetReplacement;
   end;
 
 implementation
@@ -129,36 +130,15 @@ begin
   Result := UTF8Decode(FFind.Text);
 end;
 
-procedure TFindForm.SetNeedle(const AValue: UnicodeString);
-begin
-  FFind.Text := UTF8Encode(AValue);
-end;
-
-function TFindForm.GetReplacement: UnicodeString;
-begin
-  Result := UTF8Decode(FReplace.Text);
-end;
-
-procedure TFindForm.SetReplacement(const AValue: UnicodeString);
-begin
-  FReplace.Text := UTF8Encode(AValue);
-end;
-
 function TFindForm.GetOptions: TFindOptions;
 begin
   Result.MatchCase := FCase.Checked;
   Result.WholeWord := FWord.Checked;
 end;
 
-procedure TFindForm.SetOptions(const AValue: TFindOptions);
+function TFindForm.GetReplacement: UnicodeString;
 begin
-  FCase.Checked := AValue.MatchCase;
-  FWord.Checked := AValue.WholeWord;
-end;
-
-procedure TFindForm.SetStatus(const AText: string);
-begin
-  FStatus.Caption := AText;
+  Result := UTF8Decode(FReplace.Text);
 end;
 
 procedure TFindForm.Open(const ASeed: UnicodeString);
@@ -170,6 +150,27 @@ begin
   BringToFront;
   FFind.SetFocus;
   FFind.SelectAll;
+end;
+
+procedure TFindForm.SetNeedle(const AValue: UnicodeString);
+begin
+  FFind.Text := UTF8Encode(AValue);
+end;
+
+procedure TFindForm.SetOptions(const AValue: TFindOptions);
+begin
+  FCase.Checked := AValue.MatchCase;
+  FWord.Checked := AValue.WholeWord;
+end;
+
+procedure TFindForm.SetReplacement(const AValue: UnicodeString);
+begin
+  FReplace.Text := UTF8Encode(AValue);
+end;
+
+procedure TFindForm.SetStatus(const AText: string);
+begin
+  FStatus.Caption := AText;
 end;
 
 end.

@@ -51,50 +51,6 @@ implementation
 uses
   unicodedata;
 
-function ToCodePoints(const S: UnicodeString): TCodePoints;
-var
-  I, N: Integer;
-  C: Cardinal;
-begin
-  Result := nil;
-  SetLength(Result, Length(S));
-  N := 0;
-  I := 1;
-  while I <= Length(S) do
-  begin
-    C := Ord(S[I]);
-    if (C >= $D800) and (C <= $DBFF) and (I < Length(S)) and
-      (Ord(S[I + 1]) >= $DC00) and (Ord(S[I + 1]) <= $DFFF) then
-    begin
-      C := $10000 + ((C - $D800) shl 10) + (Cardinal(Ord(S[I + 1])) - $DC00);
-      Inc(I);
-    end;
-    Result[N] := C;
-    Inc(N);
-    Inc(I);
-  end;
-  SetLength(Result, N);
-end;
-
-function FromCodePoints(const A: TCodePoints; AFrom, ACount: Integer): UnicodeString;
-var
-  I: Integer;
-  C: Cardinal;
-begin
-  Result := '';
-  for I := AFrom to AFrom + ACount - 1 do
-  begin
-    C := A[I];
-    if C >= $10000 then
-    begin
-      Dec(C, $10000);
-      Result := Result + WideChar($D800 + (C shr 10)) + WideChar($DC00 + (C and $3FF));
-    end
-    else
-      Result := Result + WideChar(C);
-  end;
-end;
-
 function ClassOfCodePoint(CP: Cardinal): TCharClass;
 var
   Cat: Byte;
@@ -140,6 +96,25 @@ begin
     Result := L;
 end;
 
+function FromCodePoints(const A: TCodePoints; AFrom, ACount: Integer): UnicodeString;
+var
+  I: Integer;
+  C: Cardinal;
+begin
+  Result := '';
+  for I := AFrom to AFrom + ACount - 1 do
+  begin
+    C := A[I];
+    if C >= $10000 then
+    begin
+      Dec(C, $10000);
+      Result := Result + WideChar($D800 + (C shr 10)) + WideChar($DC00 + (C and $3FF));
+    end
+    else
+      Result := Result + WideChar(C);
+  end;
+end;
+
 function NextWordStart(const A: TCodePoints; AAt: Integer): Integer;
 var
   Cls: TCharClass;
@@ -169,29 +144,6 @@ begin
   Cls := ClassOfCodePoint(A[Result - 1]);
   while (Result > 0) and (ClassOfCodePoint(A[Result - 1]) = Cls) do
     Dec(Result);
-end;
-
-procedure WordBounds(const A: TCodePoints; AAt: Integer; out AFrom, ATill: Integer);
-var
-  Cls: TCharClass;
-begin
-  if Length(A) = 0 then
-  begin
-    AFrom := 0;
-    ATill := 0;
-    Exit;
-  end;
-  if AAt >= Length(A) then
-    AAt := Length(A) - 1;
-  if AAt < 0 then
-    AAt := 0;
-  Cls := ClassOfCodePoint(A[AAt]);
-  AFrom := AAt;
-  while (AFrom > 0) and (ClassOfCodePoint(A[AFrom - 1]) = Cls) do
-    Dec(AFrom);
-  ATill := AAt + 1;
-  while (ATill < Length(A)) and (ClassOfCodePoint(A[ATill]) = Cls) do
-    Inc(ATill);
 end;
 
 { A hard space is found by a space and a hard hyphen by a hyphen (and the
@@ -282,6 +234,54 @@ begin
       Inc(I);
     end;
   end;
+end;
+
+function ToCodePoints(const S: UnicodeString): TCodePoints;
+var
+  I, N: Integer;
+  C: Cardinal;
+begin
+  Result := nil;
+  SetLength(Result, Length(S));
+  N := 0;
+  I := 1;
+  while I <= Length(S) do
+  begin
+    C := Ord(S[I]);
+    if (C >= $D800) and (C <= $DBFF) and (I < Length(S)) and
+      (Ord(S[I + 1]) >= $DC00) and (Ord(S[I + 1]) <= $DFFF) then
+    begin
+      C := $10000 + ((C - $D800) shl 10) + (Cardinal(Ord(S[I + 1])) - $DC00);
+      Inc(I);
+    end;
+    Result[N] := C;
+    Inc(N);
+    Inc(I);
+  end;
+  SetLength(Result, N);
+end;
+
+procedure WordBounds(const A: TCodePoints; AAt: Integer; out AFrom, ATill: Integer);
+var
+  Cls: TCharClass;
+begin
+  if Length(A) = 0 then
+  begin
+    AFrom := 0;
+    ATill := 0;
+    Exit;
+  end;
+  if AAt >= Length(A) then
+    AAt := Length(A) - 1;
+  if AAt < 0 then
+    AAt := 0;
+  Cls := ClassOfCodePoint(A[AAt]);
+  AFrom := AAt;
+  while (AFrom > 0) and (ClassOfCodePoint(A[AFrom - 1]) = Cls) do
+    Dec(AFrom);
+  ATill := AAt + 1;
+  while (ATill < Length(A)) and (ClassOfCodePoint(A[ATill]) = Cls) do
+    Inc(ATill);
 end;
 
 end.

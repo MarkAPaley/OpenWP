@@ -27,30 +27,31 @@ uses
 type
   TStylesWindow = class
   private
-    FForm: TForm;
-    FEditor: TEditor;
-    FDoc: TDocument;
-    FList: TListBox;
-    FInfo: TLabel;
     FApply, FNew, FUpdate, FRename, FReset, FDelete: TButton;
     FChanged: Boolean;
-    function Selected: IParagraphStyle;
-    function IsBodyText: Boolean;
+    FDoc: TDocument;
+    FEditor: TEditor;
+    FForm: TForm;
+    FInfo: TLabel;
+    FList: TListBox;
+    procedure ApplyClick(Sender: TObject);
     function AskName(const ACaption: string; const AStyle: IParagraphStyle;
       var AName: UnicodeString): Boolean;
+    procedure DeleteClick(Sender: TObject);
     procedure Fill(ASelectIndex: Integer);
-    procedure ShowSelected;
+    function IsBodyText: Boolean;
     procedure ListSelect(Sender: TObject; AUser: Boolean);
-    procedure ApplyClick(Sender: TObject);
     procedure NewClick(Sender: TObject);
-    procedure UpdateClick(Sender: TObject);
     procedure RenameClick(Sender: TObject);
     procedure ResetClick(Sender: TObject);
-    procedure DeleteClick(Sender: TObject);
+    function Selected: IParagraphStyle;
+    procedure ShowSelected;
+    procedure UpdateClick(Sender: TObject);
+
   public
     constructor Create(AEditor: TEditor; ADoc: TDocument);
-    destructor Destroy; override;
     function Run: Boolean;
+    destructor Destroy; override;
   end;
 
 { What a style sets, for the window: its codes as Reveal Codes shows them. }
@@ -163,63 +164,6 @@ begin
   FForm.ActiveControl := FList;
 end;
 
-destructor TStylesWindow.Destroy;
-begin
-  FForm.Free;
-  inherited Destroy;
-end;
-
-{ Item 0 is body text; item I + 1 is FDoc.Styles[I]. }
-procedure TStylesWindow.Fill(ASelectIndex: Integer);
-var
-  I: Integer;
-begin
-  FList.Items.BeginUpdate;
-  try
-    FList.Items.Clear;
-    FList.Items.Add(rsBodyText);
-    for I := 0 to FDoc.StyleCount - 1 do
-      FList.Items.Add(UTF8Encode(FDoc.Styles[I].Name));
-  finally
-    FList.Items.EndUpdate;
-  end;
-  FList.ItemIndex := EnsureRange(ASelectIndex, 0, FList.Items.Count - 1);
-  ShowSelected;
-end;
-
-function TStylesWindow.IsBodyText: Boolean;
-begin
-  Result := FList.ItemIndex <= 0;
-end;
-
-function TStylesWindow.Selected: IParagraphStyle;
-var
-  I: Integer;
-begin
-  I := FList.ItemIndex - 1;
-  if (I >= 0) and (I < FDoc.StyleCount) then
-    Result := FDoc.Styles[I]
-  else
-    Result := nil;
-end;
-
-procedure TStylesWindow.ShowSelected;
-var
-  St: IParagraphStyle;
-begin
-  St := Selected;
-  FInfo.Caption := StyleDescription(St);
-  FUpdate.Enabled := St <> nil;
-  FRename.Enabled := St <> nil;
-  FReset.Enabled := (St <> nil) and St.Builtin;
-  FDelete.Enabled := (St <> nil) and not St.Builtin;
-end;
-
-procedure TStylesWindow.ListSelect(Sender: TObject; AUser: Boolean);
-begin
-  ShowSelected;
-end;
-
 procedure TStylesWindow.ApplyClick(Sender: TObject);
 begin
   if FList.ItemIndex < 0 then
@@ -254,6 +198,51 @@ begin
   until False;
 end;
 
+procedure TStylesWindow.DeleteClick(Sender: TObject);
+var
+  St: IParagraphStyle;
+  I: Integer;
+begin
+  St := Selected;
+  if (St = nil) or St.Builtin then
+    Exit;
+  if MessageDlg(rsDeleteStyle, Format(rsDeleteStyleAsk, [UTF8Encode(St.Name)]),
+    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    Exit;
+  I := FList.ItemIndex;
+  FEditor.DeleteStyle(St);
+  FChanged := True;
+  Fill(I - 1);
+end;
+
+{ Item 0 is body text; item I + 1 is FDoc.Styles[I]. }
+procedure TStylesWindow.Fill(ASelectIndex: Integer);
+var
+  I: Integer;
+begin
+  FList.Items.BeginUpdate;
+  try
+    FList.Items.Clear;
+    FList.Items.Add(rsBodyText);
+    for I := 0 to FDoc.StyleCount - 1 do
+      FList.Items.Add(UTF8Encode(FDoc.Styles[I].Name));
+  finally
+    FList.Items.EndUpdate;
+  end;
+  FList.ItemIndex := EnsureRange(ASelectIndex, 0, FList.Items.Count - 1);
+  ShowSelected;
+end;
+
+function TStylesWindow.IsBodyText: Boolean;
+begin
+  Result := FList.ItemIndex <= 0;
+end;
+
+procedure TStylesWindow.ListSelect(Sender: TObject; AUser: Boolean);
+begin
+  ShowSelected;
+end;
+
 procedure TStylesWindow.NewClick(Sender: TObject);
 var
   Name: UnicodeString;
@@ -264,30 +253,6 @@ begin
   FEditor.NewStyleFromParagraph(Name);
   FChanged := True;
   Fill(FDoc.StyleCount);
-end;
-
-procedure TStylesWindow.UpdateClick(Sender: TObject);
-var
-  St, Cur: IParagraphStyle;
-  Msg: string;
-begin
-  St := Selected;
-  if St = nil then
-    Exit;
-  Cur := FEditor.ParagraphStyleAtCaret;
-  if Cur <> St then
-  begin
-    if Cur = nil then
-      Msg := rsCursorBodyText
-    else
-      Msg := Format(rsCursorHasStyle, [UTF8Encode(Cur.Name)]);
-    if MessageDlg(rsUpdateStyle, Format(rsUpdateStyleAsk, [Msg, UTF8Encode(St.Name)]),
-      mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
-      Exit;
-  end;
-  FEditor.UpdateStyleFromParagraph(St);
-  FChanged := True;
-  ShowSelected;
 end;
 
 procedure TStylesWindow.RenameClick(Sender: TObject);
@@ -322,23 +287,6 @@ begin
   Fill(I);
 end;
 
-procedure TStylesWindow.DeleteClick(Sender: TObject);
-var
-  St: IParagraphStyle;
-  I: Integer;
-begin
-  St := Selected;
-  if (St = nil) or St.Builtin then
-    Exit;
-  if MessageDlg(rsDeleteStyle, Format(rsDeleteStyleAsk, [UTF8Encode(St.Name)]),
-    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
-    Exit;
-  I := FList.ItemIndex;
-  FEditor.DeleteStyle(St);
-  FChanged := True;
-  Fill(I - 1);
-end;
-
 function TStylesWindow.Run: Boolean;
 var
   Cur: IParagraphStyle;
@@ -353,6 +301,59 @@ begin
   FitToText(FForm);
   FForm.ShowModal;
   Result := FChanged;
+end;
+
+function TStylesWindow.Selected: IParagraphStyle;
+var
+  I: Integer;
+begin
+  I := FList.ItemIndex - 1;
+  if (I >= 0) and (I < FDoc.StyleCount) then
+    Result := FDoc.Styles[I]
+  else
+    Result := nil;
+end;
+
+procedure TStylesWindow.ShowSelected;
+var
+  St: IParagraphStyle;
+begin
+  St := Selected;
+  FInfo.Caption := StyleDescription(St);
+  FUpdate.Enabled := St <> nil;
+  FRename.Enabled := St <> nil;
+  FReset.Enabled := (St <> nil) and St.Builtin;
+  FDelete.Enabled := (St <> nil) and not St.Builtin;
+end;
+
+procedure TStylesWindow.UpdateClick(Sender: TObject);
+var
+  St, Cur: IParagraphStyle;
+  Msg: string;
+begin
+  St := Selected;
+  if St = nil then
+    Exit;
+  Cur := FEditor.ParagraphStyleAtCaret;
+  if Cur <> St then
+  begin
+    if Cur = nil then
+      Msg := rsCursorBodyText
+    else
+      Msg := Format(rsCursorHasStyle, [UTF8Encode(Cur.Name)]);
+    if MessageDlg(rsUpdateStyle, Format(rsUpdateStyleAsk, [Msg, UTF8Encode(St.Name)]),
+      mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+      Exit;
+  end;
+  FEditor.UpdateStyleFromParagraph(St);
+  FChanged := True;
+  ShowSelected;
+end;
+
+destructor TStylesWindow.Destroy;
+begin
+  FForm.Free;
+  inherited Destroy;
 end;
 
 function ShowStylesWindow(AEditor: TEditor; ADoc: TDocument): Boolean;

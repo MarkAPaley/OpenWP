@@ -55,6 +55,11 @@ const
   TallHeight = 83; { 0.1258 inch }
   ShortHeight = 33; { 0.05 inch }
 
+function BarCount(const ADigits: string): Integer;
+begin
+  Result := (Length(ADigits) + 1) * 5 + 2;
+end;
+
 function ExtractPostalDigits(const AText: UnicodeString): string;
 type
   TRun = record
@@ -132,28 +137,6 @@ begin
   end;
 end;
 
-function PostNetDigitsValid(const ADigits: string): Boolean;
-var
-  I: Integer;
-begin
-  I := Length(ADigits);
-  Result := (I = 5) or (I = 9) or (I = 11);
-  if Result then
-    for I := 1 to Length(ADigits) do
-      if not (ADigits[I] in ['0'..'9']) then
-        Exit(False);
-end;
-
-function PostNetCheckDigit(const ADigits: string): Char;
-var
-  I, Sum: Integer;
-begin
-  Sum := 0;
-  for I := 1 to Length(ADigits) do
-    Inc(Sum, Ord(ADigits[I]) - Ord('0'));
-  Result := Char(Ord('0') + (10 - Sum mod 10) mod 10);
-end;
-
 function PostNetBars(const ADigits: string): string;
 var
   I: Integer;
@@ -168,9 +151,26 @@ begin
   Result := Result + '1';
 end;
 
-function BarCount(const ADigits: string): Integer;
+function PostNetCheckDigit(const ADigits: string): Char;
+var
+  I, Sum: Integer;
 begin
-  Result := (Length(ADigits) + 1) * 5 + 2;
+  Sum := 0;
+  for I := 1 to Length(ADigits) do
+    Inc(Sum, Ord(ADigits[I]) - Ord('0'));
+  Result := Char(Ord('0') + (10 - Sum mod 10) mod 10);
+end;
+
+function PostNetDigitsValid(const ADigits: string): Boolean;
+var
+  I: Integer;
+begin
+  I := Length(ADigits);
+  Result := (I = 5) or (I = 9) or (I = 11);
+  if Result then
+    for I := 1 to Length(ADigits) do
+      if not (ADigits[I] in ['0'..'9']) then
+        Exit(False);
 end;
 
 function PostNetWidthPoints(const ADigits: string): Double;

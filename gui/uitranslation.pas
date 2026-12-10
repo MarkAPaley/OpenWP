@@ -37,6 +37,20 @@ implementation
 uses
   SysUtils, Translations, Settings, UILanguage;
 
+procedure ApplyUILanguage;
+var
+  S: TAppSettings;
+  Setting: string;
+begin
+  S := TAppSettings.Create(SettingsFileName);
+  try
+    Setting := S.ReadString(SecInterface, 'Language', 'auto');
+  finally
+    S.Free;
+  end;
+  LoadUILanguage(Setting);
+end;
+
 function TranslateChecked(Name, Value: AnsiString; Hash: Longint; Arg: Pointer): AnsiString;
 var
   Item: TPOFileItem;
@@ -66,20 +80,6 @@ begin
   except
     Result := False;   { a damaged file leaves the English }
   end;
-end;
-
-procedure ApplyUILanguage;
-var
-  S: TAppSettings;
-  Setting: string;
-begin
-  S := TAppSettings.Create(SettingsFileName);
-  try
-    Setting := S.ReadString(SecInterface, 'Language', 'auto');
-  finally
-    S.Free;
-  end;
-  LoadUILanguage(Setting);
 end;
 
 procedure LoadUILanguage(const ASetting: string);

@@ -35,17 +35,12 @@ const
 type
   TAboutHelper = class(TComponent)
   public
-    VersionLine, Details: string;
     CopyBtn: TBitBtn;
-    procedure LinkClick(Sender: TObject);
+    VersionLine, Details: string;
     procedure CopyClick(Sender: TObject);
     procedure LicenseClick(Sender: TObject);
+    procedure LinkClick(Sender: TObject);
   end;
-
-procedure TAboutHelper.LinkClick(Sender: TObject);
-begin
-  OpenURL(ProjectURL);
-end;
 
 procedure TAboutHelper.CopyClick(Sender: TObject);
 begin
@@ -56,6 +51,11 @@ end;
 procedure TAboutHelper.LicenseClick(Sender: TObject);
 begin
   ShowTextWindow(Format(rsLicenseTitle, [AppName]), LicenseText);
+end;
+
+procedure TAboutHelper.LinkClick(Sender: TObject);
+begin
+  OpenURL(ProjectURL);
 end;
 
 { A label that wraps; FitWrappedLabels makes it as tall as its text. }

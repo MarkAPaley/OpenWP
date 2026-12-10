@@ -89,103 +89,6 @@ implementation
 uses
   Classes, Settings, SystemLocale;
 
-function IsAuto(const S: string): Boolean;
-begin
-  Result := (Trim(S) = '') or SameText(Trim(S), 'auto');
-end;
-
-function TranslationSuffixes(const ATag: string): TStringArray;
-var
-  Tag: string;
-begin
-  Tag := LocaleLanguageTag(StringReplace(Trim(ATag), '-', '_', [rfReplaceAll]));
-  Result := nil;
-  if Tag = '' then
-    Exit;
-  if Pos('-', Tag) > 0 then
-    Result := [StringReplace(Tag, '-', '_', []), Copy(Tag, 1, Pos('-', Tag) - 1)]
-  else
-    Result := [Tag];
-end;
-
-function TagsFromLanguageList(const AList: string): TStringArray;
-var
-  Parts: TStringArray;
-  P, Tag: string;
-begin
-  Result := nil;
-  Parts := AList.Split([':']);
-  for P in Parts do
-  begin
-    Tag := LocaleLanguageTag(P);
-    if Tag <> '' then
-      Result := Concat(Result, [Tag]);
-  end;
-end;
-
-function UILanguageTags(const ASetting: string): TStringArray;
-var
-  Sys: string;
-begin
-  if not IsAuto(ASetting) then
-    Exit([Trim(ASetting)]);
-  Result := nil;
-  Sys := SystemLanguageTag;
-  {$IFNDEF MSWINDOWS}
-  { gettext reads LANGUAGE only when there is a locale at all. }
-  if Sys <> '' then
-    Result := TagsFromLanguageList(GetEnvironmentVariable('LANGUAGE'));
-  {$ENDIF}
-  if Sys <> '' then
-    Result := Concat(Result, [Sys]);
-end;
-
-function LanguageFolders: TStringArray;
-var
-  Candidates: TStringArray;
-  D: string;
-begin
-  Candidates := [AppDataFolder + LanguagesFolderName, ProgramFolder + LanguagesFolderName];
-  {$IFNDEF MSWINDOWS}
-  { An installed program keeps its data apart from itself: ~/.local/bin
-    with ~/.local/share/openwp, /usr/bin with /usr/share/openwp. }
-  Candidates := Concat(Candidates, [ExpandFileName(ProgramFolder + '..' + PathDelim +
-    'share' + PathDelim + 'openwp' + PathDelim + LanguagesFolderName)]);
-  {$ENDIF}
-  Result := nil;
-  for D in Candidates do
-    if DirectoryExists(D) then
-      Result := Concat(Result, [IncludeTrailingPathDelimiter(D)]);
-end;
-
-function FindTranslation(const AFolders: TStringArray; const ABase: string;
-  const ATags: TStringArray; out ASuffix: string): string;
-var
-  Tag, Suffix, Folder, F: string;
-  Suffixes: TStringArray;
-begin
-  Result := '';
-  ASuffix := '';
-  for Tag in ATags do
-  begin
-    Suffixes := TranslationSuffixes(Tag);
-    if Suffixes = nil then
-      Continue;
-    if Suffixes[High(Suffixes)] = 'en' then
-      Exit;
-    for Suffix in Suffixes do
-      for Folder in AFolders do
-      begin
-        F := IncludeTrailingPathDelimiter(Folder) + ABase + '.' + Suffix + '.po';
-        if FileExists(F) then
-        begin
-          ASuffix := Suffix;
-          Exit(F);
-        end;
-      end;
-  end;
-end;
-
 function AvailableTranslations(const AFolders: TStringArray;
   const ABase: string): TStringArray;
 var
@@ -221,43 +124,32 @@ begin
   end;
 end;
 
-function LanguageNativeName(const ATag: string): string;
-const
-  { Tag and name; a tag with a region comes before its language. }
-  Names: array[0..33, 0..1] of UnicodeString = (
-    ('ar', 'العربية'), ('ca', 'Català'), ('cs', 'Čeština'), ('da', 'Dansk'),
-    ('de', 'Deutsch'), ('el', 'Ελληνικά'), ('en', 'English'),
-    ('es', 'Español'), ('fa', 'فارسی'), ('fi', 'Suomi'), ('fr', 'Français'),
-    ('he', 'עברית'), ('hi', 'हिन्दी'), ('hu', 'Magyar'), ('id', 'Bahasa Indonesia'),
-    ('it', 'Italiano'), ('ja', '日本語'), ('ko', '한국어'), ('nb', 'Norsk bokmål'),
-    ('nl', 'Nederlands'), ('pl', 'Polski'), ('pt-BR', 'Português (Brasil)'),
-    ('pt', 'Português'), ('ro', 'Română'), ('ru', 'Русский'), ('sk', 'Slovenčina'),
-    ('sv', 'Svenska'), ('th', 'ไทย'), ('tr', 'Türkçe'), ('uk', 'Українська'),
-    ('vi', 'Tiếng Việt'), ('zh-CN', '简体中文'), ('zh-TW', '繁體中文'), ('zh', '中文'));
+function FindTranslation(const AFolders: TStringArray; const ABase: string;
+  const ATags: TStringArray; out ASuffix: string): string;
 var
-  Tag, Lang, Region: string;
-  I: Integer;
+  Tag, Suffix, Folder, F: string;
+  Suffixes: TStringArray;
 begin
-  Tag := StringReplace(Trim(ATag), '_', '-', [rfReplaceAll]);
-  for I := Low(Names) to High(Names) do
-    if SameText(Tag, string(Names[I, 0])) then
-      Exit(UTF8Encode(Names[I, 1]));
-  Lang := Tag;
-  Region := '';
-  if Pos('-', Tag) > 0 then
+  Result := '';
+  ASuffix := '';
+  for Tag in ATags do
   begin
-    Lang := Copy(Tag, 1, Pos('-', Tag) - 1);
-    Region := Copy(Tag, Pos('-', Tag) + 1, MaxInt);
-  end;
-  for I := Low(Names) to High(Names) do
-    if SameText(Lang, string(Names[I, 0])) then
-    begin
-      Result := UTF8Encode(Names[I, 1]);
-      if Region <> '' then
-        Result := Result + ' (' + Region + ')';
+    Suffixes := TranslationSuffixes(Tag);
+    if Suffixes = nil then
+      Continue;
+    if Suffixes[High(Suffixes)] = 'en' then
       Exit;
-    end;
-  Result := Tag;
+    for Suffix in Suffixes do
+      for Folder in AFolders do
+      begin
+        F := IncludeTrailingPathDelimiter(Folder) + ABase + '.' + Suffix + '.po';
+        if FileExists(F) then
+        begin
+          ASuffix := Suffix;
+          Exit(F);
+        end;
+      end;
+  end;
 end;
 
 { The sort key of a name: Latin letters lower case and without accents
@@ -331,61 +223,6 @@ begin
     Result := 1
   else
     Result := 0;
-end;
-
-function SortedByNativeName(const ATags: TStringArray): TStringArray;
-var
-  Names: array of UnicodeString;
-  I, J: Integer;
-  T: string;
-  N: UnicodeString;
-begin
-  Result := Copy(ATags, 0, Length(ATags));
-  Names := nil;
-  SetLength(Names, Length(Result));
-  for I := 0 to High(Result) do
-    Names[I] := UTF8Decode(LanguageNativeName(Result[I]));
-  { Insertion sort: the list is a few dozen at most. }
-  for I := 1 to High(Result) do
-  begin
-    T := Result[I];
-    N := Names[I];
-    J := I - 1;
-    while (J >= 0) and (CompareNativeNames(Names[J], N) > 0) do
-    begin
-      Result[J + 1] := Result[J];
-      Names[J + 1] := Names[J];
-      Dec(J);
-    end;
-    Result[J + 1] := T;
-    Names[J + 1] := N;
-  end;
-end;
-
-function IsRightToLeftLanguage(const ATag: string): Boolean;
-const
-  RtlLanguages: array[0..14] of string = ('ar', 'arc', 'ckb', 'dv', 'fa', 'he',
-    'iw', 'ks', 'nqo', 'ps', 'sd', 'syr', 'ug', 'ur', 'yi');
-  RtlScripts: array[0..5] of string = ('arab', 'hebr', 'thaa', 'syrc', 'nkoo', 'adlm');
-var
-  Parts: TStringArray;
-  P, L: string;
-begin
-  Parts := LowerCase(StringReplace(Trim(ATag), '_', '-', [rfReplaceAll])).Split(['-', '.', '@']);
-  if Length(Parts) = 0 then
-    Exit(False);
-  for P in Copy(Parts, 1, MaxInt) do
-    if Length(P) = 4 then
-    begin
-      for L in RtlScripts do
-        if P = L then
-          Exit(True);
-      Exit(False);
-    end;
-  for L in RtlLanguages do
-    if Parts[0] = L then
-      Exit(True);
-  Result := False;
 end;
 
 { The arguments S's Format specifiers take, as sorted "index:conversion"
@@ -488,6 +325,169 @@ begin
   if not FormatArgs(AOriginal, A) then
     Exit(True);
   Result := FormatArgs(ATranslation, B) and (A = B);
+end;
+
+function IsAuto(const S: string): Boolean;
+begin
+  Result := (Trim(S) = '') or SameText(Trim(S), 'auto');
+end;
+
+function IsRightToLeftLanguage(const ATag: string): Boolean;
+const
+  RtlLanguages: array[0..14] of string = ('ar', 'arc', 'ckb', 'dv', 'fa', 'he',
+    'iw', 'ks', 'nqo', 'ps', 'sd', 'syr', 'ug', 'ur', 'yi');
+  RtlScripts: array[0..5] of string = ('arab', 'hebr', 'thaa', 'syrc', 'nkoo', 'adlm');
+var
+  Parts: TStringArray;
+  P, L: string;
+begin
+  Parts := LowerCase(StringReplace(Trim(ATag), '_', '-', [rfReplaceAll])).Split(['-', '.', '@']);
+  if Length(Parts) = 0 then
+    Exit(False);
+  for P in Copy(Parts, 1, MaxInt) do
+    if Length(P) = 4 then
+    begin
+      for L in RtlScripts do
+        if P = L then
+          Exit(True);
+      Exit(False);
+    end;
+  for L in RtlLanguages do
+    if Parts[0] = L then
+      Exit(True);
+  Result := False;
+end;
+
+function LanguageFolders: TStringArray;
+var
+  Candidates: TStringArray;
+  D: string;
+begin
+  Candidates := [AppDataFolder + LanguagesFolderName, ProgramFolder + LanguagesFolderName];
+  {$IFNDEF MSWINDOWS}
+  { An installed program keeps its data apart from itself: ~/.local/bin
+    with ~/.local/share/openwp, /usr/bin with /usr/share/openwp. }
+  Candidates := Concat(Candidates, [ExpandFileName(ProgramFolder + '..' + PathDelim +
+    'share' + PathDelim + 'openwp' + PathDelim + LanguagesFolderName)]);
+  {$ENDIF}
+  Result := nil;
+  for D in Candidates do
+    if DirectoryExists(D) then
+      Result := Concat(Result, [IncludeTrailingPathDelimiter(D)]);
+end;
+
+function LanguageNativeName(const ATag: string): string;
+const
+  { Tag and name; a tag with a region comes before its language. }
+  Names: array[0..33, 0..1] of UnicodeString = (
+    ('ar', 'العربية'), ('ca', 'Català'), ('cs', 'Čeština'), ('da', 'Dansk'),
+    ('de', 'Deutsch'), ('el', 'Ελληνικά'), ('en', 'English'),
+    ('es', 'Español'), ('fa', 'فارسی'), ('fi', 'Suomi'), ('fr', 'Français'),
+    ('he', 'עברית'), ('hi', 'हिन्दी'), ('hu', 'Magyar'), ('id', 'Bahasa Indonesia'),
+    ('it', 'Italiano'), ('ja', '日本語'), ('ko', '한국어'), ('nb', 'Norsk bokmål'),
+    ('nl', 'Nederlands'), ('pl', 'Polski'), ('pt-BR', 'Português (Brasil)'),
+    ('pt', 'Português'), ('ro', 'Română'), ('ru', 'Русский'), ('sk', 'Slovenčina'),
+    ('sv', 'Svenska'), ('th', 'ไทย'), ('tr', 'Türkçe'), ('uk', 'Українська'),
+    ('vi', 'Tiếng Việt'), ('zh-CN', '简体中文'), ('zh-TW', '繁體中文'), ('zh', '中文'));
+var
+  Tag, Lang, Region: string;
+  I: Integer;
+begin
+  Tag := StringReplace(Trim(ATag), '_', '-', [rfReplaceAll]);
+  for I := Low(Names) to High(Names) do
+    if SameText(Tag, string(Names[I, 0])) then
+      Exit(UTF8Encode(Names[I, 1]));
+  Lang := Tag;
+  Region := '';
+  if Pos('-', Tag) > 0 then
+  begin
+    Lang := Copy(Tag, 1, Pos('-', Tag) - 1);
+    Region := Copy(Tag, Pos('-', Tag) + 1, MaxInt);
+  end;
+  for I := Low(Names) to High(Names) do
+    if SameText(Lang, string(Names[I, 0])) then
+    begin
+      Result := UTF8Encode(Names[I, 1]);
+      if Region <> '' then
+        Result := Result + ' (' + Region + ')';
+      Exit;
+    end;
+  Result := Tag;
+end;
+
+function SortedByNativeName(const ATags: TStringArray): TStringArray;
+var
+  Names: array of UnicodeString;
+  I, J: Integer;
+  T: string;
+  N: UnicodeString;
+begin
+  Result := Copy(ATags, 0, Length(ATags));
+  Names := nil;
+  SetLength(Names, Length(Result));
+  for I := 0 to High(Result) do
+    Names[I] := UTF8Decode(LanguageNativeName(Result[I]));
+  { Insertion sort: the list is a few dozen at most. }
+  for I := 1 to High(Result) do
+  begin
+    T := Result[I];
+    N := Names[I];
+    J := I - 1;
+    while (J >= 0) and (CompareNativeNames(Names[J], N) > 0) do
+    begin
+      Result[J + 1] := Result[J];
+      Names[J + 1] := Names[J];
+      Dec(J);
+    end;
+    Result[J + 1] := T;
+    Names[J + 1] := N;
+  end;
+end;
+
+function TagsFromLanguageList(const AList: string): TStringArray;
+var
+  Parts: TStringArray;
+  P, Tag: string;
+begin
+  Result := nil;
+  Parts := AList.Split([':']);
+  for P in Parts do
+  begin
+    Tag := LocaleLanguageTag(P);
+    if Tag <> '' then
+      Result := Concat(Result, [Tag]);
+  end;
+end;
+
+function TranslationSuffixes(const ATag: string): TStringArray;
+var
+  Tag: string;
+begin
+  Tag := LocaleLanguageTag(StringReplace(Trim(ATag), '-', '_', [rfReplaceAll]));
+  Result := nil;
+  if Tag = '' then
+    Exit;
+  if Pos('-', Tag) > 0 then
+    Result := [StringReplace(Tag, '-', '_', []), Copy(Tag, 1, Pos('-', Tag) - 1)]
+  else
+    Result := [Tag];
+end;
+
+function UILanguageTags(const ASetting: string): TStringArray;
+var
+  Sys: string;
+begin
+  if not IsAuto(ASetting) then
+    Exit([Trim(ASetting)]);
+  Result := nil;
+  Sys := SystemLanguageTag;
+  {$IFNDEF MSWINDOWS}
+  { gettext reads LANGUAGE only when there is a locale at all. }
+  if Sys <> '' then
+    Result := TagsFromLanguageList(GetEnvironmentVariable('LANGUAGE'));
+  {$ENDIF}
+  if Sys <> '' then
+    Result := Concat(Result, [Sys]);
 end;
 
 end.

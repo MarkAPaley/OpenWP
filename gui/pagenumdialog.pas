@@ -42,92 +42,6 @@ begin
     Boxes[Sp].Checked := True;
 end;
 
-function AskSuppress(var AParts: TSuppressSet): Boolean;
-const
-  Captions: array[TSuppressPart] of string = (rsSuppressHeaderA, rsSuppressHeaderB,
-    rsSuppressFooterA, rsSuppressFooterB, rsSuppressPageNumber);
-var
-  F: TForm;
-  Hint: TLabel;
-  Helper: TSuppressBoxes;
-  All: TButton;
-  Ok, Cancel: TBitBtn;
-  Sp: TSuppressPart;
-  Y: Integer;
-  Got: TSuppressSet;
-begin
-  Result := False;
-  F := TForm.CreateNew(nil);
-  try
-    F.Caption := rsSuppress;
-    F.BorderStyle := bsDialog;
-    F.Position := poScreenCenter;
-    F.ClientWidth := 400;
-    Helper := TSuppressBoxes.Create(F);
-
-    Hint := TLabel.Create(F);
-    Hint.Parent := F;
-    Hint.AutoSize := False;
-    Hint.WordWrap := True;
-    Hint.Caption := rsSuppressHelp;
-    Hint.SetBounds(12, 12, 376, 60);
-
-    Y := 80;
-    for Sp := Low(Sp) to High(Sp) do
-    begin
-      Helper.Boxes[Sp] := TCheckBox.Create(F);
-      Helper.Boxes[Sp].Parent := F;
-      Helper.Boxes[Sp].Caption := Captions[Sp];
-      Helper.Boxes[Sp].Checked := Sp in AParts;
-      Helper.Boxes[Sp].SetBounds(12, Y, 376, 22);
-      Inc(Y, 26);
-    end;
-    Inc(Y, 8);
-
-    All := TButton.Create(F);
-    All.Parent := F;
-    All.Caption := rsSuppressAll;
-    All.OnClick := @Helper.TickAll;
-    All.AutoSize := True;
-    All.Left := 12;
-    All.Top := Y;
-    Ok := StockButton(F, bkOK);
-    Ok.Parent := F;
-    Ok.Caption := rsOK;
-    Ok.Default := True;
-    Ok.ModalResult := mrOk;
-    Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
-    Cancel := StockButton(F, bkCancel);
-    Cancel.Parent := F;
-    Cancel.Caption := rsCancel;
-    Cancel.Cancel := True;
-    Cancel.ModalResult := mrCancel;
-    Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);
-    F.ClientHeight := Y + 42;
-    F.ActiveControl := Helper.Boxes[Low(TSuppressPart)];
-
-    ScaleToScreen(F);
-
-    FitToText(F);
-    while F.ShowModal = mrOk do
-    begin
-      Got := [];
-      for Sp := Low(Sp) to High(Sp) do
-        if Helper.Boxes[Sp].Checked then
-          Include(Got, Sp);
-      if Got = [] then
-      begin
-        ShowMessage(rsSuppressNone);
-        Continue;
-      end;
-      AParts := Got;
-      Exit(True);
-    end;
-  finally
-    F.Free;
-  end;
-end;
-
 function AskPageNumbering(var APosition: TPageNumPosition; var AStyle: TPageNumStyle;
   var AWholeDocument: Boolean; AAskScope: Boolean): Boolean;
 var
@@ -222,6 +136,92 @@ begin
       if AAskScope then
         AWholeDocument := Whole.Checked;
       Result := True;
+    end;
+  finally
+    F.Free;
+  end;
+end;
+
+function AskSuppress(var AParts: TSuppressSet): Boolean;
+const
+  Captions: array[TSuppressPart] of string = (rsSuppressHeaderA, rsSuppressHeaderB,
+    rsSuppressFooterA, rsSuppressFooterB, rsSuppressPageNumber);
+var
+  F: TForm;
+  Hint: TLabel;
+  Helper: TSuppressBoxes;
+  All: TButton;
+  Ok, Cancel: TBitBtn;
+  Sp: TSuppressPart;
+  Y: Integer;
+  Got: TSuppressSet;
+begin
+  Result := False;
+  F := TForm.CreateNew(nil);
+  try
+    F.Caption := rsSuppress;
+    F.BorderStyle := bsDialog;
+    F.Position := poScreenCenter;
+    F.ClientWidth := 400;
+    Helper := TSuppressBoxes.Create(F);
+
+    Hint := TLabel.Create(F);
+    Hint.Parent := F;
+    Hint.AutoSize := False;
+    Hint.WordWrap := True;
+    Hint.Caption := rsSuppressHelp;
+    Hint.SetBounds(12, 12, 376, 60);
+
+    Y := 80;
+    for Sp := Low(Sp) to High(Sp) do
+    begin
+      Helper.Boxes[Sp] := TCheckBox.Create(F);
+      Helper.Boxes[Sp].Parent := F;
+      Helper.Boxes[Sp].Caption := Captions[Sp];
+      Helper.Boxes[Sp].Checked := Sp in AParts;
+      Helper.Boxes[Sp].SetBounds(12, Y, 376, 22);
+      Inc(Y, 26);
+    end;
+    Inc(Y, 8);
+
+    All := TButton.Create(F);
+    All.Parent := F;
+    All.Caption := rsSuppressAll;
+    All.OnClick := @Helper.TickAll;
+    All.AutoSize := True;
+    All.Left := 12;
+    All.Top := Y;
+    Ok := StockButton(F, bkOK);
+    Ok.Parent := F;
+    Ok.Caption := rsOK;
+    Ok.Default := True;
+    Ok.ModalResult := mrOk;
+    Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
+    Cancel := StockButton(F, bkCancel);
+    Cancel.Parent := F;
+    Cancel.Caption := rsCancel;
+    Cancel.Cancel := True;
+    Cancel.ModalResult := mrCancel;
+    Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);
+    F.ClientHeight := Y + 42;
+    F.ActiveControl := Helper.Boxes[Low(TSuppressPart)];
+
+    ScaleToScreen(F);
+
+    FitToText(F);
+    while F.ShowModal = mrOk do
+    begin
+      Got := [];
+      for Sp := Low(Sp) to High(Sp) do
+        if Helper.Boxes[Sp].Checked then
+          Include(Got, Sp);
+      if Got = [] then
+      begin
+        ShowMessage(rsSuppressNone);
+        Continue;
+      end;
+      AParts := Got;
+      Exit(True);
     end;
   finally
     F.Free;

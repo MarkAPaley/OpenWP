@@ -66,38 +66,42 @@ begin
   Result := GetProps(CP)^.Category;
 end;
 
-function IsLetter(CP: Cardinal): Boolean;
+procedure CommonEnds(const AOld, ANew: TCodePoints; out APrefix, ASuffix: Integer);
+var
+  M: Integer;
 begin
-  if CP < 128 then
-    Exit(((CP >= Ord('A')) and (CP <= Ord('Z'))) or ((CP >= Ord('a')) and (CP <= Ord('z'))));
-  Result := CategoryOf(CP) in [UGC_UppercaseLetter..UGC_OtherLetter,
-    UGC_NonSpacingMark..UGC_EnclosingMark];
+  M := Length(AOld);
+  if Length(ANew) < M then
+    M := Length(ANew);
+  APrefix := 0;
+  while (APrefix < M) and (AOld[APrefix] = ANew[APrefix]) do
+    Inc(APrefix);
+  ASuffix := 0;
+  while (APrefix + ASuffix < M) and
+    (AOld[High(AOld) - ASuffix] = ANew[High(ANew) - ASuffix]) do
+    Inc(ASuffix);
 end;
 
-function IsDigit(CP: Cardinal): Boolean;
+function DictionaryForm(const AWord: UnicodeString): UnicodeString;
+var
+  I: Integer;
 begin
-  if CP < 128 then
-    Exit((CP >= Ord('0')) and (CP <= Ord('9')));
-  Result := CategoryOf(CP) in [UGC_DecimalNumber..UGC_OtherNumber];
+  Result := AWord;
+  for I := 1 to Length(Result) do
+    if Ord(Result[I]) = TypographicApostropheCP then
+      Result[I] := '''';
 end;
 
-function IsApostrophe(CP: Cardinal): Boolean; inline;
+function DocumentForm(const ASuggestion, AOriginal: UnicodeString): UnicodeString;
+var
+  I: Integer;
 begin
-  Result := (CP = Ord('''')) or (CP = TypographicApostropheCP);
-end;
-
-function IsLowerLetter(CP: Cardinal): Boolean;
-begin
-  if CP < 128 then
-    Exit((CP >= Ord('a')) and (CP <= Ord('z')));
-  Result := CategoryOf(CP) = UGC_LowercaseLetter;
-end;
-
-function IsCasedUpper(CP: Cardinal): Boolean;
-begin
-  if CP < 128 then
-    Exit((CP >= Ord('A')) and (CP <= Ord('Z')));
-  Result := CategoryOf(CP) in [UGC_UppercaseLetter, UGC_TitlecaseLetter];
+  Result := ASuggestion;
+  if Pos(WideChar(TypographicApostropheCP), AOriginal) = 0 then
+    Exit;
+  for I := 1 to Length(Result) do
+    if Result[I] = '''' then
+      Result[I] := WideChar(TypographicApostropheCP);
 end;
 
 { True when the run of non-spaces around [AFrom, ATill) is an e-mail or
@@ -125,6 +129,40 @@ begin
       (A[I + 2] = Ord('/')) then
       Exit(True);
   end;
+end;
+
+function IsApostrophe(CP: Cardinal): Boolean; inline;
+begin
+  Result := (CP = Ord('''')) or (CP = TypographicApostropheCP);
+end;
+
+function IsCasedUpper(CP: Cardinal): Boolean;
+begin
+  if CP < 128 then
+    Exit((CP >= Ord('A')) and (CP <= Ord('Z')));
+  Result := CategoryOf(CP) in [UGC_UppercaseLetter, UGC_TitlecaseLetter];
+end;
+
+function IsDigit(CP: Cardinal): Boolean;
+begin
+  if CP < 128 then
+    Exit((CP >= Ord('0')) and (CP <= Ord('9')));
+  Result := CategoryOf(CP) in [UGC_DecimalNumber..UGC_OtherNumber];
+end;
+
+function IsLetter(CP: Cardinal): Boolean;
+begin
+  if CP < 128 then
+    Exit(((CP >= Ord('A')) and (CP <= Ord('Z'))) or ((CP >= Ord('a')) and (CP <= Ord('z'))));
+  Result := CategoryOf(CP) in [UGC_UppercaseLetter..UGC_OtherLetter,
+    UGC_NonSpacingMark..UGC_EnclosingMark];
+end;
+
+function IsLowerLetter(CP: Cardinal): Boolean;
+begin
+  if CP < 128 then
+    Exit((CP >= Ord('a')) and (CP <= Ord('z')));
+  Result := CategoryOf(CP) = UGC_LowercaseLetter;
 end;
 
 function NextSpellWord(const A: TCodePoints; AAfter: Integer;
@@ -208,44 +246,6 @@ begin
     Exit(True);
   end;
   AWord.Word := '';
-end;
-
-procedure CommonEnds(const AOld, ANew: TCodePoints; out APrefix, ASuffix: Integer);
-var
-  M: Integer;
-begin
-  M := Length(AOld);
-  if Length(ANew) < M then
-    M := Length(ANew);
-  APrefix := 0;
-  while (APrefix < M) and (AOld[APrefix] = ANew[APrefix]) do
-    Inc(APrefix);
-  ASuffix := 0;
-  while (APrefix + ASuffix < M) and
-    (AOld[High(AOld) - ASuffix] = ANew[High(ANew) - ASuffix]) do
-    Inc(ASuffix);
-end;
-
-function DictionaryForm(const AWord: UnicodeString): UnicodeString;
-var
-  I: Integer;
-begin
-  Result := AWord;
-  for I := 1 to Length(Result) do
-    if Ord(Result[I]) = TypographicApostropheCP then
-      Result[I] := '''';
-end;
-
-function DocumentForm(const ASuggestion, AOriginal: UnicodeString): UnicodeString;
-var
-  I: Integer;
-begin
-  Result := ASuggestion;
-  if Pos(WideChar(TypographicApostropheCP), AOriginal) = 0 then
-    Exit;
-  for I := 1 to Length(Result) do
-    if Result[I] = '''' then
-      Result[I] := WideChar(TypographicApostropheCP);
 end;
 
 end.

@@ -89,6 +89,14 @@ implementation
 uses
   SheetForms, PdfExport;
 
+function EvenLook(const S: TDesignSection): TPageLook;
+begin
+  if S.Even.Known then
+    Result := S.Even
+  else
+    Result := S.Odd;
+end;
+
 function HasPageDesign(Doc: TDocument): Boolean;
 var
   I, J: Integer;
@@ -104,61 +112,17 @@ begin
   Result := False;
 end;
 
-function NumberAtTop(P: TPageNumPosition): Boolean;
-begin
-  Result := P in [ppTopLeft, ppTopCenter, ppTopRight, ppTopOutside];
-end;
-
-function NumberAtBottom(P: TPageNumPosition): Boolean;
-begin
-  Result := P in [ppBottomLeft, ppBottomCenter, ppBottomRight, ppBottomOutside];
-end;
-
-function SameList(const A, B: THeaderFooterArray): Boolean;
+function LookKey(const L: TPageLook; AFooter: Boolean): string;
 var
   I: Integer;
+  List: THeaderFooterArray;
 begin
-  if Length(A) <> Length(B) then
-    Exit(False);
-  for I := 0 to High(A) do
-    if A[I] <> B[I] then
-      Exit(False);
-  Result := True;
-end;
-
-function LooksEqual(const A, B: TPageLook): Boolean;
-begin
-  Result := SameList(A.Headers, B.Headers) and SameList(A.Footers, B.Footers) and
-    (A.NumPos = B.NumPos);
-end;
-
-function EvenLook(const S: TDesignSection): TPageLook;
-begin
-  if S.Even.Known then
-    Result := S.Even
-  else
-    Result := S.Odd;
-end;
-
-function Swapped(const S: TDesignSection): Boolean;
-begin
-  Result := Odd(S.FirstNumber) <> Odd(S.FirstPage + 1);
-end;
-
-function OddNumberLook(const S: TDesignSection): TPageLook;
-begin
-  if Swapped(S) then
-    Result := EvenLook(S)
-  else
-    Result := S.Odd;
-end;
-
-function EvenNumberLook(const S: TDesignSection): TPageLook;
-begin
-  if Swapped(S) then
-    Result := S.Odd
-  else
-    Result := EvenLook(S);
+  if AFooter then List := L.Footers else List := L.Headers;
+  Result := '';
+  for I := 0 to High(List) do
+    Result := Result + IntToStr(List[I].ID) + ',';
+  if (AFooter and NumberAtBottom(L.NumPos)) or (not AFooter and NumberAtTop(L.NumPos)) then
+    Result := Result + 'n' + IntToStr(Ord(L.NumPos));
 end;
 
 function NeedsEvenPages(const S: TDesignSections): Boolean;
@@ -171,37 +135,14 @@ begin
   Result := False;
 end;
 
-function SectionOfParagraph(const S: TDesignSections; AParagraph: Integer): Integer;
-var
-  I: Integer;
+function NumberAtBottom(P: TPageNumPosition): Boolean;
 begin
-  Result := 0;
-  for I := 0 to High(S) do
-    if S[I].Paragraph <= AParagraph then
-      Result := I;
+  Result := P in [ppBottomLeft, ppBottomCenter, ppBottomRight, ppBottomOutside];
 end;
 
-function StartsSection(const S: TDesignSections; AParagraph: Integer): Boolean;
-var
-  I: Integer;
+function NumberAtTop(P: TPageNumPosition): Boolean;
 begin
-  for I := 1 to High(S) do
-    if S[I].Paragraph = AParagraph then
-      Exit(True);
-  Result := False;
-end;
-
-function LookKey(const L: TPageLook; AFooter: Boolean): string;
-var
-  I: Integer;
-  List: THeaderFooterArray;
-begin
-  if AFooter then List := L.Footers else List := L.Headers;
-  Result := '';
-  for I := 0 to High(List) do
-    Result := Result + IntToStr(List[I].ID) + ',';
-  if (AFooter and NumberAtBottom(L.NumPos)) or (not AFooter and NumberAtTop(L.NumPos)) then
-    Result := Result + 'n' + IntToStr(Ord(L.NumPos));
+  Result := P in [ppTopLeft, ppTopCenter, ppTopRight, ppTopOutside];
 end;
 
 { What is printed around a page's text; with AWithSuppressed what would be
@@ -373,6 +314,65 @@ begin
     Measurer.Free;
     Provider.Free;
   end;
+end;
+
+function SameList(const A, B: THeaderFooterArray): Boolean;
+var
+  I: Integer;
+begin
+  if Length(A) <> Length(B) then
+    Exit(False);
+  for I := 0 to High(A) do
+    if A[I] <> B[I] then
+      Exit(False);
+  Result := True;
+end;
+
+function LooksEqual(const A, B: TPageLook): Boolean;
+begin
+  Result := SameList(A.Headers, B.Headers) and SameList(A.Footers, B.Footers) and
+    (A.NumPos = B.NumPos);
+end;
+
+function SectionOfParagraph(const S: TDesignSections; AParagraph: Integer): Integer;
+var
+  I: Integer;
+begin
+  Result := 0;
+  for I := 0 to High(S) do
+    if S[I].Paragraph <= AParagraph then
+      Result := I;
+end;
+
+function StartsSection(const S: TDesignSections; AParagraph: Integer): Boolean;
+var
+  I: Integer;
+begin
+  for I := 1 to High(S) do
+    if S[I].Paragraph = AParagraph then
+      Exit(True);
+  Result := False;
+end;
+
+function Swapped(const S: TDesignSection): Boolean;
+begin
+  Result := Odd(S.FirstNumber) <> Odd(S.FirstPage + 1);
+end;
+
+function EvenNumberLook(const S: TDesignSection): TPageLook;
+begin
+  if Swapped(S) then
+    Result := S.Odd
+  else
+    Result := EvenLook(S);
+end;
+
+function OddNumberLook(const S: TDesignSection): TPageLook;
+begin
+  if Swapped(S) then
+    Result := EvenLook(S)
+  else
+    Result := S.Odd;
 end;
 
 end.

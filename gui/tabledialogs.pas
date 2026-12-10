@@ -23,27 +23,32 @@ function AskCellLines(var AOwn: Boolean; var ALines: TCellSides): Boolean;
 
 implementation
 
-function NumText(V: Double): string;
-begin
-  Result := string(UTF8Encode(FormatNumber(V)));
-end;
-
-function ParseSides(const S: string; out ASides: TCellSides): Boolean;
+function AskCellLines(var AOwn: Boolean; var ALines: TCellSides): Boolean;
 var
-  T: string;
+  Vals: array[0..0] of string;
+  Sides: TCellSides;
 begin
-  T := LowerCase(Trim(S));
-  if T = 'all' then
+  Result := False;
+  if AOwn then
+    Vals[0] := LowerCase(string(UTF8Encode(CellSidesLabel(ALines))))
+  else
+    Vals[0] := 'table';
+  if not AskFields(rsCellLines, [Format(rsCellLinesPrompt, [rsSidesHelp])], Vals) then
+    Exit;
+  if LowerCase(Trim(Vals[0])) = 'table' then
   begin
-    ASides := AllCellSides;
+    AOwn := False;
+    ALines := [];
     Exit(True);
   end;
-  if (T = 'none') or (T = '') then
+  if not ParseSides(Vals[0], Sides) then
   begin
-    ASides := [];
-    Exit(True);
+    ShowMessage(Format(rsCellLinesBad, [rsSidesHelp]));
+    Exit;
   end;
-  Result := TryCellSidesFromKey(UTF8Decode(T), ASides);
+  AOwn := True;
+  ALines := Sides;
+  Result := True;
 end;
 
 function AskNewTable(out ACols, ARows: Integer; out ASides: TCellSides): Boolean;
@@ -76,6 +81,11 @@ begin
     Exit;
   end;
   Result := True;
+end;
+
+function NumText(V: Double): string;
+begin
+  Result := string(UTF8Encode(FormatNumber(V)));
 end;
 
 function AskTableDef(var ADef: TTableDef): Boolean;
@@ -123,32 +133,22 @@ begin
   Result := True;
 end;
 
-function AskCellLines(var AOwn: Boolean; var ALines: TCellSides): Boolean;
+function ParseSides(const S: string; out ASides: TCellSides): Boolean;
 var
-  Vals: array[0..0] of string;
-  Sides: TCellSides;
+  T: string;
 begin
-  Result := False;
-  if AOwn then
-    Vals[0] := LowerCase(string(UTF8Encode(CellSidesLabel(ALines))))
-  else
-    Vals[0] := 'table';
-  if not AskFields(rsCellLines, [Format(rsCellLinesPrompt, [rsSidesHelp])], Vals) then
-    Exit;
-  if LowerCase(Trim(Vals[0])) = 'table' then
+  T := LowerCase(Trim(S));
+  if T = 'all' then
   begin
-    AOwn := False;
-    ALines := [];
+    ASides := AllCellSides;
     Exit(True);
   end;
-  if not ParseSides(Vals[0], Sides) then
+  if (T = 'none') or (T = '') then
   begin
-    ShowMessage(Format(rsCellLinesBad, [rsSidesHelp]));
-    Exit;
+    ASides := [];
+    Exit(True);
   end;
-  AOwn := True;
-  ALines := Sides;
-  Result := True;
+  Result := TryCellSidesFromKey(UTF8Decode(T), ASides);
 end;
 
 end.

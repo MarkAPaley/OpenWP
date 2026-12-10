@@ -44,26 +44,27 @@ uses
 type
   TFontForm = class(TForm)
   private
-    FFamilyEdit: TEdit;
-    FList: TListBox;
-    FSize: TComboBox;
-    FPreview: TLabel;
-    FFamilyLabel, FSizeLabel: TLabel;
-    FOk, FCancel: TBitBtn;
-    FUpdating: Boolean;
     FBaseW, FBaseH, FListPt: Integer;
+    FFamilyEdit: TEdit;
+    FFamilyLabel, FSizeLabel: TLabel;
+    FList: TListBox;
+    FOk, FCancel: TBitBtn;
+    FPreview: TLabel;
+    FSize: TComboBox;
+    FUpdating: Boolean;
     procedure DrawFontItem(Control: TWinControl; Index: Integer; ARect: TRect;
       State: TOwnerDrawState);
     procedure FamilyTyped(Sender: TObject);
+    procedure LayoutControls(Sender: TObject);
     procedure ListClicked(Sender: TObject);
     procedure SizeChanged(Sender: TObject);
-    procedure UpdatePreview;
-    procedure LayoutControls(Sender: TObject);
     procedure UpdateListFont(AWidth, AHeight: Integer);
+    procedure UpdatePreview;
+
   public
+    constructor Make(AFamilies: TStrings; const AFamily, ASize: string);
     procedure ApplyPlace(const APlace: TFontDialogPlace);
     procedure CapturePlace(var APlace: TFontDialogPlace);
-    constructor Make(AFamilies: TStrings; const AFamily, ASize: string);
     property FamilyText: TEdit read FFamilyEdit;
     property SizeBox: TComboBox read FSize;
   end;
@@ -170,69 +171,27 @@ begin
   FFamilyEdit.SelectAll;
 end;
 
-{ The names in the list grow with the dialog: a larger dialog is a request
-  for larger type.  The factor is the geometric mean of the width and height
-  ratios against the default size, never below 1, so widening alone enlarges
-  the type only gently. }
-procedure TFontForm.UpdateListFont(AWidth, AHeight: Integer);
+procedure TFontForm.ApplyPlace(const APlace: TFontDialogPlace);
 var
-  Ratio: Double;
-  Pt, NewHeight: Integer;
+  Desktop, R: TRect;
 begin
-  if (FBaseW <= 0) or (FBaseH <= 0) or (PixelsPerInch <= 0) or (DesignTimePPI <= 0) then
+  if not APlace.Valid then
     Exit;
-  { The default size is in design pixels (96 per inch): compare at the
-    screen's resolution, or a high-resolution screen would count as a larger
-    dialog. }
-  Ratio := Sqrt((AWidth / FBaseW) * (AHeight / FBaseH)) * DesignTimePPI / PixelsPerInch;
-  if Ratio < 1 then
-    Ratio := 1;
-  Pt := Round(BaseListPt * Ratio * TextScale);
-  if Pt > MaxListPt then
-    Pt := MaxListPt;
-  FListPt := Pt;
-  FList.Canvas.Font.Name := FList.Font.Name;
-  FList.Canvas.Font.Size := Pt;
-  { Measured every time, not only when the size changes: scaling the dialog
-    to the screen's resolution also scales the row height already set. }
-  NewHeight := FList.Canvas.TextHeight('Ag') + Scale96ToForm(10);
-  if NewHeight <> FList.ItemHeight then
-  begin
-    FList.ItemHeight := NewHeight;
-    FList.Invalidate;
-  end;
+  Desktop := Rect(Screen.DesktopLeft, Screen.DesktopTop,
+    Screen.DesktopLeft + Screen.DesktopWidth, Screen.DesktopTop + Screen.DesktopHeight);
+  R := FitRectToDesktop(Rect(APlace.Left, APlace.Top, APlace.Left + APlace.Width,
+    APlace.Top + APlace.Height), Desktop, MinFormWidth, MinFormHeight);
+  Position := poDesigned;
+  SetBounds(R.Left, R.Top, R.Right - R.Left, R.Bottom - R.Top);
 end;
 
-{ Places every control from the dialog's actual client size, so nothing
-  depends on how the window system or screen scaling resized the window.  The
-  margin and the control heights are taken from the controls themselves. }
-procedure TFontForm.LayoutControls(Sender: TObject);
-var
-  M, W, H, BtnTop, RowTop, PrevH, ListTop, Gap: Integer;
+procedure TFontForm.CapturePlace(var APlace: TFontDialogPlace);
 begin
-  if FOk = nil then
-    Exit;
-  M := FFamilyEdit.Left;
-  W := ClientWidth;
-  H := ClientHeight;
-  UpdateListFont(W, H);
-  Gap := M div 2;
-  BtnTop := H - M - FOk.Height;
-  FCancel.SetBounds(W - M - FCancel.Width, BtnTop, FCancel.Width, FCancel.Height);
-  FOk.SetBounds(FCancel.Left - M - FOk.Width, BtnTop, FOk.Width, FOk.Height);
-
-  PrevH := FSizeLabel.Height + Gap + FSize.Height + Gap;
-  RowTop := BtnTop - M - PrevH;
-  FSizeLabel.SetBounds(M, RowTop, FSizeLabel.Width, FSizeLabel.Height);
-  FSize.SetBounds(M, RowTop + FSizeLabel.Height + Gap, FSize.Width, FSize.Height);
-  FPreview.SetBounds(M + FSize.Width + M, RowTop, W - (M + FSize.Width + M) - M, PrevH);
-
-  FFamilyEdit.SetBounds(M, FFamilyEdit.Top, W - 2 * M, FFamilyEdit.Height);
-  ListTop := FFamilyEdit.Top + FFamilyEdit.Height + Gap div 2 + 2;
-  if RowTop - M - ListTop < RowHeight then
-    FList.SetBounds(M, ListTop, W - 2 * M, RowHeight)
-  else
-    FList.SetBounds(M, ListTop, W - 2 * M, RowTop - M - ListTop);
+  APlace.Left := Left;
+  APlace.Top := Top;
+  APlace.Width := Width;
+  APlace.Height := Height;
+  APlace.Valid := True;
 end;
 
 procedure TFontForm.DrawFontItem(Control: TWinControl; Index: Integer; ARect: TRect;
@@ -291,6 +250,38 @@ begin
   UpdatePreview;
 end;
 
+{ Places every control from the dialog's actual client size, so nothing
+  depends on how the window system or screen scaling resized the window.  The
+  margin and the control heights are taken from the controls themselves. }
+procedure TFontForm.LayoutControls(Sender: TObject);
+var
+  M, W, H, BtnTop, RowTop, PrevH, ListTop, Gap: Integer;
+begin
+  if FOk = nil then
+    Exit;
+  M := FFamilyEdit.Left;
+  W := ClientWidth;
+  H := ClientHeight;
+  UpdateListFont(W, H);
+  Gap := M div 2;
+  BtnTop := H - M - FOk.Height;
+  FCancel.SetBounds(W - M - FCancel.Width, BtnTop, FCancel.Width, FCancel.Height);
+  FOk.SetBounds(FCancel.Left - M - FOk.Width, BtnTop, FOk.Width, FOk.Height);
+
+  PrevH := FSizeLabel.Height + Gap + FSize.Height + Gap;
+  RowTop := BtnTop - M - PrevH;
+  FSizeLabel.SetBounds(M, RowTop, FSizeLabel.Width, FSizeLabel.Height);
+  FSize.SetBounds(M, RowTop + FSizeLabel.Height + Gap, FSize.Width, FSize.Height);
+  FPreview.SetBounds(M + FSize.Width + M, RowTop, W - (M + FSize.Width + M) - M, PrevH);
+
+  FFamilyEdit.SetBounds(M, FFamilyEdit.Top, W - 2 * M, FFamilyEdit.Height);
+  ListTop := FFamilyEdit.Top + FFamilyEdit.Height + Gap div 2 + 2;
+  if RowTop - M - ListTop < RowHeight then
+    FList.SetBounds(M, ListTop, W - 2 * M, RowHeight)
+  else
+    FList.SetBounds(M, ListTop, W - 2 * M, RowTop - M - ListTop);
+end;
+
 { Clicking: the name goes into the box. }
 procedure TFontForm.ListClicked(Sender: TObject);
 begin
@@ -308,6 +299,39 @@ end;
 procedure TFontForm.SizeChanged(Sender: TObject);
 begin
   UpdatePreview;
+end;
+
+{ The names in the list grow with the dialog: a larger dialog is a request
+  for larger type.  The factor is the geometric mean of the width and height
+  ratios against the default size, never below 1, so widening alone enlarges
+  the type only gently. }
+procedure TFontForm.UpdateListFont(AWidth, AHeight: Integer);
+var
+  Ratio: Double;
+  Pt, NewHeight: Integer;
+begin
+  if (FBaseW <= 0) or (FBaseH <= 0) or (PixelsPerInch <= 0) or (DesignTimePPI <= 0) then
+    Exit;
+  { The default size is in design pixels (96 per inch): compare at the
+    screen's resolution, or a high-resolution screen would count as a larger
+    dialog. }
+  Ratio := Sqrt((AWidth / FBaseW) * (AHeight / FBaseH)) * DesignTimePPI / PixelsPerInch;
+  if Ratio < 1 then
+    Ratio := 1;
+  Pt := Round(BaseListPt * Ratio * TextScale);
+  if Pt > MaxListPt then
+    Pt := MaxListPt;
+  FListPt := Pt;
+  FList.Canvas.Font.Name := FList.Font.Name;
+  FList.Canvas.Font.Size := Pt;
+  { Measured every time, not only when the size changes: scaling the dialog
+    to the screen's resolution also scales the row height already set. }
+  NewHeight := FList.Canvas.TextHeight('Ag') + Scale96ToForm(10);
+  if NewHeight <> FList.ItemHeight then
+  begin
+    FList.ItemHeight := NewHeight;
+    FList.Invalidate;
+  end;
 end;
 
 procedure TFontForm.UpdatePreview;
@@ -330,29 +354,6 @@ begin
   if Pt < 6 then Pt := 6;
   if Pt > 40 then Pt := 40;           { the preview must fit its box }
   FPreview.Font.Size := Round(Pt);
-end;
-
-procedure TFontForm.ApplyPlace(const APlace: TFontDialogPlace);
-var
-  Desktop, R: TRect;
-begin
-  if not APlace.Valid then
-    Exit;
-  Desktop := Rect(Screen.DesktopLeft, Screen.DesktopTop,
-    Screen.DesktopLeft + Screen.DesktopWidth, Screen.DesktopTop + Screen.DesktopHeight);
-  R := FitRectToDesktop(Rect(APlace.Left, APlace.Top, APlace.Left + APlace.Width,
-    APlace.Top + APlace.Height), Desktop, MinFormWidth, MinFormHeight);
-  Position := poDesigned;
-  SetBounds(R.Left, R.Top, R.Right - R.Left, R.Bottom - R.Top);
-end;
-
-procedure TFontForm.CapturePlace(var APlace: TFontDialogPlace);
-begin
-  APlace.Left := Left;
-  APlace.Top := Top;
-  APlace.Width := Width;
-  APlace.Height := Height;
-  APlace.Valid := True;
 end;
 
 function AskFont(AFamilies: TStrings; var AFamily, ASize: string;

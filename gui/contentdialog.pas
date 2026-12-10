@@ -32,44 +32,30 @@ type
   private
     FDoc: TDocument;
     FEditor: TEditor;
-    FView: TDocumentView;
-    FOcc: TComboBox;
     FKind: TContentKind;
-    procedure DocChanged(Sender: TObject);
-    procedure CaretMoved(Sender: TObject);
-    procedure DoBold(Sender: TObject);
-    procedure DoItalic(Sender: TObject);
-    procedure DoUnderline(Sender: TObject);
-    procedure DoPageNumber(Sender: TObject);
-    procedure DoCentre(Sender: TObject);
-    procedure DoRight(Sender: TObject);
-    procedure DoLeft(Sender: TObject);
-    procedure DoTable(Sender: TObject);
+    FOcc: TComboBox;
+    FView: TDocumentView;
     function AddButton(AParent: TWinControl; const ACaption: string;
       AHandler: TNotifyEvent; var AX: Integer): TButton;
+    procedure CaretMoved(Sender: TObject);
+    procedure DoBold(Sender: TObject);
+    procedure DocChanged(Sender: TObject);
+    procedure DoCentre(Sender: TObject);
+    procedure DoItalic(Sender: TObject);
+    procedure DoLeft(Sender: TObject);
+    procedure DoPageNumber(Sender: TObject);
+    procedure DoRight(Sender: TObject);
+    procedure DoTable(Sender: TObject);
+    procedure DoUnderline(Sender: TObject);
+
   public
     constructor CreateFor(const ACaption: string; AKind: TContentKind;
       AContent: TDocument; AOccurrence: THFOccurrence);
-    destructor Destroy; override;
     function Occurrence: THFOccurrence;
     { Hands the edited document over to the caller. }
     function TakeDocument: TDocument;
+    destructor Destroy; override;
   end;
-
-function TContentForm.AddButton(AParent: TWinControl; const ACaption: string;
-  AHandler: TNotifyEvent; var AX: Integer): TButton;
-begin
-  Result := TButton.Create(Self);
-  Result.Parent := AParent;
-  Result.Caption := ACaption;
-  Result.OnClick := AHandler;
-  Result.TabStop := False;
-  Result.AutoSize := True;
-  Result.Left := AX;
-  Result.Top := 6;
-  Result.Height := 28;
-  AX := AX + Result.Width + 6;
-end;
 
 constructor TContentForm.CreateFor(const ACaption: string; AKind: TContentKind;
   AContent: TDocument; AOccurrence: THFOccurrence);
@@ -155,18 +141,19 @@ begin
   ActiveControl := FView;
 end;
 
-destructor TContentForm.Destroy;
+function TContentForm.AddButton(AParent: TWinControl; const ACaption: string;
+  AHandler: TNotifyEvent; var AX: Integer): TButton;
 begin
-  { The view refers to the editor: let the components go first. }
-  FreeAndNil(FView);
-  FEditor.Free;
-  FDoc.Free;
-  inherited Destroy;
-end;
-
-procedure TContentForm.DocChanged(Sender: TObject);
-begin
-  FView.DocumentChanged;
+  Result := TButton.Create(Self);
+  Result.Parent := AParent;
+  Result.Caption := ACaption;
+  Result.OnClick := AHandler;
+  Result.TabStop := False;
+  Result.AutoSize := True;
+  Result.Left := AX;
+  Result.Top := 6;
+  Result.Height := 28;
+  AX := AX + Result.Width + 6;
 end;
 
 procedure TContentForm.CaretMoved(Sender: TObject);
@@ -180,21 +167,20 @@ begin
   FView.SetFocus;
 end;
 
+procedure TContentForm.DocChanged(Sender: TObject);
+begin
+  FView.DocumentChanged;
+end;
+
+procedure TContentForm.DoCentre(Sender: TObject);
+begin
+  FEditor.SetAlignment(paCenter);
+  FView.SetFocus;
+end;
+
 procedure TContentForm.DoItalic(Sender: TObject);
 begin
   FEditor.ToggleItalic;
-  FView.SetFocus;
-end;
-
-procedure TContentForm.DoUnderline(Sender: TObject);
-begin
-  FEditor.ToggleUnderline;
-  FView.SetFocus;
-end;
-
-procedure TContentForm.DoPageNumber(Sender: TObject);
-begin
-  FEditor.InsertPageNumber;
   FView.SetFocus;
 end;
 
@@ -204,9 +190,9 @@ begin
   FView.SetFocus;
 end;
 
-procedure TContentForm.DoCentre(Sender: TObject);
+procedure TContentForm.DoPageNumber(Sender: TObject);
 begin
-  FEditor.SetAlignment(paCenter);
+  FEditor.InsertPageNumber;
   FView.SetFocus;
 end;
 
@@ -240,6 +226,12 @@ begin
   FView.SetFocus;
 end;
 
+procedure TContentForm.DoUnderline(Sender: TObject);
+begin
+  FEditor.ToggleUnderline;
+  FView.SetFocus;
+end;
+
 function TContentForm.Occurrence: THFOccurrence;
 begin
   if (FOcc <> nil) and (FOcc.ItemIndex >= 0) then
@@ -254,6 +246,15 @@ begin
   FreeAndNil(FView);
   FreeAndNil(FEditor);
   FDoc := nil;
+end;
+
+destructor TContentForm.Destroy;
+begin
+  { The view refers to the editor: let the components go first. }
+  FreeAndNil(FView);
+  FEditor.Free;
+  FDoc.Free;
+  inherited Destroy;
 end;
 
 function EditContent(const ACaption: string; AKind: TContentKind;

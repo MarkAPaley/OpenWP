@@ -56,6 +56,27 @@ implementation
 uses
   DOM, XMLRead, XMLWrite, base64, ParagraphStyles, CoreStrings;
 
+function BoolToXml(B: Boolean): UnicodeString;
+begin
+  if B then Result := 'true' else Result := 'false';
+end;
+
+procedure CheckRoot(XDoc: TXMLDocument; const AName: UnicodeString);
+var
+  Root: TDOMElement;
+  Ver: Integer;
+begin
+  Root := XDoc.DocumentElement;
+  if (Root = nil) or (Root.NodeName <> AName) then
+    raise EDocumentFormatError.CreateFmt(rsErrExpectedASRootElement, [AName]);
+  if not TryStrToInt(AnsiString(Root.GetAttribute('format')), Ver) then
+    raise EDocumentFormatError.CreateFmt(rsErrSHasNoValidFormatVersion, [AName]);
+  if Ver > CurrentFormatVersion then
+    raise EDocumentFormatError.CreateFmt(rsErrFileVersion, [Ver, CurrentFormatVersion]);
+  if Ver < 1 then
+    raise EDocumentFormatError.CreateFmt(rsErrInvalidFormatVersionD, [Ver]);
+end;
+
 function NumToStr(V: Double): UnicodeString;
 var
   FS: TFormatSettings;
@@ -63,20 +84,6 @@ begin
   FS := DefaultFormatSettings;
   FS.DecimalSeparator := '.';
   Result := UnicodeString(FloatToStrF(V, ffGeneral, 15, 0, FS));
-end;
-
-function StrToNum(const S: UnicodeString; out V: Double): Boolean;
-var
-  FS: TFormatSettings;
-begin
-  FS := DefaultFormatSettings;
-  FS.DecimalSeparator := '.';
-  Result := TryStrToFloat(AnsiString(S), V, FS);
-end;
-
-function BoolToXml(B: Boolean): UnicodeString;
-begin
-  if B then Result := 'true' else Result := 'false';
 end;
 
 function ReadXmlStream(AStream: TStream): TXMLDocument;
@@ -110,20 +117,13 @@ begin
   end;
 end;
 
-procedure CheckRoot(XDoc: TXMLDocument; const AName: UnicodeString);
+function StrToNum(const S: UnicodeString; out V: Double): Boolean;
 var
-  Root: TDOMElement;
-  Ver: Integer;
+  FS: TFormatSettings;
 begin
-  Root := XDoc.DocumentElement;
-  if (Root = nil) or (Root.NodeName <> AName) then
-    raise EDocumentFormatError.CreateFmt(rsErrExpectedASRootElement, [AName]);
-  if not TryStrToInt(AnsiString(Root.GetAttribute('format')), Ver) then
-    raise EDocumentFormatError.CreateFmt(rsErrSHasNoValidFormatVersion, [AName]);
-  if Ver > CurrentFormatVersion then
-    raise EDocumentFormatError.CreateFmt(rsErrFileVersion, [Ver, CurrentFormatVersion]);
-  if Ver < 1 then
-    raise EDocumentFormatError.CreateFmt(rsErrInvalidFormatVersionD, [Ver]);
+  FS := DefaultFormatSettings;
+  FS.DecimalSeparator := '.';
+  Result := TryStrToFloat(AnsiString(S), V, FS);
 end;
 
 { ---- document.xml ---- }
@@ -189,36 +189,6 @@ begin
     Result := Result + ' below="' + NumToStr(O.SpaceBelow) + '"';
 end;
 
-{ A horizontal line's options from its element; what is missing or not
-  understood (from a newer version) stays as a plain line has it. }
-function ReadLineOptions(XE: TDOMElement): THorzLineOptions;
-var
-  A: TLineAlign;
-  St: TLineStyle;
-  V: Double;
-  T: UnicodeString;
-begin
-  Result := DefaultLineOptions;
-  T := XE.GetAttribute('align');
-  for A := Low(TLineAlign) to High(TLineAlign) do
-    if T = LineAlignNames[A] then
-      Result.Align := A;
-  T := XE.GetAttribute('style');
-  for St := Low(TLineStyle) to High(TLineStyle) do
-    if T = LineStyleNames[St] then
-      Result.Style := St;
-  if StrToNum(XE.GetAttribute('position'), V) and (V >= 0) then
-    Result.Position := V;
-  if StrToNum(XE.GetAttribute('length'), V) and (V > 0) then
-    Result.Length := V;
-  if StrToNum(XE.GetAttribute('thickness'), V) and (V > 0) then
-    Result.Thickness := V;
-  if StrToNum(XE.GetAttribute('above'), V) and (V >= 0) then
-    Result.SpaceAbove := V;
-  if StrToNum(XE.GetAttribute('below'), V) and (V >= 0) then
-    Result.SpaceBelow := V;
-end;
-
 { Compact, exact serialization of a DOM subtree (no added whitespace), used
   to keep unknown elements verbatim. }
 function NodeToXml(Node: TDOMNode): UnicodeString;
@@ -265,291 +235,34 @@ begin
   end;
 end;
 
-function SizeModeName(const S: TFontSize): UnicodeString;
-begin
-  if S.Mode = fsmAbsolute then Result := 'absolute' else Result := 'relative';
-end;
-
-procedure SaveDocumentXml(Doc: TDocument; AStream: TStream);
+{ A horizontal line's options from its element; what is missing or not
+  understood (from a newer version) stays as a plain line has it. }
+function ReadLineOptions(XE: TDOMElement): THorzLineOptions;
 var
-  SB: TUnicodeStringBuilder;
-  Bytes: UTF8String;
-  MediaIDs: array of IWpImage;
-
-  function MediaIndex(const AImage: IWpImage): Integer;
-  var
-    K: Integer;
-  begin
-    Result := -1;
-    for K := 0 to High(MediaIDs) do
-      if SameImage(MediaIDs[K], AImage) then
-        Exit(K);
-  end;
-
-  { Pictures are stored once, up front, and referred to by number; those in
-    headers, footers and notes too. }
-  procedure CollectMedia(ADoc: TDocument);
-  var
-    PI, EI: Integer;
-    E: TInlineElement;
-    Raw: string;
-  begin
-    for PI := 0 to ADoc.ParagraphCount - 1 do
-      for EI := 0 to ADoc.Paragraphs[PI].Count - 1 do
-      begin
-        E := ADoc.Paragraphs[PI][EI];
-        if E.Kind = ikHeaderFooter then
-          CollectMedia(THeaderFooterElement(E).Content)
-        else if E.Kind = ikFootnote then
-          CollectMedia(TFootnoteElement(E).Content)
-        else if (E.Kind = ikImage) and (MediaIndex(TImageElement(E).Image) < 0) then
-        begin
-          SetLength(MediaIDs, Length(MediaIDs) + 1);
-          MediaIDs[High(MediaIDs)] := TImageElement(E).Image;
-          Raw := '';
-          SetLength(Raw, Length(TImageElement(E).Image.Data));
-          if Length(Raw) > 0 then
-            Move(TImageElement(E).Image.Data[0], Raw[1], Length(Raw));
-          SB.Append(UnicodeString('  <media id="' + IntToStr(High(MediaIDs) + 1) + '" format="'));
-          if TImageElement(E).Image.Format = ifPng then
-            SB.Append(UnicodeString('png'))
-          else
-            SB.Append(UnicodeString('jpeg'));
-          SB.Append(UnicodeString('">')).Append(UnicodeString(EncodeStringBase64(Raw))).
-            Append(UnicodeString('</media>' + #10));
-        end;
-      end;
-  end;
-
-  procedure WriteParagraphs(ADoc: TDocument; const AIndent: UnicodeString); forward;
-
-  { <header which="A" occurs="every"> paragraphs </header>, or <footer ...>. }
-  procedure WriteHeaderFooter(H: THeaderFooterElement; const AIndent: UnicodeString);
-  const
-    Letter: array[THeaderFooterKind] of UnicodeString = ('A', 'B', 'A', 'B');
-    Occ: array[THFOccurrence] of UnicodeString = ('every', 'odd', 'even', 'discontinue');
-  var
-    Tag: UnicodeString;
-  begin
-    if H.IsHeader then Tag := 'header' else Tag := 'footer';
-    SB.Append(UnicodeString('<') + Tag + UnicodeString(' which="') + Letter[H.Which] +
-      UnicodeString('" occurs="') + Occ[H.Occurrence] + UnicodeString('">' + #10));
-    WriteParagraphs(H.Content, AIndent + '    ');
-    SB.Append(AIndent + UnicodeString('  </') + Tag + UnicodeString('>'));
-  end;
-
-  procedure WriteParagraphs(ADoc: TDocument; const AIndent: UnicodeString);
-  var
-    P: TParagraph;
-    E: TInlineElement;
-    PI, EI, K: Integer;
-    Tag: UnicodeString;
-  begin
-    for PI := 0 to ADoc.ParagraphCount - 1 do
-    begin
-      P := ADoc.Paragraphs[PI];
-      SB.Append(AIndent + UnicodeString('  <paragraph>' + #10));
-      for EI := 0 to P.Count - 1 do
-      begin
-        E := P[EI];
-        SB.Append(AIndent + UnicodeString('    '));
-        case E.Kind of
-          ikText:
-            SB.Append(UnicodeString('<text>')).
-              Append(XmlEscape(TTextElement(E).Text, False)).
-              Append(UnicodeString('</text>'));
-          ikToggle:
-            SB.Append(UnicodeString('<toggle name="')).
-              Append(ToggleName(TToggleElement(E).Toggle)).
-              Append(UnicodeString('" on="')).
-              Append(BoolToXml(TToggleElement(E).IsOn)).
-              Append(UnicodeString('"/>'));
-          ikFontFamily:
-            SB.Append(UnicodeString('<font family="')).
-              Append(XmlEscape(TFontFamilyElement(E).Family, True)).
-              Append(UnicodeString('"/>'));
-          ikFontSize:
-            SB.Append(UnicodeString('<size mode="')).
-              Append(SizeModeName(TFontSizeElement(E).Size)).
-              Append(UnicodeString('" value="')).
-              Append(NumToStr(TFontSizeElement(E).Size.Value)).
-              Append(UnicodeString('"/>'));
-          ikLanguage:
-            SB.Append(UnicodeString('<language tag="')).
-              Append(XmlEscape(TLanguageElement(E).Tag, True)).
-              Append(UnicodeString('"/>'));
-          ikDirection:
-            SB.Append(UnicodeString('<direction value="')).
-              Append(DirectionName(TDirectionElement(E).Direction)).
-              Append(UnicodeString('"/>'));
-          ikAlignment:
-            SB.Append(UnicodeString('<align value="')).
-              Append(AlignmentName(TAlignmentElement(E).Align)).Append(UnicodeString('"/>'));
-          ikIndent:
-            SB.Append(UnicodeString('<indent left="')).Append(NumToStr(TIndentElement(E).Left)).
-              Append(UnicodeString('" right="')).Append(NumToStr(TIndentElement(E).Right)).
-              Append(UnicodeString('" first="')).Append(NumToStr(TIndentElement(E).First)).
-              Append(UnicodeString('"/>'));
-          ikSpacing:
-            SB.Append(UnicodeString('<spacing before="')).Append(NumToStr(TSpacingElement(E).Before)).
-              Append(UnicodeString('" after="')).Append(NumToStr(TSpacingElement(E).After)).
-              Append(UnicodeString('" line="')).Append(NumToStr(TSpacingElement(E).Line)).
-              Append(UnicodeString('"/>'));
-          ikTabSet:
-            SB.Append(UnicodeString('<tabs stops="')).
-              Append(TabSetToText(TTabSetElement(E).Tabs, False)).Append(UnicodeString('"/>'));
-          ikPageSetup:
-            SB.Append(UnicodeString('<page width="')).
-              Append(NumToStr(TPageSetupElement(E).Setup.Width)).
-              Append(UnicodeString('" height="')).Append(NumToStr(TPageSetupElement(E).Setup.Height)).
-              Append(UnicodeString('" left="')).Append(NumToStr(TPageSetupElement(E).Setup.MarginLeft)).
-              Append(UnicodeString('" right="')).Append(NumToStr(TPageSetupElement(E).Setup.MarginRight)).
-              Append(UnicodeString('" top="')).Append(NumToStr(TPageSetupElement(E).Setup.MarginTop)).
-              Append(UnicodeString('" bottom="')).Append(NumToStr(TPageSetupElement(E).Setup.MarginBottom)).
-              Append(UnicodeString('"/>'));
-          ikPageBreak:
-            SB.Append(UnicodeString('<pagebreak/>'));
-          ikColumns:
-            begin
-              SB.Append(UnicodeString('<columns count="' +
-                IntToStr(TColumnsElement(E).Def.Count) + '" gap="')).
-                Append(NumToStr(TColumnsElement(E).Def.Gap)).Append(UnicodeString('"'));
-              if TColumnsElement(E).Def.Balanced then
-                SB.Append(UnicodeString(' balanced="true"'));
-              SB.Append(UnicodeString('/>'));
-            end;
-          ikColumnBreak:
-            SB.Append(UnicodeString('<columnbreak/>'));
-          ikHorzLine:
-            SB.Append(UnicodeString('<horizontalline')).
-              Append(LineOptionsXml(THorzLineElement(E).Options)).
-              Append(UnicodeString('/>'));
-          ikEndnotePlace:
-            if TEndnotePlaceElement(E).Restart then
-              SB.Append(UnicodeString('<endnoteplacement restart="true"/>'))
-            else
-              SB.Append(UnicodeString('<endnoteplacement/>'));
-          ikTableDef:
-            begin
-              SB.Append(UnicodeString('<tabledef widths="'));
-              for K := 0 to High(TTableDefElement(E).Def.Widths) do
-              begin
-                if K > 0 then
-                  SB.Append(UnicodeString(' '));
-                SB.Append(NumToStr(TTableDefElement(E).Def.Widths[K]));
-              end;
-              SB.Append(UnicodeString('" lines="')).
-                Append(CellSidesKey(TTableDefElement(E).Def.Lines)).Append(UnicodeString('"/>'));
-            end;
-          ikTableRow:
-            SB.Append(UnicodeString('<row/>'));
-          ikTableCell:
-            begin
-              SB.Append(UnicodeString('<cell'));
-              if TTableCellElement(E).Span > 1 then
-                SB.Append(UnicodeString(' span="' + IntToStr(TTableCellElement(E).Span) + '"'));
-              if TTableCellElement(E).OwnLines then
-                SB.Append(UnicodeString(' lines="')).
-                  Append(CellSidesKey(TTableCellElement(E).Lines)).Append(UnicodeString('"'));
-              SB.Append(UnicodeString('/>'));
-            end;
-          ikTableOff:
-            SB.Append(UnicodeString('<tableoff/>'));
-          ikImage:
-            begin
-            SB.Append(UnicodeString('<image media="' +
-              IntToStr(MediaIndex(TImageElement(E).Image) + 1) + '" width="')).
-              Append(NumToStr(TImageElement(E).Width)).
-              Append(UnicodeString('" name="')).
-              Append(XmlEscape(TImageElement(E).Name, True)).Append(UnicodeString('"'));
-            if TImageElement(E).Placement.Anchor = iaPage then
-              SB.Append(UnicodeString(' anchor="page" hpos="' +
-                UnicodeString(ImageHPosName(TImageElement(E).Placement.HPos)) + '" vpos="' +
-                UnicodeString(ImageVPosName(TImageElement(E).Placement.VPos)) + '"'))
-            else if TImageElement(E).Placement.Anchor = iaFloat then
-              SB.Append(UnicodeString(' anchor="float" hpos="' +
-                UnicodeString(ImageHPosName(TImageElement(E).Placement.HPos)) + '"'));
-            SB.Append(UnicodeString('/>'));
-            end;
-          ikHeaderFooter:
-            WriteHeaderFooter(THeaderFooterElement(E), AIndent);
-          ikFootnote:
-            begin
-              if TFootnoteElement(E).Endnote then
-                Tag := 'endnote'
-              else
-                Tag := 'footnote';
-              SB.Append(UnicodeString('<' + Tag + '>' + #10));
-              WriteParagraphs(TFootnoteElement(E).Content, AIndent + '    ');
-              SB.Append(AIndent + UnicodeString('  </' + Tag + '>'));
-            end;
-          ikPageNumber:
-            SB.Append(UnicodeString('<pagenumber/>'));
-          ikPageNumbering:
-            with TPageNumberingElement(E) do
-              case Action of
-                pnaRestart: SB.Append(UnicodeString('<pagenumbering restart="' +
-                  IntToStr(Number) + '"/>'));
-                { "true" is the page number alone, as files before
-                  headers and footers could be suppressed have it. }
-                pnaSuppress:
-                  if Suppress = [spPageNumber] then
-                    SB.Append(UnicodeString('<pagenumbering suppress="true"/>'))
-                  else
-                    SB.Append(UnicodeString('<pagenumbering suppress="')).
-                      Append(SuppressNames(Suppress)).Append(UnicodeString('"/>'));
-              else
-                SB.Append(UnicodeString('<pagenumbering position="')).
-                  Append(PageNumPositionName(Position)).
-                  Append(UnicodeString('" style="')).Append(PageNumStyleName(Style)).
-                  Append(UnicodeString('"/>'));
-              end;
-          ikList:
-            begin
-              SB.Append(UnicodeString('<list style="')).
-                Append(ListStyleName(TListElement(E).Style)).
-                Append(UnicodeString('" level="')).
-                Append(UnicodeString(IntToStr(TListElement(E).Level))).Append(UnicodeString('"'));
-              if TListElement(E).Scheme <> nsParagraph then
-                SB.Append(UnicodeString(' scheme="')).
-                  Append(NumberSchemeName(TListElement(E).Scheme)).Append(UnicodeString('"'));
-              if TListElement(E).Start > 0 then
-                SB.Append(UnicodeString(' start="')).
-                  Append(UnicodeString(IntToStr(TListElement(E).Start))).Append(UnicodeString('"'));
-              SB.Append(UnicodeString('/>'));
-            end;
-          ikStyle:
-            if TStyleElement(E).Style <> nil then
-              SB.Append(UnicodeString('<style ref="')).
-                Append(XmlEscape(TStyleElement(E).Style.Id, True)).
-                Append(UnicodeString('"/>'));
-          ikUnknown:
-            SB.Append(TUnknownElement(E).RawXml);
-        end;
-        SB.Append(WideChar(#10));
-      end;
-      SB.Append(AIndent + UnicodeString('  </paragraph>' + #10));
-    end;
-  end;
-
+  A: TLineAlign;
+  St: TLineStyle;
+  V: Double;
+  T: UnicodeString;
 begin
-  { Written directly rather than through a DOM writer so that nothing but
-    the structure gets whitespace added: text content is exact, and unknown
-    elements are embedded byte for byte. }
-  SB := TUnicodeStringBuilder.Create;
-  try
-    SB.Append(UnicodeString('<?xml version="1.0" encoding="UTF-8"?>' + #10));
-    SB.Append(UnicodeString('<document format="' + IntToStr(CurrentFormatVersion) + '">' + #10));
-    MediaIDs := nil;
-    CollectMedia(Doc);
-    WriteParagraphs(Doc, '');
-    SB.Append(UnicodeString('</document>' + #10));
-    Bytes := UTF8Encode(SB.ToString);
-  finally
-    SB.Free;
-  end;
-  if Length(Bytes) > 0 then
-    AStream.WriteBuffer(Bytes[1], Length(Bytes));
+  Result := DefaultLineOptions;
+  T := XE.GetAttribute('align');
+  for A := Low(TLineAlign) to High(TLineAlign) do
+    if T = LineAlignNames[A] then
+      Result.Align := A;
+  T := XE.GetAttribute('style');
+  for St := Low(TLineStyle) to High(TLineStyle) do
+    if T = LineStyleNames[St] then
+      Result.Style := St;
+  if StrToNum(XE.GetAttribute('position'), V) and (V >= 0) then
+    Result.Position := V;
+  if StrToNum(XE.GetAttribute('length'), V) and (V > 0) then
+    Result.Length := V;
+  if StrToNum(XE.GetAttribute('thickness'), V) and (V > 0) then
+    Result.Thickness := V;
+  if StrToNum(XE.GetAttribute('above'), V) and (V >= 0) then
+    Result.SpaceAbove := V;
+  if StrToNum(XE.GetAttribute('below'), V) and (V >= 0) then
+    Result.SpaceBelow := V;
 end;
 
 procedure LoadDocumentXml(Doc: TDocument; AStream: TStream);
@@ -926,34 +639,342 @@ begin
   end;
 end;
 
+function SizeModeName(const S: TFontSize): UnicodeString;
+begin
+  if S.Mode = fsmAbsolute then Result := 'absolute' else Result := 'relative';
+end;
+
+procedure SaveDocumentXml(Doc: TDocument; AStream: TStream);
+var
+  SB: TUnicodeStringBuilder;
+  Bytes: UTF8String;
+  MediaIDs: array of IWpImage;
+
+  function MediaIndex(const AImage: IWpImage): Integer;
+  var
+    K: Integer;
+  begin
+    Result := -1;
+    for K := 0 to High(MediaIDs) do
+      if SameImage(MediaIDs[K], AImage) then
+        Exit(K);
+  end;
+
+  { Pictures are stored once, up front, and referred to by number; those in
+    headers, footers and notes too. }
+  procedure CollectMedia(ADoc: TDocument);
+  var
+    PI, EI: Integer;
+    E: TInlineElement;
+    Raw: string;
+  begin
+    for PI := 0 to ADoc.ParagraphCount - 1 do
+      for EI := 0 to ADoc.Paragraphs[PI].Count - 1 do
+      begin
+        E := ADoc.Paragraphs[PI][EI];
+        if E.Kind = ikHeaderFooter then
+          CollectMedia(THeaderFooterElement(E).Content)
+        else if E.Kind = ikFootnote then
+          CollectMedia(TFootnoteElement(E).Content)
+        else if (E.Kind = ikImage) and (MediaIndex(TImageElement(E).Image) < 0) then
+        begin
+          SetLength(MediaIDs, Length(MediaIDs) + 1);
+          MediaIDs[High(MediaIDs)] := TImageElement(E).Image;
+          Raw := '';
+          SetLength(Raw, Length(TImageElement(E).Image.Data));
+          if Length(Raw) > 0 then
+            Move(TImageElement(E).Image.Data[0], Raw[1], Length(Raw));
+          SB.Append(UnicodeString('  <media id="' + IntToStr(High(MediaIDs) + 1) + '" format="'));
+          if TImageElement(E).Image.Format = ifPng then
+            SB.Append(UnicodeString('png'))
+          else
+            SB.Append(UnicodeString('jpeg'));
+          SB.Append(UnicodeString('">')).Append(UnicodeString(EncodeStringBase64(Raw))).
+            Append(UnicodeString('</media>' + #10));
+        end;
+      end;
+  end;
+
+  procedure WriteParagraphs(ADoc: TDocument; const AIndent: UnicodeString); forward;
+
+  { <header which="A" occurs="every"> paragraphs </header>, or <footer ...>. }
+  procedure WriteHeaderFooter(H: THeaderFooterElement; const AIndent: UnicodeString);
+  const
+    Letter: array[THeaderFooterKind] of UnicodeString = ('A', 'B', 'A', 'B');
+    Occ: array[THFOccurrence] of UnicodeString = ('every', 'odd', 'even', 'discontinue');
+  var
+    Tag: UnicodeString;
+  begin
+    if H.IsHeader then Tag := 'header' else Tag := 'footer';
+    SB.Append(UnicodeString('<') + Tag + UnicodeString(' which="') + Letter[H.Which] +
+      UnicodeString('" occurs="') + Occ[H.Occurrence] + UnicodeString('">' + #10));
+    WriteParagraphs(H.Content, AIndent + '    ');
+    SB.Append(AIndent + UnicodeString('  </') + Tag + UnicodeString('>'));
+  end;
+
+  procedure WriteParagraphs(ADoc: TDocument; const AIndent: UnicodeString);
+  var
+    P: TParagraph;
+    E: TInlineElement;
+    PI, EI, K: Integer;
+    Tag: UnicodeString;
+  begin
+    for PI := 0 to ADoc.ParagraphCount - 1 do
+    begin
+      P := ADoc.Paragraphs[PI];
+      SB.Append(AIndent + UnicodeString('  <paragraph>' + #10));
+      for EI := 0 to P.Count - 1 do
+      begin
+        E := P[EI];
+        SB.Append(AIndent + UnicodeString('    '));
+        case E.Kind of
+          ikText:
+            SB.Append(UnicodeString('<text>')).
+              Append(XmlEscape(TTextElement(E).Text, False)).
+              Append(UnicodeString('</text>'));
+          ikToggle:
+            SB.Append(UnicodeString('<toggle name="')).
+              Append(ToggleName(TToggleElement(E).Toggle)).
+              Append(UnicodeString('" on="')).
+              Append(BoolToXml(TToggleElement(E).IsOn)).
+              Append(UnicodeString('"/>'));
+          ikFontFamily:
+            SB.Append(UnicodeString('<font family="')).
+              Append(XmlEscape(TFontFamilyElement(E).Family, True)).
+              Append(UnicodeString('"/>'));
+          ikFontSize:
+            SB.Append(UnicodeString('<size mode="')).
+              Append(SizeModeName(TFontSizeElement(E).Size)).
+              Append(UnicodeString('" value="')).
+              Append(NumToStr(TFontSizeElement(E).Size.Value)).
+              Append(UnicodeString('"/>'));
+          ikLanguage:
+            SB.Append(UnicodeString('<language tag="')).
+              Append(XmlEscape(TLanguageElement(E).Tag, True)).
+              Append(UnicodeString('"/>'));
+          ikDirection:
+            SB.Append(UnicodeString('<direction value="')).
+              Append(DirectionName(TDirectionElement(E).Direction)).
+              Append(UnicodeString('"/>'));
+          ikAlignment:
+            SB.Append(UnicodeString('<align value="')).
+              Append(AlignmentName(TAlignmentElement(E).Align)).Append(UnicodeString('"/>'));
+          ikIndent:
+            SB.Append(UnicodeString('<indent left="')).Append(NumToStr(TIndentElement(E).Left)).
+              Append(UnicodeString('" right="')).Append(NumToStr(TIndentElement(E).Right)).
+              Append(UnicodeString('" first="')).Append(NumToStr(TIndentElement(E).First)).
+              Append(UnicodeString('"/>'));
+          ikSpacing:
+            SB.Append(UnicodeString('<spacing before="')).Append(NumToStr(TSpacingElement(E).Before)).
+              Append(UnicodeString('" after="')).Append(NumToStr(TSpacingElement(E).After)).
+              Append(UnicodeString('" line="')).Append(NumToStr(TSpacingElement(E).Line)).
+              Append(UnicodeString('"/>'));
+          ikTabSet:
+            SB.Append(UnicodeString('<tabs stops="')).
+              Append(TabSetToText(TTabSetElement(E).Tabs, False)).Append(UnicodeString('"/>'));
+          ikPageSetup:
+            SB.Append(UnicodeString('<page width="')).
+              Append(NumToStr(TPageSetupElement(E).Setup.Width)).
+              Append(UnicodeString('" height="')).Append(NumToStr(TPageSetupElement(E).Setup.Height)).
+              Append(UnicodeString('" left="')).Append(NumToStr(TPageSetupElement(E).Setup.MarginLeft)).
+              Append(UnicodeString('" right="')).Append(NumToStr(TPageSetupElement(E).Setup.MarginRight)).
+              Append(UnicodeString('" top="')).Append(NumToStr(TPageSetupElement(E).Setup.MarginTop)).
+              Append(UnicodeString('" bottom="')).Append(NumToStr(TPageSetupElement(E).Setup.MarginBottom)).
+              Append(UnicodeString('"/>'));
+          ikPageBreak:
+            SB.Append(UnicodeString('<pagebreak/>'));
+          ikColumns:
+            begin
+              SB.Append(UnicodeString('<columns count="' +
+                IntToStr(TColumnsElement(E).Def.Count) + '" gap="')).
+                Append(NumToStr(TColumnsElement(E).Def.Gap)).Append(UnicodeString('"'));
+              if TColumnsElement(E).Def.Balanced then
+                SB.Append(UnicodeString(' balanced="true"'));
+              SB.Append(UnicodeString('/>'));
+            end;
+          ikColumnBreak:
+            SB.Append(UnicodeString('<columnbreak/>'));
+          ikHorzLine:
+            SB.Append(UnicodeString('<horizontalline')).
+              Append(LineOptionsXml(THorzLineElement(E).Options)).
+              Append(UnicodeString('/>'));
+          ikEndnotePlace:
+            if TEndnotePlaceElement(E).Restart then
+              SB.Append(UnicodeString('<endnoteplacement restart="true"/>'))
+            else
+              SB.Append(UnicodeString('<endnoteplacement/>'));
+          ikTableDef:
+            begin
+              SB.Append(UnicodeString('<tabledef widths="'));
+              for K := 0 to High(TTableDefElement(E).Def.Widths) do
+              begin
+                if K > 0 then
+                  SB.Append(UnicodeString(' '));
+                SB.Append(NumToStr(TTableDefElement(E).Def.Widths[K]));
+              end;
+              SB.Append(UnicodeString('" lines="')).
+                Append(CellSidesKey(TTableDefElement(E).Def.Lines)).Append(UnicodeString('"/>'));
+            end;
+          ikTableRow:
+            SB.Append(UnicodeString('<row/>'));
+          ikTableCell:
+            begin
+              SB.Append(UnicodeString('<cell'));
+              if TTableCellElement(E).Span > 1 then
+                SB.Append(UnicodeString(' span="' + IntToStr(TTableCellElement(E).Span) + '"'));
+              if TTableCellElement(E).OwnLines then
+                SB.Append(UnicodeString(' lines="')).
+                  Append(CellSidesKey(TTableCellElement(E).Lines)).Append(UnicodeString('"'));
+              SB.Append(UnicodeString('/>'));
+            end;
+          ikTableOff:
+            SB.Append(UnicodeString('<tableoff/>'));
+          ikImage:
+            begin
+            SB.Append(UnicodeString('<image media="' +
+              IntToStr(MediaIndex(TImageElement(E).Image) + 1) + '" width="')).
+              Append(NumToStr(TImageElement(E).Width)).
+              Append(UnicodeString('" name="')).
+              Append(XmlEscape(TImageElement(E).Name, True)).Append(UnicodeString('"'));
+            if TImageElement(E).Placement.Anchor = iaPage then
+              SB.Append(UnicodeString(' anchor="page" hpos="' +
+                UnicodeString(ImageHPosName(TImageElement(E).Placement.HPos)) + '" vpos="' +
+                UnicodeString(ImageVPosName(TImageElement(E).Placement.VPos)) + '"'))
+            else if TImageElement(E).Placement.Anchor = iaFloat then
+              SB.Append(UnicodeString(' anchor="float" hpos="' +
+                UnicodeString(ImageHPosName(TImageElement(E).Placement.HPos)) + '"'));
+            SB.Append(UnicodeString('/>'));
+            end;
+          ikHeaderFooter:
+            WriteHeaderFooter(THeaderFooterElement(E), AIndent);
+          ikFootnote:
+            begin
+              if TFootnoteElement(E).Endnote then
+                Tag := 'endnote'
+              else
+                Tag := 'footnote';
+              SB.Append(UnicodeString('<' + Tag + '>' + #10));
+              WriteParagraphs(TFootnoteElement(E).Content, AIndent + '    ');
+              SB.Append(AIndent + UnicodeString('  </' + Tag + '>'));
+            end;
+          ikPageNumber:
+            SB.Append(UnicodeString('<pagenumber/>'));
+          ikPageNumbering:
+            with TPageNumberingElement(E) do
+              case Action of
+                pnaRestart: SB.Append(UnicodeString('<pagenumbering restart="' +
+                  IntToStr(Number) + '"/>'));
+                { "true" is the page number alone, as files before
+                  headers and footers could be suppressed have it. }
+                pnaSuppress:
+                  if Suppress = [spPageNumber] then
+                    SB.Append(UnicodeString('<pagenumbering suppress="true"/>'))
+                  else
+                    SB.Append(UnicodeString('<pagenumbering suppress="')).
+                      Append(SuppressNames(Suppress)).Append(UnicodeString('"/>'));
+              else
+                SB.Append(UnicodeString('<pagenumbering position="')).
+                  Append(PageNumPositionName(Position)).
+                  Append(UnicodeString('" style="')).Append(PageNumStyleName(Style)).
+                  Append(UnicodeString('"/>'));
+              end;
+          ikList:
+            begin
+              SB.Append(UnicodeString('<list style="')).
+                Append(ListStyleName(TListElement(E).Style)).
+                Append(UnicodeString('" level="')).
+                Append(UnicodeString(IntToStr(TListElement(E).Level))).Append(UnicodeString('"'));
+              if TListElement(E).Scheme <> nsParagraph then
+                SB.Append(UnicodeString(' scheme="')).
+                  Append(NumberSchemeName(TListElement(E).Scheme)).Append(UnicodeString('"'));
+              if TListElement(E).Start > 0 then
+                SB.Append(UnicodeString(' start="')).
+                  Append(UnicodeString(IntToStr(TListElement(E).Start))).Append(UnicodeString('"'));
+              SB.Append(UnicodeString('/>'));
+            end;
+          ikStyle:
+            if TStyleElement(E).Style <> nil then
+              SB.Append(UnicodeString('<style ref="')).
+                Append(XmlEscape(TStyleElement(E).Style.Id, True)).
+                Append(UnicodeString('"/>'));
+          ikUnknown:
+            SB.Append(TUnknownElement(E).RawXml);
+        end;
+        SB.Append(WideChar(#10));
+      end;
+      SB.Append(AIndent + UnicodeString('  </paragraph>' + #10));
+    end;
+  end;
+
+begin
+  { Written directly rather than through a DOM writer so that nothing but
+    the structure gets whitespace added: text content is exact, and unknown
+    elements are embedded byte for byte. }
+  SB := TUnicodeStringBuilder.Create;
+  try
+    SB.Append(UnicodeString('<?xml version="1.0" encoding="UTF-8"?>' + #10));
+    SB.Append(UnicodeString('<document format="' + IntToStr(CurrentFormatVersion) + '">' + #10));
+    MediaIDs := nil;
+    CollectMedia(Doc);
+    WriteParagraphs(Doc, '');
+    SB.Append(UnicodeString('</document>' + #10));
+    Bytes := UTF8Encode(SB.ToString);
+  finally
+    SB.Free;
+  end;
+  if Length(Bytes) > 0 then
+    AStream.WriteBuffer(Bytes[1], Length(Bytes));
+end;
+
 { ---- styles.xml ---- }
 
-{ A style's codes as a <document> of one paragraph, written by the same code
-  as document.xml. }
-function StyleCodesNode(XDoc: TXMLDocument; const AStyle: IParagraphStyle): TDOMNode;
+
+procedure LoadMetadataXml(Doc: TDocument; AStream: TStream);
 var
-  Temp: TDocument;
-  M: TMemoryStream;
-  X: TXMLDocument;
-  I: Integer;
+  XDoc: TXMLDocument;
+  Node: TDOMNode;
+  Style: TPageNumStyle;
 begin
-  Temp := TDocument.Create;
-  M := TMemoryStream.Create;
+  XDoc := ReadXmlStream(AStream);
   try
-    for I := 0 to AStyle.CodeCount - 1 do
-      Temp.AppendElement(Temp.Paragraphs[0], AStyle.Codes[I].Clone);
-    SaveDocumentXml(Temp, M);
-    M.Position := 0;
-    X := ReadXmlStream(M);
-    try
-      Result := XDoc.ImportNode(X.DocumentElement, True);
-    finally
-      X.Free;
+    CheckRoot(XDoc, 'metadata');
+    Doc.Title := '';
+    Doc.LegalFiling := False;
+    Doc.FootnoteStyle := psArabic;
+    Doc.EndnoteStyle := psLowerRoman;
+    Node := XDoc.DocumentElement.FirstChild;
+    while Node <> nil do
+    begin
+      if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'title') then
+        Doc.Title := Node.TextContent
+      else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'legal-filing') then
+        Doc.LegalFiling := Trim(Node.TextContent) = 'true'
+      else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'footnote-numbers') then
+      begin
+        if TryPageNumStyleFromName(Trim(Node.TextContent), Style) then
+          Doc.FootnoteStyle := Style;
+      end
+      else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'endnote-numbers') then
+      begin
+        if TryPageNumStyleFromName(Trim(Node.TextContent), Style) then
+          Doc.EndnoteStyle := Style;
+      end;
+      Node := Node.NextSibling;
     end;
   finally
-    M.Free;
-    Temp.Free;
+    XDoc.Free;
   end;
+end;
+
+procedure ReadNum(E: TDOMElement; const AName: UnicodeString; var AValue: Double);
+var
+  V: Double;
+begin
+  if not E.HasAttribute(AName) then
+    Exit;
+  if not StrToNum(E.GetAttribute(AName), V) then
+    raise EDocumentFormatError.CreateFmt(rsErrStyleNumber, [AnsiString(AName)]);
+  AValue := V;
 end;
 
 { The codes of a <paragraph-style>'s <document>. }
@@ -986,88 +1007,6 @@ begin
     M.Free;
     Temp.Free;
   end;
-end;
-
-procedure SaveStylesXml(Doc: TDocument; AStream: TStream);
-var
-  XDoc: TXMLDocument;
-  Root, D, Sh, C: TDOMElement;
-  I: Integer;
-  St: IParagraphStyle;
-begin
-  XDoc := TXMLDocument.Create;
-  try
-    Root := XDoc.CreateElement('styles');
-    Root.SetAttribute('format', UnicodeString(IntToStr(CurrentFormatVersion)));
-    XDoc.AppendChild(Root);
-    D := XDoc.CreateElement('defaults');
-    D.SetAttribute('fontFamily', Doc.Defaults.FontFamily);
-    D.SetAttribute('baseFontSize', NumToStr(Doc.Defaults.BaseFontSize));
-    D.SetAttribute('language', Doc.Defaults.Language);
-    D.SetAttribute('direction', DirectionName(Doc.Defaults.Direction));
-    D.SetAttribute('alignment', AlignmentName(Doc.Defaults.Alignment));
-    D.SetAttribute('leftIndent', NumToStr(Doc.Defaults.LeftIndent));
-    D.SetAttribute('rightIndent', NumToStr(Doc.Defaults.RightIndent));
-    D.SetAttribute('firstLineIndent', NumToStr(Doc.Defaults.FirstLineIndent));
-    D.SetAttribute('spaceBefore', NumToStr(Doc.Defaults.SpaceBefore));
-    D.SetAttribute('spaceAfter', NumToStr(Doc.Defaults.SpaceAfter));
-    D.SetAttribute('lineSpacing', NumToStr(Doc.Defaults.LineSpacing));
-    D.SetAttribute('tabStops', TabSetToText(Doc.Defaults.TabStops, False));
-    D.SetAttribute('defaultTabInterval', NumToStr(Doc.Defaults.DefaultTabInterval));
-    D.SetAttribute('pageWidth', NumToStr(Doc.Defaults.PageSetup.Width));
-    D.SetAttribute('pageHeight', NumToStr(Doc.Defaults.PageSetup.Height));
-    D.SetAttribute('marginLeft', NumToStr(Doc.Defaults.PageSetup.MarginLeft));
-    D.SetAttribute('marginRight', NumToStr(Doc.Defaults.PageSetup.MarginRight));
-    D.SetAttribute('marginTop', NumToStr(Doc.Defaults.PageSetup.MarginTop));
-    D.SetAttribute('marginBottom', NumToStr(Doc.Defaults.PageSetup.MarginBottom));
-    Root.AppendChild(D);
-    if Doc.Sheet.Active then
-    begin
-      Sh := XDoc.CreateElement('sheet');
-      Sh.SetAttribute('name', Doc.Sheet.Name);
-      Sh.SetAttribute('title', Doc.Sheet.Title);
-      Sh.SetAttribute('sheetWidth', NumToStr(Doc.Sheet.SheetWidth));
-      Sh.SetAttribute('sheetHeight', NumToStr(Doc.Sheet.SheetHeight));
-      Sh.SetAttribute('cellWidth', NumToStr(Doc.Sheet.CellWidth));
-      Sh.SetAttribute('cellHeight', NumToStr(Doc.Sheet.CellHeight));
-      Sh.SetAttribute('innerMargin', NumToStr(Doc.Sheet.InnerMargin));
-      for I := 0 to High(Doc.Sheet.Cells) do
-      begin
-        C := XDoc.CreateElement('cell');
-        C.SetAttribute('x', NumToStr(Doc.Sheet.Cells[I].X));
-        C.SetAttribute('y', NumToStr(Doc.Sheet.Cells[I].Y));
-        if Doc.Sheet.Cells[I].Name <> '' then
-          C.SetAttribute('name', Doc.Sheet.Cells[I].Name);
-        Sh.AppendChild(C);
-      end;
-      Root.AppendChild(Sh);
-    end;
-    for I := 0 to Doc.StyleCount - 1 do
-    begin
-      St := Doc.Styles[I];
-      C := XDoc.CreateElement('paragraph-style');
-      C.SetAttribute('id', St.Id);
-      C.SetAttribute('name', St.Name);
-      if St.Builtin then
-        C.SetAttribute('builtin', 'true');
-      C.AppendChild(StyleCodesNode(XDoc, St));
-      Root.AppendChild(C);
-    end;
-    WriteXMLFile(XDoc, AStream);
-  finally
-    XDoc.Free;
-  end;
-end;
-
-procedure ReadNum(E: TDOMElement; const AName: UnicodeString; var AValue: Double);
-var
-  V: Double;
-begin
-  if not E.HasAttribute(AName) then
-    Exit;
-  if not StrToNum(E.GetAttribute(AName), V) then
-    raise EDocumentFormatError.CreateFmt(rsErrStyleNumber, [AnsiString(AName)]);
-  AValue := V;
 end;
 
 procedure LoadStylesXml(Doc: TDocument; AStream: TStream);
@@ -1245,38 +1184,100 @@ begin
   end;
 end;
 
-procedure LoadMetadataXml(Doc: TDocument; AStream: TStream);
+{ A style's codes as a <document> of one paragraph, written by the same code
+  as document.xml. }
+function StyleCodesNode(XDoc: TXMLDocument; const AStyle: IParagraphStyle): TDOMNode;
+var
+  Temp: TDocument;
+  M: TMemoryStream;
+  X: TXMLDocument;
+  I: Integer;
+begin
+  Temp := TDocument.Create;
+  M := TMemoryStream.Create;
+  try
+    for I := 0 to AStyle.CodeCount - 1 do
+      Temp.AppendElement(Temp.Paragraphs[0], AStyle.Codes[I].Clone);
+    SaveDocumentXml(Temp, M);
+    M.Position := 0;
+    X := ReadXmlStream(M);
+    try
+      Result := XDoc.ImportNode(X.DocumentElement, True);
+    finally
+      X.Free;
+    end;
+  finally
+    M.Free;
+    Temp.Free;
+  end;
+end;
+
+procedure SaveStylesXml(Doc: TDocument; AStream: TStream);
 var
   XDoc: TXMLDocument;
-  Node: TDOMNode;
-  Style: TPageNumStyle;
+  Root, D, Sh, C: TDOMElement;
+  I: Integer;
+  St: IParagraphStyle;
 begin
-  XDoc := ReadXmlStream(AStream);
+  XDoc := TXMLDocument.Create;
   try
-    CheckRoot(XDoc, 'metadata');
-    Doc.Title := '';
-    Doc.LegalFiling := False;
-    Doc.FootnoteStyle := psArabic;
-    Doc.EndnoteStyle := psLowerRoman;
-    Node := XDoc.DocumentElement.FirstChild;
-    while Node <> nil do
+    Root := XDoc.CreateElement('styles');
+    Root.SetAttribute('format', UnicodeString(IntToStr(CurrentFormatVersion)));
+    XDoc.AppendChild(Root);
+    D := XDoc.CreateElement('defaults');
+    D.SetAttribute('fontFamily', Doc.Defaults.FontFamily);
+    D.SetAttribute('baseFontSize', NumToStr(Doc.Defaults.BaseFontSize));
+    D.SetAttribute('language', Doc.Defaults.Language);
+    D.SetAttribute('direction', DirectionName(Doc.Defaults.Direction));
+    D.SetAttribute('alignment', AlignmentName(Doc.Defaults.Alignment));
+    D.SetAttribute('leftIndent', NumToStr(Doc.Defaults.LeftIndent));
+    D.SetAttribute('rightIndent', NumToStr(Doc.Defaults.RightIndent));
+    D.SetAttribute('firstLineIndent', NumToStr(Doc.Defaults.FirstLineIndent));
+    D.SetAttribute('spaceBefore', NumToStr(Doc.Defaults.SpaceBefore));
+    D.SetAttribute('spaceAfter', NumToStr(Doc.Defaults.SpaceAfter));
+    D.SetAttribute('lineSpacing', NumToStr(Doc.Defaults.LineSpacing));
+    D.SetAttribute('tabStops', TabSetToText(Doc.Defaults.TabStops, False));
+    D.SetAttribute('defaultTabInterval', NumToStr(Doc.Defaults.DefaultTabInterval));
+    D.SetAttribute('pageWidth', NumToStr(Doc.Defaults.PageSetup.Width));
+    D.SetAttribute('pageHeight', NumToStr(Doc.Defaults.PageSetup.Height));
+    D.SetAttribute('marginLeft', NumToStr(Doc.Defaults.PageSetup.MarginLeft));
+    D.SetAttribute('marginRight', NumToStr(Doc.Defaults.PageSetup.MarginRight));
+    D.SetAttribute('marginTop', NumToStr(Doc.Defaults.PageSetup.MarginTop));
+    D.SetAttribute('marginBottom', NumToStr(Doc.Defaults.PageSetup.MarginBottom));
+    Root.AppendChild(D);
+    if Doc.Sheet.Active then
     begin
-      if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'title') then
-        Doc.Title := Node.TextContent
-      else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'legal-filing') then
-        Doc.LegalFiling := Trim(Node.TextContent) = 'true'
-      else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'footnote-numbers') then
+      Sh := XDoc.CreateElement('sheet');
+      Sh.SetAttribute('name', Doc.Sheet.Name);
+      Sh.SetAttribute('title', Doc.Sheet.Title);
+      Sh.SetAttribute('sheetWidth', NumToStr(Doc.Sheet.SheetWidth));
+      Sh.SetAttribute('sheetHeight', NumToStr(Doc.Sheet.SheetHeight));
+      Sh.SetAttribute('cellWidth', NumToStr(Doc.Sheet.CellWidth));
+      Sh.SetAttribute('cellHeight', NumToStr(Doc.Sheet.CellHeight));
+      Sh.SetAttribute('innerMargin', NumToStr(Doc.Sheet.InnerMargin));
+      for I := 0 to High(Doc.Sheet.Cells) do
       begin
-        if TryPageNumStyleFromName(Trim(Node.TextContent), Style) then
-          Doc.FootnoteStyle := Style;
-      end
-      else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'endnote-numbers') then
-      begin
-        if TryPageNumStyleFromName(Trim(Node.TextContent), Style) then
-          Doc.EndnoteStyle := Style;
+        C := XDoc.CreateElement('cell');
+        C.SetAttribute('x', NumToStr(Doc.Sheet.Cells[I].X));
+        C.SetAttribute('y', NumToStr(Doc.Sheet.Cells[I].Y));
+        if Doc.Sheet.Cells[I].Name <> '' then
+          C.SetAttribute('name', Doc.Sheet.Cells[I].Name);
+        Sh.AppendChild(C);
       end;
-      Node := Node.NextSibling;
+      Root.AppendChild(Sh);
     end;
+    for I := 0 to Doc.StyleCount - 1 do
+    begin
+      St := Doc.Styles[I];
+      C := XDoc.CreateElement('paragraph-style');
+      C.SetAttribute('id', St.Id);
+      C.SetAttribute('name', St.Name);
+      if St.Builtin then
+        C.SetAttribute('builtin', 'true');
+      C.AppendChild(StyleCodesNode(XDoc, St));
+      Root.AppendChild(C);
+    end;
+    WriteXMLFile(XDoc, AStream);
   finally
     XDoc.Free;
   end;

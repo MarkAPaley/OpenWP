@@ -82,66 +82,12 @@ uses
 var
   FTextScale: Double = 0;
 
-function TextScale: Double;
-{$IFDEF WINDOWS}
-var
-  M: NONCLIENTMETRICS;      { only the font height is read }
-  Normal: Double;
-{$ENDIF}
-begin
-  if FTextScale > 0 then
-    Exit(FTextScale);
-  FTextScale := 1.0;
-  {$IFDEF WINDOWS}
-  FillChar(M, SizeOf(M), 0);
-  M.cbSize := SizeOf(M);
-  if SystemParametersInfo(SPI_GETNONCLIENTMETRICS, SizeOf(M), @M, 0) and
-    (M.lfMessageFont.lfHeight <> 0) and (Screen.PixelsPerInch > 0) then
-  begin
-    Normal := 9 * Screen.PixelsPerInch / 72;
-    FTextScale := Abs(M.lfMessageFont.lfHeight) / Normal;
-    { Only ever larger, and within what Windows offers (225%). }
-    if FTextScale < 1.0 then FTextScale := 1.0;
-    if FTextScale > 2.5 then FTextScale := 2.5;
-  end;
-  {$ENDIF}
-  Result := FTextScale;
-end;
-
-function ScaledPt(APoints: Integer): Integer;
-begin
-  Result := Round(APoints * TextScale);
-end;
-
 function DesignPx(AForm: TForm; APx: Integer): Integer;
 begin
   if (AForm.PixelsPerInch > 0) and (AForm.DesignTimePPI > 0) then
     Result := MulDiv(APx, AForm.DesignTimePPI, AForm.PixelsPerInch)
   else
     Result := APx;
-end;
-
-function ScreenPx(AForm: TForm; ADesignPx: Integer): Integer;
-begin
-  if (AForm.PixelsPerInch > 0) and (AForm.DesignTimePPI > 0) then
-    Result := MulDiv(ADesignPx, AForm.PixelsPerInch, AForm.DesignTimePPI)
-  else
-    Result := ADesignPx;
-end;
-
-procedure ScaleToScreen(AForm: TForm);
-var
-  PPI, DesignPPI: Integer;
-begin
-  { The empty form was already scaled when it was constructed, so its
-    PixelsPerInch is the screen's; the controls added since are not. }
-  PPI := AForm.PixelsPerInch;
-  DesignPPI := AForm.DesignTimePPI;
-  if (PPI <= 0) or (DesignPPI <= 0) or (PPI = DesignPPI) then
-    Exit;
-  AForm.PixelsPerInch := DesignPPI;
-  AForm.AutoAdjustLayout(lapAutoAdjustForDPI, DesignPPI, PPI, AForm.Width,
-    MulDiv(AForm.Width, PPI, DesignPPI));
 end;
 
 function NeededHeight(AForm: TForm; ALabel: TLabel): Integer;
@@ -200,98 +146,93 @@ begin
   end;
 end;
 
+function ScaledPt(APoints: Integer): Integer;
+begin
+  Result := Round(APoints * TextScale);
+end;
+
+procedure ScaleToScreen(AForm: TForm);
+var
+  PPI, DesignPPI: Integer;
+begin
+  { The empty form was already scaled when it was constructed, so its
+    PixelsPerInch is the screen's; the controls added since are not. }
+  PPI := AForm.PixelsPerInch;
+  DesignPPI := AForm.DesignTimePPI;
+  if (PPI <= 0) or (DesignPPI <= 0) or (PPI = DesignPPI) then
+    Exit;
+  AForm.PixelsPerInch := DesignPPI;
+  AForm.AutoAdjustLayout(lapAutoAdjustForDPI, DesignPPI, PPI, AForm.Width,
+    MulDiv(AForm.Width, PPI, DesignPPI));
+end;
+
+function ScreenPx(AForm: TForm; ADesignPx: Integer): Integer;
+begin
+  if (AForm.PixelsPerInch > 0) and (AForm.DesignTimePPI > 0) then
+    Result := MulDiv(ADesignPx, AForm.PixelsPerInch, AForm.DesignTimePPI)
+  else
+    Result := ADesignPx;
+end;
+
+function TextScale: Double;
+{$IFDEF WINDOWS}
+var
+  M: NONCLIENTMETRICS;      { only the font height is read }
+  Normal: Double;
+{$ENDIF}
+begin
+  if FTextScale > 0 then
+    Exit(FTextScale);
+  FTextScale := 1.0;
+  {$IFDEF WINDOWS}
+  FillChar(M, SizeOf(M), 0);
+  M.cbSize := SizeOf(M);
+  if SystemParametersInfo(SPI_GETNONCLIENTMETRICS, SizeOf(M), @M, 0) and
+    (M.lfMessageFont.lfHeight <> 0) and (Screen.PixelsPerInch > 0) then
+  begin
+    Normal := 9 * Screen.PixelsPerInch / 72;
+    FTextScale := Abs(M.lfMessageFont.lfHeight) / Normal;
+    { Only ever larger, and within what Windows offers (225%). }
+    if FTextScale < 1.0 then FTextScale := 1.0;
+    if FTextScale > 2.5 then FTextScale := 2.5;
+  end;
+  {$ENDIF}
+  Result := FTextScale;
+end;
+
 { ---- buttons ---- }
 
 const
   ButtonPadding = 24;     { design pixels: room either side of the caption }
   EdgeMargin = 8;         { design pixels kept free at a window's edge }
 
-function Px(ADesign: Integer): Integer;
-begin
-  Result := MulDiv(ADesign, Screen.PixelsPerInch, 96);
-end;
-
 function CompareLeft(A, B: Pointer): Integer;
 begin
   Result := TControl(A).Left - TControl(B).Left;
 end;
 
-{ The caption as shown: "&Open" is "Open", "&&" is one "&". }
-function ShownCaption(const ACaption: string): string;
+function CompareTop(A, B: Pointer): Integer;
+begin
+  Result := TControl(A).Top - TControl(B).Top;
+end;
+
+{ A row of buttons (or a lone one) as tall as the widget asks: the row
+  grows downwards, and whatever lies below it in AParent moves down. }
+{ The bottom of the lowest control placed in AParent by position. }
+function ContentBottom(AParent: TWinControl): Integer;
 var
   I: Integer;
 begin
-  Result := '';
-  I := 1;
-  while I <= Length(ACaption) do
-  begin
-    if ACaption[I] = '&' then
-    begin
-      Inc(I);
-      if (I <= Length(ACaption)) and (ACaption[I] = '&') then
-        Result := Result + '&';
-    end
-    else
-    begin
-      Result := Result + ACaption[I];
-      Inc(I);
-    end;
-  end;
+  Result := 0;
+  for I := 0 to AParent.ControlCount - 1 do
+    if AParent.Controls[I].Visible and (AParent.Controls[I].Align = alNone) then
+      Result := Max(Result, AParent.Controls[I].Top + AParent.Controls[I].Height);
 end;
 
-function StockButton(AOwner: TComponent; AKind: TBitBtnKind): TBitBtn;
-var
-  Scale: Integer;
-  G: TCustomBitmap;
+procedure FitToText(AForm: TForm);
 begin
-  Result := TBitBtn.Create(AOwner);
-  Result.Kind := AKind;
-  { The LCL has each picture at exactly these scales. }
-  if Screen.PixelsPerInch >= 168 then
-    Scale := 200
-  else if Screen.PixelsPerInch >= 120 then
-    Scale := 150
-  else
-    Scale := 100;
-  G := GetDefaultButtonIcon(BitBtnImages[AKind], Scale);
-  if G <> nil then
-    try
-      Result.Glyph.Assign(G);     { this makes the kind bkCustom }
-    finally
-      G.Free;
-    end;
-  { Setting the kind also sets these; each dialog decides them itself. }
-  Result.Caption := '';
-  Result.ModalResult := mrNone;
-  Result.Default := False;
-  Result.Cancel := False;
-end;
-
-function IsButton(AControl: TControl): Boolean;
-begin
-  Result := (AControl is TButton) or (AControl is TBitBtn);
-end;
-
-{ What the widget itself (GTK, Windows, Qt) needs for the button: its
-  caption, picture, borders and focus frame in the current theme. }
-function PreferredWidth(AButton: TControl): Integer;
-var
-  W, H: Integer;
-begin
-  W := 0;
-  H := 0;
-  AButton.GetPreferredSize(W, H, True, False);
-  Result := W;
-end;
-
-function PreferredHeight(AButton: TControl): Integer;
-var
-  W, H: Integer;
-begin
-  W := 0;
-  H := 0;
-  AButton.GetPreferredSize(W, H, True, False);
-  Result := H;
+  FitButtons(AForm);
+  FitWrappedLabels(AForm);
 end;
 
 { Makes AParent ADelta pixels taller, as Widen does wider. }
@@ -329,22 +270,39 @@ begin
   Heighten(Up, ADelta);
 end;
 
-{ A row of buttons (or a lone one) as tall as the widget asks: the row
-  grows downwards, and whatever lies below it in AParent moves down. }
-{ The bottom of the lowest control placed in AParent by position. }
-function ContentBottom(AParent: TWinControl): Integer;
-var
-  I: Integer;
+function IsButton(AControl: TControl): Boolean;
 begin
-  Result := 0;
-  for I := 0 to AParent.ControlCount - 1 do
-    if AParent.Controls[I].Visible and (AParent.Controls[I].Align = alNone) then
-      Result := Max(Result, AParent.Controls[I].Top + AParent.Controls[I].Height);
+  Result := (AControl is TButton) or (AControl is TBitBtn);
 end;
 
-function CompareTop(A, B: Pointer): Integer;
+{ True when a control of AParent other than the buttons in AGroup lies in
+  the band ATop..ABottom between ALeft and ARight. }
+function Occupied(AParent: TWinControl; AGroup: TList;
+  ALeft, ARight, ATop, ABottom: Integer): Boolean;
+var
+  I: Integer;
+  C: TControl;
 begin
-  Result := TControl(A).Top - TControl(B).Top;
+  Result := False;
+  for I := 0 to AParent.ControlCount - 1 do
+  begin
+    C := AParent.Controls[I];
+    if (AGroup.IndexOf(C) >= 0) or not C.Visible then
+      Continue;
+    if (C.Left < ARight) and (C.Left + C.Width > ALeft) and
+      (C.Top < ABottom) and (C.Top + C.Height > ATop) then
+      Exit(True);
+  end;
+end;
+
+function PreferredHeight(AButton: TControl): Integer;
+var
+  W, H: Integer;
+begin
+  W := 0;
+  H := 0;
+  AButton.GetPreferredSize(W, H, True, False);
+  Result := H;
 end;
 
 procedure FitRowHeight(AParent: TWinControl; ARow: TList);
@@ -405,6 +363,23 @@ begin
   Heighten(AParent, ContentBottom(AParent) + Margin - AParent.ClientHeight);
 end;
 
+{ What the widget itself (GTK, Windows, Qt) needs for the button: its
+  caption, picture, borders and focus frame in the current theme. }
+function PreferredWidth(AButton: TControl): Integer;
+var
+  W, H: Integer;
+begin
+  W := 0;
+  H := 0;
+  AButton.GetPreferredSize(W, H, True, False);
+  Result := W;
+end;
+
+function Px(ADesign: Integer): Integer;
+begin
+  Result := MulDiv(ADesign, Screen.PixelsPerInch, 96);
+end;
+
 { Every row of buttons in AParent, top to bottom, as tall as it needs. }
 procedure FitHeightsIn(AParent: TWinControl);
 var
@@ -446,6 +421,44 @@ begin
   end;
 end;
 
+{ Moves every control of AParent (but those in AGroup) that starts at or
+  right of AFrom ADelta pixels to the right. }
+procedure ShiftRightOf(AParent: TWinControl; AGroup: TList; AFrom, ADelta: Integer);
+var
+  I: Integer;
+  C: TControl;
+begin
+  for I := 0 to AParent.ControlCount - 1 do
+  begin
+    C := AParent.Controls[I];
+    if (AGroup.IndexOf(C) < 0) and (C.Left >= AFrom) then
+      C.Left := C.Left + ADelta;
+  end;
+end;
+
+{ The caption as shown: "&Open" is "Open", "&&" is one "&". }
+function ShownCaption(const ACaption: string): string;
+var
+  I: Integer;
+begin
+  Result := '';
+  I := 1;
+  while I <= Length(ACaption) do
+  begin
+    if ACaption[I] = '&' then
+    begin
+      Inc(I);
+      if (I <= Length(ACaption)) and (ACaption[I] = '&') then
+        Result := Result + '&';
+    end
+    else
+    begin
+      Result := Result + ACaption[I];
+      Inc(I);
+    end;
+  end;
+end;
+
 function NeededWidth(AForm: TForm; AButton: TControl): Integer;
 begin
   if AButton is TBitBtn then
@@ -463,6 +476,34 @@ begin
   end;
   Inc(Result, Px(ButtonPadding));
   Result := Max(Result, PreferredWidth(AButton));
+end;
+
+function StockButton(AOwner: TComponent; AKind: TBitBtnKind): TBitBtn;
+var
+  Scale: Integer;
+  G: TCustomBitmap;
+begin
+  Result := TBitBtn.Create(AOwner);
+  Result.Kind := AKind;
+  { The LCL has each picture at exactly these scales. }
+  if Screen.PixelsPerInch >= 168 then
+    Scale := 200
+  else if Screen.PixelsPerInch >= 120 then
+    Scale := 150
+  else
+    Scale := 100;
+  G := GetDefaultButtonIcon(BitBtnImages[AKind], Scale);
+  if G <> nil then
+    try
+      Result.Glyph.Assign(G);     { this makes the kind bkCustom }
+    finally
+      G.Free;
+    end;
+  { Setting the kind also sets these; each dialog decides them itself. }
+  Result.Caption := '';
+  Result.ModalResult := mrNone;
+  Result.Default := False;
+  Result.Cancel := False;
 end;
 
 { Makes AParent ADelta pixels wider.  A panel that fills the width of its
@@ -493,41 +534,6 @@ begin
   end;
 end;
 
-{ True when a control of AParent other than the buttons in AGroup lies in
-  the band ATop..ABottom between ALeft and ARight. }
-function Occupied(AParent: TWinControl; AGroup: TList;
-  ALeft, ARight, ATop, ABottom: Integer): Boolean;
-var
-  I: Integer;
-  C: TControl;
-begin
-  Result := False;
-  for I := 0 to AParent.ControlCount - 1 do
-  begin
-    C := AParent.Controls[I];
-    if (AGroup.IndexOf(C) >= 0) or not C.Visible then
-      Continue;
-    if (C.Left < ARight) and (C.Left + C.Width > ALeft) and
-      (C.Top < ABottom) and (C.Top + C.Height > ATop) then
-      Exit(True);
-  end;
-end;
-
-{ Moves every control of AParent (but those in AGroup) that starts at or
-  right of AFrom ADelta pixels to the right. }
-procedure ShiftRightOf(AParent: TWinControl; AGroup: TList; AFrom, ADelta: Integer);
-var
-  I: Integer;
-  C: TControl;
-begin
-  for I := 0 to AParent.ControlCount - 1 do
-  begin
-    C := AParent.Controls[I];
-    if (AGroup.IndexOf(C) < 0) and (C.Left >= AFrom) then
-      C.Left := C.Left + ADelta;
-  end;
-end;
-
 { Widens AParent if its controls now reach into its right margin. }
 procedure KeepInside(AParent: TWinControl);
 var
@@ -538,6 +544,29 @@ begin
     if AParent.Controls[I].Visible and (AParent.Controls[I].Align = alNone) then
       R := Max(R, AParent.Controls[I].Left + AParent.Controls[I].Width);
   Widen(AParent, R + Px(EdgeMargin) - AParent.ClientWidth);
+end;
+
+{ A column of buttons one above the other: all as wide as the widest needs. }
+procedure FitColumn(AForm: TForm; AParent: TWinControl; ACol: TList);
+var
+  I, OldW, W: Integer;
+  B: TControl;
+begin
+  OldW := 0;
+  W := 0;
+  for I := 0 to ACol.Count - 1 do
+  begin
+    B := TControl(ACol[I]);
+    OldW := Max(OldW, B.Width);
+    W := Max(W, NeededWidth(AForm, B));
+  end;
+  if W <= OldW then
+    Exit;
+  B := TControl(ACol[0]);
+  ShiftRightOf(AParent, ACol, B.Left + OldW, W - OldW);
+  for I := 0 to ACol.Count - 1 do
+    TControl(ACol[I]).Width := Max(TControl(ACol[I]).Width, W);
+  KeepInside(AParent);
 end;
 
 { A row of buttons side by side, sorted left to right. }
@@ -593,29 +622,6 @@ begin
     B.SetBounds(X, B.Top, NewW[I], B.Height);
     Inc(X, NewW[I]);
   end;
-  KeepInside(AParent);
-end;
-
-{ A column of buttons one above the other: all as wide as the widest needs. }
-procedure FitColumn(AForm: TForm; AParent: TWinControl; ACol: TList);
-var
-  I, OldW, W: Integer;
-  B: TControl;
-begin
-  OldW := 0;
-  W := 0;
-  for I := 0 to ACol.Count - 1 do
-  begin
-    B := TControl(ACol[I]);
-    OldW := Max(OldW, B.Width);
-    W := Max(W, NeededWidth(AForm, B));
-  end;
-  if W <= OldW then
-    Exit;
-  B := TControl(ACol[0]);
-  ShiftRightOf(AParent, ACol, B.Left + OldW, W - OldW);
-  for I := 0 to ACol.Count - 1 do
-    TControl(ACol[I]).Width := Max(TControl(ACol[I]).Width, W);
   KeepInside(AParent);
 end;
 
@@ -682,12 +688,6 @@ begin
   AForm.HandleNeeded;
   FitButtonsIn(AForm, AForm);
   FitHeightsIn(AForm);
-end;
-
-procedure FitToText(AForm: TForm);
-begin
-  FitButtons(AForm);
-  FitWrappedLabels(AForm);
 end;
 
 end.

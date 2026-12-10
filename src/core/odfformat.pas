@@ -121,48 +121,27 @@ end;
 type
   TOdfExporter = class
   private
-    FDoc: TDocument;
-    FDef: TDocumentDefaults;
-    FParaSigs: TStringList;          { style xml without its name }
-    FTextSigs: TStringList;
-    FMasters: array of record
-      Setup: TPageSetup;
-      Section: Integer;               { design section, -1 none }
-      Header, HeaderLeft, Footer, FooterLeft: UnicodeString;   { content xml }
-      HeaderFirst, FooterFirst: UnicodeString;   { the section's first page (ODF 1.3) }
-    end;
     FBody: TUnicodeStringBuilder;
-    { Headers, footers and page numbers. }
-    FSections: TDesignSections;
-    FEvenOdd: Boolean;
-    FParaIndex: Integer;              { body paragraph being written }
-    FRestartAt: Integer;              { style:page-number for the paragraph being styled }
-    FInHeader: Boolean;               { writing a header's or footer's text }
-    FHParaSigs, FHTextSigs: TStringList;   { their styles, for styles.xml }
-    FFirstIsPage: Boolean;            { the object character to come is a page number }
-    FPendingNote: TFootnoteElement;   { ... or this footnote's number }
-    FInNote: Boolean;                 { writing a note's text (styles stay in content.xml) }
-    FNoteCount: Integer;
-    FEndnoteCount: Integer;
-    FNumFormat: UnicodeString;        { style:num-format of page numbers being written }
-    FPrevSetup: TPageSetup;
-    FHaveSetup: Boolean;
-    FPrevSec: Integer;
-    FPendingBreak: Boolean;
-    FPendingColBreak: Boolean;        { a column break before the next paragraph }
+    FCellSigs: TStringList;
+    FCellSpan: Integer;               { columns the open cell takes }
     FCurCols: TColumnDef;             { columns of the open text:section (Count 1: none) }
-    FSectSigs: TStringList;           { section style xml, one per column layout }
-    FSectCount: Integer;
-    FParaFmt: TFormattingState;       { paragraph formatting of the one being written }
-    FKeepTogether, FKeepNext: Boolean;  { block protect in the one being written }
+    FDef: TDocumentDefaults;
+    FDoc: TDocument;
+    FEndnoteCount: Integer;
+    FEvenOdd: Boolean;
+    FFirstIsPage: Boolean;            { the object character to come is a page number }
+    FFrameCount: Integer;
+    FFrameSigs: TStringList;          { graphic style xml }
     FHasRule: Boolean;                  { a horizontal line code: a border below it }
-    FRuleOpt: THorzLineOptions;         { that code's options }
-    { The paragraph style of the one being written (nil: none, and always in
-      headers and footers), and the text properties it sets: text is then
-      always given a text style, or it would take the style's. }
-    FParaStyle: IParagraphStyle;
-    FStyleSet: TFormattingProperties;
-    FListNo: TListCounters;           { list numbers so far }
+    FHaveSetup: Boolean;
+    FHCellSigs: TStringList;
+    FHParaSigs, FHTextSigs: TStringList;   { their styles, for styles.xml }
+    FHTblStyleXml: UnicodeString;     { ... of tables in headers and footers, for styles.xml }
+    FInHeader: Boolean;               { writing a header's or footer's text }
+    FInNote: Boolean;                 { writing a note's text (styles stay in content.xml) }
+    FKeepTogether, FKeepNext: Boolean;  { block protect in the one being written }
+    FLCnt: array[1..MaxListLevel] of Integer;
+    FLContinue: Boolean;
     { Real lists (see PlaceInList): how deep the open text:list elements go,
       the list style of each (0 to 3: the Paragraph, Outline and Legal
       schemes, bullets), what is open in each (0: nothing, 1: a list item,
@@ -171,196 +150,92 @@ type
       goes on with the numbers of the last (it was closed by a table or
       columns, not ended). }
     FLDepth: Integer;
+    FListNo: TListCounters;           { list numbers so far }
     FLKind: array[1..MaxListLevel] of Integer;
     FLOpen: array[1..MaxListLevel] of Byte;
-    FLCnt: array[1..MaxListLevel] of Integer;
-    FLUsed: array[1..MaxListLevel] of Boolean;
     FLStylesUsed: array[0..3] of Boolean;
-    FLContinue: Boolean;
+    FLUsed: array[1..MaxListLevel] of Boolean;
+    FMasters: array of record
+      Setup: TPageSetup;
+      Section: Integer;               { design section, -1 none }
+      Header, HeaderLeft, Footer, FooterLeft: UnicodeString;   { content xml }
+      HeaderFirst, FooterFirst: UnicodeString;   { the section's first page (ODF 1.3) }
+    end;
+    FNoteCount: Integer;
+    FNumFormat: UnicodeString;        { style:num-format of page numbers being written }
+    FParaFmt: TFormattingState;       { paragraph formatting of the one being written }
+    FParaIndex: Integer;              { body paragraph being written }
+    FParaSigs: TStringList;          { style xml without its name }
+    { The paragraph style of the one being written (nil: none, and always in
+      headers and footers), and the text properties it sets: text is then
+      always given a text style, or it would take the style's. }
+    FParaStyle: IParagraphStyle;
+    FPendingBreak: Boolean;
+    FPendingColBreak: Boolean;        { a column break before the next paragraph }
+    FPendingNote: TFootnoteElement;   { ... or this footnote's number }
     FPics: array of IWpImage;         { stored pictures, each once }
-    FFrameSigs: TStringList;          { graphic style xml }
-    FFrameCount: Integer;
+    FPrevSec: Integer;
+    FPrevSetup: TPageSetup;
+    FRestartAt: Integer;              { style:page-number for the paragraph being styled }
+    FRuleOpt: THorzLineOptions;         { that code's options }
+    FSectCount: Integer;
+    { Headers, footers and page numbers. }
+    FSections: TDesignSections;
+    FSectSigs: TStringList;           { section style xml, one per column layout }
+    FStyleSet: TFormattingProperties;
+    FTblClose, FTblTags: UnicodeString;
+    FTblCols, FRowCells, FTblCount: Integer;
+    FTblDef: TTableDef;
+    FTblFramed: Boolean;              { the open table is in a frame (in a note) }
+    FTblFrameUsed: Boolean;           { such a frame was written: its styles are needed }
     { Tables: what is open, the tags to write before the next paragraph
       (closing a table before a change of columns, the rest after it), and
       the styles of tables, their columns and cells. }
     FTblOpen, FRowOpen, FCellOpen: Boolean;
-    FTblFramed: Boolean;              { the open table is in a frame (in a note) }
-    FTblFrameUsed: Boolean;           { such a frame was written: its styles are needed }
-    FTblCols, FRowCells, FTblCount: Integer;
-    FCellSpan: Integer;               { columns the open cell takes }
-    FTblDef: TTableDef;
-    FTblClose, FTblTags: UnicodeString;
     FTblStyleXml: UnicodeString;
-    FCellSigs: TStringList;
-    FHTblStyleXml: UnicodeString;     { ... of tables in headers and footers, for styles.xml }
-    FHCellSigs: TStringList;
+    FTextSigs: TStringList;
     function CellStyle(ASides: TCellSides): UnicodeString;
-    procedure TableCodes(P: TParagraph);
-    procedure OpenTable(const ADef: TTableDef);
-    procedure StartRow;
-    procedure StartCell(ASides: TCellSides; ASpan: Integer = 1);
     procedure CloseCell;
+    procedure CloseLists(AEnd: Boolean);
+    procedure CloseListsTo(ADepth: Integer);
     procedure CloseRow;
     procedure CloseTable;
-    function PicturePath(AIndex: Integer): UnicodeString;
-    function PictureIndex(const AImage: IWpImage): Integer;
-    function FrameXml(const AState: TFormattingState): UnicodeString;
-    function SplitTag(const ATag: UnicodeString; out ACountry: UnicodeString): UnicodeString;
-    function LangAttrs(const ATag: UnicodeString): UnicodeString;
-    function TextPropsXml(const AFamily: UnicodeString; ASize: Double; ASuper, ABold, AItalic,
-      AUnderline: Boolean; const ATag: UnicodeString): UnicodeString;
-    function MasterIndex(const ASetup: TPageSetup; ASection: Integer = -1): Integer;
     function ContentParasXml(ADoc: TDocument; AInNote: Boolean = False): UnicodeString;
-    function NoteXml(ANote: TFootnoteElement): UnicodeString;
+    function ContentXml: UnicodeString;
+    procedure ExportParagraph(P: TParagraph; var AState: TFormattingState);
+    function FrameXml(const AState: TFormattingState): UnicodeString;
+    function LangAttrs(const ATag: UnicodeString): UnicodeString;
+    function ListStylesXml: UnicodeString;
     function LookXml(const ALook: TPageLook; AFooter: Boolean): UnicodeString;
     procedure MakeMasterContents;
-    procedure SwitchColumns(const ACols: TColumnDef);
-    procedure CloseListsTo(ADepth: Integer);
-    procedure CloseLists(AEnd: Boolean);
-    procedure PlaceInList(AStyle: TListStyle; AKind, ALevel: Integer);
-    function ListStylesXml: UnicodeString;
+    function ManifestXml: UnicodeString;
+    function MasterIndex(const ASetup: TPageSetup; ASection: Integer = -1): Integer;
+    function MetaXml: UnicodeString;
+    function NoteXml(ANote: TFootnoteElement): UnicodeString;
+    procedure OpenTable(const ADef: TTableDef);
+    function ParagraphStyleXml(const AStyle: IParagraphStyle): UnicodeString;
     function ParaStyle(const AFmt: TFormattingState; ARTL, ABreak: Boolean;
       AMaster: Integer; AColBreak: Boolean = False): UnicodeString;
+    function PictureIndex(const AImage: IWpImage): Integer;
+    function PicturePath(AIndex: Integer): UnicodeString;
+    procedure PlaceInList(AStyle: TListStyle; AKind, ALevel: Integer);
+    function SplitTag(const ATag: UnicodeString; out ACountry: UnicodeString): UnicodeString;
+    procedure StartCell(ASides: TCellSides; ASpan: Integer = 1);
+    procedure StartRow;
+    function StylesXml: UnicodeString;
+    procedure SwitchColumns(const ACols: TColumnDef);
+    procedure TableCodes(P: TParagraph);
+    function TextPropsXml(const AFamily: UnicodeString; ASize: Double; ASuper, ABold, AItalic,
+      AUnderline: Boolean; const ATag: UnicodeString): UnicodeString;
     function TextStyle(const AState: TFormattingState): UnicodeString;
     function TextXml(const AText: UnicodeString; var APrevSpace: Boolean;
       ATrailing, ASkipFirstObject: Boolean; const AState: TFormattingState): UnicodeString;
-    procedure ExportParagraph(P: TParagraph; var AState: TFormattingState);
-    function StylesXml: UnicodeString;
-    function ParagraphStyleXml(const AStyle: IParagraphStyle): UnicodeString;
-    function ContentXml: UnicodeString;
-    function MetaXml: UnicodeString;
-    function ManifestXml: UnicodeString;
+
   public
     constructor Create(ADoc: TDocument);
-    destructor Destroy; override;
     procedure Build(Parts: TPackageParts);
+    destructor Destroy; override;
   end;
-
-constructor TOdfExporter.Create(ADoc: TDocument);
-begin
-  inherited Create;
-  FDoc := ADoc;
-  FDef := ADoc.Defaults;
-  FParaSigs := TStringList.Create;
-  FParaSigs.CaseSensitive := True;
-  FTextSigs := TStringList.Create;
-  FTextSigs.CaseSensitive := True;
-  FFrameSigs := TStringList.Create;
-  FFrameSigs.CaseSensitive := True;
-  FSectSigs := TStringList.Create;
-  FSectSigs.CaseSensitive := True;
-  FCellSigs := TStringList.Create;
-  FCellSigs.CaseSensitive := True;
-  FHCellSigs := TStringList.Create;
-  FHCellSigs.CaseSensitive := True;
-  FCurCols := NoColumns;
-  FHParaSigs := TStringList.Create;
-  FHParaSigs.CaseSensitive := True;
-  FHTextSigs := TStringList.Create;
-  FHTextSigs.CaseSensitive := True;
-  FBody := TUnicodeStringBuilder.Create;
-end;
-
-destructor TOdfExporter.Destroy;
-begin
-  FBody.Free;
-  FHParaSigs.Free;
-  FHTextSigs.Free;
-  FFrameSigs.Free;
-  FSectSigs.Free;
-  FCellSigs.Free;
-  FHCellSigs.Free;
-  FTextSigs.Free;
-  FParaSigs.Free;
-  inherited Destroy;
-end;
-
-function TOdfExporter.SplitTag(const ATag: UnicodeString; out ACountry: UnicodeString): UnicodeString;
-var
-  P: Integer;
-begin
-  P := Pos('-', ATag);
-  if P = 0 then
-    P := Pos('_', ATag);
-  if P > 0 then
-  begin
-    Result := Copy(ATag, 1, P - 1);
-    ACountry := Copy(ATag, P + 1, MaxInt);
-    P := Pos('-', ACountry);
-    if P > 0 then
-      ACountry := Copy(ACountry, 1, P - 1);
-  end
-  else
-  begin
-    Result := ATag;
-    ACountry := '';
-  end;
-  if Result = '' then
-    Result := 'zxx';
-end;
-
-function TOdfExporter.LangAttrs(const ATag: UnicodeString): UnicodeString;
-var
-  L, C: UnicodeString;
-  Suffix: array[0..2] of UnicodeString;
-  Prefix: array[0..2] of UnicodeString;
-  I: Integer;
-begin
-  L := SplitTag(ATag, C);
-  Prefix[0] := 'fo:'; Suffix[0] := '';
-  Prefix[1] := 'style:'; Suffix[1] := '-asian';
-  Prefix[2] := 'style:'; Suffix[2] := '-complex';
-  Result := '';
-  for I := 0 to 2 do
-  begin
-    Result := Result + ' ' + Prefix[I] + 'language' + Suffix[I] + '="' + XmlEsc(L) + '"';
-    if C <> '' then
-      Result := Result + ' ' + Prefix[I] + 'country' + Suffix[I] + '="' + XmlEsc(C) + '"';
-  end;
-end;
-
-function TOdfExporter.TextPropsXml(const AFamily: UnicodeString; ASize: Double; ASuper, ABold,
-  AItalic, AUnderline: Boolean; const ATag: UnicodeString): UnicodeString;
-const
-  Prefix: array[0..2] of UnicodeString = ('fo:', 'style:', 'style:');
-  Suffix: array[0..2] of UnicodeString = ('', '-asian', '-complex');
-var
-  I: Integer;
-  W, St: UnicodeString;
-begin
-  if ABold then W := 'bold' else W := 'normal';
-  if AItalic then St := 'italic' else St := 'normal';
-  Result := '<style:text-properties';
-  for I := 0 to 2 do
-  begin
-    Result := Result + ' ' + Prefix[I] + 'font-family' + Suffix[I] + '="' + XmlEsc(AFamily) + '"';
-    Result := Result + ' ' + Prefix[I] + 'font-size' + Suffix[I] + '="' + Pt(ASize) + '"';
-    Result := Result + ' ' + Prefix[I] + 'font-weight' + Suffix[I] + '="' + W + '"';
-    Result := Result + ' ' + Prefix[I] + 'font-style' + Suffix[I] + '="' + St + '"';
-  end;
-  if AUnderline then
-    Result := Result + ' style:text-underline-style="solid" style:text-underline-width="auto"' +
-      ' style:text-underline-color="font-color"'
-  else
-    Result := Result + ' style:text-underline-style="none"';
-  { Raised, at 58% of the size (LibreOffice's own superscript). }
-  if ASuper then
-    Result := Result + ' style:text-position="super 58%"';
-  Result := Result + LangAttrs(ATag) + '/>';
-end;
-
-function TOdfExporter.MasterIndex(const ASetup: TPageSetup; ASection: Integer): Integer;
-var
-  I: Integer;
-begin
-  for I := 0 to High(FMasters) do
-    if PageSetupEquals(FMasters[I].Setup, ASetup) and (FMasters[I].Section = ASection) then
-      Exit(I);
-  SetLength(FMasters, Length(FMasters) + 1);
-  FMasters[High(FMasters)].Setup := ASetup;
-  FMasters[High(FMasters)].Section := ASection;
-  Result := High(FMasters);
-end;
 
 { A horizontal line as a bottom border on the paragraph: solid, double
   (with the widths of a double, thick-thin or thin-thick line), dashed or
@@ -400,302 +275,343 @@ begin
     Result := Result + ' fo:padding-bottom="2pt"';
 end;
 
-function TOdfExporter.ParaStyle(const AFmt: TFormattingState; ARTL, ABreak: Boolean;
-  AMaster: Integer; AColBreak: Boolean): UnicodeString;
-var
-  Sig, Align, Kind, Props, Stops: UnicodeString;
-  I, K: Integer;
-  Rel, Step, Last, TextW: Double;
-  Idx: Integer;
-  Tabs: TTabSet;
-
-  { Stops are measured from the start edge of the text area in the model, and
-    from the start indent (the right one in a right-to-left paragraph) in
-    OpenDocument. }
-  procedure AddStop(APos: Double; AKind: TTabKind; ALeader: Boolean);
-  begin
-    if ARTL then
-      Rel := APos - AFmt.RightIndent
-    else
-      Rel := APos - AFmt.LeftIndent;
-    if Rel <= 0.01 then
-      Exit;
-    case AKind of
-      tkCenter: Kind := 'center';
-      tkRight: Kind := 'right';
-      tkDecimal: Kind := 'char';
-    else
-      Kind := 'left';
-    end;
-    Stops := Stops + '<style:tab-stop style:position="' + Pt(Rel) + '" style:type="' + Kind + '"';
-    if AKind = tkDecimal then
-      Stops := Stops + ' style:char="."';
-    if ALeader then
-      Stops := Stops + ' style:leader-style="dotted" style:leader-text="."';
-    Stops := Stops + '/>';
-  end;
-
+constructor TOdfExporter.Create(ADoc: TDocument);
 begin
-  case AFmt.Alignment of
-    paLeft: Align := 'left';
-    paCenter: Align := 'center';
-    paRight: Align := 'right';
-    paJustify: Align := 'justify';
-  else
-    Align := 'start';
-  end;
-  { In a right-to-left paragraph LibreOffice takes fo:margin-left as the
-    start margin, on the right, and fo:margin-right as the end one. }
-  if ARTL then
-    Props := '<style:paragraph-properties' +
-      ' fo:margin-left="' + Pt(AFmt.RightIndent) + '"' +
-      ' fo:margin-right="' + Pt(AFmt.LeftIndent) + '"'
-  else
-    Props := '<style:paragraph-properties' +
-      ' fo:margin-left="' + Pt(AFmt.LeftIndent) + '"' +
-      ' fo:margin-right="' + Pt(AFmt.RightIndent) + '"';
-  Props := Props +
-    ' fo:text-indent="' + Pt(AFmt.FirstLineIndent) + '"' +
-    ' fo:margin-top="' + Pt(AFmt.SpaceBefore) + '"' +
-    ' fo:margin-bottom="' + Pt(AFmt.SpaceAfter) + '"' +
-    ' fo:line-height="' + FormatNumber(Round(AFmt.LineSpacing * 10000) / 100) + '%"' +
-    ' fo:text-align="' + Align + '"';
-  if ARTL then
-    Props := Props + ' style:writing-mode="rl-tb"'
-  else
-    Props := Props + ' style:writing-mode="lr-tb"';
-  if ABreak then
-    Props := Props + ' fo:break-before="page"'
-  else if AColBreak then
-    Props := Props + ' fo:break-before="column"';
-  if (AMaster >= 0) and (FRestartAt > 0) then
-    Props := Props + ' style:page-number="' + UnicodeString(IntToStr(FRestartAt)) + '"';
-  if FKeepTogether then
-    Props := Props + ' fo:keep-together="always"';
-  if FKeepNext then
-    Props := Props + ' fo:keep-with-next="always"';
-  if FHasRule then
-    Props := Props + RuleBorderProps(FRuleOpt);
-  Stops := '';
-  Tabs := AFmt.TabStops;
-  Last := 0;
-  for I := 0 to High(Tabs.Stops) do
+  inherited Create;
+  FDoc := ADoc;
+  FDef := ADoc.Defaults;
+  FParaSigs := TStringList.Create;
+  FParaSigs.CaseSensitive := True;
+  FTextSigs := TStringList.Create;
+  FTextSigs.CaseSensitive := True;
+  FFrameSigs := TStringList.Create;
+  FFrameSigs.CaseSensitive := True;
+  FSectSigs := TStringList.Create;
+  FSectSigs.CaseSensitive := True;
+  FCellSigs := TStringList.Create;
+  FCellSigs.CaseSensitive := True;
+  FHCellSigs := TStringList.Create;
+  FHCellSigs.CaseSensitive := True;
+  FCurCols := NoColumns;
+  FHParaSigs := TStringList.Create;
+  FHParaSigs.CaseSensitive := True;
+  FHTextSigs := TStringList.Create;
+  FHTextSigs.CaseSensitive := True;
+  FBody := TUnicodeStringBuilder.Create;
+end;
+
+procedure TOdfExporter.Build(Parts: TPackageParts);
+var
+  State: TFormattingState;
+  I: Integer;
+  M: TMemoryStream;
+begin
+  FSections := DesignSections(FDoc);
+  FEvenOdd := NeedsEvenPages(FSections);
+  FNumFormat := '1';
+  State := DefaultFormattingState(FDef);
+  FHaveSetup := False;
+  FPendingBreak := False;
+  for I := 0 to FDoc.ParagraphCount - 1 do
   begin
-    AddStop(Tabs.Stops[I].Pos, Tabs.Stops[I].Kind, Tabs.Stops[I].Leader);
-    Last := Tabs.Stops[I].Pos;
+    FParaIndex := I;
+    ExportParagraph(FDoc.Paragraphs[I], State);
   end;
-  if Tabs.RepeatEvery > 0.5 then
+  CloseLists(True);
+  CloseTable;
+  FBody.Append(FTblClose);
+  FTblClose := '';
+  SwitchColumns(NoColumns);
+  { The first master page is the one the first paragraph uses; a document
+    always has at least one. }
+  if Length(FMasters) = 0 then
+    MasterIndex(State.PageSetup);
+  MakeMasterContents;
+  PutPart(Parts, 'mimetype', UnicodeString(OdtMimeType));
+  PutPart(Parts, 'content.xml', ContentXml);
+  PutPart(Parts, 'styles.xml', StylesXml);
+  PutPart(Parts, 'meta.xml', MetaXml);
+  for I := 0 to High(FPics) do
   begin
-    Step := Tabs.RepeatEvery;
-    TextW := AFmt.PageSetup.Width - AFmt.PageSetup.MarginLeft - AFmt.PageSetup.MarginRight;
-    K := 1;
-    while (Last + K * Step <= TextW) and (K <= 400) do
-    begin
-      AddStop(Last + K * Step, tkLeft, False);
-      Inc(K);
+    M := TMemoryStream.Create;
+    try
+      if Length(FPics[I].Data) > 0 then
+        M.WriteBuffer(FPics[I].Data[0], Length(FPics[I].Data));
+      M.Position := 0;
+      Parts.SetPart(string(PicturePath(I)), M);
+    finally
+      M.Free;
     end;
   end;
-  if Stops <> '' then
-    Props := Props + '><style:tab-stops>' + Stops + '</style:tab-stops></style:paragraph-properties>'
-  else
-    Props := Props + '/>';
-  Sig := Props;
+  PutPart(Parts, 'META-INF/manifest.xml', ManifestXml);
+end;
+
+{ ---- tables ---- }
+
+function TOdfExporter.CellStyle(ASides: TCellSides): UnicodeString;
+const
+  SideName: array[TCellSide] of UnicodeString = ('left', 'top', 'right', 'bottom');
+var
+  Sig: UnicodeString;
+  C: TCellSide;
+  Idx: Integer;
+begin
+  Sig := '<style:table-cell-properties fo:padding-left="6pt" fo:padding-right="6pt" ' +
+    'fo:padding-top="3pt" fo:padding-bottom="3pt"';
+  for C := Low(TCellSide) to High(TCellSide) do
+    if C in ASides then
+      Sig := Sig + ' fo:border-' + SideName[C] + '="0.5pt solid #000000"'
+    else
+      Sig := Sig + ' fo:border-' + SideName[C] + '="none"';
+  Sig := Sig + '/>';
   if FInHeader then
   begin
-    Idx := FHParaSigs.IndexOf(UTF8Encode(Sig));
+    { A header's or footer's styles go to styles.xml, named apart. }
+    Idx := FHCellSigs.IndexOf(UTF8Encode(Sig));
     if Idx < 0 then
-      Idx := FHParaSigs.Add(UTF8Encode(Sig));
-    Exit('HP' + UnicodeString(IntToStr(Idx + 1)));
+      Idx := FHCellSigs.Add(UTF8Encode(Sig));
+    Exit('HCell' + UnicodeString(IntToStr(Idx + 1)));
   end;
-  if FParaStyle <> nil then
-    Sig := Sig + '|parent=' + OdfStyleName(FParaStyle);
-  if AMaster >= 0 then
-    Sig := Sig + '|master=' + UnicodeString(IntToStr(AMaster));
-  Idx := FParaSigs.IndexOf(UTF8Encode(Sig));
+  Idx := FCellSigs.IndexOf(UTF8Encode(Sig));
   if Idx < 0 then
-    Idx := FParaSigs.Add(UTF8Encode(Sig));
-  Result := 'P' + UnicodeString(IntToStr(Idx + 1));
+    Idx := FCellSigs.Add(UTF8Encode(Sig));
+  Result := 'Cell' + UnicodeString(IntToStr(Idx + 1));
 end;
 
-function TOdfExporter.PicturePath(AIndex: Integer): UnicodeString;
-begin
-  Result := 'Pictures/' + UnicodeString(IntToStr(AIndex + 1) + ImageExtension(FPics[AIndex].Format));
-end;
-
-{ Index of a picture in Pictures/, added on first use; pictures with the
-  same bytes share one file. }
-function TOdfExporter.PictureIndex(const AImage: IWpImage): Integer;
+procedure TOdfExporter.CloseCell;
 var
   K: Integer;
 begin
-  for K := 0 to High(FPics) do
-    if SameImage(FPics[K], AImage) then
-      Exit(K);
-  SetLength(FPics, Length(FPics) + 1);
-  FPics[High(FPics)] := AImage;
-  Result := High(FPics);
-end;
-
-{ A frame for the picture the state holds, sized as the layout sizes it. }
-function TOdfExporter.FrameXml(const AState: TFormattingState): UnicodeString;
-const
-  HName: array[TImageHPos] of UnicodeString = ('left', 'center', 'right');
-  VName: array[TImageVPos] of UnicodeString = ('top', 'middle', 'bottom');
-var
-  Wd, Ht: Double;
-  Props, Anchor: UnicodeString;
-  Idx: Integer;
-begin
-  Result := '';
-  if FInHeader or FInNote then
-    Exit;
-  if not PictureFrameSize(AState, FParaFmt, Wd, Ht) then
-    Exit;
-  if AState.ImagePlace.Anchor = iaPage then
+  if FCellOpen then
   begin
-    Props := 'style:wrap="run-through" style:run-through="background" ' +
-      'style:horizontal-pos="' + HName[AState.ImagePlace.HPos] +
-      '" style:horizontal-rel="page-content" style:vertical-pos="' +
-      VName[AState.ImagePlace.VPos] + '" style:vertical-rel="page-content"';
-    Anchor := 'paragraph';
-  end
-  else if AState.ImagePlace.Anchor = iaFloat then
-  begin
-    { At the paragraph's top against a margin, the text wrapping on the
-      other side, FloatGapPt from it. }
-    if AState.ImagePlace.HPos = ihRight then
-      Props := 'style:wrap="left" style:horizontal-pos="right" fo:margin-left="' +
-        Pt(FloatGapPt) + '" fo:margin-right="0pt"'
-    else
-      Props := 'style:wrap="right" style:horizontal-pos="left" fo:margin-left="0pt" ' +
-        'fo:margin-right="' + Pt(FloatGapPt) + '"';
-    Props := Props + ' style:number-wrapped-paragraphs="no-limit" style:wrap-contour="false" ' +
-      'style:horizontal-rel="paragraph" style:vertical-pos="top" style:vertical-rel="paragraph" ' +
-      'fo:margin-top="0pt" fo:margin-bottom="' + Pt(FloatGapPt) + '"';
-    Anchor := 'paragraph';
-  end
-  else
-  begin
-    Props := 'style:vertical-pos="top" style:vertical-rel="baseline"';
-    Anchor := 'as-char';
+    FTblTags := FTblTags + '</table:table-cell>';
+    { The columns a joined cell takes are covered cells. }
+    for K := 2 to FCellSpan do
+      FTblTags := FTblTags + '<table:covered-table-cell/>';
   end;
-  if AState.ImagePlace.Anchor <> iaFloat then
-    Props := Props + ' fo:margin-left="0pt" fo:margin-right="0pt" fo:margin-top="0pt" ' +
-      'fo:margin-bottom="0pt"';
-  Props := '<style:graphic-properties ' + Props + ' fo:padding="0pt" fo:border="none"/>';
-  Idx := FFrameSigs.IndexOf(UTF8Encode(Props));
-  if Idx < 0 then
-    Idx := FFrameSigs.Add(UTF8Encode(Props));
-  Inc(FFrameCount);
-  Result := '<draw:frame draw:style-name="Fr' + UnicodeString(IntToStr(Idx + 1)) +
-    '" draw:name="Picture' + UnicodeString(IntToStr(FFrameCount)) +
-    '" text:anchor-type="' + Anchor + '" svg:width="' + Pt(Wd) + '" svg:height="' + Pt(Ht) +
-    '" draw:z-index="0"><draw:image xlink:href="' + PicturePath(PictureIndex(AState.Image)) +
-    '" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/></draw:frame>';
+  FCellOpen := False;
+  FCellSpan := 1;
 end;
 
-function TOdfExporter.TextStyle(const AState: TFormattingState): UnicodeString;
+{ Closes every open list: AEnd when the list ends (the next one starts
+  again), otherwise the next goes on with its numbers. }
+procedure TOdfExporter.CloseLists(AEnd: Boolean);
 var
-  Sz: Double;
-  Xml: UnicodeString;
-  Idx: Integer;
+  K: Integer;
 begin
-  Sz := EffectiveFontPoints(AState, FDef);
-  if (FStyleSet = []) and (not AState.Bold) and (not AState.Italic) and (not AState.Underline) and
-    (not AState.Superscript) and (AState.FontFamily = FDef.FontFamily) and (Abs(Sz - FDef.BaseFontSize) < 1e-6) and
-    (AState.Language = FDef.Language) then
-    Exit('');
-  Xml := TextPropsXml(AState.FontFamily, Sz, AState.Superscript, AState.Bold, AState.Italic,
-    AState.Underline,
-    AState.Language);
-  if FInHeader then
+  if AEnd then
   begin
-    Idx := FHTextSigs.IndexOf(UTF8Encode(Xml));
-    if Idx < 0 then
-      Idx := FHTextSigs.Add(UTF8Encode(Xml));
-    Exit('HT' + UnicodeString(IntToStr(Idx + 1)));
-  end;
-  Idx := FTextSigs.IndexOf(UTF8Encode(Xml));
-  if Idx < 0 then
-    Idx := FTextSigs.Add(UTF8Encode(Xml));
-  Result := 'T' + UnicodeString(IntToStr(Idx + 1));
+    FLContinue := False;
+    for K := 1 to MaxListLevel do
+      FLUsed[K] := False;
+  end
+  else if FLDepth > 0 then
+    FLContinue := True;
+  CloseListsTo(0);
 end;
 
-{ Text for a run.  Runs of spaces and the first space after a tab, a start or
-  another space are written as <text:s>, because the format collapses them. }
-function TOdfExporter.TextXml(const AText: UnicodeString; var APrevSpace: Boolean;
-  ATrailing, ASkipFirstObject: Boolean; const AState: TFormattingState): UnicodeString;
+{ Closes the lists deeper than ADepth, with what is open in them. }
+procedure TOdfExporter.CloseListsTo(ADepth: Integer);
+begin
+  while FLDepth > ADepth do
+  begin
+    case FLOpen[FLDepth] of
+      1: FBody.Append(UnicodeString('</text:list-item>'));
+      2: FBody.Append(UnicodeString('</text:list-header>'));
+    end;
+    FLOpen[FLDepth] := 0;
+    FBody.Append(UnicodeString('</text:list>'));
+    Dec(FLDepth);
+  end;
+end;
+
+{ Ends the open row, with empty cells for the columns it left out. }
+procedure TOdfExporter.CloseRow;
+begin
+  CloseCell;
+  if not FRowOpen then
+    Exit;
+  while FRowCells < FTblCols do
+  begin
+    FTblTags := FTblTags + '<table:table-cell table:style-name="' + CellStyle(FTblDef.Lines) +
+      '" office:value-type="string"><text:p/></table:table-cell>';
+    Inc(FRowCells);
+  end;
+  FTblTags := FTblTags + '</table:table-row>';
+  FRowOpen := False;
+end;
+
+procedure TOdfExporter.CloseTable;
+begin
+  if not FTblOpen then
+    Exit;
+  CloseRow;
+  FTblTags := FTblTags + '</table:table>';
+  if FTblFramed then
+    FTblTags := FTblTags + '</draw:text-box></draw:frame></text:p>';
+  FTblFramed := False;
+  FTblOpen := False;
+  { Closing goes before a change of columns at the same paragraph. }
+  FTblClose := FTblClose + FTblTags;
+  FTblTags := '';
+end;
+
+{ The paragraphs of a header's or footer's own document, with their styles
+  kept for styles.xml. }
+function TOdfExporter.ContentParasXml(ADoc: TDocument; AInNote: Boolean): UnicodeString;
 var
-  I, N, E: Integer;
+  SavedBody: TUnicodeStringBuilder;
+  SavedBreak, SavedIn, SavedInNote, SavedPage, SavedKeepT, SavedKeepN, SavedRule: Boolean;
+  SavedNote: TFootnoteElement;
+  SavedList: TListCounters;
+  SavedFmt, State: TFormattingState;
+  I: Integer;
+  SavedTblOpen, SavedRowOpen, SavedCellOpen, SavedTblFramed: Boolean;
+  SavedTblCols, SavedRowCells: Integer;
+  SavedTblDef: TTableDef;
+  SavedTblClose, SavedTblTags: UnicodeString;
+  SavedStyle: IParagraphStyle;
+  SavedStyleSet: TFormattingProperties;
+begin
+  { The text being written (a footnote is written while its paragraph is)
+    keeps its table state; the content has its own. }
+  SavedTblOpen := FTblOpen;
+  SavedTblFramed := FTblFramed;
+  SavedRowOpen := FRowOpen;
+  SavedCellOpen := FCellOpen;
+  SavedTblCols := FTblCols;
+  SavedRowCells := FRowCells;
+  SavedTblDef := FTblDef;
+  SavedTblClose := FTblClose;
+  SavedTblTags := FTblTags;
+  FTblOpen := False;
+  FRowOpen := False;
+  FCellOpen := False;
+  FTblClose := '';
+  FTblTags := '';
+  SavedBody := FBody;
+  SavedBreak := FPendingBreak;
+  SavedIn := FInHeader;
+  SavedList := FListNo;
+  SavedFmt := FParaFmt;
+  SavedInNote := FInNote;
+  SavedPage := FFirstIsPage;
+  SavedNote := FPendingNote;
+  SavedKeepT := FKeepTogether;
+  SavedKeepN := FKeepNext;
+  SavedRule := FHasRule;
+  SavedStyle := FParaStyle;
+  SavedStyleSet := FStyleSet;
+  FBody := TUnicodeStringBuilder.Create;
+  FPendingBreak := False;
+  { A note's styles go with the body (content.xml), a header's to styles.xml. }
+  FInHeader := not AInNote;
+  FInNote := AInNote;
+  FFirstIsPage := False;
+  FPendingNote := nil;
+  ResetListCounters(FListNo);
+  try
+    State := DefaultFormattingState(ADoc.Defaults);
+    for I := 0 to ADoc.ParagraphCount - 1 do
+      ExportParagraph(ADoc.Paragraphs[I], State);
+    CloseTable;
+    FBody.Append(FTblClose);
+    Result := FBody.ToString;
+  finally
+    FTblOpen := SavedTblOpen;
+    FTblFramed := SavedTblFramed;
+    FRowOpen := SavedRowOpen;
+    FCellOpen := SavedCellOpen;
+    FTblCols := SavedTblCols;
+    FRowCells := SavedRowCells;
+    FTblDef := SavedTblDef;
+    FTblClose := SavedTblClose;
+    FTblTags := SavedTblTags;
+    FBody.Free;
+    FBody := SavedBody;
+    FPendingBreak := SavedBreak;
+    FInHeader := SavedIn;
+    FInNote := SavedInNote;
+    FFirstIsPage := SavedPage;
+    FPendingNote := SavedNote;
+    FKeepTogether := SavedKeepT;
+    FKeepNext := SavedKeepN;
+    FHasRule := SavedRule;
+    FParaStyle := SavedStyle;
+    FStyleSet := SavedStyleSet;
+    FListNo := SavedList;
+    FParaFmt := SavedFmt;
+  end;
+end;
+
+function TOdfExporter.ContentXml: UnicodeString;
+var
   SB: TUnicodeStringBuilder;
-  Lone: Boolean;
+  I, P, M: Integer;
+  Sig, Body, Parent: UnicodeString;
+  MasterName: UnicodeString;
 begin
   SB := TUnicodeStringBuilder.Create;
   try
-    I := 1;
-    while I <= Length(AText) do
+    SB.Append(UnicodeString('<?xml version="1.0" encoding="UTF-8"?>' + LineEnding));
+    SB.Append(UnicodeString('<office:document-content' + NsDecl + ' office:version="1.3">'));
+    SB.Append(UnicodeString('<office:automatic-styles>'));
+    for I := 0 to FTextSigs.Count - 1 do
+      SB.Append(UnicodeString('<style:style style:name="T')).Append(UnicodeString(IntToStr(I + 1))).
+        Append(UnicodeString('" style:family="text">')).Append(UTF8Decode(FTextSigs[I])).
+        Append(UnicodeString('</style:style>'));
+    for I := 0 to FSectSigs.Count - 1 do
+      SB.Append(UnicodeString('<style:style style:name="Sect')).Append(UnicodeString(IntToStr(I + 1))).
+        Append(UnicodeString('" style:family="section">')).Append(UTF8Decode(FSectSigs[I])).
+        Append(UnicodeString('</style:style>'));
+    SB.Append(FTblStyleXml);
+    if FTblFrameUsed then
+      SB.Append(UnicodeString('<style:style style:name="TblFrame" style:family="graphic" ' +
+        'style:parent-style-name="Frame"><style:graphic-properties style:wrap="none" ' +
+        'style:vertical-pos="top" style:vertical-rel="baseline" fo:margin-left="0pt" ' +
+        'fo:margin-right="0pt" fo:margin-top="0pt" fo:margin-bottom="0pt" fo:padding="0pt" ' +
+        'fo:border="none" draw:fill="none"/></style:style>'));
+    for I := 0 to FCellSigs.Count - 1 do
+      SB.Append(UnicodeString('<style:style style:name="Cell')).Append(UnicodeString(IntToStr(I + 1))).
+        Append(UnicodeString('" style:family="table-cell">')).Append(UTF8Decode(FCellSigs[I])).
+        Append(UnicodeString('</style:style>'));
+    for I := 0 to FFrameSigs.Count - 1 do
+      SB.Append(UnicodeString('<style:style style:name="Fr')).Append(UnicodeString(IntToStr(I + 1))).
+        Append(UnicodeString('" style:family="graphic">')).Append(UTF8Decode(FFrameSigs[I])).
+        Append(UnicodeString('</style:style>'));
+    for I := 0 to FParaSigs.Count - 1 do
     begin
-      case AText[I] of
-        #$FFFC:
-          begin
-            { The picture in force, unless this character belongs to a
-              footnote or page number code just before it (not exported). }
-            if not (ASkipFirstObject and (I = 1)) then
-            begin
-              SB.Append(FrameXml(AState));
-              APrevSpace := False;
-            end
-            else if FPendingNote <> nil then
-            begin
-              SB.Append(NoteXml(FPendingNote));
-              APrevSpace := False;
-            end
-            else if FFirstIsPage then
-            begin
-              SB.Append(UnicodeString('<text:page-number text:select-page="current" style:num-format="')).
-                Append(FNumFormat).Append(UnicodeString('">1</text:page-number>'));
-              APrevSpace := False;
-            end;
-            Inc(I);
-          end;
-        #9:
-          begin
-            SB.Append(UnicodeString('<text:tab/>'));
-            APrevSpace := False;
-            Inc(I);
-          end;
-        ' ':
-          begin
-            E := I;
-            while (E < Length(AText)) and (AText[E + 1] = ' ') do
-              Inc(E);
-            N := E - I + 1;
-            Lone := (not APrevSpace) and not (ATrailing and (E = Length(AText)));
-            if Lone then
-            begin
-              SB.Append(UnicodeString(' '));
-              Dec(N);
-            end;
-            if N > 0 then
-            begin
-              SB.Append(UnicodeString('<text:s'));
-              if N > 1 then
-                SB.Append(UnicodeString(' text:c="')).Append(UnicodeString(IntToStr(N))).
-                  Append(UnicodeString('"'));
-              SB.Append(UnicodeString('/>'));
-            end;
-            APrevSpace := True;
-            I := E + 1;
-          end;
-        '&': begin SB.Append(UnicodeString('&amp;')); APrevSpace := False; Inc(I); end;
-        '<': begin SB.Append(UnicodeString('&lt;')); APrevSpace := False; Inc(I); end;
-        '>': begin SB.Append(UnicodeString('&gt;')); APrevSpace := False; Inc(I); end;
-      else
-        SB.Append(AText[I]);
-        APrevSpace := False;
-        Inc(I);
+      Sig := UTF8Decode(FParaSigs[I]);
+      MasterName := '';
+      P := Pos('|master=', Sig);
+      if P > 0 then
+      begin
+        M := StrToInt(string(Copy(Sig, P + 8, MaxInt)));
+        Sig := Copy(Sig, 1, P - 1);
+        if M = 0 then
+          MasterName := 'Standard'
+        else
+          MasterName := 'Section' + UnicodeString(IntToStr(M + 1));
       end;
+      Parent := 'Standard';
+      P := Pos('|parent=', Sig);
+      if P > 0 then
+      begin
+        Parent := Copy(Sig, P + 8, MaxInt);
+        Sig := Copy(Sig, 1, P - 1);
+      end;
+      SB.Append(UnicodeString('<style:style style:name="P')).Append(UnicodeString(IntToStr(I + 1))).
+        Append(UnicodeString('" style:family="paragraph" style:parent-style-name="')).
+        Append(Parent).Append(UnicodeString('"'));
+      if MasterName <> '' then
+        SB.Append(UnicodeString(' style:master-page-name="')).Append(MasterName).Append(UnicodeString('"'));
+      SB.Append(UnicodeString('>')).Append(Sig).Append(UnicodeString('</style:style>'));
     end;
+    SB.Append(ListStylesXml);
+    Body := FBody.ToString;
+    SB.Append(UnicodeString('</office:automatic-styles><office:body><office:text>'));
+    SB.Append(Body);
+    SB.Append(UnicodeString('</office:text></office:body></office:document-content>'));
     Result := SB.ToString;
   finally
     SB.Free;
@@ -946,36 +862,240 @@ begin
   EndParagraph(AState);
 end;
 
-{ ---- tables ---- }
-
-function TOdfExporter.CellStyle(ASides: TCellSides): UnicodeString;
+{ A frame for the picture the state holds, sized as the layout sizes it. }
+function TOdfExporter.FrameXml(const AState: TFormattingState): UnicodeString;
 const
-  SideName: array[TCellSide] of UnicodeString = ('left', 'top', 'right', 'bottom');
+  HName: array[TImageHPos] of UnicodeString = ('left', 'center', 'right');
+  VName: array[TImageVPos] of UnicodeString = ('top', 'middle', 'bottom');
 var
-  Sig: UnicodeString;
-  C: TCellSide;
+  Wd, Ht: Double;
+  Props, Anchor: UnicodeString;
   Idx: Integer;
 begin
-  Sig := '<style:table-cell-properties fo:padding-left="6pt" fo:padding-right="6pt" ' +
-    'fo:padding-top="3pt" fo:padding-bottom="3pt"';
-  for C := Low(TCellSide) to High(TCellSide) do
-    if C in ASides then
-      Sig := Sig + ' fo:border-' + SideName[C] + '="0.5pt solid #000000"'
-    else
-      Sig := Sig + ' fo:border-' + SideName[C] + '="none"';
-  Sig := Sig + '/>';
-  if FInHeader then
+  Result := '';
+  if FInHeader or FInNote then
+    Exit;
+  if not PictureFrameSize(AState, FParaFmt, Wd, Ht) then
+    Exit;
+  if AState.ImagePlace.Anchor = iaPage then
   begin
-    { A header's or footer's styles go to styles.xml, named apart. }
-    Idx := FHCellSigs.IndexOf(UTF8Encode(Sig));
-    if Idx < 0 then
-      Idx := FHCellSigs.Add(UTF8Encode(Sig));
-    Exit('HCell' + UnicodeString(IntToStr(Idx + 1)));
+    Props := 'style:wrap="run-through" style:run-through="background" ' +
+      'style:horizontal-pos="' + HName[AState.ImagePlace.HPos] +
+      '" style:horizontal-rel="page-content" style:vertical-pos="' +
+      VName[AState.ImagePlace.VPos] + '" style:vertical-rel="page-content"';
+    Anchor := 'paragraph';
+  end
+  else if AState.ImagePlace.Anchor = iaFloat then
+  begin
+    { At the paragraph's top against a margin, the text wrapping on the
+      other side, FloatGapPt from it. }
+    if AState.ImagePlace.HPos = ihRight then
+      Props := 'style:wrap="left" style:horizontal-pos="right" fo:margin-left="' +
+        Pt(FloatGapPt) + '" fo:margin-right="0pt"'
+    else
+      Props := 'style:wrap="right" style:horizontal-pos="left" fo:margin-left="0pt" ' +
+        'fo:margin-right="' + Pt(FloatGapPt) + '"';
+    Props := Props + ' style:number-wrapped-paragraphs="no-limit" style:wrap-contour="false" ' +
+      'style:horizontal-rel="paragraph" style:vertical-pos="top" style:vertical-rel="paragraph" ' +
+      'fo:margin-top="0pt" fo:margin-bottom="' + Pt(FloatGapPt) + '"';
+    Anchor := 'paragraph';
+  end
+  else
+  begin
+    Props := 'style:vertical-pos="top" style:vertical-rel="baseline"';
+    Anchor := 'as-char';
   end;
-  Idx := FCellSigs.IndexOf(UTF8Encode(Sig));
+  if AState.ImagePlace.Anchor <> iaFloat then
+    Props := Props + ' fo:margin-left="0pt" fo:margin-right="0pt" fo:margin-top="0pt" ' +
+      'fo:margin-bottom="0pt"';
+  Props := '<style:graphic-properties ' + Props + ' fo:padding="0pt" fo:border="none"/>';
+  Idx := FFrameSigs.IndexOf(UTF8Encode(Props));
   if Idx < 0 then
-    Idx := FCellSigs.Add(UTF8Encode(Sig));
-  Result := 'Cell' + UnicodeString(IntToStr(Idx + 1));
+    Idx := FFrameSigs.Add(UTF8Encode(Props));
+  Inc(FFrameCount);
+  Result := '<draw:frame draw:style-name="Fr' + UnicodeString(IntToStr(Idx + 1)) +
+    '" draw:name="Picture' + UnicodeString(IntToStr(FFrameCount)) +
+    '" text:anchor-type="' + Anchor + '" svg:width="' + Pt(Wd) + '" svg:height="' + Pt(Ht) +
+    '" draw:z-index="0"><draw:image xlink:href="' + PicturePath(PictureIndex(AState.Image)) +
+    '" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/></draw:frame>';
+end;
+
+function TOdfExporter.LangAttrs(const ATag: UnicodeString): UnicodeString;
+var
+  L, C: UnicodeString;
+  Suffix: array[0..2] of UnicodeString;
+  Prefix: array[0..2] of UnicodeString;
+  I: Integer;
+begin
+  L := SplitTag(ATag, C);
+  Prefix[0] := 'fo:'; Suffix[0] := '';
+  Prefix[1] := 'style:'; Suffix[1] := '-asian';
+  Prefix[2] := 'style:'; Suffix[2] := '-complex';
+  Result := '';
+  for I := 0 to 2 do
+  begin
+    Result := Result + ' ' + Prefix[I] + 'language' + Suffix[I] + '="' + XmlEsc(L) + '"';
+    if C <> '' then
+      Result := Result + ' ' + Prefix[I] + 'country' + Suffix[I] + '="' + XmlEsc(C) + '"';
+  end;
+end;
+
+{ The list styles used: OpenWP's formats for every level, the marker
+  hanging before the text at OpenWP's indents (a paragraph's own indent,
+  written on it, wins in the readers). }
+function TOdfExporter.ListStylesXml: UnicodeString;
+const
+  FmtName: array[TListNumKind] of UnicodeString = ('1', 'a', 'A', 'i', 'I');
+var
+  A, I: Integer;
+  Scheme: TNumberScheme;
+  Kind: TListNumKind;
+  Pre, Suf, Props: UnicodeString;
+  Dummy: TListCounters;
+begin
+  Result := '';
+  ResetListCounters(Dummy);
+  for A := 0 to 3 do
+    if FLStylesUsed[A] then
+    begin
+      Result := Result + '<text:list-style style:name="L' + UnicodeString(IntToStr(A + 1)) + '">';
+      if A = 3 then
+        Scheme := nsParagraph
+      else
+        Scheme := TNumberScheme(A);
+      for I := 1 to MaxListLevel do
+      begin
+        Props := '<style:list-level-properties text:list-level-position-and-space-mode=' +
+          '"label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" ' +
+          'text:list-tab-stop-position="' + Pt(ListTextIndent(I)) + '" fo:text-indent="' +
+          Pt(ListMarkerIndent(I, Scheme) - ListTextIndent(I)) + '" fo:margin-left="' +
+          Pt(ListTextIndent(I)) + '"/></style:list-level-properties>';
+        if A = 3 then
+          Result := Result + '<text:list-level-style-bullet text:level="' + UnicodeString(IntToStr(I)) +
+            '" text:bullet-char="' + XmlEsc(ListMarkerText(lsBullet, nsParagraph, I, Dummy)) + '">' +
+            Props + '</text:list-level-style-bullet>'
+        else
+        begin
+          ListLevelFormat(Scheme, I, Kind, Pre, Suf);
+          Result := Result + '<text:list-level-style-number text:level="' + UnicodeString(IntToStr(I)) +
+            '" style:num-format="' + FmtName[Kind] + '"';
+          if Pre <> '' then
+            Result := Result + ' style:num-prefix="' + XmlEsc(Pre) + '"';
+          if Suf <> '' then
+            Result := Result + ' style:num-suffix="' + XmlEsc(Suf) + '"';
+          if (Scheme = nsLegal) and (I > 1) then
+            Result := Result + ' text:display-levels="' + UnicodeString(IntToStr(I)) + '"';
+          Result := Result + '>' + Props + '</text:list-level-style-number>';
+        end;
+      end;
+      Result := Result + '</text:list-style>';
+    end;
+end;
+
+{ A header's (or footer's) content for a look: the texts and the page
+  number paragraph, nearest the edge; '' when there is nothing. }
+function TOdfExporter.LookXml(const ALook: TPageLook; AFooter: Boolean): UnicodeString;
+const
+  NumStyle: array[TPageNumPosition] of UnicodeString = ('', 'HNumL', 'HNumC', 'HNumR', '',
+    'HNumL', 'HNumC', 'HNumR', '');
+var
+  List: THeaderFooterArray;
+  Body, Num: UnicodeString;
+  I: Integer;
+  HasNum: Boolean;
+begin
+  if AFooter then
+  begin
+    List := ALook.Footers;
+    HasNum := NumberAtBottom(ALook.NumPos);
+  end
+  else
+  begin
+    List := ALook.Headers;
+    HasNum := NumberAtTop(ALook.NumPos);
+  end;
+  Body := '';
+  for I := 0 to High(List) do
+    Body := Body + ContentParasXml(List[I].Content);
+  Num := '';
+  if HasNum then
+    Num := '<text:p text:style-name="' + NumStyle[ALook.NumPos] + '">' +
+      '<text:page-number text:select-page="current" style:num-format="' + FNumFormat +
+      '">1</text:page-number></text:p>';
+  if AFooter then
+    Result := Body + Num
+  else
+    Result := Num + Body;
+end;
+
+function TOdfExporter.ManifestXml: UnicodeString;
+var
+  I: Integer;
+  Pics, Mime: UnicodeString;
+begin
+  Pics := '';
+  for I := 0 to High(FPics) do
+  begin
+    if FPics[I].Format = ifPng then
+      Mime := 'image/png'
+    else
+      Mime := 'image/jpeg';
+    Pics := Pics + '<manifest:file-entry manifest:full-path="' + PicturePath(I) +
+      '" manifest:media-type="' + Mime + '"/>';
+  end;
+  Result := '<?xml version="1.0" encoding="UTF-8"?>' + LineEnding +
+    '<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" ' +
+    'manifest:version="1.3">' +
+    '<manifest:file-entry manifest:full-path="/" manifest:version="1.3" manifest:media-type="' +
+    OdtMimeType + '"/>' +
+    '<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>' +
+    '<manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>' +
+    '<manifest:file-entry manifest:full-path="meta.xml" manifest:media-type="text/xml"/>' +
+    Pics + '</manifest:manifest>';
+end;
+
+function TOdfExporter.MasterIndex(const ASetup: TPageSetup; ASection: Integer): Integer;
+var
+  I: Integer;
+begin
+  for I := 0 to High(FMasters) do
+    if PageSetupEquals(FMasters[I].Setup, ASetup) and (FMasters[I].Section = ASection) then
+      Exit(I);
+  SetLength(FMasters, Length(FMasters) + 1);
+  FMasters[High(FMasters)].Setup := ASetup;
+  FMasters[High(FMasters)].Section := ASection;
+  Result := High(FMasters);
+end;
+
+function TOdfExporter.MetaXml: UnicodeString;
+begin
+  Result := '<?xml version="1.0" encoding="UTF-8"?>' + LineEnding +
+    '<office:document-meta' + NsDecl + ' office:version="1.3"><office:meta>' +
+    '<meta:generator>' + XmlEsc(UnicodeString(AppName + ' ' + AppVersion)) + '</meta:generator>' +
+    '<dc:title>' + XmlEsc(FDoc.Title) + '</dc:title></office:meta></office:document-meta>';
+end;
+
+{ A footnote or endnote in the text: its number and its text. }
+function TOdfExporter.NoteXml(ANote: TFootnoteElement): UnicodeString;
+var
+  N: UnicodeString;
+begin
+  if ANote.Endnote then
+  begin
+    Inc(FEndnoteCount);
+    N := UnicodeString(IntToStr(FEndnoteCount));
+    Result := '<text:note text:id="edn' + N + '" text:note-class="endnote">' +
+      '<text:note-citation>' + FormatPageNumber(FEndnoteCount, psLowerRoman) + '</text:note-citation>';
+  end
+  else
+  begin
+    Inc(FNoteCount);
+    N := UnicodeString(IntToStr(FNoteCount));
+    Result := '<text:note text:id="ftn' + N + '" text:note-class="footnote">' +
+      '<text:note-citation>' + N + '</text:note-citation>';
+  end;
+  Result := Result + '<text:note-body>' + ContentParasXml(ANote.Content, True) +
+    '</text:note-body></text:note>';
 end;
 
 procedure TOdfExporter.OpenTable(const ADef: TTableDef);
@@ -1034,43 +1154,368 @@ begin
   FRowCells := 0;
 end;
 
-procedure TOdfExporter.CloseCell;
+{ A paragraph style as a common style in styles.xml: what its codes set on
+  top of Standard, and a heading's outline level (LibreOffice's navigator
+  and tables of contents go by it).  The built-in styles take LibreOffice's
+  names, so it knows them, and show OpenWP's. }
+function TOdfExporter.ParagraphStyleXml(const AStyle: IParagraphStyle): UnicodeString;
+const
+  Prefix: array[0..2] of UnicodeString = ('fo:', 'style:', 'style:');
+  Suffix: array[0..2] of UnicodeString = ('', '-asian', '-complex');
+var
+  S: TFormattingState;
+  Props: TFormattingProperties;
+  PP, TP, Align: UnicodeString;
+  I, Level: Integer;
+begin
+  S := StyleState(AStyle, FDef, Props);
+  Level := OutlineLevelOf(AStyle);
+  Result := '<style:style style:name="' + XmlEsc(OdfStyleName(AStyle)) + '" style:display-name="' +
+    XmlEsc(AStyle.Name) + '" style:family="paragraph" style:parent-style-name="Standard" ' +
+    'style:next-style-name="Standard" style:class="text"';
+  if Level > 0 then
+    Result := Result + ' style:default-outline-level="' + UnicodeString(IntToStr(Level)) + '"';
+  Result := Result + '>';
+  PP := '';
+  if fpIndents in Props then
+    PP := PP + ' fo:margin-left="' + Pt(S.LeftIndent) + '" fo:margin-right="' +
+      Pt(S.RightIndent) + '" fo:text-indent="' + Pt(S.FirstLineIndent) + '"';
+  if fpSpacing in Props then
+    PP := PP + ' fo:margin-top="' + Pt(S.SpaceBefore) + '" fo:margin-bottom="' +
+      Pt(S.SpaceAfter) + '" fo:line-height="' +
+      FormatNumber(Round(S.LineSpacing * 10000) / 100) + '%"';
+  if fpAlignment in Props then
+  begin
+    case S.Alignment of
+      paLeft: Align := 'left';
+      paCenter: Align := 'center';
+      paRight: Align := 'right';
+      paJustify: Align := 'justify';
+    else
+      Align := 'start';
+    end;
+    PP := PP + ' fo:text-align="' + Align + '"';
+  end;
+  if Level > 0 then
+    PP := PP + ' fo:keep-with-next="always"';
+  if PP <> '' then
+    Result := Result + '<style:paragraph-properties' + PP + '/>';
+  TP := '';
+  for I := 0 to 2 do
+  begin
+    if fpFontFamily in Props then
+      TP := TP + ' ' + Prefix[I] + 'font-family' + Suffix[I] + '="' + XmlEsc(S.FontFamily) + '"';
+    if fpFontSize in Props then
+      TP := TP + ' ' + Prefix[I] + 'font-size' + Suffix[I] + '="' +
+        Pt(EffectiveFontPoints(S, FDef)) + '"';
+    if fpBold in Props then
+      if S.Bold then
+        TP := TP + ' ' + Prefix[I] + 'font-weight' + Suffix[I] + '="bold"'
+      else
+        TP := TP + ' ' + Prefix[I] + 'font-weight' + Suffix[I] + '="normal"';
+    if fpItalic in Props then
+      if S.Italic then
+        TP := TP + ' ' + Prefix[I] + 'font-style' + Suffix[I] + '="italic"'
+      else
+        TP := TP + ' ' + Prefix[I] + 'font-style' + Suffix[I] + '="normal"';
+  end;
+  if fpUnderline in Props then
+    if S.Underline then
+      TP := TP + ' style:text-underline-style="solid" style:text-underline-width="auto"' +
+        ' style:text-underline-color="font-color"'
+    else
+      TP := TP + ' style:text-underline-style="none"';
+  if fpSuperscript in Props then
+    if S.Superscript then
+      TP := TP + ' style:text-position="super 58%"'
+    else
+      TP := TP + ' style:text-position="0% 100%"';
+  if (fpLanguage in Props) and (S.Language <> '') then
+    TP := TP + LangAttrs(S.Language);
+  if TP <> '' then
+    Result := Result + '<style:text-properties' + TP + '/>';
+  Result := Result + '</style:style>';
+end;
+
+function TOdfExporter.ParaStyle(const AFmt: TFormattingState; ARTL, ABreak: Boolean;
+  AMaster: Integer; AColBreak: Boolean): UnicodeString;
+var
+  Sig, Align, Kind, Props, Stops: UnicodeString;
+  I, K: Integer;
+  Rel, Step, Last, TextW: Double;
+  Idx: Integer;
+  Tabs: TTabSet;
+
+  { Stops are measured from the start edge of the text area in the model, and
+    from the start indent (the right one in a right-to-left paragraph) in
+    OpenDocument. }
+  procedure AddStop(APos: Double; AKind: TTabKind; ALeader: Boolean);
+  begin
+    if ARTL then
+      Rel := APos - AFmt.RightIndent
+    else
+      Rel := APos - AFmt.LeftIndent;
+    if Rel <= 0.01 then
+      Exit;
+    case AKind of
+      tkCenter: Kind := 'center';
+      tkRight: Kind := 'right';
+      tkDecimal: Kind := 'char';
+    else
+      Kind := 'left';
+    end;
+    Stops := Stops + '<style:tab-stop style:position="' + Pt(Rel) + '" style:type="' + Kind + '"';
+    if AKind = tkDecimal then
+      Stops := Stops + ' style:char="."';
+    if ALeader then
+      Stops := Stops + ' style:leader-style="dotted" style:leader-text="."';
+    Stops := Stops + '/>';
+  end;
+
+begin
+  case AFmt.Alignment of
+    paLeft: Align := 'left';
+    paCenter: Align := 'center';
+    paRight: Align := 'right';
+    paJustify: Align := 'justify';
+  else
+    Align := 'start';
+  end;
+  { In a right-to-left paragraph LibreOffice takes fo:margin-left as the
+    start margin, on the right, and fo:margin-right as the end one. }
+  if ARTL then
+    Props := '<style:paragraph-properties' +
+      ' fo:margin-left="' + Pt(AFmt.RightIndent) + '"' +
+      ' fo:margin-right="' + Pt(AFmt.LeftIndent) + '"'
+  else
+    Props := '<style:paragraph-properties' +
+      ' fo:margin-left="' + Pt(AFmt.LeftIndent) + '"' +
+      ' fo:margin-right="' + Pt(AFmt.RightIndent) + '"';
+  Props := Props +
+    ' fo:text-indent="' + Pt(AFmt.FirstLineIndent) + '"' +
+    ' fo:margin-top="' + Pt(AFmt.SpaceBefore) + '"' +
+    ' fo:margin-bottom="' + Pt(AFmt.SpaceAfter) + '"' +
+    ' fo:line-height="' + FormatNumber(Round(AFmt.LineSpacing * 10000) / 100) + '%"' +
+    ' fo:text-align="' + Align + '"';
+  if ARTL then
+    Props := Props + ' style:writing-mode="rl-tb"'
+  else
+    Props := Props + ' style:writing-mode="lr-tb"';
+  if ABreak then
+    Props := Props + ' fo:break-before="page"'
+  else if AColBreak then
+    Props := Props + ' fo:break-before="column"';
+  if (AMaster >= 0) and (FRestartAt > 0) then
+    Props := Props + ' style:page-number="' + UnicodeString(IntToStr(FRestartAt)) + '"';
+  if FKeepTogether then
+    Props := Props + ' fo:keep-together="always"';
+  if FKeepNext then
+    Props := Props + ' fo:keep-with-next="always"';
+  if FHasRule then
+    Props := Props + RuleBorderProps(FRuleOpt);
+  Stops := '';
+  Tabs := AFmt.TabStops;
+  Last := 0;
+  for I := 0 to High(Tabs.Stops) do
+  begin
+    AddStop(Tabs.Stops[I].Pos, Tabs.Stops[I].Kind, Tabs.Stops[I].Leader);
+    Last := Tabs.Stops[I].Pos;
+  end;
+  if Tabs.RepeatEvery > 0.5 then
+  begin
+    Step := Tabs.RepeatEvery;
+    TextW := AFmt.PageSetup.Width - AFmt.PageSetup.MarginLeft - AFmt.PageSetup.MarginRight;
+    K := 1;
+    while (Last + K * Step <= TextW) and (K <= 400) do
+    begin
+      AddStop(Last + K * Step, tkLeft, False);
+      Inc(K);
+    end;
+  end;
+  if Stops <> '' then
+    Props := Props + '><style:tab-stops>' + Stops + '</style:tab-stops></style:paragraph-properties>'
+  else
+    Props := Props + '/>';
+  Sig := Props;
+  if FInHeader then
+  begin
+    Idx := FHParaSigs.IndexOf(UTF8Encode(Sig));
+    if Idx < 0 then
+      Idx := FHParaSigs.Add(UTF8Encode(Sig));
+    Exit('HP' + UnicodeString(IntToStr(Idx + 1)));
+  end;
+  if FParaStyle <> nil then
+    Sig := Sig + '|parent=' + OdfStyleName(FParaStyle);
+  if AMaster >= 0 then
+    Sig := Sig + '|master=' + UnicodeString(IntToStr(AMaster));
+  Idx := FParaSigs.IndexOf(UTF8Encode(Sig));
+  if Idx < 0 then
+    Idx := FParaSigs.Add(UTF8Encode(Sig));
+  Result := 'P' + UnicodeString(IntToStr(Idx + 1));
+end;
+
+{ Index of a picture in Pictures/, added on first use; pictures with the
+  same bytes share one file. }
+function TOdfExporter.PictureIndex(const AImage: IWpImage): Integer;
 var
   K: Integer;
 begin
-  if FCellOpen then
-  begin
-    FTblTags := FTblTags + '</table:table-cell>';
-    { The columns a joined cell takes are covered cells. }
-    for K := 2 to FCellSpan do
-      FTblTags := FTblTags + '<table:covered-table-cell/>';
-  end;
-  FCellOpen := False;
-  FCellSpan := 1;
+  for K := 0 to High(FPics) do
+    if SameImage(FPics[K], AImage) then
+      Exit(K);
+  SetLength(FPics, Length(FPics) + 1);
+  FPics[High(FPics)] := AImage;
+  Result := High(FPics);
 end;
 
-{ Ends the open row, with empty cells for the columns it left out. }
-procedure TOdfExporter.CloseRow;
+function TOdfExporter.PicturePath(AIndex: Integer): UnicodeString;
 begin
-  CloseCell;
-  if not FRowOpen then
+  Result := 'Pictures/' + UnicodeString(IntToStr(AIndex + 1) + ImageExtension(FPics[AIndex].Format));
+end;
+
+{ Opens what the paragraph about to be written needs to sit in the lists:
+  an item at ALevel of a list in style AKind (its number, just counted in
+  FListNo, given as a start value where a reader counting on would show
+  another), or for body text a further paragraph of the item open at its
+  level (a list header when the level has none open).  Levels between get
+  list items holding only the nested list.  As LibreOffice counts: a
+  nested list counts its level from the start, and an item holding only a
+  nested list starts its level when that has no count yet. }
+procedure TOdfExporter.PlaceInList(AStyle: TListStyle; AKind, ALevel: Integer);
+var
+  K, Want: Integer;
+  Attrs: UnicodeString;
+
+  procedure OpenList(ADepth, AListKind: Integer);
+  var
+    J: Integer;
+  begin
+    Attrs := ' text:style-name="L' + UnicodeString(IntToStr(AListKind + 1)) + '"';
+    if (ADepth = 1) and FLContinue then
+      Attrs := Attrs + ' text:continue-numbering="true"';
+    if ADepth = 1 then
+    begin
+      if not FLContinue then
+        for J := 1 to MaxListLevel do
+          FLUsed[J] := False;
+      FLContinue := False;
+    end;
+    FBody.Append(UnicodeString('<text:list') + Attrs + UnicodeString('>'));
+    { A nested list counts its level afresh. }
+    if ADepth > 1 then
+      for J := ADepth to MaxListLevel do
+        FLUsed[J] := False;
+    FLDepth := ADepth;
+    FLKind[ADepth] := AListKind;
+    FLOpen[ADepth] := 0;
+    FLStylesUsed[AListKind] := True;
+  end;
+
+  { An item holding only the nested list below: it shows no number, but a
+    level not yet counted starts there (LibreOffice), so that its next item
+    counts on from the start value. }
+  procedure OpenHolder;
+  begin
+    FBody.Append(UnicodeString('<text:list-item>'));
+    FLOpen[FLDepth] := 1;
+    if not FLUsed[FLDepth] then
+    begin
+      FLCnt[FLDepth] := 1;
+      FLUsed[FLDepth] := True;
+    end;
+  end;
+
+  procedure CloseOpenAt(ADepth: Integer);
+  begin
+    case FLOpen[ADepth] of
+      1: FBody.Append(UnicodeString('</text:list-item>'));
+      2: FBody.Append(UnicodeString('</text:list-header>'));
+    end;
+    FLOpen[ADepth] := 0;
+  end;
+
+begin
+  if AStyle = lsBody then
+  begin
+    if FLDepth >= ALevel then
+    begin
+      CloseListsTo(ALevel);
+      Exit;                          { a further paragraph of the open item }
+    end;
+    if FLDepth > 0 then
+      AKind := FLKind[FLDepth]
+    else
+      AKind := 0;
+    while FLDepth < ALevel do
+    begin
+      if (FLDepth > 0) and (FLOpen[FLDepth] = 0) then
+        OpenHolder;
+      OpenList(FLDepth + 1, AKind);
+    end;
+    FBody.Append(UnicodeString('<text:list-header>'));
+    FLOpen[ALevel] := 2;
     Exit;
-  while FRowCells < FTblCols do
-  begin
-    FTblTags := FTblTags + '<table:table-cell table:style-name="' + CellStyle(FTblDef.Lines) +
-      '" office:value-type="string"><text:p/></table:table-cell>';
-    Inc(FRowCells);
   end;
-  FTblTags := FTblTags + '</table:table-row>';
-  FRowOpen := False;
+  { An item: back up to its level, in a list of its style. }
+  if FLDepth >= ALevel then
+  begin
+    CloseListsTo(ALevel);
+    CloseOpenAt(ALevel);
+    if FLKind[ALevel] <> AKind then
+    begin
+      FBody.Append(UnicodeString('</text:list>'));
+      FLDepth := ALevel - 1;
+      if FLDepth = 0 then
+        FLContinue := True;           { another style: the numbers go on }
+    end;
+  end;
+  while FLDepth < ALevel do
+  begin
+    if (FLDepth > 0) and (FLOpen[FLDepth] = 0) then
+      OpenHolder;
+    OpenList(FLDepth + 1, AKind);
+  end;
+  Attrs := '';
+  if AStyle = lsNumber then
+  begin
+    Want := FListNo.N[ALevel];
+    if FLUsed[ALevel] then
+      K := FLCnt[ALevel] + 1
+    else
+      K := 1;
+    if K <> Want then
+      Attrs := ' text:start-value="' + UnicodeString(IntToStr(Want)) + '"';
+    FLCnt[ALevel] := Want;
+    FLUsed[ALevel] := True;
+  end;
+  for K := ALevel + 1 to MaxListLevel do
+    FLUsed[K] := False;
+  FBody.Append(UnicodeString('<text:list-item') + Attrs + UnicodeString('>'));
+  FLOpen[ALevel] := 1;
 end;
 
-procedure TOdfExporter.StartRow;
+function TOdfExporter.SplitTag(const ATag: UnicodeString; out ACountry: UnicodeString): UnicodeString;
+var
+  P: Integer;
 begin
-  CloseRow;
-  FTblTags := FTblTags + '<table:table-row>';
-  FRowOpen := True;
-  FRowCells := 0;
+  P := Pos('-', ATag);
+  if P = 0 then
+    P := Pos('_', ATag);
+  if P > 0 then
+  begin
+    Result := Copy(ATag, 1, P - 1);
+    ACountry := Copy(ATag, P + 1, MaxInt);
+    P := Pos('-', ACountry);
+    if P > 0 then
+      ACountry := Copy(ACountry, 1, P - 1);
+  end
+  else
+  begin
+    Result := ATag;
+    ACountry := '';
+  end;
+  if Result = '' then
+    Result := 'zxx';
 end;
 
 procedure TOdfExporter.StartCell(ASides: TCellSides; ASpan: Integer);
@@ -1088,19 +1533,43 @@ begin
   Inc(FRowCells, ASpan);
 end;
 
-procedure TOdfExporter.CloseTable;
+procedure TOdfExporter.StartRow;
 begin
-  if not FTblOpen then
-    Exit;
   CloseRow;
-  FTblTags := FTblTags + '</table:table>';
-  if FTblFramed then
-    FTblTags := FTblTags + '</draw:text-box></draw:frame></text:p>';
-  FTblFramed := False;
-  FTblOpen := False;
-  { Closing goes before a change of columns at the same paragraph. }
-  FTblClose := FTblClose + FTblTags;
-  FTblTags := '';
+  FTblTags := FTblTags + '<table:table-row>';
+  FRowOpen := True;
+  FRowCells := 0;
+end;
+
+{ Columns are a text:section with a section style; a change of columns
+  closes the open one and opens the next.  OpenOffice balances the columns
+  of a section unless told not to. }
+procedure TOdfExporter.SwitchColumns(const ACols: TColumnDef);
+var
+  Sig: UnicodeString;
+  Idx: Integer;
+begin
+  if ColumnDefEquals(FCurCols, ACols) then
+    Exit;
+  if FCurCols.Count > 1 then
+    FBody.Append(UnicodeString('</text:section>'));
+  FCurCols := ACols;
+  if ACols.Count <= 1 then
+    Exit;
+  if ACols.Balanced then
+    Sig := 'false'
+  else
+    Sig := 'true';
+  Sig := '<style:section-properties text:dont-balance-text-columns="' + Sig +
+    '"><style:columns fo:column-count="' +
+    UnicodeString(IntToStr(ACols.Count)) + '" fo:column-gap="' + Pt(ACols.Gap) +
+    '"/></style:section-properties>';
+  Idx := FSectSigs.IndexOf(UTF8Encode(Sig));
+  if Idx < 0 then
+    Idx := FSectSigs.Add(UTF8Encode(Sig));
+  Inc(FSectCount);
+  FBody.Append(UnicodeString('<text:section text:style-name="Sect' + IntToStr(Idx + 1) +
+    '" text:name="Columns' + IntToStr(FSectCount) + '">'));
 end;
 
 { The table codes of a paragraph, as tags to write before it.  A paragraph
@@ -1145,182 +1614,156 @@ begin
     StartCell(FTblDef.Lines);
 end;
 
-{ Columns are a text:section with a section style; a change of columns
-  closes the open one and opens the next.  OpenOffice balances the columns
-  of a section unless told not to. }
-procedure TOdfExporter.SwitchColumns(const ACols: TColumnDef);
+function TOdfExporter.TextPropsXml(const AFamily: UnicodeString; ASize: Double; ASuper, ABold,
+  AItalic, AUnderline: Boolean; const ATag: UnicodeString): UnicodeString;
+const
+  Prefix: array[0..2] of UnicodeString = ('fo:', 'style:', 'style:');
+  Suffix: array[0..2] of UnicodeString = ('', '-asian', '-complex');
 var
-  Sig: UnicodeString;
+  I: Integer;
+  W, St: UnicodeString;
+begin
+  if ABold then W := 'bold' else W := 'normal';
+  if AItalic then St := 'italic' else St := 'normal';
+  Result := '<style:text-properties';
+  for I := 0 to 2 do
+  begin
+    Result := Result + ' ' + Prefix[I] + 'font-family' + Suffix[I] + '="' + XmlEsc(AFamily) + '"';
+    Result := Result + ' ' + Prefix[I] + 'font-size' + Suffix[I] + '="' + Pt(ASize) + '"';
+    Result := Result + ' ' + Prefix[I] + 'font-weight' + Suffix[I] + '="' + W + '"';
+    Result := Result + ' ' + Prefix[I] + 'font-style' + Suffix[I] + '="' + St + '"';
+  end;
+  if AUnderline then
+    Result := Result + ' style:text-underline-style="solid" style:text-underline-width="auto"' +
+      ' style:text-underline-color="font-color"'
+  else
+    Result := Result + ' style:text-underline-style="none"';
+  { Raised, at 58% of the size (LibreOffice's own superscript). }
+  if ASuper then
+    Result := Result + ' style:text-position="super 58%"';
+  Result := Result + LangAttrs(ATag) + '/>';
+end;
+
+function TOdfExporter.TextStyle(const AState: TFormattingState): UnicodeString;
+var
+  Sz: Double;
+  Xml: UnicodeString;
   Idx: Integer;
 begin
-  if ColumnDefEquals(FCurCols, ACols) then
-    Exit;
-  if FCurCols.Count > 1 then
-    FBody.Append(UnicodeString('</text:section>'));
-  FCurCols := ACols;
-  if ACols.Count <= 1 then
-    Exit;
-  if ACols.Balanced then
-    Sig := 'false'
-  else
-    Sig := 'true';
-  Sig := '<style:section-properties text:dont-balance-text-columns="' + Sig +
-    '"><style:columns fo:column-count="' +
-    UnicodeString(IntToStr(ACols.Count)) + '" fo:column-gap="' + Pt(ACols.Gap) +
-    '"/></style:section-properties>';
-  Idx := FSectSigs.IndexOf(UTF8Encode(Sig));
+  Sz := EffectiveFontPoints(AState, FDef);
+  if (FStyleSet = []) and (not AState.Bold) and (not AState.Italic) and (not AState.Underline) and
+    (not AState.Superscript) and (AState.FontFamily = FDef.FontFamily) and (Abs(Sz - FDef.BaseFontSize) < 1e-6) and
+    (AState.Language = FDef.Language) then
+    Exit('');
+  Xml := TextPropsXml(AState.FontFamily, Sz, AState.Superscript, AState.Bold, AState.Italic,
+    AState.Underline,
+    AState.Language);
+  if FInHeader then
+  begin
+    Idx := FHTextSigs.IndexOf(UTF8Encode(Xml));
+    if Idx < 0 then
+      Idx := FHTextSigs.Add(UTF8Encode(Xml));
+    Exit('HT' + UnicodeString(IntToStr(Idx + 1)));
+  end;
+  Idx := FTextSigs.IndexOf(UTF8Encode(Xml));
   if Idx < 0 then
-    Idx := FSectSigs.Add(UTF8Encode(Sig));
-  Inc(FSectCount);
-  FBody.Append(UnicodeString('<text:section text:style-name="Sect' + IntToStr(Idx + 1) +
-    '" text:name="Columns' + IntToStr(FSectCount) + '">'));
+    Idx := FTextSigs.Add(UTF8Encode(Xml));
+  Result := 'T' + UnicodeString(IntToStr(Idx + 1));
 end;
 
-{ The paragraphs of a header's or footer's own document, with their styles
-  kept for styles.xml. }
-function TOdfExporter.ContentParasXml(ADoc: TDocument; AInNote: Boolean): UnicodeString;
+{ Text for a run.  Runs of spaces and the first space after a tab, a start or
+  another space are written as <text:s>, because the format collapses them. }
+function TOdfExporter.TextXml(const AText: UnicodeString; var APrevSpace: Boolean;
+  ATrailing, ASkipFirstObject: Boolean; const AState: TFormattingState): UnicodeString;
 var
-  SavedBody: TUnicodeStringBuilder;
-  SavedBreak, SavedIn, SavedInNote, SavedPage, SavedKeepT, SavedKeepN, SavedRule: Boolean;
-  SavedNote: TFootnoteElement;
-  SavedList: TListCounters;
-  SavedFmt, State: TFormattingState;
-  I: Integer;
-  SavedTblOpen, SavedRowOpen, SavedCellOpen, SavedTblFramed: Boolean;
-  SavedTblCols, SavedRowCells: Integer;
-  SavedTblDef: TTableDef;
-  SavedTblClose, SavedTblTags: UnicodeString;
-  SavedStyle: IParagraphStyle;
-  SavedStyleSet: TFormattingProperties;
+  I, N, E: Integer;
+  SB: TUnicodeStringBuilder;
+  Lone: Boolean;
 begin
-  { The text being written (a footnote is written while its paragraph is)
-    keeps its table state; the content has its own. }
-  SavedTblOpen := FTblOpen;
-  SavedTblFramed := FTblFramed;
-  SavedRowOpen := FRowOpen;
-  SavedCellOpen := FCellOpen;
-  SavedTblCols := FTblCols;
-  SavedRowCells := FRowCells;
-  SavedTblDef := FTblDef;
-  SavedTblClose := FTblClose;
-  SavedTblTags := FTblTags;
-  FTblOpen := False;
-  FRowOpen := False;
-  FCellOpen := False;
-  FTblClose := '';
-  FTblTags := '';
-  SavedBody := FBody;
-  SavedBreak := FPendingBreak;
-  SavedIn := FInHeader;
-  SavedList := FListNo;
-  SavedFmt := FParaFmt;
-  SavedInNote := FInNote;
-  SavedPage := FFirstIsPage;
-  SavedNote := FPendingNote;
-  SavedKeepT := FKeepTogether;
-  SavedKeepN := FKeepNext;
-  SavedRule := FHasRule;
-  SavedStyle := FParaStyle;
-  SavedStyleSet := FStyleSet;
-  FBody := TUnicodeStringBuilder.Create;
-  FPendingBreak := False;
-  { A note's styles go with the body (content.xml), a header's to styles.xml. }
-  FInHeader := not AInNote;
-  FInNote := AInNote;
-  FFirstIsPage := False;
-  FPendingNote := nil;
-  ResetListCounters(FListNo);
+  SB := TUnicodeStringBuilder.Create;
   try
-    State := DefaultFormattingState(ADoc.Defaults);
-    for I := 0 to ADoc.ParagraphCount - 1 do
-      ExportParagraph(ADoc.Paragraphs[I], State);
-    CloseTable;
-    FBody.Append(FTblClose);
-    Result := FBody.ToString;
+    I := 1;
+    while I <= Length(AText) do
+    begin
+      case AText[I] of
+        #$FFFC:
+          begin
+            { The picture in force, unless this character belongs to a
+              footnote or page number code just before it (not exported). }
+            if not (ASkipFirstObject and (I = 1)) then
+            begin
+              SB.Append(FrameXml(AState));
+              APrevSpace := False;
+            end
+            else if FPendingNote <> nil then
+            begin
+              SB.Append(NoteXml(FPendingNote));
+              APrevSpace := False;
+            end
+            else if FFirstIsPage then
+            begin
+              SB.Append(UnicodeString('<text:page-number text:select-page="current" style:num-format="')).
+                Append(FNumFormat).Append(UnicodeString('">1</text:page-number>'));
+              APrevSpace := False;
+            end;
+            Inc(I);
+          end;
+        #9:
+          begin
+            SB.Append(UnicodeString('<text:tab/>'));
+            APrevSpace := False;
+            Inc(I);
+          end;
+        ' ':
+          begin
+            E := I;
+            while (E < Length(AText)) and (AText[E + 1] = ' ') do
+              Inc(E);
+            N := E - I + 1;
+            Lone := (not APrevSpace) and not (ATrailing and (E = Length(AText)));
+            if Lone then
+            begin
+              SB.Append(UnicodeString(' '));
+              Dec(N);
+            end;
+            if N > 0 then
+            begin
+              SB.Append(UnicodeString('<text:s'));
+              if N > 1 then
+                SB.Append(UnicodeString(' text:c="')).Append(UnicodeString(IntToStr(N))).
+                  Append(UnicodeString('"'));
+              SB.Append(UnicodeString('/>'));
+            end;
+            APrevSpace := True;
+            I := E + 1;
+          end;
+        '&': begin SB.Append(UnicodeString('&amp;')); APrevSpace := False; Inc(I); end;
+        '<': begin SB.Append(UnicodeString('&lt;')); APrevSpace := False; Inc(I); end;
+        '>': begin SB.Append(UnicodeString('&gt;')); APrevSpace := False; Inc(I); end;
+      else
+        SB.Append(AText[I]);
+        APrevSpace := False;
+        Inc(I);
+      end;
+    end;
+    Result := SB.ToString;
   finally
-    FTblOpen := SavedTblOpen;
-    FTblFramed := SavedTblFramed;
-    FRowOpen := SavedRowOpen;
-    FCellOpen := SavedCellOpen;
-    FTblCols := SavedTblCols;
-    FRowCells := SavedRowCells;
-    FTblDef := SavedTblDef;
-    FTblClose := SavedTblClose;
-    FTblTags := SavedTblTags;
-    FBody.Free;
-    FBody := SavedBody;
-    FPendingBreak := SavedBreak;
-    FInHeader := SavedIn;
-    FInNote := SavedInNote;
-    FFirstIsPage := SavedPage;
-    FPendingNote := SavedNote;
-    FKeepTogether := SavedKeepT;
-    FKeepNext := SavedKeepN;
-    FHasRule := SavedRule;
-    FParaStyle := SavedStyle;
-    FStyleSet := SavedStyleSet;
-    FListNo := SavedList;
-    FParaFmt := SavedFmt;
+    SB.Free;
   end;
 end;
 
-{ A footnote or endnote in the text: its number and its text. }
-function TOdfExporter.NoteXml(ANote: TFootnoteElement): UnicodeString;
-var
-  N: UnicodeString;
+destructor TOdfExporter.Destroy;
 begin
-  if ANote.Endnote then
-  begin
-    Inc(FEndnoteCount);
-    N := UnicodeString(IntToStr(FEndnoteCount));
-    Result := '<text:note text:id="edn' + N + '" text:note-class="endnote">' +
-      '<text:note-citation>' + FormatPageNumber(FEndnoteCount, psLowerRoman) + '</text:note-citation>';
-  end
-  else
-  begin
-    Inc(FNoteCount);
-    N := UnicodeString(IntToStr(FNoteCount));
-    Result := '<text:note text:id="ftn' + N + '" text:note-class="footnote">' +
-      '<text:note-citation>' + N + '</text:note-citation>';
-  end;
-  Result := Result + '<text:note-body>' + ContentParasXml(ANote.Content, True) +
-    '</text:note-body></text:note>';
-end;
-
-{ A header's (or footer's) content for a look: the texts and the page
-  number paragraph, nearest the edge; '' when there is nothing. }
-function TOdfExporter.LookXml(const ALook: TPageLook; AFooter: Boolean): UnicodeString;
-const
-  NumStyle: array[TPageNumPosition] of UnicodeString = ('', 'HNumL', 'HNumC', 'HNumR', '',
-    'HNumL', 'HNumC', 'HNumR', '');
-var
-  List: THeaderFooterArray;
-  Body, Num: UnicodeString;
-  I: Integer;
-  HasNum: Boolean;
-begin
-  if AFooter then
-  begin
-    List := ALook.Footers;
-    HasNum := NumberAtBottom(ALook.NumPos);
-  end
-  else
-  begin
-    List := ALook.Headers;
-    HasNum := NumberAtTop(ALook.NumPos);
-  end;
-  Body := '';
-  for I := 0 to High(List) do
-    Body := Body + ContentParasXml(List[I].Content);
-  Num := '';
-  if HasNum then
-    Num := '<text:p text:style-name="' + NumStyle[ALook.NumPos] + '">' +
-      '<text:page-number text:select-page="current" style:num-format="' + FNumFormat +
-      '">1</text:page-number></text:p>';
-  if AFooter then
-    Result := Body + Num
-  else
-    Result := Num + Body;
+  FBody.Free;
+  FHParaSigs.Free;
+  FHTextSigs.Free;
+  FFrameSigs.Free;
+  FSectSigs.Free;
+  FCellSigs.Free;
+  FHCellSigs.Free;
+  FTextSigs.Free;
+  FParaSigs.Free;
+  inherited Destroy;
 end;
 
 function OdfNumFormat(S: TPageNumStyle): UnicodeString;
@@ -1564,449 +2007,8 @@ begin
   end;
 end;
 
-{ A paragraph style as a common style in styles.xml: what its codes set on
-  top of Standard, and a heading's outline level (LibreOffice's navigator
-  and tables of contents go by it).  The built-in styles take LibreOffice's
-  names, so it knows them, and show OpenWP's. }
-function TOdfExporter.ParagraphStyleXml(const AStyle: IParagraphStyle): UnicodeString;
-const
-  Prefix: array[0..2] of UnicodeString = ('fo:', 'style:', 'style:');
-  Suffix: array[0..2] of UnicodeString = ('', '-asian', '-complex');
-var
-  S: TFormattingState;
-  Props: TFormattingProperties;
-  PP, TP, Align: UnicodeString;
-  I, Level: Integer;
-begin
-  S := StyleState(AStyle, FDef, Props);
-  Level := OutlineLevelOf(AStyle);
-  Result := '<style:style style:name="' + XmlEsc(OdfStyleName(AStyle)) + '" style:display-name="' +
-    XmlEsc(AStyle.Name) + '" style:family="paragraph" style:parent-style-name="Standard" ' +
-    'style:next-style-name="Standard" style:class="text"';
-  if Level > 0 then
-    Result := Result + ' style:default-outline-level="' + UnicodeString(IntToStr(Level)) + '"';
-  Result := Result + '>';
-  PP := '';
-  if fpIndents in Props then
-    PP := PP + ' fo:margin-left="' + Pt(S.LeftIndent) + '" fo:margin-right="' +
-      Pt(S.RightIndent) + '" fo:text-indent="' + Pt(S.FirstLineIndent) + '"';
-  if fpSpacing in Props then
-    PP := PP + ' fo:margin-top="' + Pt(S.SpaceBefore) + '" fo:margin-bottom="' +
-      Pt(S.SpaceAfter) + '" fo:line-height="' +
-      FormatNumber(Round(S.LineSpacing * 10000) / 100) + '%"';
-  if fpAlignment in Props then
-  begin
-    case S.Alignment of
-      paLeft: Align := 'left';
-      paCenter: Align := 'center';
-      paRight: Align := 'right';
-      paJustify: Align := 'justify';
-    else
-      Align := 'start';
-    end;
-    PP := PP + ' fo:text-align="' + Align + '"';
-  end;
-  if Level > 0 then
-    PP := PP + ' fo:keep-with-next="always"';
-  if PP <> '' then
-    Result := Result + '<style:paragraph-properties' + PP + '/>';
-  TP := '';
-  for I := 0 to 2 do
-  begin
-    if fpFontFamily in Props then
-      TP := TP + ' ' + Prefix[I] + 'font-family' + Suffix[I] + '="' + XmlEsc(S.FontFamily) + '"';
-    if fpFontSize in Props then
-      TP := TP + ' ' + Prefix[I] + 'font-size' + Suffix[I] + '="' +
-        Pt(EffectiveFontPoints(S, FDef)) + '"';
-    if fpBold in Props then
-      if S.Bold then
-        TP := TP + ' ' + Prefix[I] + 'font-weight' + Suffix[I] + '="bold"'
-      else
-        TP := TP + ' ' + Prefix[I] + 'font-weight' + Suffix[I] + '="normal"';
-    if fpItalic in Props then
-      if S.Italic then
-        TP := TP + ' ' + Prefix[I] + 'font-style' + Suffix[I] + '="italic"'
-      else
-        TP := TP + ' ' + Prefix[I] + 'font-style' + Suffix[I] + '="normal"';
-  end;
-  if fpUnderline in Props then
-    if S.Underline then
-      TP := TP + ' style:text-underline-style="solid" style:text-underline-width="auto"' +
-        ' style:text-underline-color="font-color"'
-    else
-      TP := TP + ' style:text-underline-style="none"';
-  if fpSuperscript in Props then
-    if S.Superscript then
-      TP := TP + ' style:text-position="super 58%"'
-    else
-      TP := TP + ' style:text-position="0% 100%"';
-  if (fpLanguage in Props) and (S.Language <> '') then
-    TP := TP + LangAttrs(S.Language);
-  if TP <> '' then
-    Result := Result + '<style:text-properties' + TP + '/>';
-  Result := Result + '</style:style>';
-end;
-
 { ---- lists ---- }
 
-{ Closes the lists deeper than ADepth, with what is open in them. }
-procedure TOdfExporter.CloseListsTo(ADepth: Integer);
-begin
-  while FLDepth > ADepth do
-  begin
-    case FLOpen[FLDepth] of
-      1: FBody.Append(UnicodeString('</text:list-item>'));
-      2: FBody.Append(UnicodeString('</text:list-header>'));
-    end;
-    FLOpen[FLDepth] := 0;
-    FBody.Append(UnicodeString('</text:list>'));
-    Dec(FLDepth);
-  end;
-end;
-
-{ Closes every open list: AEnd when the list ends (the next one starts
-  again), otherwise the next goes on with its numbers. }
-procedure TOdfExporter.CloseLists(AEnd: Boolean);
-var
-  K: Integer;
-begin
-  if AEnd then
-  begin
-    FLContinue := False;
-    for K := 1 to MaxListLevel do
-      FLUsed[K] := False;
-  end
-  else if FLDepth > 0 then
-    FLContinue := True;
-  CloseListsTo(0);
-end;
-
-{ Opens what the paragraph about to be written needs to sit in the lists:
-  an item at ALevel of a list in style AKind (its number, just counted in
-  FListNo, given as a start value where a reader counting on would show
-  another), or for body text a further paragraph of the item open at its
-  level (a list header when the level has none open).  Levels between get
-  list items holding only the nested list.  As LibreOffice counts: a
-  nested list counts its level from the start, and an item holding only a
-  nested list starts its level when that has no count yet. }
-procedure TOdfExporter.PlaceInList(AStyle: TListStyle; AKind, ALevel: Integer);
-var
-  K, Want: Integer;
-  Attrs: UnicodeString;
-
-  procedure OpenList(ADepth, AListKind: Integer);
-  var
-    J: Integer;
-  begin
-    Attrs := ' text:style-name="L' + UnicodeString(IntToStr(AListKind + 1)) + '"';
-    if (ADepth = 1) and FLContinue then
-      Attrs := Attrs + ' text:continue-numbering="true"';
-    if ADepth = 1 then
-    begin
-      if not FLContinue then
-        for J := 1 to MaxListLevel do
-          FLUsed[J] := False;
-      FLContinue := False;
-    end;
-    FBody.Append(UnicodeString('<text:list') + Attrs + UnicodeString('>'));
-    { A nested list counts its level afresh. }
-    if ADepth > 1 then
-      for J := ADepth to MaxListLevel do
-        FLUsed[J] := False;
-    FLDepth := ADepth;
-    FLKind[ADepth] := AListKind;
-    FLOpen[ADepth] := 0;
-    FLStylesUsed[AListKind] := True;
-  end;
-
-  { An item holding only the nested list below: it shows no number, but a
-    level not yet counted starts there (LibreOffice), so that its next item
-    counts on from the start value. }
-  procedure OpenHolder;
-  begin
-    FBody.Append(UnicodeString('<text:list-item>'));
-    FLOpen[FLDepth] := 1;
-    if not FLUsed[FLDepth] then
-    begin
-      FLCnt[FLDepth] := 1;
-      FLUsed[FLDepth] := True;
-    end;
-  end;
-
-  procedure CloseOpenAt(ADepth: Integer);
-  begin
-    case FLOpen[ADepth] of
-      1: FBody.Append(UnicodeString('</text:list-item>'));
-      2: FBody.Append(UnicodeString('</text:list-header>'));
-    end;
-    FLOpen[ADepth] := 0;
-  end;
-
-begin
-  if AStyle = lsBody then
-  begin
-    if FLDepth >= ALevel then
-    begin
-      CloseListsTo(ALevel);
-      Exit;                          { a further paragraph of the open item }
-    end;
-    if FLDepth > 0 then
-      AKind := FLKind[FLDepth]
-    else
-      AKind := 0;
-    while FLDepth < ALevel do
-    begin
-      if (FLDepth > 0) and (FLOpen[FLDepth] = 0) then
-        OpenHolder;
-      OpenList(FLDepth + 1, AKind);
-    end;
-    FBody.Append(UnicodeString('<text:list-header>'));
-    FLOpen[ALevel] := 2;
-    Exit;
-  end;
-  { An item: back up to its level, in a list of its style. }
-  if FLDepth >= ALevel then
-  begin
-    CloseListsTo(ALevel);
-    CloseOpenAt(ALevel);
-    if FLKind[ALevel] <> AKind then
-    begin
-      FBody.Append(UnicodeString('</text:list>'));
-      FLDepth := ALevel - 1;
-      if FLDepth = 0 then
-        FLContinue := True;           { another style: the numbers go on }
-    end;
-  end;
-  while FLDepth < ALevel do
-  begin
-    if (FLDepth > 0) and (FLOpen[FLDepth] = 0) then
-      OpenHolder;
-    OpenList(FLDepth + 1, AKind);
-  end;
-  Attrs := '';
-  if AStyle = lsNumber then
-  begin
-    Want := FListNo.N[ALevel];
-    if FLUsed[ALevel] then
-      K := FLCnt[ALevel] + 1
-    else
-      K := 1;
-    if K <> Want then
-      Attrs := ' text:start-value="' + UnicodeString(IntToStr(Want)) + '"';
-    FLCnt[ALevel] := Want;
-    FLUsed[ALevel] := True;
-  end;
-  for K := ALevel + 1 to MaxListLevel do
-    FLUsed[K] := False;
-  FBody.Append(UnicodeString('<text:list-item') + Attrs + UnicodeString('>'));
-  FLOpen[ALevel] := 1;
-end;
-
-{ The list styles used: OpenWP's formats for every level, the marker
-  hanging before the text at OpenWP's indents (a paragraph's own indent,
-  written on it, wins in the readers). }
-function TOdfExporter.ListStylesXml: UnicodeString;
-const
-  FmtName: array[TListNumKind] of UnicodeString = ('1', 'a', 'A', 'i', 'I');
-var
-  A, I: Integer;
-  Scheme: TNumberScheme;
-  Kind: TListNumKind;
-  Pre, Suf, Props: UnicodeString;
-  Dummy: TListCounters;
-begin
-  Result := '';
-  ResetListCounters(Dummy);
-  for A := 0 to 3 do
-    if FLStylesUsed[A] then
-    begin
-      Result := Result + '<text:list-style style:name="L' + UnicodeString(IntToStr(A + 1)) + '">';
-      if A = 3 then
-        Scheme := nsParagraph
-      else
-        Scheme := TNumberScheme(A);
-      for I := 1 to MaxListLevel do
-      begin
-        Props := '<style:list-level-properties text:list-level-position-and-space-mode=' +
-          '"label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" ' +
-          'text:list-tab-stop-position="' + Pt(ListTextIndent(I)) + '" fo:text-indent="' +
-          Pt(ListMarkerIndent(I, Scheme) - ListTextIndent(I)) + '" fo:margin-left="' +
-          Pt(ListTextIndent(I)) + '"/></style:list-level-properties>';
-        if A = 3 then
-          Result := Result + '<text:list-level-style-bullet text:level="' + UnicodeString(IntToStr(I)) +
-            '" text:bullet-char="' + XmlEsc(ListMarkerText(lsBullet, nsParagraph, I, Dummy)) + '">' +
-            Props + '</text:list-level-style-bullet>'
-        else
-        begin
-          ListLevelFormat(Scheme, I, Kind, Pre, Suf);
-          Result := Result + '<text:list-level-style-number text:level="' + UnicodeString(IntToStr(I)) +
-            '" style:num-format="' + FmtName[Kind] + '"';
-          if Pre <> '' then
-            Result := Result + ' style:num-prefix="' + XmlEsc(Pre) + '"';
-          if Suf <> '' then
-            Result := Result + ' style:num-suffix="' + XmlEsc(Suf) + '"';
-          if (Scheme = nsLegal) and (I > 1) then
-            Result := Result + ' text:display-levels="' + UnicodeString(IntToStr(I)) + '"';
-          Result := Result + '>' + Props + '</text:list-level-style-number>';
-        end;
-      end;
-      Result := Result + '</text:list-style>';
-    end;
-end;
-
-function TOdfExporter.ContentXml: UnicodeString;
-var
-  SB: TUnicodeStringBuilder;
-  I, P, M: Integer;
-  Sig, Body, Parent: UnicodeString;
-  MasterName: UnicodeString;
-begin
-  SB := TUnicodeStringBuilder.Create;
-  try
-    SB.Append(UnicodeString('<?xml version="1.0" encoding="UTF-8"?>' + LineEnding));
-    SB.Append(UnicodeString('<office:document-content' + NsDecl + ' office:version="1.3">'));
-    SB.Append(UnicodeString('<office:automatic-styles>'));
-    for I := 0 to FTextSigs.Count - 1 do
-      SB.Append(UnicodeString('<style:style style:name="T')).Append(UnicodeString(IntToStr(I + 1))).
-        Append(UnicodeString('" style:family="text">')).Append(UTF8Decode(FTextSigs[I])).
-        Append(UnicodeString('</style:style>'));
-    for I := 0 to FSectSigs.Count - 1 do
-      SB.Append(UnicodeString('<style:style style:name="Sect')).Append(UnicodeString(IntToStr(I + 1))).
-        Append(UnicodeString('" style:family="section">')).Append(UTF8Decode(FSectSigs[I])).
-        Append(UnicodeString('</style:style>'));
-    SB.Append(FTblStyleXml);
-    if FTblFrameUsed then
-      SB.Append(UnicodeString('<style:style style:name="TblFrame" style:family="graphic" ' +
-        'style:parent-style-name="Frame"><style:graphic-properties style:wrap="none" ' +
-        'style:vertical-pos="top" style:vertical-rel="baseline" fo:margin-left="0pt" ' +
-        'fo:margin-right="0pt" fo:margin-top="0pt" fo:margin-bottom="0pt" fo:padding="0pt" ' +
-        'fo:border="none" draw:fill="none"/></style:style>'));
-    for I := 0 to FCellSigs.Count - 1 do
-      SB.Append(UnicodeString('<style:style style:name="Cell')).Append(UnicodeString(IntToStr(I + 1))).
-        Append(UnicodeString('" style:family="table-cell">')).Append(UTF8Decode(FCellSigs[I])).
-        Append(UnicodeString('</style:style>'));
-    for I := 0 to FFrameSigs.Count - 1 do
-      SB.Append(UnicodeString('<style:style style:name="Fr')).Append(UnicodeString(IntToStr(I + 1))).
-        Append(UnicodeString('" style:family="graphic">')).Append(UTF8Decode(FFrameSigs[I])).
-        Append(UnicodeString('</style:style>'));
-    for I := 0 to FParaSigs.Count - 1 do
-    begin
-      Sig := UTF8Decode(FParaSigs[I]);
-      MasterName := '';
-      P := Pos('|master=', Sig);
-      if P > 0 then
-      begin
-        M := StrToInt(string(Copy(Sig, P + 8, MaxInt)));
-        Sig := Copy(Sig, 1, P - 1);
-        if M = 0 then
-          MasterName := 'Standard'
-        else
-          MasterName := 'Section' + UnicodeString(IntToStr(M + 1));
-      end;
-      Parent := 'Standard';
-      P := Pos('|parent=', Sig);
-      if P > 0 then
-      begin
-        Parent := Copy(Sig, P + 8, MaxInt);
-        Sig := Copy(Sig, 1, P - 1);
-      end;
-      SB.Append(UnicodeString('<style:style style:name="P')).Append(UnicodeString(IntToStr(I + 1))).
-        Append(UnicodeString('" style:family="paragraph" style:parent-style-name="')).
-        Append(Parent).Append(UnicodeString('"'));
-      if MasterName <> '' then
-        SB.Append(UnicodeString(' style:master-page-name="')).Append(MasterName).Append(UnicodeString('"'));
-      SB.Append(UnicodeString('>')).Append(Sig).Append(UnicodeString('</style:style>'));
-    end;
-    SB.Append(ListStylesXml);
-    Body := FBody.ToString;
-    SB.Append(UnicodeString('</office:automatic-styles><office:body><office:text>'));
-    SB.Append(Body);
-    SB.Append(UnicodeString('</office:text></office:body></office:document-content>'));
-    Result := SB.ToString;
-  finally
-    SB.Free;
-  end;
-end;
-
-function TOdfExporter.MetaXml: UnicodeString;
-begin
-  Result := '<?xml version="1.0" encoding="UTF-8"?>' + LineEnding +
-    '<office:document-meta' + NsDecl + ' office:version="1.3"><office:meta>' +
-    '<meta:generator>' + XmlEsc(UnicodeString(AppName + ' ' + AppVersion)) + '</meta:generator>' +
-    '<dc:title>' + XmlEsc(FDoc.Title) + '</dc:title></office:meta></office:document-meta>';
-end;
-
-function TOdfExporter.ManifestXml: UnicodeString;
-var
-  I: Integer;
-  Pics, Mime: UnicodeString;
-begin
-  Pics := '';
-  for I := 0 to High(FPics) do
-  begin
-    if FPics[I].Format = ifPng then
-      Mime := 'image/png'
-    else
-      Mime := 'image/jpeg';
-    Pics := Pics + '<manifest:file-entry manifest:full-path="' + PicturePath(I) +
-      '" manifest:media-type="' + Mime + '"/>';
-  end;
-  Result := '<?xml version="1.0" encoding="UTF-8"?>' + LineEnding +
-    '<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" ' +
-    'manifest:version="1.3">' +
-    '<manifest:file-entry manifest:full-path="/" manifest:version="1.3" manifest:media-type="' +
-    OdtMimeType + '"/>' +
-    '<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>' +
-    '<manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>' +
-    '<manifest:file-entry manifest:full-path="meta.xml" manifest:media-type="text/xml"/>' +
-    Pics + '</manifest:manifest>';
-end;
-
-procedure TOdfExporter.Build(Parts: TPackageParts);
-var
-  State: TFormattingState;
-  I: Integer;
-  M: TMemoryStream;
-begin
-  FSections := DesignSections(FDoc);
-  FEvenOdd := NeedsEvenPages(FSections);
-  FNumFormat := '1';
-  State := DefaultFormattingState(FDef);
-  FHaveSetup := False;
-  FPendingBreak := False;
-  for I := 0 to FDoc.ParagraphCount - 1 do
-  begin
-    FParaIndex := I;
-    ExportParagraph(FDoc.Paragraphs[I], State);
-  end;
-  CloseLists(True);
-  CloseTable;
-  FBody.Append(FTblClose);
-  FTblClose := '';
-  SwitchColumns(NoColumns);
-  { The first master page is the one the first paragraph uses; a document
-    always has at least one. }
-  if Length(FMasters) = 0 then
-    MasterIndex(State.PageSetup);
-  MakeMasterContents;
-  PutPart(Parts, 'mimetype', UnicodeString(OdtMimeType));
-  PutPart(Parts, 'content.xml', ContentXml);
-  PutPart(Parts, 'styles.xml', StylesXml);
-  PutPart(Parts, 'meta.xml', MetaXml);
-  for I := 0 to High(FPics) do
-  begin
-    M := TMemoryStream.Create;
-    try
-      if Length(FPics[I].Data) > 0 then
-        M.WriteBuffer(FPics[I].Data[0], Length(FPics[I].Data));
-      M.Position := 0;
-      Parts.SetPart(string(PicturePath(I)), M);
-    finally
-      M.Free;
-    end;
-  end;
-  PutPart(Parts, 'META-INF/manifest.xml', ManifestXml);
-end;
 
 procedure BuildOdtParts(Doc: TDocument; Parts: TPackageParts);
 var
@@ -2046,12 +2048,12 @@ type
 
   TOdfStyle = class
   public
-    Name, Family, Parent, MasterPage: string;
-    DisplayName: string;     { style:display-name, '' when the same as Name }
-    Common: Boolean;         { in office:styles (a named style), not automatic }
     Cols: TColumnDef;        { a section style's columns }
-    Props: TStringList;      { name=value, own properties only }
+    Common: Boolean;         { in office:styles (a named style), not automatic }
+    DisplayName: string;     { style:display-name, '' when the same as Name }
     HasTabs: Boolean;
+    Name, Family, Parent, MasterPage: string;
+    Props: TStringList;      { name=value, own properties only }
     Tabs: array of TOdfTab;
     constructor Create;
     destructor Destroy; override;
@@ -2091,99 +2093,100 @@ type
 
   TOdfImporter = class
   private
-    FDoc: TDocument;
-    FStyles: TStringList;            { family|name -> TOdfStyle }
-    FDefaultProps: TStringList;      { paragraph family default-style }
-    FFonts: TStringList;             { font-face name = family }
-    FLayouts: TStringList;           { name -> setup (objects as pointers) }
-    FLayoutSetups: array of TPageSetup;
-    FMasters: TStringList;           { master name -> layout name }
-    FFirstMaster: string;
-    FCurMaster: string;
-    FState: TFormattingState;
-    FWantCols: TColumnDef;           { columns of the text:section being read }
-    FFirstParagraph: Boolean;
-    FRuns: array of TOdfRun;
-    FRunCount: Integer;
-    FPrevSpace: Boolean;
-    FListKinds: TStringList;         { "list style/level" -> kind, "list style" -> scheme }
-    FListStack: array of string;     { list style of each open text:list }
-    FListCounts: array[1..MaxListLevel] of Integer;   { the source's numbers }
-    FListNo: TListCounters;          { the counters as OpenWP will count }
-    FItemPending: Boolean;           { the next paragraph starts a list item }
-    FItemHeader: Boolean;            { ... a list header: no number }
-    FItemStartValue: Integer;        { text:start-value of that item, or 0 }
-    FItemStyle: TListStyle;          { list formatting of the paragraph being emitted }
-    FItemLevel, FItemNumber: Integer;
-    FItemScheme: TNumberScheme;
-    FParts: TPackageParts;
-    FPendingPics: array of TOdfPicture;   { page-anchored frames outside paragraphs }
-    FTabsFromIndent: Boolean;        { stops measured from the start indent, not the margin }
-    FPendTbl: array of TInlineElement;   { table codes for the start of the next paragraph }
-    FReadingCommon: Boolean;          { reading office:styles }
-    { Paragraph styles, as in the Word importer. }
-    FParaStyle: IParagraphStyle;
-    FStyled: Boolean;
-    FStyledFrom: Integer;
     FBeforeStyle: TFormattingState;
-    FInTbl: Boolean;                 { reading a table (one inside it is read as paragraphs) }
-    { Headers, footers and notes. }
-    FMasterEls: array of TOdfMaster;
-    FSub: Boolean;                   { reading a header, footer or note's text }
     FBorrowed: Boolean;              { the style tables are the parent's }
-    FSkip: TDOMNode;                 { a paragraph not to read (a page number one) }
+    FCurMaster: string;
+    FDefaultProps: TStringList;      { paragraph family default-style }
+    FDoc: TDocument;
+    FFirstMaster: string;
+    FFirstParagraph: Boolean;
+    FFonts: TStringList;             { font-face name = family }
+    FHF: array[THeaderFooterKind] of TOdfHFState;
     FHFDone: Boolean;
     FHFMaster: string;               { the master page whose headers are in effect }
-    FHF: array[THeaderFooterKind] of TOdfHFState;
+    FInTbl: Boolean;                 { reading a table (one inside it is read as paragraphs) }
+    FItemHeader: Boolean;            { ... a list header: no number }
+    FItemLevel, FItemNumber: Integer;
+    FItemPending: Boolean;           { the next paragraph starts a list item }
+    FItemScheme: TNumberScheme;
+    FItemStartValue: Integer;        { text:start-value of that item, or 0 }
+    FItemStyle: TListStyle;          { list formatting of the paragraph being emitted }
+    FLayouts: TStringList;           { name -> setup (objects as pointers) }
+    FLayoutSetups: array of TPageSetup;
+    FListCounts: array[1..MaxListLevel] of Integer;   { the source's numbers }
+    FListKinds: TStringList;         { "list style/level" -> kind, "list style" -> scheme }
+    FListNo: TListCounters;          { the counters as OpenWP will count }
+    FListStack: array of string;     { list style of each open text:list }
+    { Headers, footers and notes. }
+    FMasterEls: array of TOdfMaster;
+    FMasters: TStringList;           { master name -> layout name }
     FNumPos: TPageNumPosition;
     FNumStyle: TPageNumStyle;
-    function ImportContent(ANode, ASkip: TDOMNode): TDocument;
-    procedure FinishBlocks;
-    function MasterOf(const AName: string): TOdfMaster;
-    function NumberParagraph(AEl: TDOMElement; AFooter: Boolean; out AAlign: Integer;
-      out AStyle: TPageNumStyle): TDOMNode;
-    procedure SetHF(APar: TParagraph; AKind: THeaderFooterKind; AOcc: THFOccurrence;
-      AContent: TDocument);
-    procedure PlaceSide(APar: TParagraph; AOdd, AEven: TDOMElement; AKindA, AKindB: THeaderFooterKind;
-      AFooter: Boolean);
-    procedure ApplyMasterHF(APar: TParagraph);
-    function ImportedStyle(const AName: string; AOutline: Integer): IParagraphStyle;
-    procedure GiveStyleCodes(const AStyle: IParagraphStyle; const AName: string);
-    procedure StartStyled(APar: TParagraph);
-    procedure FinishStyled;
-    function Key(const AFamily, AName: string): string;
-    procedure ImportTable(El: TDOMElement);
-    function CellSidesOf(const AStyle: string): TCellSides;
+    { Paragraph styles, as in the Word importer. }
+    FParaStyle: IParagraphStyle;
+    FParts: TPackageParts;
+    FPendingPics: array of TOdfPicture;   { page-anchored frames outside paragraphs }
+    FPendTbl: array of TInlineElement;   { table codes for the start of the next paragraph }
+    FPrevSpace: Boolean;
+    FReadingCommon: Boolean;          { reading office:styles }
+    FRunCount: Integer;
+    FRuns: array of TOdfRun;
+    FSkip: TDOMNode;                 { a paragraph not to read (a page number one) }
+    FState: TFormattingState;
+    FStyled: Boolean;
+    FStyledFrom: Integer;
+    FStyles: TStringList;            { family|name -> TOdfStyle }
+    FSub: Boolean;                   { reading a header, footer or note's text }
+    FTabsFromIndent: Boolean;        { stops measured from the start indent, not the margin }
+    FWantCols: TColumnDef;           { columns of the text:section being read }
     procedure AddPending(ACode: TInlineElement);
-    function FramePicture(E: TDOMElement; out APic: TOdfPicture): Boolean;
     procedure AddPicture(const APic: TOdfPicture; AProps: TStringList);
-    function FindStyle(const AFamily, AName: string): TOdfStyle;
-    procedure ReadStyleElements(Root: TDOMNode);
-    procedure ReadStyle(El: TDOMElement);
-    procedure ReadListStyle(El: TDOMElement);
-    procedure ListItemOf;
-    procedure CountHolderItem;
-    procedure ReadProps(El: TDOMElement; AInto: TStringList);
-    procedure ReadTabs(El: TDOMElement; AStyle: TOdfStyle);
-    procedure ReadSectionColumns(El: TDOMElement; AStyle: TOdfStyle);
-    procedure MergeStyle(const AFamily, AName: string; AInto: TStringList;
-      var ATabs: TTabSet; var AHasTabs: Boolean; var AMaster: string; ADepth: Integer);
-    function ResolveFont(const AProps: TStringList; const ABase: string): UnicodeString;
     procedure AddRun(const AText: UnicodeString; ABreak: Boolean; AProps: TStringList);
-    procedure CollectInline(Node: TDOMNode; AProps: TStringList);
     procedure AddText(const AValue: UnicodeString; AProps: TStringList);
-    procedure ImportParagraph(El: TDOMElement);
-    procedure WalkBlocks(Node: TDOMNode);
+    procedure ApplyMasterHF(APar: TParagraph);
+    function CellSidesOf(const AStyle: string): TCellSides;
+    procedure CollectInline(Node: TDOMNode; AProps: TStringList);
+    procedure CountHolderItem;
     procedure EmitParagraphCodes(const AProps: TStringList; const ATabs: TTabSet;
       AHasTabs: Boolean; const AMaster: string);
     procedure EmitRun(const ARun: TOdfRun);
+    function FindStyle(const AFamily, AName: string): TOdfStyle;
+    procedure FinishBlocks;
+    procedure FinishStyled;
+    function FramePicture(E: TDOMElement; out APic: TOdfPicture): Boolean;
+    procedure GiveStyleCodes(const AStyle: IParagraphStyle; const AName: string);
+    function ImportContent(ANode, ASkip: TDOMNode): TDocument;
+    function ImportedStyle(const AName: string; AOutline: Integer): IParagraphStyle;
+    procedure ImportParagraph(El: TDOMElement);
+    procedure ImportTable(El: TDOMElement);
+    function Key(const AFamily, AName: string): string;
+    procedure ListItemOf;
+    function MasterOf(const AName: string): TOdfMaster;
+    procedure MergeStyle(const AFamily, AName: string; AInto: TStringList;
+      var ATabs: TTabSet; var AHasTabs: Boolean; var AMaster: string; ADepth: Integer);
+    function NumberParagraph(AEl: TDOMElement; AFooter: Boolean; out AAlign: Integer;
+      out AStyle: TPageNumStyle): TDOMNode;
+    procedure PlaceSide(APar: TParagraph; AOdd, AEven: TDOMElement; AKindA, AKindB: THeaderFooterKind;
+      AFooter: Boolean);
+    procedure ReadListStyle(El: TDOMElement);
+    procedure ReadProps(El: TDOMElement; AInto: TStringList);
+    procedure ReadSectionColumns(El: TDOMElement; AStyle: TOdfStyle);
+    procedure ReadStyle(El: TDOMElement);
+    procedure ReadStyleElements(Root: TDOMNode);
+    procedure ReadTabs(El: TDOMElement; AStyle: TOdfStyle);
+    function ResolveFont(const AProps: TStringList; const ABase: string): UnicodeString;
+    procedure SetHF(APar: TParagraph; AKind: THeaderFooterKind; AOcc: THFOccurrence;
+      AContent: TDocument);
     procedure SetupDefaults(StylesRoot: TDOMElement);
     function SetupFor(const AMaster: string): TPageSetup;
+    procedure StartStyled(APar: TParagraph);
+    procedure WalkBlocks(Node: TDOMNode);
+
   public
     constructor Create(ADoc: TDocument);
     constructor CreateChild(AParent: TOdfImporter; ADoc: TDocument);
-    destructor Destroy; override;
     procedure Load(Parts: TPackageParts);
+    destructor Destroy; override;
   end;
 
 constructor TOdfStyle.Create;
@@ -2241,6 +2244,21 @@ begin
     Result := W > 0;
 end;
 
+function ParsePercent(const AText: string; out APercent: Double): Boolean;
+var
+  S: string;
+  FS: TFormatSettings;
+begin
+  S := Trim(AText);
+  Result := (S <> '') and (S[Length(S)] = '%');
+  if Result then
+  begin
+    FS := DefaultFormatSettings;
+    FS.DecimalSeparator := '.';
+    Result := TryStrToFloat(Copy(S, 1, Length(S) - 1), APercent, FS);
+  end;
+end;
+
 { A horizontal line's options from a bottom border ("3pt double #000000"),
   its double line's widths ("inner gap outer") and the padding above it. }
 function RuleOptionsOf(const ABorder, AWidths, APadding: string): THorzLineOptions;
@@ -2282,21 +2300,6 @@ begin
     Result.Thickness := T;
   if ParseLength(Trim(APadding), Pad) and (Abs(Pad - 2) > 0.01) then
     Result.SpaceAbove := Pad;
-end;
-
-function ParsePercent(const AText: string; out APercent: Double): Boolean;
-var
-  S: string;
-  FS: TFormatSettings;
-begin
-  S := Trim(AText);
-  Result := (S <> '') and (S[Length(S)] = '%');
-  if Result then
-  begin
-    FS := DefaultFormatSettings;
-    FS.DecimalSeparator := '.';
-    Result := TryStrToFloat(Copy(S, 1, Length(S) - 1), APercent, FS);
-  end;
 end;
 
 constructor TOdfImporter.Create(ADoc: TDocument);
@@ -2350,32 +2353,368 @@ begin
   FFirstParagraph := True;
 end;
 
-destructor TOdfImporter.Destroy;
-var
-  I: Integer;
+procedure TOdfImporter.AddPending(ACode: TInlineElement);
 begin
-  for I := 0 to High(FRuns) do
-  begin
-    FRuns[I].Props.Free;
-    FRuns[I].Code.Free;
-  end;
-  for I := 0 to High(FPendTbl) do
-    FPendTbl[I].Free;
-  if not FBorrowed then
-  begin
-    FListKinds.Free;
-    FMasters.Free;
-    FLayouts.Free;
-    FFonts.Free;
-    FDefaultProps.Free;
-    FStyles.Free;
-  end;
-  inherited Destroy;
+  SetLength(FPendTbl, Length(FPendTbl) + 1);
+  FPendTbl[High(FPendTbl)] := ACode;
 end;
 
-function TOdfImporter.Key(const AFamily, AName: string): string;
+procedure TOdfImporter.AddPicture(const APic: TOdfPicture; AProps: TStringList);
 begin
-  Result := AFamily + '|' + AName;
+  AddRun(UnicodeString(WideChar(ObjectCharacter)), False, AProps);
+  FRuns[FRunCount - 1].Image := APic.Image;
+  FRuns[FRunCount - 1].ImgWidth := APic.Width;
+  FRuns[FRunCount - 1].ImgPlace := APic.Place;
+  FPrevSpace := False;
+end;
+
+procedure TOdfImporter.AddRun(const AText: UnicodeString; ABreak: Boolean; AProps: TStringList);
+var
+  R: TStringList;
+begin
+  if FRunCount >= Length(FRuns) then
+    SetLength(FRuns, FRunCount + 16);
+  FRuns[FRunCount].Text := AText;
+  FRuns[FRunCount].IsBreak := ABreak;
+  FRuns[FRunCount].Image := nil;
+  FRuns[FRunCount].Code := nil;
+  R := TStringList.Create;
+  R.CaseSensitive := True;
+  R.Assign(AProps);
+  FRuns[FRunCount].Props := R;
+  Inc(FRunCount);
+end;
+
+{ Ordinary text: runs of white space collapse to one space and the paragraph
+  starts without one. }
+procedure TOdfImporter.AddText(const AValue: UnicodeString; AProps: TStringList);
+var
+  SB: TUnicodeStringBuilder;
+  I: Integer;
+  C: WideChar;
+begin
+  SB := TUnicodeStringBuilder.Create;
+  try
+    for I := 1 to Length(AValue) do
+    begin
+      C := AValue[I];
+      if (C = ' ') or (C = #9) or (C = #10) or (C = #13) then
+      begin
+        if not FPrevSpace then
+        begin
+          SB.Append(UnicodeString(' '));
+          FPrevSpace := True;
+        end;
+      end
+      else if Ord(C) >= 32 then
+      begin
+        SB.Append(C);
+        FPrevSpace := False;
+      end;
+    end;
+    if SB.Length > 0 then
+      AddRun(SB.ToString, False, AProps);
+  finally
+    SB.Free;
+  end;
+end;
+
+{ The sides of a table-cell style that have a line. }
+function TOdfImporter.CellSidesOf(const AStyle: string): TCellSides;
+const
+  SideName: array[TCellSide] of string = ('left', 'top', 'right', 'bottom');
+var
+  St: TOdfStyle;
+  C: TCellSide;
+  All, V: string;
+
+
+begin
+  Result := [];
+  St := FindStyle('table-cell', AStyle);
+  if St = nil then
+    Exit;
+  All := St.Props.Values['fo:border'];
+  for C := Low(TCellSide) to High(TCellSide) do
+  begin
+    V := St.Props.Values['fo:border-' + SideName[C]];
+    if V = '' then
+      V := All;
+    if BorderIsLine(V) then
+      Include(Result, C);
+  end;
+end;
+
+procedure TOdfImporter.CollectInline(Node: TDOMNode; AProps: TStringList);
+var
+  C: TDOMNode;
+  E: TDOMElement;
+  Name: string;
+  N, I: Integer;
+  Merged: TStringList;
+  T: TTabSet;
+  HT: Boolean;
+  M: string;
+  Spaces: UnicodeString;
+  Pic: TOdfPicture;
+  D: TDOMNode;
+  Content: TDocument;
+begin
+  C := Node.FirstChild;
+  while C <> nil do
+  begin
+    case C.NodeType of
+      TEXT_NODE, CDATA_SECTION_NODE:
+        AddText(C.NodeValue, AProps);
+      ELEMENT_NODE:
+        begin
+          E := TDOMElement(C);
+          Name := string(UTF8Encode(E.NodeName));
+          if Name = 'text:s' then
+          begin
+            N := StrToIntDef(AttrUtf8(E, 'text:c'), 1);
+            if N < 1 then N := 1;
+            if N > 10000 then N := 10000;
+            Spaces := '';
+            for I := 1 to N do
+              Spaces := Spaces + ' ';
+            AddRun(Spaces, False, AProps);
+            FPrevSpace := True;
+          end
+          else if Name = 'text:tab' then
+          begin
+            AddRun(#9, False, AProps);
+            FPrevSpace := False;
+          end
+          else if Name = 'text:line-break' then
+          begin
+            AddRun('', True, AProps);
+            FPrevSpace := True;
+          end
+          else if Name = 'draw:frame' then
+          begin
+            if FramePicture(E, Pic) then
+              AddPicture(Pic, AProps);
+          end
+          else if Name = 'draw:a' then
+            CollectInline(E, AProps)      { a link around a frame }
+          else if Name = 'text:note' then
+          begin
+            { A footnote or an endnote: its body's text; the citation is
+              drawn by OpenWP. }
+            D := E.FirstChild;
+            while (D <> nil) and not ((D.NodeType = ELEMENT_NODE) and (D.NodeName = 'text:note-body')) do
+              D := D.NextSibling;
+            if D <> nil then
+              Content := ImportContent(D, nil)
+            else
+              Content := NewContentDocument(FDoc.Defaults);
+            { The number takes the look of the text before it (a note is
+              often outside the span its word is in). }
+            if FRunCount > 0 then
+              AddRun(WideChar($FFFC), False, FRuns[FRunCount - 1].Props)
+            else
+              AddRun(WideChar($FFFC), False, AProps);
+            FRuns[FRunCount - 1].Code := TFootnoteElement.Create(Content,
+              E.GetAttribute('text:note-class') = 'endnote');
+            FPrevSpace := False;
+          end
+          else if (Name = 'text:page-number') and FSub then
+          begin
+            AddRun(WideChar($FFFC), False, AProps);
+            FRuns[FRunCount - 1].Code := TPageNumberElement.Create;
+            FPrevSpace := False;
+          end
+          else if (Name = 'text:annotation') or
+            (Name = 'text:soft-page-break') or (Name = 'text:bookmark') or
+            (Name = 'text:bookmark-start') or (Name = 'text:bookmark-end') or
+            (Name = 'text:change') or (Name = 'text:change-start') or
+            (Name = 'text:change-end') or (Name = 'text:tracked-changes') or
+            (Copy(Name, 1, 5) = 'draw:') or (Copy(Name, 1, 7) = 'office:') then
+            { skipped }
+          else
+          begin
+            Merged := TStringList.Create;
+            try
+              Merged.CaseSensitive := True;
+              Merged.Assign(AProps);
+              if (Name = 'text:span') and HasAttr(E, 'text:style-name') then
+              begin
+                HT := False;
+                T := EmptyTabSet;
+                M := '';
+                MergeStyle('text', AttrUtf8(E, 'text:style-name'), Merged, T, HT, M, 0);
+              end
+              else if (Name = 'text:a') and HasAttr(E, 'text:style-name') then
+              begin
+                HT := False;
+                T := EmptyTabSet;
+                M := '';
+                MergeStyle('text', AttrUtf8(E, 'text:style-name'), Merged, T, HT, M, 0);
+              end;
+              CollectInline(E, Merged);
+            finally
+              Merged.Free;
+            end;
+          end;
+        end;
+    end;
+    C := C.NextSibling;
+  end;
+end;
+
+{ An item holding only a nested list, at a numbered level with no count
+  yet: the level starts there (at the item's start value or the level's),
+  so that its next item counts on from it. }
+procedure TOdfImporter.CountHolderItem;
+var
+  Name, Kind: string;
+  Lvl: Integer;
+begin
+  Lvl := Min(Length(FListStack), MaxListLevel);
+  Name := FListStack[High(FListStack)];
+  Kind := FListKinds.Values[Name + '/' + IntToStr(Lvl)];
+  if (Kind <> '') and (Kind[1] = 'n') and (FListCounts[Lvl] = 0) then
+  begin
+    if FItemStartValue > 0 then
+      FListCounts[Lvl] := FItemStartValue
+    else
+      FListCounts[Lvl] := StrToIntDef(Copy(Kind, 2, MaxInt), 1);
+  end;
+end;
+
+procedure TOdfImporter.EmitParagraphCodes(const AProps: TStringList; const ATabs: TTabSet;
+  AHasTabs: Boolean; const AMaster: string);
+var
+  V, L, R, F, Bf, Af, Lh: Double;
+  Pc, StartMargin: Double;
+  Align: TParagraphAlign;
+  S, Mp: string;
+  Tabs: TTabSet;
+  I: Integer;
+  NewSetup: TPageSetup;
+
+  function Len(const AName: string; AFallback: Double): Double;
+  var
+    X: Double;
+    Raw: string;
+  begin
+    Result := AFallback;
+    Raw := AProps.Values[AName];
+    if (Raw = '') and ((AName = 'fo:margin-left') or (AName = 'fo:margin-right') or
+      (AName = 'fo:margin-top') or (AName = 'fo:margin-bottom')) then
+      Raw := AProps.Values['fo:margin'];
+    if (Raw <> '') and ParseLength(Raw, X) then
+      Result := X;
+  end;
+
+begin
+  { Page setup: a different master page starts a new section. }
+  Mp := AMaster;
+  if (Mp <> '') and (Mp <> FCurMaster) and (FMasters.IndexOfName(Mp) >= 0) and not FSub then
+  begin
+    NewSetup := SetupFor(Mp);
+    FCurMaster := Mp;
+    if not PageSetupEquals(FState.PageSetup, NewSetup) then
+    begin
+      FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], TPageSetupElement.Create(NewSetup));
+      FState.PageSetup := NewSetup;
+    end;
+  end;
+  if not ColumnDefEquals(FState.Columns, FWantCols) then
+  begin
+    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], TColumnsElement.Create(FWantCols));
+    FState.Columns := FWantCols;
+  end;
+
+  S := AProps.Values['fo:text-align'];
+  if S = 'center' then Align := paCenter
+  else if (S = 'right') or (S = 'end') then Align := paRight
+  else if S = 'left' then Align := paLeft
+  else if (S = 'justify') or (S = 'justified') then Align := paJustify
+  else Align := paStart;
+  if Align <> FState.Alignment then
+  begin
+    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], TAlignmentElement.Create(Align));
+    FState.Alignment := Align;
+  end;
+
+  L := Len('fo:margin-left', 0);
+  R := Len('fo:margin-right', 0);
+  F := Len('fo:text-indent', 0);
+  { In a right-to-left paragraph fo:margin-left is the start margin, on the
+    right (as LibreOffice shows it). }
+  { Tab stops are measured from the start indent, unless the document says
+    they are measured from the margin (LibreOffice's TabsRelativeToIndent,
+    false in documents that came from Word). }
+  if FTabsFromIndent then
+    StartMargin := L
+  else
+    StartMargin := 0;
+  S := AProps.Values['style:writing-mode'];
+  if (S = 'rl-tb') or (S = 'tb-rl') then
+  begin
+    V := L;
+    L := R;
+    R := V;
+  end;
+  { OpenWP indents list levels itself (and places the marker): an indent the
+    paragraph has of its own replaces the list's in OpenDocument, so the
+    level's indent comes off it, and the first-line indent goes. }
+  if FItemStyle <> lsNone then
+  begin
+    if (S = 'rl-tb') or (S = 'tb-rl') then
+      R := Max(0, R - ListTextIndent(FItemLevel))
+    else
+      L := Max(0, L - ListTextIndent(FItemLevel));
+    F := 0;
+  end;
+  if (Abs(L - FState.LeftIndent) > 1e-6) or (Abs(R - FState.RightIndent) > 1e-6) or
+    (Abs(F - FState.FirstLineIndent) > 1e-6) then
+  begin
+    if L < 0 then L := 0;
+    if R < 0 then R := 0;
+    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], TIndentElement.Create(L, R, F));
+    FState.LeftIndent := L;
+    FState.RightIndent := R;
+    FState.FirstLineIndent := F;
+  end;
+
+  Bf := Len('fo:margin-top', 0);
+  Af := Len('fo:margin-bottom', 0);
+  Lh := 1.0;
+  S := AProps.Values['fo:line-height'];
+  if ParsePercent(S, Pc) and (Pc >= 10) and (Pc <= 1000) then
+    Lh := Pc / 100;
+  if (Bf < 0) or (Af < 0) then
+  begin
+    Bf := Max(Bf, 0);
+    Af := Max(Af, 0);
+  end;
+  if (Abs(Bf - FState.SpaceBefore) > 1e-6) or (Abs(Af - FState.SpaceAfter) > 1e-6) or
+    (Abs(Lh - FState.LineSpacing) > 1e-6) then
+  begin
+    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], TSpacingElement.Create(Bf, Af, Lh));
+    FState.SpaceBefore := Bf;
+    FState.SpaceAfter := Af;
+    FState.LineSpacing := Lh;
+  end;
+
+  Tabs := EmptyTabSet;
+  if AHasTabs then
+  begin
+    Tabs := CopyTabSet(ATabs);
+    for I := 0 to High(Tabs.Stops) do
+      Tabs.Stops[I].Pos := Tabs.Stops[I].Pos + StartMargin;
+  end;
+  if not TabSetEqual(Tabs, FState.TabStops) then
+  begin
+    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], TTabSetElement.Create(Tabs));
+    FState.TabStops := CopyTabSet(Tabs);
+  end;
+  AppendImportedListCode(FDoc, FDoc.Paragraphs[FDoc.ParagraphCount - 1], FState, FListNo,
+    FItemStyle, FItemLevel, FItemScheme, FItemNumber);
+  V := 0;
 end;
 
 function TOdfImporter.FindStyle(const AFamily, AName: string): TOdfStyle;
@@ -2389,6 +2728,555 @@ begin
     Result := TOdfStyle(FStyles.Objects[I]);
 end;
 
+{ A table at the very end: the empty paragraph after it ends it. }
+procedure TOdfImporter.FinishBlocks;
+var
+  I: Integer;
+begin
+  if Length(FPendTbl) = 0 then
+    Exit;
+  if FFirstParagraph then
+    FFirstParagraph := False
+  else
+  begin
+    FinishStyled;
+    FDoc.AppendParagraph;
+  end;
+  for I := 0 to High(FPendTbl) do
+    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], FPendTbl[I]);
+  FPendTbl := nil;
+end;
+
+procedure TOdfImporter.FinishStyled;
+var
+  Par: TParagraph;
+  S: TFormattingState;
+  EI: Integer;
+begin
+  if not FStyled then
+    Exit;
+  FStyled := False;
+  Par := FDoc.Paragraphs[FDoc.ParagraphCount - 1];
+  S := FBeforeStyle;
+  for EI := FStyledFrom to Par.Count - 1 do
+    ApplyElement(S, Par[EI]);
+  EndParagraph(S);
+  FState := S;
+end;
+
+{ Gives AStyle the codes for what the paragraph style AName (with its
+  parents) sets on body text: the codes this importer writes for a
+  paragraph with that style and a run of its text, written into a scratch
+  document starting from the document defaults.  Codes a style cannot hold
+  (page setup, columns, lists) are left out. }
+procedure TOdfImporter.GiveStyleCodes(const AStyle: IParagraphStyle; const AName: string);
+var
+  Props: TStringList;
+  Tabs: TTabSet;
+  HasTabs: Boolean;
+  Master: string;
+  Run: TOdfRun;
+  Scratch, SavedDoc: TDocument;
+  SavedState: TFormattingState;
+  SavedMaster: string;
+  SavedLevel, SavedNumber: Integer;
+  SavedItem: TListStyle;
+  SavedScheme: TNumberScheme;
+  SavedList: TListCounters;
+  Par: TParagraph;
+  Codes: array of TInlineElement;
+  I: Integer;
+begin
+  SavedDoc := FDoc;
+  SavedState := FState;
+  SavedMaster := FCurMaster;
+  SavedItem := FItemStyle;
+  SavedLevel := FItemLevel;
+  SavedNumber := FItemNumber;
+  SavedScheme := FItemScheme;
+  SavedList := FListNo;
+  Codes := nil;
+  Props := TStringList.Create;
+  Scratch := TDocument.Create;
+  try
+    Props.CaseSensitive := True;
+    Props.Assign(FDefaultProps);
+    Tabs := EmptyTabSet;
+    HasTabs := False;
+    Master := '';
+    MergeStyle('paragraph', AName, Props, Tabs, HasTabs, Master, 0);
+    Scratch.Defaults := SavedDoc.Defaults;
+    FDoc := Scratch;
+    FState := DefaultFormattingState(Scratch.Defaults);
+    FItemStyle := lsNone;
+    EmitParagraphCodes(Props, Tabs, HasTabs, '');
+    Run := Default(TOdfRun);
+    Run.Text := 'x';
+    Run.Props := Props;
+    EmitRun(Run);
+    Par := Scratch.Paragraphs[0];
+    for I := 0 to Par.Count - 1 do
+      if IsStyleCode(Par[I]) and (Par[I].Kind <> ikList) then
+      begin
+        SetLength(Codes, Length(Codes) + 1);
+        Codes[High(Codes)] := Par[I];
+      end;
+    AStyle.SetCodes(Codes);
+  finally
+    FDoc := SavedDoc;
+    FState := SavedState;
+    FCurMaster := SavedMaster;
+    FItemStyle := SavedItem;
+    FItemLevel := SavedLevel;
+    FItemNumber := SavedNumber;
+    FItemScheme := SavedScheme;
+    FListNo := SavedList;
+    Scratch.Free;
+    Props.Free;
+  end;
+end;
+
+{ The blocks under ANode (a header, footer or note body) as a document of
+  their own, leaving out ASkip. }
+function TOdfImporter.ImportContent(ANode, ASkip: TDOMNode): TDocument;
+var
+  X: TOdfImporter;
+begin
+  Result := NewContentDocument(FDoc.Defaults);
+  try
+    X := TOdfImporter.CreateChild(Self, Result);
+    try
+      X.FSkip := ASkip;
+      X.WalkBlocks(ANode);
+      X.FinishBlocks;
+    finally
+      X.Free;
+    end;
+    Result.Normalize;
+  except
+    Result.Free;
+    raise;
+  end;
+end;
+
+{ The OpenWP style for a paragraph's style: going up from it, a built-in
+  one for LibreOffice's Title, Heading 1 to 3 and Quotations; the first
+  named style that is not one LibreOffice comes with, as the document's
+  style of its display name (made, with no codes, when there is none: the
+  paragraphs keep their formatting as codes); for a heading without either,
+  the built-in heading of its outline level.  nil otherwise. }
+function TOdfImporter.ImportedStyle(const AName: string; AOutline: Integer): IParagraphStyle;
+var
+  N: string;
+  B, Disp: UnicodeString;
+  St: TOdfStyle;
+  Depth: Integer;
+begin
+  Result := nil;
+  if FSub then
+    Exit;
+  N := AName;
+  for Depth := 0 to 20 do
+  begin
+    if N = '' then
+      Break;
+    B := BuiltinIdForOdfName(UTF8Decode(N));
+    if B <> '' then
+      Exit(FDoc.FindStyle(B));
+    St := FindStyle('paragraph', N);
+    if St = nil then
+      Break;
+    if St.Common then
+    begin
+      if not IsStockOdfStyle(UTF8Decode(N)) then
+      begin
+        if St.DisplayName <> '' then
+          Disp := UTF8Decode(St.DisplayName)
+        else
+          Disp := UTF8Decode(StringReplace(N, '_20_', ' ', [rfReplaceAll]));
+        Result := FDoc.FindStyleByName(Disp);
+        if Result = nil then
+        begin
+          Result := TParagraphStyle.Create(FDoc.NewStyleId, Disp, False);
+          GiveStyleCodes(Result, N);
+          FDoc.AddStyle(Result);
+        end;
+        Exit;
+      end;
+      Break;
+    end;
+    N := St.Parent;
+  end;
+  case AOutline of
+    1: Result := FDoc.FindStyle(StyleHeading1);
+    2: Result := FDoc.FindStyle(StyleHeading2);
+    3: Result := FDoc.FindStyle(StyleHeading3);
+  end;
+end;
+
+procedure TOdfImporter.ImportParagraph(El: TDOMElement);
+var
+  Props: TStringList;
+  Tabs: TTabSet;
+  HasTabs: Boolean;
+  Master, StyleName, S: string;
+  I, Start, N: Integer;
+  PageBreak, ColBreak: Boolean;
+  Par: TParagraph;
+  Dir: TTextDirection;
+  Chunk: Integer;
+
+  procedure EmitChunk(AFrom, ATo: Integer; AFirstChunk: Boolean);
+  var
+    K: Integer;
+  begin
+    if FFirstParagraph then
+      FFirstParagraph := False
+    else
+    begin
+      FinishStyled;
+      FDoc.AppendParagraph;
+    end;
+    Par := FDoc.Paragraphs[FDoc.ParagraphCount - 1];
+    for K := 0 to High(FPendTbl) do
+      FDoc.AppendElement(Par, FPendTbl[K]);
+    FPendTbl := nil;
+    StartStyled(Par);
+    EmitParagraphCodes(Props, Tabs, HasTabs, Master);
+    if FItemStyle in [lsBullet, lsNumber] then
+      FItemStyle := lsBody;
+    if AFirstChunk and PageBreak then
+      FDoc.AppendElement(Par, TPageBreakElement.Create)
+    else if AFirstChunk and ColBreak then
+      FDoc.AppendElement(Par, TColumnBreakElement.Create);
+    if Dir <> FState.Direction then
+    begin
+      FDoc.AppendElement(Par, TDirectionElement.Create(Dir));
+      FState.Direction := Dir;
+    end;
+    if AFirstChunk and not FSub then
+      ApplyMasterHF(Par);
+    for K := AFrom to ATo - 1 do
+      if (FRuns[K].Text <> '') and not FRuns[K].IsBreak then
+      begin
+        EmitRun(FRuns[K]);
+        FRuns[K].Code := nil;     { now the document's }
+      end;
+  end;
+
+begin
+  Props := TStringList.Create;
+  try
+    Props.CaseSensitive := True;
+    Tabs := EmptyTabSet;
+    HasTabs := False;
+    Master := '';
+    StyleName := AttrUtf8(El, 'text:style-name');
+    FParaStyle := ImportedStyle(StyleName, StrToIntDef(AttrUtf8(El, 'text:outline-level'), 0));
+    for I := 0 to High(FRuns) do
+    begin
+      FreeAndNil(FRuns[I].Props);
+      FreeAndNil(FRuns[I].Code);
+    end;
+    FRunCount := 0;
+    FPrevSpace := True;
+    Props.Assign(FDefaultProps);
+    MergeStyle('paragraph', StyleName, Props, Tabs, HasTabs, Master, 0);
+    { text:h without its own style uses the heading style by outline level. }
+    PageBreak := Props.Values['fo:break-before'] = 'page';
+    ColBreak := Props.Values['fo:break-before'] = 'column';
+    S := Props.Values['style:writing-mode'];
+    if (S = 'rl-tb') or (S = 'tb-rl') then
+      Dir := tdRTL
+    else
+      Dir := tdLTR;
+    { List formatting: the first paragraph of an item is the item, the
+      others (and what follows a line break) are body text at its level. }
+    if Length(FListStack) = 0 then
+      FItemStyle := lsNone
+    else if FItemPending then
+    begin
+      ListItemOf;
+      FItemPending := False;
+    end
+    else
+    begin
+      FItemStyle := lsBody;
+      FItemLevel := Min(Length(FListStack), MaxListLevel);
+      FItemNumber := 0;
+    end;
+    { Frames anchored to the page come before the paragraphs in the file; they
+      go to the next paragraph (the page they name is not kept). }
+    for I := 0 to High(FPendingPics) do
+      AddPicture(FPendingPics[I], Props);
+    FPendingPics := nil;
+    CollectInline(El, Props);
+    { Split at line breaks: the model has no soft line break. }
+    Start := 0;
+    N := FRunCount;
+    Chunk := 0;
+    for I := 0 to N - 1 do
+      if FRuns[I].IsBreak then
+      begin
+        EmitChunk(Start, I, Chunk = 0);
+        Inc(Chunk);
+        Start := I + 1;
+      end;
+    EmitChunk(Start, N, Chunk = 0);
+    { A line under the paragraph (a bottom border) is a horizontal line code. }
+    S := Props.Values['fo:border-bottom'];
+    if S = '' then
+      S := Props.Values['fo:border'];
+    if BorderIsLine(S) then
+      FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1],
+        THorzLineElement.Create(RuleOptionsOf(S, Props.Values['style:border-line-width-bottom'],
+          Props.Values['fo:padding-bottom'])));
+  finally
+    FParaStyle := nil;
+    Props.Free;
+  end;
+end;
+
+function TOdfImporter.Key(const AFamily, AName: string): string;
+begin
+  Result := AFamily + '|' + AName;
+end;
+
+{ The list formatting of the paragraph that starts the pending list item, in
+  FItemStyle, FItemLevel, FItemScheme and FItemNumber (the number the source
+  gives it).  The level is how deep the lists are nested. }
+procedure TOdfImporter.ListItemOf;
+var
+  Name, Kind: string;
+  Lvl, I: Integer;
+begin
+  Lvl := Min(Length(FListStack), MaxListLevel);
+  Name := FListStack[High(FListStack)];
+  Kind := FListKinds.Values[Name + '/' + IntToStr(Lvl)];
+  if Kind = '' then
+    Kind := 'b';            { no such style: a bullet, as before }
+  FItemLevel := Lvl;
+  FItemNumber := 0;
+  FItemScheme := nsParagraph;
+  if Kind[1] = 'x' then
+    FItemStyle := lsNone
+  else if FItemHeader then
+    FItemStyle := lsBody
+  else if Kind[1] = 'b' then
+  begin
+    FItemStyle := lsBullet;
+    for I := Lvl + 1 to MaxListLevel do
+      FListCounts[I] := 0;
+  end
+  else
+  begin
+    FItemStyle := lsNumber;
+    case (FListKinds.Values[Name] + 'P')[1] of
+      'O': FItemScheme := nsOutline;
+      'L': FItemScheme := nsLegal;
+    end;
+    if FItemStartValue > 0 then
+      FListCounts[Lvl] := FItemStartValue
+    else if FListCounts[Lvl] = 0 then
+      FListCounts[Lvl] := StrToIntDef(Copy(Kind, 2, MaxInt), 1)
+    else
+      Inc(FListCounts[Lvl]);
+    for I := Lvl + 1 to MaxListLevel do
+      FListCounts[I] := 0;
+    FItemNumber := FListCounts[Lvl];
+  end;
+end;
+
+function TOdfImporter.MasterOf(const AName: string): TOdfMaster;
+var
+  I: Integer;
+begin
+  for I := 0 to High(FMasterEls) do
+    if FMasterEls[I].Name = AName then
+      Exit(FMasterEls[I]);
+  Result := Default(TOdfMaster);
+end;
+
+procedure TOdfImporter.MergeStyle(const AFamily, AName: string; AInto: TStringList;
+  var ATabs: TTabSet; var AHasTabs: Boolean; var AMaster: string; ADepth: Integer);
+var
+  S: TOdfStyle;
+  I, K: Integer;
+begin
+  S := FindStyle(AFamily, AName);
+  if (S = nil) or (ADepth > 24) then
+    Exit;
+  if S.Parent <> '' then
+    MergeStyle(AFamily, S.Parent, AInto, ATabs, AHasTabs, AMaster, ADepth + 1);
+  for I := 0 to S.Props.Count - 1 do
+    AInto.Values[S.Props.Names[I]] := S.Props.ValueFromIndex[I];
+  if S.HasTabs then
+  begin
+    AHasTabs := True;
+    ATabs := EmptyTabSet;
+    SetLength(ATabs.Stops, Length(S.Tabs));
+    for K := 0 to High(S.Tabs) do
+    begin
+      ATabs.Stops[K].Pos := S.Tabs[K].Pos;
+      ATabs.Stops[K].Kind := S.Tabs[K].Kind;
+      ATabs.Stops[K].Leader := S.Tabs[K].Leader;
+    end;
+  end;
+  if S.MasterPage <> '' then
+    AMaster := S.MasterPage;
+end;
+
+{ The paragraph of a header (its first) or footer (its last) that holds
+  only a page number, as OpenWP's own export writes a page numbering code:
+  its alignment (0 left, 1 centre, 2 right) and number style.  nil when
+  there is none. }
+function TOdfImporter.NumberParagraph(AEl: TDOMElement; AFooter: Boolean; out AAlign: Integer;
+  out AStyle: TPageNumStyle): TDOMNode;
+var
+  C, Par, Num: TDOMNode;
+  Props: TStringList;
+  Tabs: TTabSet;
+  HasTabs, Ok: Boolean;
+  Master, S: string;
+
+  procedure Scan(N: TDOMNode);
+  var
+    K: TDOMNode;
+  begin
+    K := N.FirstChild;
+    while (K <> nil) and Ok do
+    begin
+      case K.NodeType of
+        TEXT_NODE, CDATA_SECTION_NODE:
+          if Trim(K.NodeValue) <> '' then
+            Ok := False;
+        ELEMENT_NODE:
+          if K.NodeName = 'text:page-number' then
+          begin
+            if Num <> nil then
+              Ok := False;
+            Num := K;
+          end
+          else if K.NodeName = 'text:span' then
+            Scan(K)
+          else if (K.NodeName <> 'text:s') and (K.NodeName <> 'text:soft-page-break') then
+            Ok := False;
+      end;
+      K := K.NextSibling;
+    end;
+  end;
+
+begin
+  Result := nil;
+  AAlign := 0;
+  AStyle := psArabic;
+  if AEl = nil then
+    Exit;
+  Par := nil;
+  C := AEl.FirstChild;
+  while C <> nil do
+  begin
+    if C.NodeType = ELEMENT_NODE then
+    begin
+      if not AFooter then
+      begin
+        Par := C;
+        Break;
+      end;
+      Par := C;
+    end;
+    C := C.NextSibling;
+  end;
+  if (Par = nil) or (Par.NodeName <> 'text:p') then
+    Exit;
+  Num := nil;
+  Ok := True;
+  Scan(Par);
+  if not Ok or (Num = nil) or (AttrUtf8(TDOMElement(Num), 'text:select-page') = 'previous') or
+    (AttrUtf8(TDOMElement(Num), 'text:select-page') = 'next') then
+    Exit;
+  Props := TStringList.Create;
+  try
+    Props.CaseSensitive := True;
+    Props.Assign(FDefaultProps);
+    Tabs := EmptyTabSet;
+    HasTabs := False;
+    Master := '';
+    MergeStyle('paragraph', AttrUtf8(TDOMElement(Par), 'text:style-name'), Props, Tabs, HasTabs, Master, 0);
+    S := Props.Values['fo:text-align'];
+    if S = 'center' then
+      AAlign := 1
+    else if (S = 'end') or (S = 'right') then
+      AAlign := 2;
+  finally
+    Props.Free;
+  end;
+  S := AttrUtf8(TDOMElement(Num), 'style:num-format');
+  if S = 'i' then AStyle := psLowerRoman
+  else if S = 'I' then AStyle := psUpperRoman
+  else if S = 'a' then AStyle := psLowerLetter
+  else if S = 'A' then AStyle := psUpperLetter;
+  Result := Par;
+end;
+
+{ A list style: for each level, whether it is bulleted, numbered (and from
+  what number) or neither, and the OpenWP scheme nearest to its formats:
+  Legal when a level shows the numbers of the levels above (1.1), Outline
+  when the first level is upper-case Roman (I.), Paragraph otherwise.
+  OpenWP draws its own bullets and number formats for each level, so the
+  source's are not kept. }
+procedure TOdfImporter.ReadListStyle(El: TDOMElement);
+var
+  D: TDOMNode;
+  E: TDOMElement;
+  Name, Kind, Fmt: string;
+  Lvl: Integer;
+  IsOutline, IsLegal: Boolean;
+begin
+  Name := AttrUtf8(El, 'style:name');
+  IsOutline := False;
+  IsLegal := False;
+  D := El.FirstChild;
+  while D <> nil do
+  begin
+    if D.NodeType = ELEMENT_NODE then
+    begin
+      E := TDOMElement(D);
+      Lvl := StrToIntDef(AttrUtf8(E, 'text:level'), 0);
+      if (Lvl >= 1) and (Lvl <= MaxListLevel) then
+      begin
+        if E.NodeName = 'text:list-level-style-number' then
+        begin
+          Fmt := AttrUtf8(E, 'style:num-format');
+          if Fmt = '' then
+            Kind := 'x'
+          else
+          begin
+            Kind := 'n' + IntToStr(Max(1, StrToIntDef(AttrUtf8(E, 'text:start-value'), 1)));
+            if (Lvl = 1) and (Fmt = 'I') then
+              IsOutline := True;
+            if StrToIntDef(AttrUtf8(E, 'text:display-levels'), 1) > 1 then
+              IsLegal := True;
+          end;
+        end
+        else if E.NodeName = 'text:list-level-style-bullet' then
+          Kind := 'b'
+        else
+          Kind := 'x';          { a picture as the bullet, or unknown }
+        FListKinds.Values[Name + '/' + IntToStr(Lvl)] := Kind;
+      end;
+    end;
+    D := D.NextSibling;
+  end;
+  { Legal wins over Outline: I.1 is still numbered by the levels above. }
+  if IsLegal then
+    FListKinds.Values[Name] := 'L'
+  else if IsOutline then
+    FListKinds.Values[Name] := 'O'
+  else
+    FListKinds.Values[Name] := 'P';
+end;
+
 procedure TOdfImporter.ReadProps(El: TDOMElement; AInto: TStringList);
 var
   I: Integer;
@@ -2398,57 +3286,6 @@ begin
   begin
     N := string(UTF8Encode(El.Attributes[I].NodeName));
     AInto.Values[N] := string(UTF8Encode(El.Attributes[I].NodeValue));
-  end;
-end;
-
-procedure TOdfImporter.ReadTabs(El: TDOMElement; AStyle: TOdfStyle);
-var
-  C, T: TDOMNode;
-  TE: TDOMElement;
-  P: Double;
-  K, J: Integer;
-  Kind: string;
-  Tmp: TOdfTab;
-begin
-  C := El.FirstChild;
-  while C <> nil do
-  begin
-    if (C.NodeType = ELEMENT_NODE) and (C.NodeName = 'style:tab-stops') then
-    begin
-      AStyle.HasTabs := True;
-      AStyle.Tabs := nil;
-      T := C.FirstChild;
-      while T <> nil do
-      begin
-        if (T.NodeType = ELEMENT_NODE) and (T.NodeName = 'style:tab-stop') then
-        begin
-          TE := TDOMElement(T);
-          if ParseLength(AttrUtf8(TE, 'style:position'), P) and (P > 0) then
-          begin
-            K := Length(AStyle.Tabs);
-            SetLength(AStyle.Tabs, K + 1);
-            AStyle.Tabs[K].Pos := P;
-            Kind := AttrUtf8(TE, 'style:type');
-            if Kind = 'center' then AStyle.Tabs[K].Kind := tkCenter
-            else if Kind = 'right' then AStyle.Tabs[K].Kind := tkRight
-            else if Kind = 'char' then AStyle.Tabs[K].Kind := tkDecimal
-            else AStyle.Tabs[K].Kind := tkLeft;
-            AStyle.Tabs[K].Leader := HasAttr(TE, 'style:leader-style') and
-              (AttrUtf8(TE, 'style:leader-style') <> 'none');
-          end;
-        end;
-        T := T.NextSibling;
-      end;
-      for K := 0 to High(AStyle.Tabs) - 1 do
-        for J := K + 1 to High(AStyle.Tabs) do
-          if AStyle.Tabs[J].Pos < AStyle.Tabs[K].Pos then
-          begin
-            Tmp := AStyle.Tabs[K];
-            AStyle.Tabs[K] := AStyle.Tabs[J];
-            AStyle.Tabs[J] := Tmp;
-          end;
-    end;
-    C := C.NextSibling;
   end;
 end;
 
@@ -2519,107 +3356,157 @@ begin
   FStyles.AddObject(Key(S.Family, S.Name), S);
 end;
 
-{ A list style: for each level, whether it is bulleted, numbered (and from
-  what number) or neither, and the OpenWP scheme nearest to its formats:
-  Legal when a level shows the numbers of the levels above (1.1), Outline
-  when the first level is upper-case Roman (I.), Paragraph otherwise.
-  OpenWP draws its own bullets and number formats for each level, so the
-  source's are not kept. }
-procedure TOdfImporter.ReadListStyle(El: TDOMElement);
+procedure TOdfImporter.ReadTabs(El: TDOMElement; AStyle: TOdfStyle);
 var
-  D: TDOMNode;
-  E: TDOMElement;
-  Name, Kind, Fmt: string;
-  Lvl: Integer;
-  IsOutline, IsLegal: Boolean;
+  C, T: TDOMNode;
+  TE: TDOMElement;
+  P: Double;
+  K, J: Integer;
+  Kind: string;
+  Tmp: TOdfTab;
 begin
-  Name := AttrUtf8(El, 'style:name');
-  IsOutline := False;
-  IsLegal := False;
-  D := El.FirstChild;
-  while D <> nil do
+  C := El.FirstChild;
+  while C <> nil do
   begin
-    if D.NodeType = ELEMENT_NODE then
+    if (C.NodeType = ELEMENT_NODE) and (C.NodeName = 'style:tab-stops') then
     begin
-      E := TDOMElement(D);
-      Lvl := StrToIntDef(AttrUtf8(E, 'text:level'), 0);
-      if (Lvl >= 1) and (Lvl <= MaxListLevel) then
+      AStyle.HasTabs := True;
+      AStyle.Tabs := nil;
+      T := C.FirstChild;
+      while T <> nil do
       begin
-        if E.NodeName = 'text:list-level-style-number' then
+        if (T.NodeType = ELEMENT_NODE) and (T.NodeName = 'style:tab-stop') then
         begin
-          Fmt := AttrUtf8(E, 'style:num-format');
-          if Fmt = '' then
-            Kind := 'x'
-          else
+          TE := TDOMElement(T);
+          if ParseLength(AttrUtf8(TE, 'style:position'), P) and (P > 0) then
           begin
-            Kind := 'n' + IntToStr(Max(1, StrToIntDef(AttrUtf8(E, 'text:start-value'), 1)));
-            if (Lvl = 1) and (Fmt = 'I') then
-              IsOutline := True;
-            if StrToIntDef(AttrUtf8(E, 'text:display-levels'), 1) > 1 then
-              IsLegal := True;
+            K := Length(AStyle.Tabs);
+            SetLength(AStyle.Tabs, K + 1);
+            AStyle.Tabs[K].Pos := P;
+            Kind := AttrUtf8(TE, 'style:type');
+            if Kind = 'center' then AStyle.Tabs[K].Kind := tkCenter
+            else if Kind = 'right' then AStyle.Tabs[K].Kind := tkRight
+            else if Kind = 'char' then AStyle.Tabs[K].Kind := tkDecimal
+            else AStyle.Tabs[K].Kind := tkLeft;
+            AStyle.Tabs[K].Leader := HasAttr(TE, 'style:leader-style') and
+              (AttrUtf8(TE, 'style:leader-style') <> 'none');
           end;
-        end
-        else if E.NodeName = 'text:list-level-style-bullet' then
-          Kind := 'b'
-        else
-          Kind := 'x';          { a picture as the bullet, or unknown }
-        FListKinds.Values[Name + '/' + IntToStr(Lvl)] := Kind;
+        end;
+        T := T.NextSibling;
       end;
+      for K := 0 to High(AStyle.Tabs) - 1 do
+        for J := K + 1 to High(AStyle.Tabs) do
+          if AStyle.Tabs[J].Pos < AStyle.Tabs[K].Pos then
+          begin
+            Tmp := AStyle.Tabs[K];
+            AStyle.Tabs[K] := AStyle.Tabs[J];
+            AStyle.Tabs[J] := Tmp;
+          end;
     end;
-    D := D.NextSibling;
+    C := C.NextSibling;
   end;
-  { Legal wins over Outline: I.1 is still numbered by the levels above. }
-  if IsLegal then
-    FListKinds.Values[Name] := 'L'
-  else if IsOutline then
-    FListKinds.Values[Name] := 'O'
-  else
-    FListKinds.Values[Name] := 'P';
 end;
 
-{ The list formatting of the paragraph that starts the pending list item, in
-  FItemStyle, FItemLevel, FItemScheme and FItemNumber (the number the source
-  gives it).  The level is how deep the lists are nested. }
-procedure TOdfImporter.ListItemOf;
+function TOdfImporter.ResolveFont(const AProps: TStringList; const ABase: string): UnicodeString;
 var
-  Name, Kind: string;
-  Lvl, I: Integer;
+  F: string;
 begin
-  Lvl := Min(Length(FListStack), MaxListLevel);
-  Name := FListStack[High(FListStack)];
-  Kind := FListKinds.Values[Name + '/' + IntToStr(Lvl)];
-  if Kind = '' then
-    Kind := 'b';            { no such style: a bullet, as before }
-  FItemLevel := Lvl;
-  FItemNumber := 0;
-  FItemScheme := nsParagraph;
-  if Kind[1] = 'x' then
-    FItemStyle := lsNone
-  else if FItemHeader then
-    FItemStyle := lsBody
-  else if Kind[1] = 'b' then
+  F := AProps.Values[ABase];
+  if F = '' then
   begin
-    FItemStyle := lsBullet;
-    for I := Lvl + 1 to MaxListLevel do
-      FListCounts[I] := 0;
-  end
-  else
-  begin
-    FItemStyle := lsNumber;
-    case (FListKinds.Values[Name] + 'P')[1] of
-      'O': FItemScheme := nsOutline;
-      'L': FItemScheme := nsLegal;
-    end;
-    if FItemStartValue > 0 then
-      FListCounts[Lvl] := FItemStartValue
-    else if FListCounts[Lvl] = 0 then
-      FListCounts[Lvl] := StrToIntDef(Copy(Kind, 2, MaxInt), 1)
-    else
-      Inc(FListCounts[Lvl]);
-    for I := Lvl + 1 to MaxListLevel do
-      FListCounts[I] := 0;
-    FItemNumber := FListCounts[Lvl];
+    F := AProps.Values['style:font-name'];
+    if F <> '' then
+      F := FFonts.Values[F];
   end;
+  F := Trim(F);
+  { 'Liberation Serif', serif -> Liberation Serif }
+  if (F <> '') and (Pos(',', F) > 0) then
+    F := Trim(Copy(F, 1, Pos(',', F) - 1));
+  if (Length(F) >= 2) and (F[1] in ['''', '"']) then
+    F := Copy(F, 2, Length(F) - 2);
+  Result := UTF8Decode(F);
+end;
+
+procedure TOdfImporter.SetupDefaults(StylesRoot: TDOMElement);
+var
+  D: TDocumentDefaults;
+  V: Double;
+  Fam: UnicodeString;
+  S: string;
+  Setup: TPageSetup;
+begin
+  D := FDoc.Defaults;
+  S := FDefaultProps.Values['fo:font-size'];
+  if (S <> '') and ParseLength(S, V) and (V >= 1) then
+    D.BaseFontSize := V;
+  Fam := ResolveFont(FDefaultProps, 'fo:font-family');
+  if Fam <> '' then
+    D.FontFamily := Fam;
+  S := FDefaultProps.Values['fo:language'];
+  if (S <> '') and (S <> 'zxx') then
+  begin
+    if (FDefaultProps.Values['fo:country'] <> '') and (FDefaultProps.Values['fo:country'] <> 'none') then
+      D.Language := UTF8Decode(S + '-' + FDefaultProps.Values['fo:country'])
+    else
+      D.Language := UTF8Decode(S);
+  end;
+  S := FDefaultProps.Values['style:tab-stop-distance'];
+  if (S <> '') and ParseLength(S, V) and (V >= 1) then
+    D.DefaultTabInterval := V;
+  FCurMaster := FFirstMaster;
+  if FFirstMaster <> '' then
+  begin
+    Setup := SetupFor(FFirstMaster);
+    D.PageSetup := Setup;
+  end;
+  FDoc.Defaults := D;
+end;
+
+function TOdfImporter.SetupFor(const AMaster: string): TPageSetup;
+var
+  Idx: Integer;
+begin
+  Result := LetterPage;
+  Idx := FLayouts.IndexOf(FMasters.Values[AMaster]);
+  if Idx >= 0 then
+    Result := FLayoutSetups[PtrInt(FLayouts.Objects[Idx])];
+end;
+
+procedure TOdfImporter.StartStyled(APar: TParagraph);
+var
+  Code: TStyleElement;
+begin
+  if FParaStyle = nil then
+    Exit;
+  FBeforeStyle := FState;
+  FStyledFrom := APar.Count;
+  Code := TStyleElement.Create(FParaStyle);
+  FDoc.AppendElement(APar, Code);
+  ApplyElement(FState, Code);
+  FStyled := True;
+end;
+
+destructor TOdfImporter.Destroy;
+var
+  I: Integer;
+begin
+  for I := 0 to High(FRuns) do
+  begin
+    FRuns[I].Props.Free;
+    FRuns[I].Code.Free;
+  end;
+  for I := 0 to High(FPendTbl) do
+    FPendTbl[I].Free;
+  if not FBorrowed then
+  begin
+    FListKinds.Free;
+    FMasters.Free;
+    FLayouts.Free;
+    FFonts.Free;
+    FDefaultProps.Free;
+    FStyles.Free;
+  end;
+  inherited Destroy;
 end;
 
 { A list item whose first element is a nested list (no paragraph of its
@@ -2632,26 +3519,6 @@ begin
   while (C <> nil) and (C.NodeType <> ELEMENT_NODE) do
     C := C.NextSibling;
   Result := (C <> nil) and (C.NodeName = 'text:list');
-end;
-
-{ An item holding only a nested list, at a numbered level with no count
-  yet: the level starts there (at the item's start value or the level's),
-  so that its next item counts on from it. }
-procedure TOdfImporter.CountHolderItem;
-var
-  Name, Kind: string;
-  Lvl: Integer;
-begin
-  Lvl := Min(Length(FListStack), MaxListLevel);
-  Name := FListStack[High(FListStack)];
-  Kind := FListKinds.Values[Name + '/' + IntToStr(Lvl)];
-  if (Kind <> '') and (Kind[1] = 'n') and (FListCounts[Lvl] = 0) then
-  begin
-    if FItemStartValue > 0 then
-      FListCounts[Lvl] := FItemStartValue
-    else
-      FListCounts[Lvl] := StrToIntDef(Copy(Kind, 2, MaxInt), 1);
-  end;
 end;
 
 { An ODF style:num-format as a number style: 1 for any other. }
@@ -2789,82 +3656,6 @@ begin
     end;
     C := C.NextSibling;
   end;
-end;
-
-function TOdfImporter.SetupFor(const AMaster: string): TPageSetup;
-var
-  Idx: Integer;
-begin
-  Result := LetterPage;
-  Idx := FLayouts.IndexOf(FMasters.Values[AMaster]);
-  if Idx >= 0 then
-    Result := FLayoutSetups[PtrInt(FLayouts.Objects[Idx])];
-end;
-
-procedure TOdfImporter.MergeStyle(const AFamily, AName: string; AInto: TStringList;
-  var ATabs: TTabSet; var AHasTabs: Boolean; var AMaster: string; ADepth: Integer);
-var
-  S: TOdfStyle;
-  I, K: Integer;
-begin
-  S := FindStyle(AFamily, AName);
-  if (S = nil) or (ADepth > 24) then
-    Exit;
-  if S.Parent <> '' then
-    MergeStyle(AFamily, S.Parent, AInto, ATabs, AHasTabs, AMaster, ADepth + 1);
-  for I := 0 to S.Props.Count - 1 do
-    AInto.Values[S.Props.Names[I]] := S.Props.ValueFromIndex[I];
-  if S.HasTabs then
-  begin
-    AHasTabs := True;
-    ATabs := EmptyTabSet;
-    SetLength(ATabs.Stops, Length(S.Tabs));
-    for K := 0 to High(S.Tabs) do
-    begin
-      ATabs.Stops[K].Pos := S.Tabs[K].Pos;
-      ATabs.Stops[K].Kind := S.Tabs[K].Kind;
-      ATabs.Stops[K].Leader := S.Tabs[K].Leader;
-    end;
-  end;
-  if S.MasterPage <> '' then
-    AMaster := S.MasterPage;
-end;
-
-function TOdfImporter.ResolveFont(const AProps: TStringList; const ABase: string): UnicodeString;
-var
-  F: string;
-begin
-  F := AProps.Values[ABase];
-  if F = '' then
-  begin
-    F := AProps.Values['style:font-name'];
-    if F <> '' then
-      F := FFonts.Values[F];
-  end;
-  F := Trim(F);
-  { 'Liberation Serif', serif -> Liberation Serif }
-  if (F <> '') and (Pos(',', F) > 0) then
-    F := Trim(Copy(F, 1, Pos(',', F) - 1));
-  if (Length(F) >= 2) and (F[1] in ['''', '"']) then
-    F := Copy(F, 2, Length(F) - 2);
-  Result := UTF8Decode(F);
-end;
-
-procedure TOdfImporter.AddRun(const AText: UnicodeString; ABreak: Boolean; AProps: TStringList);
-var
-  R: TStringList;
-begin
-  if FRunCount >= Length(FRuns) then
-    SetLength(FRuns, FRunCount + 16);
-  FRuns[FRunCount].Text := AText;
-  FRuns[FRunCount].IsBreak := ABreak;
-  FRuns[FRunCount].Image := nil;
-  FRuns[FRunCount].Code := nil;
-  R := TStringList.Create;
-  R.CaseSensitive := True;
-  R.Assign(AProps);
-  FRuns[FRunCount].Props := R;
-  Inc(FRunCount);
 end;
 
 function Third(ACenter, ASpan: Double): Integer;
@@ -3031,167 +3822,6 @@ begin
   Result := True;
 end;
 
-procedure TOdfImporter.AddPicture(const APic: TOdfPicture; AProps: TStringList);
-begin
-  AddRun(UnicodeString(WideChar(ObjectCharacter)), False, AProps);
-  FRuns[FRunCount - 1].Image := APic.Image;
-  FRuns[FRunCount - 1].ImgWidth := APic.Width;
-  FRuns[FRunCount - 1].ImgPlace := APic.Place;
-  FPrevSpace := False;
-end;
-
-{ Ordinary text: runs of white space collapse to one space and the paragraph
-  starts without one. }
-procedure TOdfImporter.AddText(const AValue: UnicodeString; AProps: TStringList);
-var
-  SB: TUnicodeStringBuilder;
-  I: Integer;
-  C: WideChar;
-begin
-  SB := TUnicodeStringBuilder.Create;
-  try
-    for I := 1 to Length(AValue) do
-    begin
-      C := AValue[I];
-      if (C = ' ') or (C = #9) or (C = #10) or (C = #13) then
-      begin
-        if not FPrevSpace then
-        begin
-          SB.Append(UnicodeString(' '));
-          FPrevSpace := True;
-        end;
-      end
-      else if Ord(C) >= 32 then
-      begin
-        SB.Append(C);
-        FPrevSpace := False;
-      end;
-    end;
-    if SB.Length > 0 then
-      AddRun(SB.ToString, False, AProps);
-  finally
-    SB.Free;
-  end;
-end;
-
-procedure TOdfImporter.CollectInline(Node: TDOMNode; AProps: TStringList);
-var
-  C: TDOMNode;
-  E: TDOMElement;
-  Name: string;
-  N, I: Integer;
-  Merged: TStringList;
-  T: TTabSet;
-  HT: Boolean;
-  M: string;
-  Spaces: UnicodeString;
-  Pic: TOdfPicture;
-  D: TDOMNode;
-  Content: TDocument;
-begin
-  C := Node.FirstChild;
-  while C <> nil do
-  begin
-    case C.NodeType of
-      TEXT_NODE, CDATA_SECTION_NODE:
-        AddText(C.NodeValue, AProps);
-      ELEMENT_NODE:
-        begin
-          E := TDOMElement(C);
-          Name := string(UTF8Encode(E.NodeName));
-          if Name = 'text:s' then
-          begin
-            N := StrToIntDef(AttrUtf8(E, 'text:c'), 1);
-            if N < 1 then N := 1;
-            if N > 10000 then N := 10000;
-            Spaces := '';
-            for I := 1 to N do
-              Spaces := Spaces + ' ';
-            AddRun(Spaces, False, AProps);
-            FPrevSpace := True;
-          end
-          else if Name = 'text:tab' then
-          begin
-            AddRun(#9, False, AProps);
-            FPrevSpace := False;
-          end
-          else if Name = 'text:line-break' then
-          begin
-            AddRun('', True, AProps);
-            FPrevSpace := True;
-          end
-          else if Name = 'draw:frame' then
-          begin
-            if FramePicture(E, Pic) then
-              AddPicture(Pic, AProps);
-          end
-          else if Name = 'draw:a' then
-            CollectInline(E, AProps)      { a link around a frame }
-          else if Name = 'text:note' then
-          begin
-            { A footnote or an endnote: its body's text; the citation is
-              drawn by OpenWP. }
-            D := E.FirstChild;
-            while (D <> nil) and not ((D.NodeType = ELEMENT_NODE) and (D.NodeName = 'text:note-body')) do
-              D := D.NextSibling;
-            if D <> nil then
-              Content := ImportContent(D, nil)
-            else
-              Content := NewContentDocument(FDoc.Defaults);
-            { The number takes the look of the text before it (a note is
-              often outside the span its word is in). }
-            if FRunCount > 0 then
-              AddRun(WideChar($FFFC), False, FRuns[FRunCount - 1].Props)
-            else
-              AddRun(WideChar($FFFC), False, AProps);
-            FRuns[FRunCount - 1].Code := TFootnoteElement.Create(Content,
-              E.GetAttribute('text:note-class') = 'endnote');
-            FPrevSpace := False;
-          end
-          else if (Name = 'text:page-number') and FSub then
-          begin
-            AddRun(WideChar($FFFC), False, AProps);
-            FRuns[FRunCount - 1].Code := TPageNumberElement.Create;
-            FPrevSpace := False;
-          end
-          else if (Name = 'text:annotation') or
-            (Name = 'text:soft-page-break') or (Name = 'text:bookmark') or
-            (Name = 'text:bookmark-start') or (Name = 'text:bookmark-end') or
-            (Name = 'text:change') or (Name = 'text:change-start') or
-            (Name = 'text:change-end') or (Name = 'text:tracked-changes') or
-            (Copy(Name, 1, 5) = 'draw:') or (Copy(Name, 1, 7) = 'office:') then
-            { skipped }
-          else
-          begin
-            Merged := TStringList.Create;
-            try
-              Merged.CaseSensitive := True;
-              Merged.Assign(AProps);
-              if (Name = 'text:span') and HasAttr(E, 'text:style-name') then
-              begin
-                HT := False;
-                T := EmptyTabSet;
-                M := '';
-                MergeStyle('text', AttrUtf8(E, 'text:style-name'), Merged, T, HT, M, 0);
-              end
-              else if (Name = 'text:a') and HasAttr(E, 'text:style-name') then
-              begin
-                HT := False;
-                T := EmptyTabSet;
-                M := '';
-                MergeStyle('text', AttrUtf8(E, 'text:style-name'), Merged, T, HT, M, 0);
-              end;
-              CollectInline(E, Merged);
-            finally
-              Merged.Free;
-            end;
-          end;
-        end;
-    end;
-    C := C.NextSibling;
-  end;
-end;
-
 function Contains(const S: UnicodeString; ARtl: Boolean): Boolean;
 var
   CPs: TCardinalDynArray;
@@ -3206,140 +3836,6 @@ begin
     if (B = bcR) or (B = bcAL) then
       Exit(True);
   end;
-end;
-
-procedure TOdfImporter.EmitParagraphCodes(const AProps: TStringList; const ATabs: TTabSet;
-  AHasTabs: Boolean; const AMaster: string);
-var
-  V, L, R, F, Bf, Af, Lh: Double;
-  Pc, StartMargin: Double;
-  Align: TParagraphAlign;
-  S, Mp: string;
-  Tabs: TTabSet;
-  I: Integer;
-  NewSetup: TPageSetup;
-
-  function Len(const AName: string; AFallback: Double): Double;
-  var
-    X: Double;
-    Raw: string;
-  begin
-    Result := AFallback;
-    Raw := AProps.Values[AName];
-    if (Raw = '') and ((AName = 'fo:margin-left') or (AName = 'fo:margin-right') or
-      (AName = 'fo:margin-top') or (AName = 'fo:margin-bottom')) then
-      Raw := AProps.Values['fo:margin'];
-    if (Raw <> '') and ParseLength(Raw, X) then
-      Result := X;
-  end;
-
-begin
-  { Page setup: a different master page starts a new section. }
-  Mp := AMaster;
-  if (Mp <> '') and (Mp <> FCurMaster) and (FMasters.IndexOfName(Mp) >= 0) and not FSub then
-  begin
-    NewSetup := SetupFor(Mp);
-    FCurMaster := Mp;
-    if not PageSetupEquals(FState.PageSetup, NewSetup) then
-    begin
-      FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], TPageSetupElement.Create(NewSetup));
-      FState.PageSetup := NewSetup;
-    end;
-  end;
-  if not ColumnDefEquals(FState.Columns, FWantCols) then
-  begin
-    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], TColumnsElement.Create(FWantCols));
-    FState.Columns := FWantCols;
-  end;
-
-  S := AProps.Values['fo:text-align'];
-  if S = 'center' then Align := paCenter
-  else if (S = 'right') or (S = 'end') then Align := paRight
-  else if S = 'left' then Align := paLeft
-  else if (S = 'justify') or (S = 'justified') then Align := paJustify
-  else Align := paStart;
-  if Align <> FState.Alignment then
-  begin
-    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], TAlignmentElement.Create(Align));
-    FState.Alignment := Align;
-  end;
-
-  L := Len('fo:margin-left', 0);
-  R := Len('fo:margin-right', 0);
-  F := Len('fo:text-indent', 0);
-  { In a right-to-left paragraph fo:margin-left is the start margin, on the
-    right (as LibreOffice shows it). }
-  { Tab stops are measured from the start indent, unless the document says
-    they are measured from the margin (LibreOffice's TabsRelativeToIndent,
-    false in documents that came from Word). }
-  if FTabsFromIndent then
-    StartMargin := L
-  else
-    StartMargin := 0;
-  S := AProps.Values['style:writing-mode'];
-  if (S = 'rl-tb') or (S = 'tb-rl') then
-  begin
-    V := L;
-    L := R;
-    R := V;
-  end;
-  { OpenWP indents list levels itself (and places the marker): an indent the
-    paragraph has of its own replaces the list's in OpenDocument, so the
-    level's indent comes off it, and the first-line indent goes. }
-  if FItemStyle <> lsNone then
-  begin
-    if (S = 'rl-tb') or (S = 'tb-rl') then
-      R := Max(0, R - ListTextIndent(FItemLevel))
-    else
-      L := Max(0, L - ListTextIndent(FItemLevel));
-    F := 0;
-  end;
-  if (Abs(L - FState.LeftIndent) > 1e-6) or (Abs(R - FState.RightIndent) > 1e-6) or
-    (Abs(F - FState.FirstLineIndent) > 1e-6) then
-  begin
-    if L < 0 then L := 0;
-    if R < 0 then R := 0;
-    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], TIndentElement.Create(L, R, F));
-    FState.LeftIndent := L;
-    FState.RightIndent := R;
-    FState.FirstLineIndent := F;
-  end;
-
-  Bf := Len('fo:margin-top', 0);
-  Af := Len('fo:margin-bottom', 0);
-  Lh := 1.0;
-  S := AProps.Values['fo:line-height'];
-  if ParsePercent(S, Pc) and (Pc >= 10) and (Pc <= 1000) then
-    Lh := Pc / 100;
-  if (Bf < 0) or (Af < 0) then
-  begin
-    Bf := Max(Bf, 0);
-    Af := Max(Af, 0);
-  end;
-  if (Abs(Bf - FState.SpaceBefore) > 1e-6) or (Abs(Af - FState.SpaceAfter) > 1e-6) or
-    (Abs(Lh - FState.LineSpacing) > 1e-6) then
-  begin
-    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], TSpacingElement.Create(Bf, Af, Lh));
-    FState.SpaceBefore := Bf;
-    FState.SpaceAfter := Af;
-    FState.LineSpacing := Lh;
-  end;
-
-  Tabs := EmptyTabSet;
-  if AHasTabs then
-  begin
-    Tabs := CopyTabSet(ATabs);
-    for I := 0 to High(Tabs.Stops) do
-      Tabs.Stops[I].Pos := Tabs.Stops[I].Pos + StartMargin;
-  end;
-  if not TabSetEqual(Tabs, FState.TabStops) then
-  begin
-    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], TTabSetElement.Create(Tabs));
-    FState.TabStops := CopyTabSet(Tabs);
-  end;
-  AppendImportedListCode(FDoc, FDoc.Paragraphs[FDoc.ParagraphCount - 1], FState, FListNo,
-    FItemStyle, FItemLevel, FItemScheme, FItemNumber);
-  V := 0;
 end;
 
 procedure TOdfImporter.EmitRun(const ARun: TOdfRun);
@@ -3461,287 +3957,6 @@ begin
   FDoc.AppendText(Par, ARun.Text);
 end;
 
-procedure TOdfImporter.ImportParagraph(El: TDOMElement);
-var
-  Props: TStringList;
-  Tabs: TTabSet;
-  HasTabs: Boolean;
-  Master, StyleName, S: string;
-  I, Start, N: Integer;
-  PageBreak, ColBreak: Boolean;
-  Par: TParagraph;
-  Dir: TTextDirection;
-  Chunk: Integer;
-
-  procedure EmitChunk(AFrom, ATo: Integer; AFirstChunk: Boolean);
-  var
-    K: Integer;
-  begin
-    if FFirstParagraph then
-      FFirstParagraph := False
-    else
-    begin
-      FinishStyled;
-      FDoc.AppendParagraph;
-    end;
-    Par := FDoc.Paragraphs[FDoc.ParagraphCount - 1];
-    for K := 0 to High(FPendTbl) do
-      FDoc.AppendElement(Par, FPendTbl[K]);
-    FPendTbl := nil;
-    StartStyled(Par);
-    EmitParagraphCodes(Props, Tabs, HasTabs, Master);
-    if FItemStyle in [lsBullet, lsNumber] then
-      FItemStyle := lsBody;
-    if AFirstChunk and PageBreak then
-      FDoc.AppendElement(Par, TPageBreakElement.Create)
-    else if AFirstChunk and ColBreak then
-      FDoc.AppendElement(Par, TColumnBreakElement.Create);
-    if Dir <> FState.Direction then
-    begin
-      FDoc.AppendElement(Par, TDirectionElement.Create(Dir));
-      FState.Direction := Dir;
-    end;
-    if AFirstChunk and not FSub then
-      ApplyMasterHF(Par);
-    for K := AFrom to ATo - 1 do
-      if (FRuns[K].Text <> '') and not FRuns[K].IsBreak then
-      begin
-        EmitRun(FRuns[K]);
-        FRuns[K].Code := nil;     { now the document's }
-      end;
-  end;
-
-begin
-  Props := TStringList.Create;
-  try
-    Props.CaseSensitive := True;
-    Tabs := EmptyTabSet;
-    HasTabs := False;
-    Master := '';
-    StyleName := AttrUtf8(El, 'text:style-name');
-    FParaStyle := ImportedStyle(StyleName, StrToIntDef(AttrUtf8(El, 'text:outline-level'), 0));
-    for I := 0 to High(FRuns) do
-    begin
-      FreeAndNil(FRuns[I].Props);
-      FreeAndNil(FRuns[I].Code);
-    end;
-    FRunCount := 0;
-    FPrevSpace := True;
-    Props.Assign(FDefaultProps);
-    MergeStyle('paragraph', StyleName, Props, Tabs, HasTabs, Master, 0);
-    { text:h without its own style uses the heading style by outline level. }
-    PageBreak := Props.Values['fo:break-before'] = 'page';
-    ColBreak := Props.Values['fo:break-before'] = 'column';
-    S := Props.Values['style:writing-mode'];
-    if (S = 'rl-tb') or (S = 'tb-rl') then
-      Dir := tdRTL
-    else
-      Dir := tdLTR;
-    { List formatting: the first paragraph of an item is the item, the
-      others (and what follows a line break) are body text at its level. }
-    if Length(FListStack) = 0 then
-      FItemStyle := lsNone
-    else if FItemPending then
-    begin
-      ListItemOf;
-      FItemPending := False;
-    end
-    else
-    begin
-      FItemStyle := lsBody;
-      FItemLevel := Min(Length(FListStack), MaxListLevel);
-      FItemNumber := 0;
-    end;
-    { Frames anchored to the page come before the paragraphs in the file; they
-      go to the next paragraph (the page they name is not kept). }
-    for I := 0 to High(FPendingPics) do
-      AddPicture(FPendingPics[I], Props);
-    FPendingPics := nil;
-    CollectInline(El, Props);
-    { Split at line breaks: the model has no soft line break. }
-    Start := 0;
-    N := FRunCount;
-    Chunk := 0;
-    for I := 0 to N - 1 do
-      if FRuns[I].IsBreak then
-      begin
-        EmitChunk(Start, I, Chunk = 0);
-        Inc(Chunk);
-        Start := I + 1;
-      end;
-    EmitChunk(Start, N, Chunk = 0);
-    { A line under the paragraph (a bottom border) is a horizontal line code. }
-    S := Props.Values['fo:border-bottom'];
-    if S = '' then
-      S := Props.Values['fo:border'];
-    if BorderIsLine(S) then
-      FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1],
-        THorzLineElement.Create(RuleOptionsOf(S, Props.Values['style:border-line-width-bottom'],
-          Props.Values['fo:padding-bottom'])));
-  finally
-    FParaStyle := nil;
-    Props.Free;
-  end;
-end;
-
-{ The OpenWP style for a paragraph's style: going up from it, a built-in
-  one for LibreOffice's Title, Heading 1 to 3 and Quotations; the first
-  named style that is not one LibreOffice comes with, as the document's
-  style of its display name (made, with no codes, when there is none: the
-  paragraphs keep their formatting as codes); for a heading without either,
-  the built-in heading of its outline level.  nil otherwise. }
-function TOdfImporter.ImportedStyle(const AName: string; AOutline: Integer): IParagraphStyle;
-var
-  N: string;
-  B, Disp: UnicodeString;
-  St: TOdfStyle;
-  Depth: Integer;
-begin
-  Result := nil;
-  if FSub then
-    Exit;
-  N := AName;
-  for Depth := 0 to 20 do
-  begin
-    if N = '' then
-      Break;
-    B := BuiltinIdForOdfName(UTF8Decode(N));
-    if B <> '' then
-      Exit(FDoc.FindStyle(B));
-    St := FindStyle('paragraph', N);
-    if St = nil then
-      Break;
-    if St.Common then
-    begin
-      if not IsStockOdfStyle(UTF8Decode(N)) then
-      begin
-        if St.DisplayName <> '' then
-          Disp := UTF8Decode(St.DisplayName)
-        else
-          Disp := UTF8Decode(StringReplace(N, '_20_', ' ', [rfReplaceAll]));
-        Result := FDoc.FindStyleByName(Disp);
-        if Result = nil then
-        begin
-          Result := TParagraphStyle.Create(FDoc.NewStyleId, Disp, False);
-          GiveStyleCodes(Result, N);
-          FDoc.AddStyle(Result);
-        end;
-        Exit;
-      end;
-      Break;
-    end;
-    N := St.Parent;
-  end;
-  case AOutline of
-    1: Result := FDoc.FindStyle(StyleHeading1);
-    2: Result := FDoc.FindStyle(StyleHeading2);
-    3: Result := FDoc.FindStyle(StyleHeading3);
-  end;
-end;
-
-{ Gives AStyle the codes for what the paragraph style AName (with its
-  parents) sets on body text: the codes this importer writes for a
-  paragraph with that style and a run of its text, written into a scratch
-  document starting from the document defaults.  Codes a style cannot hold
-  (page setup, columns, lists) are left out. }
-procedure TOdfImporter.GiveStyleCodes(const AStyle: IParagraphStyle; const AName: string);
-var
-  Props: TStringList;
-  Tabs: TTabSet;
-  HasTabs: Boolean;
-  Master: string;
-  Run: TOdfRun;
-  Scratch, SavedDoc: TDocument;
-  SavedState: TFormattingState;
-  SavedMaster: string;
-  SavedLevel, SavedNumber: Integer;
-  SavedItem: TListStyle;
-  SavedScheme: TNumberScheme;
-  SavedList: TListCounters;
-  Par: TParagraph;
-  Codes: array of TInlineElement;
-  I: Integer;
-begin
-  SavedDoc := FDoc;
-  SavedState := FState;
-  SavedMaster := FCurMaster;
-  SavedItem := FItemStyle;
-  SavedLevel := FItemLevel;
-  SavedNumber := FItemNumber;
-  SavedScheme := FItemScheme;
-  SavedList := FListNo;
-  Codes := nil;
-  Props := TStringList.Create;
-  Scratch := TDocument.Create;
-  try
-    Props.CaseSensitive := True;
-    Props.Assign(FDefaultProps);
-    Tabs := EmptyTabSet;
-    HasTabs := False;
-    Master := '';
-    MergeStyle('paragraph', AName, Props, Tabs, HasTabs, Master, 0);
-    Scratch.Defaults := SavedDoc.Defaults;
-    FDoc := Scratch;
-    FState := DefaultFormattingState(Scratch.Defaults);
-    FItemStyle := lsNone;
-    EmitParagraphCodes(Props, Tabs, HasTabs, '');
-    Run := Default(TOdfRun);
-    Run.Text := 'x';
-    Run.Props := Props;
-    EmitRun(Run);
-    Par := Scratch.Paragraphs[0];
-    for I := 0 to Par.Count - 1 do
-      if IsStyleCode(Par[I]) and (Par[I].Kind <> ikList) then
-      begin
-        SetLength(Codes, Length(Codes) + 1);
-        Codes[High(Codes)] := Par[I];
-      end;
-    AStyle.SetCodes(Codes);
-  finally
-    FDoc := SavedDoc;
-    FState := SavedState;
-    FCurMaster := SavedMaster;
-    FItemStyle := SavedItem;
-    FItemLevel := SavedLevel;
-    FItemNumber := SavedNumber;
-    FItemScheme := SavedScheme;
-    FListNo := SavedList;
-    Scratch.Free;
-    Props.Free;
-  end;
-end;
-
-procedure TOdfImporter.StartStyled(APar: TParagraph);
-var
-  Code: TStyleElement;
-begin
-  if FParaStyle = nil then
-    Exit;
-  FBeforeStyle := FState;
-  FStyledFrom := APar.Count;
-  Code := TStyleElement.Create(FParaStyle);
-  FDoc.AppendElement(APar, Code);
-  ApplyElement(FState, Code);
-  FStyled := True;
-end;
-
-procedure TOdfImporter.FinishStyled;
-var
-  Par: TParagraph;
-  S: TFormattingState;
-  EI: Integer;
-begin
-  if not FStyled then
-    Exit;
-  FStyled := False;
-  Par := FDoc.Paragraphs[FDoc.ParagraphCount - 1];
-  S := FBeforeStyle;
-  for EI := FStyledFrom to Par.Count - 1 do
-    ApplyElement(S, Par[EI]);
-  EndParagraph(S);
-  FState := S;
-end;
-
 procedure TOdfImporter.WalkBlocks(Node: TDOMNode);
 var
   C: TDOMNode;
@@ -3829,38 +4044,6 @@ begin
         WalkBlocks(E);
     end;
     C := C.NextSibling;
-  end;
-end;
-
-procedure TOdfImporter.AddPending(ACode: TInlineElement);
-begin
-  SetLength(FPendTbl, Length(FPendTbl) + 1);
-  FPendTbl[High(FPendTbl)] := ACode;
-end;
-
-{ The sides of a table-cell style that have a line. }
-function TOdfImporter.CellSidesOf(const AStyle: string): TCellSides;
-const
-  SideName: array[TCellSide] of string = ('left', 'top', 'right', 'bottom');
-var
-  St: TOdfStyle;
-  C: TCellSide;
-  All, V: string;
-
-
-begin
-  Result := [];
-  St := FindStyle('table-cell', AStyle);
-  if St = nil then
-    Exit;
-  All := St.Props.Values['fo:border'];
-  for C := Low(TCellSide) to High(TCellSide) do
-  begin
-    V := St.Props.Values['fo:border-' + SideName[C]];
-    if V = '' then
-      V := All;
-    if BorderIsLine(V) then
-      Include(Result, C);
   end;
 end;
 
@@ -4047,41 +4230,6 @@ begin
   AddPending(TTableOffElement.Create);
 end;
 
-procedure TOdfImporter.SetupDefaults(StylesRoot: TDOMElement);
-var
-  D: TDocumentDefaults;
-  V: Double;
-  Fam: UnicodeString;
-  S: string;
-  Setup: TPageSetup;
-begin
-  D := FDoc.Defaults;
-  S := FDefaultProps.Values['fo:font-size'];
-  if (S <> '') and ParseLength(S, V) and (V >= 1) then
-    D.BaseFontSize := V;
-  Fam := ResolveFont(FDefaultProps, 'fo:font-family');
-  if Fam <> '' then
-    D.FontFamily := Fam;
-  S := FDefaultProps.Values['fo:language'];
-  if (S <> '') and (S <> 'zxx') then
-  begin
-    if (FDefaultProps.Values['fo:country'] <> '') and (FDefaultProps.Values['fo:country'] <> 'none') then
-      D.Language := UTF8Decode(S + '-' + FDefaultProps.Values['fo:country'])
-    else
-      D.Language := UTF8Decode(S);
-  end;
-  S := FDefaultProps.Values['style:tab-stop-distance'];
-  if (S <> '') and ParseLength(S, V) and (V >= 1) then
-    D.DefaultTabInterval := V;
-  FCurMaster := FFirstMaster;
-  if FFirstMaster <> '' then
-  begin
-    Setup := SetupFor(FFirstMaster);
-    D.PageSetup := Setup;
-  end;
-  FDoc.Defaults := D;
-end;
-
 { The value of a config:config-item anywhere under ARoot, or ADefault. }
 function ConfigItem(ARoot: TDOMNode; const AName, ADefault: string): string;
 var
@@ -4106,151 +4254,6 @@ begin
   end;
 end;
 
-{ A table at the very end: the empty paragraph after it ends it. }
-procedure TOdfImporter.FinishBlocks;
-var
-  I: Integer;
-begin
-  if Length(FPendTbl) = 0 then
-    Exit;
-  if FFirstParagraph then
-    FFirstParagraph := False
-  else
-  begin
-    FinishStyled;
-    FDoc.AppendParagraph;
-  end;
-  for I := 0 to High(FPendTbl) do
-    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], FPendTbl[I]);
-  FPendTbl := nil;
-end;
-
-{ The blocks under ANode (a header, footer or note body) as a document of
-  their own, leaving out ASkip. }
-function TOdfImporter.ImportContent(ANode, ASkip: TDOMNode): TDocument;
-var
-  X: TOdfImporter;
-begin
-  Result := NewContentDocument(FDoc.Defaults);
-  try
-    X := TOdfImporter.CreateChild(Self, Result);
-    try
-      X.FSkip := ASkip;
-      X.WalkBlocks(ANode);
-      X.FinishBlocks;
-    finally
-      X.Free;
-    end;
-    Result.Normalize;
-  except
-    Result.Free;
-    raise;
-  end;
-end;
-
-function TOdfImporter.MasterOf(const AName: string): TOdfMaster;
-var
-  I: Integer;
-begin
-  for I := 0 to High(FMasterEls) do
-    if FMasterEls[I].Name = AName then
-      Exit(FMasterEls[I]);
-  Result := Default(TOdfMaster);
-end;
-
-{ The paragraph of a header (its first) or footer (its last) that holds
-  only a page number, as OpenWP's own export writes a page numbering code:
-  its alignment (0 left, 1 centre, 2 right) and number style.  nil when
-  there is none. }
-function TOdfImporter.NumberParagraph(AEl: TDOMElement; AFooter: Boolean; out AAlign: Integer;
-  out AStyle: TPageNumStyle): TDOMNode;
-var
-  C, Par, Num: TDOMNode;
-  Props: TStringList;
-  Tabs: TTabSet;
-  HasTabs, Ok: Boolean;
-  Master, S: string;
-
-  procedure Scan(N: TDOMNode);
-  var
-    K: TDOMNode;
-  begin
-    K := N.FirstChild;
-    while (K <> nil) and Ok do
-    begin
-      case K.NodeType of
-        TEXT_NODE, CDATA_SECTION_NODE:
-          if Trim(K.NodeValue) <> '' then
-            Ok := False;
-        ELEMENT_NODE:
-          if K.NodeName = 'text:page-number' then
-          begin
-            if Num <> nil then
-              Ok := False;
-            Num := K;
-          end
-          else if K.NodeName = 'text:span' then
-            Scan(K)
-          else if (K.NodeName <> 'text:s') and (K.NodeName <> 'text:soft-page-break') then
-            Ok := False;
-      end;
-      K := K.NextSibling;
-    end;
-  end;
-
-begin
-  Result := nil;
-  AAlign := 0;
-  AStyle := psArabic;
-  if AEl = nil then
-    Exit;
-  Par := nil;
-  C := AEl.FirstChild;
-  while C <> nil do
-  begin
-    if C.NodeType = ELEMENT_NODE then
-    begin
-      if not AFooter then
-      begin
-        Par := C;
-        Break;
-      end;
-      Par := C;
-    end;
-    C := C.NextSibling;
-  end;
-  if (Par = nil) or (Par.NodeName <> 'text:p') then
-    Exit;
-  Num := nil;
-  Ok := True;
-  Scan(Par);
-  if not Ok or (Num = nil) or (AttrUtf8(TDOMElement(Num), 'text:select-page') = 'previous') or
-    (AttrUtf8(TDOMElement(Num), 'text:select-page') = 'next') then
-    Exit;
-  Props := TStringList.Create;
-  try
-    Props.CaseSensitive := True;
-    Props.Assign(FDefaultProps);
-    Tabs := EmptyTabSet;
-    HasTabs := False;
-    Master := '';
-    MergeStyle('paragraph', AttrUtf8(TDOMElement(Par), 'text:style-name'), Props, Tabs, HasTabs, Master, 0);
-    S := Props.Values['fo:text-align'];
-    if S = 'center' then
-      AAlign := 1
-    else if (S = 'end') or (S = 'right') then
-      AAlign := 2;
-  finally
-    Props.Free;
-  end;
-  S := AttrUtf8(TDOMElement(Num), 'style:num-format');
-  if S = 'i' then AStyle := psLowerRoman
-  else if S = 'I' then AStyle := psUpperRoman
-  else if S = 'a' then AStyle := psLowerLetter
-  else if S = 'A' then AStyle := psUpperLetter;
-  Result := Par;
-end;
-
 function ContentIsEmpty(D: TDocument): Boolean;
 var
   I: Integer;
@@ -4261,105 +4264,6 @@ begin
     if D.Paragraphs[I].Count > 0 then
       Exit(False);
   Result := True;
-end;
-
-{ Puts AContent in effect for AKind (nil or empty: none), with a code in
-  APar only when that changes what is printed.  Takes AContent. }
-procedure TOdfImporter.SetHF(APar: TParagraph; AKind: THeaderFooterKind; AOcc: THFOccurrence;
-  AContent: TDocument);
-var
-  H: THeaderFooterElement;
-begin
-  if ContentIsEmpty(AContent) then
-  begin
-    AContent.Free;
-    if FHF[AKind].Active then
-    begin
-      FDoc.AppendElement(APar, THeaderFooterElement.Create(AKind, hoDiscontinue, nil));
-      FHF[AKind].Active := False;
-    end;
-    Exit;
-  end;
-  if FHF[AKind].Active and (FHF[AKind].Occ = AOcc) and ContentsEqual(FHF[AKind].Content, AContent) then
-  begin
-    AContent.Free;
-    Exit;
-  end;
-  H := THeaderFooterElement.Create(AKind, AOcc, AContent);
-  FDoc.AppendElement(APar, H);
-  FHF[AKind].Active := True;
-  FHF[AKind].Occ := AOcc;
-  FHF[AKind].Content := H.Content;
-end;
-
-{ A master page's header (or footer): with a different left (even) page
-  version, A on odd and B on even pages; otherwise A on every page.  A page
-  number paragraph becomes the page numbering, when the header has not
-  taken it and both versions have one at the same place (or mirrored: the
-  outside corner). }
-procedure TOdfImporter.PlaceSide(APar: TParagraph; AOdd, AEven: TDOMElement;
-  AKindA, AKindB: THeaderFooterKind; AFooter: Boolean);
-const
-  Fixed: array[Boolean, 0..2] of TPageNumPosition = (
-    (ppTopLeft, ppTopCenter, ppTopRight), (ppBottomLeft, ppBottomCenter, ppBottomRight));
-  Outside: array[Boolean] of TPageNumPosition = (ppTopOutside, ppBottomOutside);
-var
-  NumOdd, NumEven: TDOMNode;
-  AlOdd, AlEven: Integer;
-  StOdd, StEven: TPageNumStyle;
-  OddDoc, EvenDoc: TDocument;
-begin
-  NumOdd := nil;
-  NumEven := nil;
-  if FNumPos = ppNone then
-  begin
-    NumOdd := NumberParagraph(AOdd, AFooter, AlOdd, StOdd);
-    if NumOdd <> nil then
-    begin
-      if AEven = nil then
-        FNumPos := Fixed[AFooter, AlOdd]
-      else
-      begin
-        NumEven := NumberParagraph(AEven, AFooter, AlEven, StEven);
-        if (NumEven = nil) or (StEven <> StOdd) then
-          NumOdd := nil
-        else if AlEven = AlOdd then
-          FNumPos := Fixed[AFooter, AlOdd]
-        else if (AlOdd = 2) and (AlEven = 0) then
-          FNumPos := Outside[AFooter]
-        else
-          NumOdd := nil;
-      end;
-      if NumOdd = nil then
-        NumEven := nil
-      else
-        FNumStyle := StOdd;
-    end;
-  end;
-  OddDoc := nil;
-  EvenDoc := nil;
-  try
-    if AOdd <> nil then
-      OddDoc := ImportContent(AOdd, NumOdd);
-    if AEven <> nil then
-      EvenDoc := ImportContent(AEven, NumEven);
-  except
-    OddDoc.Free;
-    EvenDoc.Free;
-    raise;
-  end;
-  if (EvenDoc = nil) or (ContentIsEmpty(OddDoc) = ContentIsEmpty(EvenDoc)) and
-    (ContentIsEmpty(OddDoc) or ContentsEqual(OddDoc, EvenDoc)) then
-  begin
-    EvenDoc.Free;
-    SetHF(APar, AKindA, hoEveryPage, OddDoc);
-    SetHF(APar, AKindB, hoEveryPage, nil);
-  end
-  else
-  begin
-    SetHF(APar, AKindA, hoOddPages, OddDoc);
-    SetHF(APar, AKindB, hoEvenPages, EvenDoc);
-  end;
 end;
 
 { At the first paragraph and where the master page changes: the codes for
@@ -4548,16 +4452,103 @@ begin
   end;
 end;
 
-procedure LoadDocumentFromOdtParts(Doc: TDocument; Parts: TPackageParts);
+{ A master page's header (or footer): with a different left (even) page
+  version, A on odd and B on even pages; otherwise A on every page.  A page
+  number paragraph becomes the page numbering, when the header has not
+  taken it and both versions have one at the same place (or mirrored: the
+  outside corner). }
+procedure TOdfImporter.PlaceSide(APar: TParagraph; AOdd, AEven: TDOMElement;
+  AKindA, AKindB: THeaderFooterKind; AFooter: Boolean);
+const
+  Fixed: array[Boolean, 0..2] of TPageNumPosition = (
+    (ppTopLeft, ppTopCenter, ppTopRight), (ppBottomLeft, ppBottomCenter, ppBottomRight));
+  Outside: array[Boolean] of TPageNumPosition = (ppTopOutside, ppBottomOutside);
 var
-  X: TOdfImporter;
+  NumOdd, NumEven: TDOMNode;
+  AlOdd, AlEven: Integer;
+  StOdd, StEven: TPageNumStyle;
+  OddDoc, EvenDoc: TDocument;
 begin
-  X := TOdfImporter.Create(Doc);
-  try
-    X.Load(Parts);
-  finally
-    X.Free;
+  NumOdd := nil;
+  NumEven := nil;
+  if FNumPos = ppNone then
+  begin
+    NumOdd := NumberParagraph(AOdd, AFooter, AlOdd, StOdd);
+    if NumOdd <> nil then
+    begin
+      if AEven = nil then
+        FNumPos := Fixed[AFooter, AlOdd]
+      else
+      begin
+        NumEven := NumberParagraph(AEven, AFooter, AlEven, StEven);
+        if (NumEven = nil) or (StEven <> StOdd) then
+          NumOdd := nil
+        else if AlEven = AlOdd then
+          FNumPos := Fixed[AFooter, AlOdd]
+        else if (AlOdd = 2) and (AlEven = 0) then
+          FNumPos := Outside[AFooter]
+        else
+          NumOdd := nil;
+      end;
+      if NumOdd = nil then
+        NumEven := nil
+      else
+        FNumStyle := StOdd;
+    end;
   end;
+  OddDoc := nil;
+  EvenDoc := nil;
+  try
+    if AOdd <> nil then
+      OddDoc := ImportContent(AOdd, NumOdd);
+    if AEven <> nil then
+      EvenDoc := ImportContent(AEven, NumEven);
+  except
+    OddDoc.Free;
+    EvenDoc.Free;
+    raise;
+  end;
+  if (EvenDoc = nil) or (ContentIsEmpty(OddDoc) = ContentIsEmpty(EvenDoc)) and
+    (ContentIsEmpty(OddDoc) or ContentsEqual(OddDoc, EvenDoc)) then
+  begin
+    EvenDoc.Free;
+    SetHF(APar, AKindA, hoEveryPage, OddDoc);
+    SetHF(APar, AKindB, hoEveryPage, nil);
+  end
+  else
+  begin
+    SetHF(APar, AKindA, hoOddPages, OddDoc);
+    SetHF(APar, AKindB, hoEvenPages, EvenDoc);
+  end;
+end;
+
+{ Puts AContent in effect for AKind (nil or empty: none), with a code in
+  APar only when that changes what is printed.  Takes AContent. }
+procedure TOdfImporter.SetHF(APar: TParagraph; AKind: THeaderFooterKind; AOcc: THFOccurrence;
+  AContent: TDocument);
+var
+  H: THeaderFooterElement;
+begin
+  if ContentIsEmpty(AContent) then
+  begin
+    AContent.Free;
+    if FHF[AKind].Active then
+    begin
+      FDoc.AppendElement(APar, THeaderFooterElement.Create(AKind, hoDiscontinue, nil));
+      FHF[AKind].Active := False;
+    end;
+    Exit;
+  end;
+  if FHF[AKind].Active and (FHF[AKind].Occ = AOcc) and ContentsEqual(FHF[AKind].Content, AContent) then
+  begin
+    AContent.Free;
+    Exit;
+  end;
+  H := THeaderFooterElement.Create(AKind, AOcc, AContent);
+  FDoc.AppendElement(APar, H);
+  FHF[AKind].Active := True;
+  FHF[AKind].Occ := AOcc;
+  FHF[AKind].Content := H.Content;
 end;
 
 procedure LoadDocumentFromOdt(Doc: TDocument; const AFileName: string);
@@ -4575,6 +4566,18 @@ begin
     LoadDocumentFromOdtParts(Doc, Parts);
   finally
     Parts.Free;
+  end;
+end;
+
+procedure LoadDocumentFromOdtParts(Doc: TDocument; Parts: TPackageParts);
+var
+  X: TOdfImporter;
+begin
+  X := TOdfImporter.Create(Doc);
+  try
+    X.Load(Parts);
+  finally
+    X.Free;
   end;
 end;
 

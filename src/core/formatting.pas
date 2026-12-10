@@ -137,146 +137,6 @@ implementation
 uses
   Math, CoreStrings;
 
-function StandardDefaults: TDocumentDefaults;
-begin
-  Result.FontFamily := 'Times New Roman';
-  Result.BaseFontSize := 12.0;
-  Result.Language := 'en-US';
-  Result.Direction := tdLTR;
-  Result.Alignment := paStart;
-  Result.LeftIndent := 0;
-  Result.RightIndent := 0;
-  Result.FirstLineIndent := 0;
-  Result.SpaceBefore := 0;
-  Result.SpaceAfter := 0;
-  Result.LineSpacing := 1.0;
-  Result.TabStops := EmptyTabSet;
-  Result.DefaultTabInterval := 36;
-  Result.PageSetup := LetterPage;
-end;
-
-function DefaultsEqual(const A, B: TDocumentDefaults): Boolean;
-begin
-  Result := (A.FontFamily = B.FontFamily) and
-    (Abs(A.BaseFontSize - B.BaseFontSize) < 1e-9) and
-    (A.Language = B.Language) and (A.Direction = B.Direction) and
-    (A.Alignment = B.Alignment) and (Abs(A.LeftIndent - B.LeftIndent) < 1e-9) and
-    (Abs(A.RightIndent - B.RightIndent) < 1e-9) and
-    (Abs(A.FirstLineIndent - B.FirstLineIndent) < 1e-9) and
-    (Abs(A.SpaceBefore - B.SpaceBefore) < 1e-9) and (Abs(A.SpaceAfter - B.SpaceAfter) < 1e-9) and
-    (Abs(A.LineSpacing - B.LineSpacing) < 1e-9) and TabSetEqual(A.TabStops, B.TabStops) and
-    (Abs(A.DefaultTabInterval - B.DefaultTabInterval) < 1e-9) and
-    PageSetupEquals(A.PageSetup, B.PageSetup);
-end;
-
-function DefaultFormattingState(const D: TDocumentDefaults): TFormattingState;
-var
-  P: TFormattingProperty;
-begin
-  Result.Bold := False;
-  Result.Italic := False;
-  Result.Underline := False;
-  Result.Superscript := False;
-  Result.BlockProtect := False;
-  Result.FontFamily := D.FontFamily;
-  Result.FontSize := RelativeSize(100.0);
-  Result.Language := D.Language;
-  Result.Direction := D.Direction;
-  Result.Alignment := D.Alignment;
-  Result.LeftIndent := D.LeftIndent;
-  Result.RightIndent := D.RightIndent;
-  Result.FirstLineIndent := D.FirstLineIndent;
-  Result.SpaceBefore := D.SpaceBefore;
-  Result.SpaceAfter := D.SpaceAfter;
-  Result.LineSpacing := D.LineSpacing;
-  Result.TabStops := CopyTabSet(D.TabStops);
-  Result.PageSetup := D.PageSetup;
-  Result.Columns := NoColumns;
-  Result.Table := NoTable;
-  Result.TblCol := -1;
-  Result.TblSpan := 1;
-  Result.ListStyle := lsNone;
-  Result.ListLevel := 1;
-  Result.ListScheme := nsParagraph;
-  Result.Image := nil;
-  Result.ImageWidth := 0;
-  Result.ImagePlace := InlinePlacement;
-  Result.Style := nil;
-  Result.Saved := nil;
-  for P := Low(TFormattingProperty) to High(TFormattingProperty) do
-  begin
-    Result.Sources[P].Origin := poDefault;
-    Result.Sources[P].ElementID := 0;
-  end;
-end;
-
-{ Copies one property (its values and its source) from S to D. }
-procedure CopyProperty(var D: TFormattingState; const S: TFormattingState;
-  P: TFormattingProperty);
-begin
-  case P of
-    fpBold: D.Bold := S.Bold;
-    fpItalic: D.Italic := S.Italic;
-    fpUnderline: D.Underline := S.Underline;
-    fpSuperscript: D.Superscript := S.Superscript;
-    fpBlockProtect: D.BlockProtect := S.BlockProtect;
-    fpFontFamily: D.FontFamily := S.FontFamily;
-    fpFontSize: D.FontSize := S.FontSize;
-    fpLanguage: D.Language := S.Language;
-    fpDirection: D.Direction := S.Direction;
-    fpAlignment: D.Alignment := S.Alignment;
-    fpIndents:
-      begin
-        D.LeftIndent := S.LeftIndent;
-        D.RightIndent := S.RightIndent;
-        D.FirstLineIndent := S.FirstLineIndent;
-      end;
-    fpSpacing:
-      begin
-        D.SpaceBefore := S.SpaceBefore;
-        D.SpaceAfter := S.SpaceAfter;
-        D.LineSpacing := S.LineSpacing;
-      end;
-    fpTabStops: D.TabStops := CopyTabSet(S.TabStops);
-    fpPageSetup: D.PageSetup := S.PageSetup;
-    fpImage:
-      begin
-        D.Image := S.Image;
-        D.ImageWidth := S.ImageWidth;
-        D.ImagePlace := S.ImagePlace;
-      end;
-    fpList:
-      begin
-        D.ListStyle := S.ListStyle;
-        D.ListLevel := S.ListLevel;
-        D.ListScheme := S.ListScheme;
-      end;
-    fpColumns: D.Columns := S.Columns;
-    fpTable:
-      begin
-        D.Table := S.Table;
-        D.TblCol := S.TblCol;
-        D.TblSpan := S.TblSpan;
-      end;
-  end;
-  D.Sources[P] := S.Sources[P];
-end;
-
-procedure EndParagraph(var State: TFormattingState);
-var
-  P: TFormattingProperty;
-  Before: TFormattingState;
-begin
-  if Length(State.Saved) = 0 then
-    Exit;
-  Before := State.Saved[0];
-  for P := Low(TFormattingProperty) to High(TFormattingProperty) do
-    if State.Sources[P].Origin = poStyle then
-      CopyProperty(State, Before, P);
-  State.Saved := nil;
-  State.Style := nil;
-end;
-
 { A [STYLE] code: its style's codes, owned by the style until the paragraph
   ends.  A second style in the same paragraph replaces the first. }
 function ApplyStyle(var State: TFormattingState; E: TStyleElement): Boolean;
@@ -501,10 +361,161 @@ begin
   Result := Changed;
 end;
 
+{ Copies one property (its values and its source) from S to D. }
+procedure CopyProperty(var D: TFormattingState; const S: TFormattingState;
+  P: TFormattingProperty);
+begin
+  case P of
+    fpBold: D.Bold := S.Bold;
+    fpItalic: D.Italic := S.Italic;
+    fpUnderline: D.Underline := S.Underline;
+    fpSuperscript: D.Superscript := S.Superscript;
+    fpBlockProtect: D.BlockProtect := S.BlockProtect;
+    fpFontFamily: D.FontFamily := S.FontFamily;
+    fpFontSize: D.FontSize := S.FontSize;
+    fpLanguage: D.Language := S.Language;
+    fpDirection: D.Direction := S.Direction;
+    fpAlignment: D.Alignment := S.Alignment;
+    fpIndents:
+      begin
+        D.LeftIndent := S.LeftIndent;
+        D.RightIndent := S.RightIndent;
+        D.FirstLineIndent := S.FirstLineIndent;
+      end;
+    fpSpacing:
+      begin
+        D.SpaceBefore := S.SpaceBefore;
+        D.SpaceAfter := S.SpaceAfter;
+        D.LineSpacing := S.LineSpacing;
+      end;
+    fpTabStops: D.TabStops := CopyTabSet(S.TabStops);
+    fpPageSetup: D.PageSetup := S.PageSetup;
+    fpImage:
+      begin
+        D.Image := S.Image;
+        D.ImageWidth := S.ImageWidth;
+        D.ImagePlace := S.ImagePlace;
+      end;
+    fpList:
+      begin
+        D.ListStyle := S.ListStyle;
+        D.ListLevel := S.ListLevel;
+        D.ListScheme := S.ListScheme;
+      end;
+    fpColumns: D.Columns := S.Columns;
+    fpTable:
+      begin
+        D.Table := S.Table;
+        D.TblCol := S.TblCol;
+        D.TblSpan := S.TblSpan;
+      end;
+  end;
+  D.Sources[P] := S.Sources[P];
+end;
+
+function DefaultFormattingState(const D: TDocumentDefaults): TFormattingState;
+var
+  P: TFormattingProperty;
+begin
+  Result.Bold := False;
+  Result.Italic := False;
+  Result.Underline := False;
+  Result.Superscript := False;
+  Result.BlockProtect := False;
+  Result.FontFamily := D.FontFamily;
+  Result.FontSize := RelativeSize(100.0);
+  Result.Language := D.Language;
+  Result.Direction := D.Direction;
+  Result.Alignment := D.Alignment;
+  Result.LeftIndent := D.LeftIndent;
+  Result.RightIndent := D.RightIndent;
+  Result.FirstLineIndent := D.FirstLineIndent;
+  Result.SpaceBefore := D.SpaceBefore;
+  Result.SpaceAfter := D.SpaceAfter;
+  Result.LineSpacing := D.LineSpacing;
+  Result.TabStops := CopyTabSet(D.TabStops);
+  Result.PageSetup := D.PageSetup;
+  Result.Columns := NoColumns;
+  Result.Table := NoTable;
+  Result.TblCol := -1;
+  Result.TblSpan := 1;
+  Result.ListStyle := lsNone;
+  Result.ListLevel := 1;
+  Result.ListScheme := nsParagraph;
+  Result.Image := nil;
+  Result.ImageWidth := 0;
+  Result.ImagePlace := InlinePlacement;
+  Result.Style := nil;
+  Result.Saved := nil;
+  for P := Low(TFormattingProperty) to High(TFormattingProperty) do
+  begin
+    Result.Sources[P].Origin := poDefault;
+    Result.Sources[P].ElementID := 0;
+  end;
+end;
+
+function DefaultsEqual(const A, B: TDocumentDefaults): Boolean;
+begin
+  Result := (A.FontFamily = B.FontFamily) and
+    (Abs(A.BaseFontSize - B.BaseFontSize) < 1e-9) and
+    (A.Language = B.Language) and (A.Direction = B.Direction) and
+    (A.Alignment = B.Alignment) and (Abs(A.LeftIndent - B.LeftIndent) < 1e-9) and
+    (Abs(A.RightIndent - B.RightIndent) < 1e-9) and
+    (Abs(A.FirstLineIndent - B.FirstLineIndent) < 1e-9) and
+    (Abs(A.SpaceBefore - B.SpaceBefore) < 1e-9) and (Abs(A.SpaceAfter - B.SpaceAfter) < 1e-9) and
+    (Abs(A.LineSpacing - B.LineSpacing) < 1e-9) and TabSetEqual(A.TabStops, B.TabStops) and
+    (Abs(A.DefaultTabInterval - B.DefaultTabInterval) < 1e-9) and
+    PageSetupEquals(A.PageSetup, B.PageSetup);
+end;
+
 function EffectiveFontPoints(const State: TFormattingState;
   const D: TDocumentDefaults): Double;
 begin
   Result := ResolveFontSize(State.FontSize, D.BaseFontSize);
+end;
+
+procedure EndParagraph(var State: TFormattingState);
+var
+  P: TFormattingProperty;
+  Before: TFormattingState;
+begin
+  if Length(State.Saved) = 0 then
+    Exit;
+  Before := State.Saved[0];
+  for P := Low(TFormattingProperty) to High(TFormattingProperty) do
+    if State.Sources[P].Origin = poStyle then
+      CopyProperty(State, Before, P);
+  State.Saved := nil;
+  State.Style := nil;
+end;
+
+function FormattingPropertyName(P: TFormattingProperty): UnicodeString;
+begin
+  case P of
+    fpBold: Result := UTF8Decode(rsPropBold);
+    fpItalic: Result := UTF8Decode(rsPropItalic);
+    fpUnderline: Result := UTF8Decode(rsPropUnderline);
+    fpSuperscript: Result := UTF8Decode(rsPropSuperscript);
+    fpBlockProtect: Result := UTF8Decode(rsPropBlockProtect);
+    fpFontFamily: Result := UTF8Decode(rsPropFont);
+    fpFontSize: Result := UTF8Decode(rsPropSize);
+    fpLanguage: Result := UTF8Decode(rsPropLanguage);
+    fpDirection: Result := UTF8Decode(rsPropDirection);
+    fpAlignment: Result := UTF8Decode(rsPropAlignment);
+    fpIndents: Result := UTF8Decode(rsPropIndents);
+    fpSpacing: Result := UTF8Decode(rsPropSpacing);
+    fpTabStops: Result := UTF8Decode(rsPropTabs);
+    fpPageSetup: Result := UTF8Decode(rsPropPage);
+    fpImage: Result := UTF8Decode(rsPropGraphic);
+    fpList: Result := UTF8Decode(rsPropList);
+    fpColumns: Result := UTF8Decode(rsPropColumns);
+    fpTable: Result := UTF8Decode(rsPropTable);
+  end;
+end;
+
+function OnOffText(B: Boolean): UnicodeString;
+begin
+  if B then Result := 'ON' else Result := 'OFF';
 end;
 
 function PictureFrameSize(const AState, AParaFmt: TFormattingState;
@@ -561,35 +572,6 @@ begin
   Result := True;
 end;
 
-function FormattingPropertyName(P: TFormattingProperty): UnicodeString;
-begin
-  case P of
-    fpBold: Result := UTF8Decode(rsPropBold);
-    fpItalic: Result := UTF8Decode(rsPropItalic);
-    fpUnderline: Result := UTF8Decode(rsPropUnderline);
-    fpSuperscript: Result := UTF8Decode(rsPropSuperscript);
-    fpBlockProtect: Result := UTF8Decode(rsPropBlockProtect);
-    fpFontFamily: Result := UTF8Decode(rsPropFont);
-    fpFontSize: Result := UTF8Decode(rsPropSize);
-    fpLanguage: Result := UTF8Decode(rsPropLanguage);
-    fpDirection: Result := UTF8Decode(rsPropDirection);
-    fpAlignment: Result := UTF8Decode(rsPropAlignment);
-    fpIndents: Result := UTF8Decode(rsPropIndents);
-    fpSpacing: Result := UTF8Decode(rsPropSpacing);
-    fpTabStops: Result := UTF8Decode(rsPropTabs);
-    fpPageSetup: Result := UTF8Decode(rsPropPage);
-    fpImage: Result := UTF8Decode(rsPropGraphic);
-    fpList: Result := UTF8Decode(rsPropList);
-    fpColumns: Result := UTF8Decode(rsPropColumns);
-    fpTable: Result := UTF8Decode(rsPropTable);
-  end;
-end;
-
-function OnOffText(B: Boolean): UnicodeString;
-begin
-  if B then Result := 'ON' else Result := 'OFF';
-end;
-
 function PropertyValueText(const State: TFormattingState;
   P: TFormattingProperty): UnicodeString;
 begin
@@ -625,6 +607,24 @@ begin
       else
         Result := 'OFF';
   end;
+end;
+
+function StandardDefaults: TDocumentDefaults;
+begin
+  Result.FontFamily := 'Times New Roman';
+  Result.BaseFontSize := 12.0;
+  Result.Language := 'en-US';
+  Result.Direction := tdLTR;
+  Result.Alignment := paStart;
+  Result.LeftIndent := 0;
+  Result.RightIndent := 0;
+  Result.FirstLineIndent := 0;
+  Result.SpaceBefore := 0;
+  Result.SpaceAfter := 0;
+  Result.LineSpacing := 1.0;
+  Result.TabStops := EmptyTabSet;
+  Result.DefaultTabInterval := 36;
+  Result.PageSetup := LetterPage;
 end;
 
 end.

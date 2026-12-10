@@ -54,33 +54,6 @@ implementation
 
 uses
   CoreStrings;
-function SpecialCharLabel(CP: Cardinal): UnicodeString;
-begin
-  case CP of
-    $00A0: Result := 'HSpace';
-    $2011: Result := 'Hard Hyphen';
-    $00AD: Result := 'Soft Hyphen';
-  else
-    Result := '';
-  end;
-end;
-
-function RevealTextForm(const S: UnicodeString): UnicodeString;
-var
-  I: Integer;
-  L: UnicodeString;
-begin
-  Result := '';
-  for I := 1 to Length(S) do
-  begin
-    L := SpecialCharLabel(Ord(S[I]));
-    if L <> '' then
-      Result := Result + '[' + L + ']'
-    else
-      Result := Result + S[I];
-  end;
-end;
-
 function BuildRevealItems(P: TParagraph): TRevealItems;
 var
   I: Integer;
@@ -93,6 +66,39 @@ begin
     Result[I].ElementID := P[I].ID;
     Result[I].IsCode := P[I].IsCode;
     Result[I].Text := P[I].CodeLabel;
+  end;
+end;
+
+function FindElementByID(Doc: TDocument; AID: QWord): TInlineElement;
+var
+  PI, EI: Integer;
+begin
+  for PI := 0 to Doc.ParagraphCount - 1 do
+    for EI := 0 to Doc.Paragraphs[PI].Count - 1 do
+      if Doc.Paragraphs[PI][EI].ID = AID then
+        Exit(Doc.Paragraphs[PI][EI]);
+  Result := nil;
+end;
+
+function ExplainProperty(Doc: TDocument; const Pos: TDocumentPosition;
+  P: TFormattingProperty): UnicodeString;
+var
+  State: TFormattingState;
+  Src: TPropertySource;
+  E: TInlineElement;
+begin
+  State := Doc.GetFormattingAt(Pos);
+  Src := State.Sources[P];
+  Result := FormattingPropertyName(P) + ' = ' + PropertyValueText(State, P);
+  if Src.Origin = poDefault then
+    Result := Result + UTF8Decode(rsExplainDefault)
+  else
+  begin
+    E := FindElementByID(Doc, Src.ElementID);
+    if E <> nil then
+      Result := Result + UTF8Decode(Format(rsExplainSetBy, [UTF8Encode(E.CodeLabel), Src.ElementID]))
+    else
+      Result := Result + UTF8Decode(rsExplainGone);
   end;
 end;
 
@@ -134,36 +140,30 @@ begin
   end;
 end;
 
-function FindElementByID(Doc: TDocument; AID: QWord): TInlineElement;
+function RevealTextForm(const S: UnicodeString): UnicodeString;
 var
-  PI, EI: Integer;
+  I: Integer;
+  L: UnicodeString;
 begin
-  for PI := 0 to Doc.ParagraphCount - 1 do
-    for EI := 0 to Doc.Paragraphs[PI].Count - 1 do
-      if Doc.Paragraphs[PI][EI].ID = AID then
-        Exit(Doc.Paragraphs[PI][EI]);
-  Result := nil;
+  Result := '';
+  for I := 1 to Length(S) do
+  begin
+    L := SpecialCharLabel(Ord(S[I]));
+    if L <> '' then
+      Result := Result + '[' + L + ']'
+    else
+      Result := Result + S[I];
+  end;
 end;
 
-function ExplainProperty(Doc: TDocument; const Pos: TDocumentPosition;
-  P: TFormattingProperty): UnicodeString;
-var
-  State: TFormattingState;
-  Src: TPropertySource;
-  E: TInlineElement;
+function SpecialCharLabel(CP: Cardinal): UnicodeString;
 begin
-  State := Doc.GetFormattingAt(Pos);
-  Src := State.Sources[P];
-  Result := FormattingPropertyName(P) + ' = ' + PropertyValueText(State, P);
-  if Src.Origin = poDefault then
-    Result := Result + UTF8Decode(rsExplainDefault)
+  case CP of
+    $00A0: Result := 'HSpace';
+    $2011: Result := 'Hard Hyphen';
+    $00AD: Result := 'Soft Hyphen';
   else
-  begin
-    E := FindElementByID(Doc, Src.ElementID);
-    if E <> nil then
-      Result := Result + UTF8Decode(Format(rsExplainSetBy, [UTF8Encode(E.CodeLabel), Src.ElementID]))
-    else
-      Result := Result + UTF8Decode(rsExplainGone);
+    Result := '';
   end;
 end;
 

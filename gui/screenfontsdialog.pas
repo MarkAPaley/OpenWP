@@ -48,17 +48,79 @@ const
 type
   TFontRow = class
   public
-    Font, Default: TScreenFont;
-    Sample: TLabel;
     Bold: TCheckBox;
-    Place: ^TFontDialogPlace;
+    Font, Default: TScreenFont;
     MinHeight: Integer;     { the sample's height as laid out; never less }
-    procedure Show;
-    procedure FitSample;
-    procedure ChangeClick(Sender: TObject);
+    Place: ^TFontDialogPlace;
+    Sample: TLabel;
     procedure BoldClick(Sender: TObject);
+    procedure ChangeClick(Sender: TObject);
     procedure DefaultClick(Sender: TObject);
+    procedure FitSample;
+    procedure Show;
   end;
+
+procedure TFontRow.BoldClick(Sender: TObject);
+begin
+  Font.Bold := Bold.Checked;
+  Show;
+end;
+
+procedure TFontRow.ChangeClick(Sender: TObject);
+var
+  Families: TStringList;
+  Family, SizeText: string;
+  S: TFontSize;
+  I: Integer;
+begin
+  Family := Font.Name;
+  if Family = '' then
+    Family := Default.Name;
+  if Font.Size > 0 then
+    SizeText := IntToStr(Font.Size) + 'pt'
+  else if Default.Size > 0 then
+    SizeText := IntToStr(Default.Size) + 'pt'
+  else
+    SizeText := '';
+  Families := TStringList.Create;
+  try
+    Families.CaseSensitive := False;
+    Families.Sorted := True;
+    Families.Duplicates := dupIgnore;
+    for I := 0 to Screen.Fonts.Count - 1 do
+      if (Trim(Screen.Fonts[I]) <> '') and (Screen.Fonts[I][1] <> '@') then
+        Families.Add(Trim(Screen.Fonts[I]));
+    if not AskFont(Families, Family, SizeText, Place^) then
+      Exit;
+  finally
+    Families.Free;
+  end;
+  if Trim(Family) <> '' then
+    Font.Name := Trim(Family);
+  { A size in points; a percentage is of the default size. }
+  if TryParseFontSize(UTF8Decode(SizeText), S) then
+  begin
+    if S.Mode = fsmAbsolute then
+      Font.Size := EnsureRange(Round(S.Value), MinSize, MaxSize)
+    else
+    begin
+      if Default.Size > 0 then
+        I := Default.Size
+      else
+        I := UnknownSize;
+      Font.Size := EnsureRange(Round(I * S.Value / 100), MinSize, MaxSize);
+    end;
+  end;
+  Show;
+end;
+
+procedure TFontRow.DefaultClick(Sender: TObject);
+begin
+  Font := Default;
+  Font.Name := '';
+  Font.Size := 0;
+  Show;
+end;
 
 { Makes the sample as tall as its text needs (a large font is not cut off),
   or back to its first height, moving what is below it and growing or
@@ -138,68 +200,6 @@ begin
   Bold.Checked := Font.Bold;
   Bold.OnClick := @BoldClick;
   FitSample;
-end;
-
-procedure TFontRow.ChangeClick(Sender: TObject);
-var
-  Families: TStringList;
-  Family, SizeText: string;
-  S: TFontSize;
-  I: Integer;
-begin
-  Family := Font.Name;
-  if Family = '' then
-    Family := Default.Name;
-  if Font.Size > 0 then
-    SizeText := IntToStr(Font.Size) + 'pt'
-  else if Default.Size > 0 then
-    SizeText := IntToStr(Default.Size) + 'pt'
-  else
-    SizeText := '';
-  Families := TStringList.Create;
-  try
-    Families.CaseSensitive := False;
-    Families.Sorted := True;
-    Families.Duplicates := dupIgnore;
-    for I := 0 to Screen.Fonts.Count - 1 do
-      if (Trim(Screen.Fonts[I]) <> '') and (Screen.Fonts[I][1] <> '@') then
-        Families.Add(Trim(Screen.Fonts[I]));
-    if not AskFont(Families, Family, SizeText, Place^) then
-      Exit;
-  finally
-    Families.Free;
-  end;
-  if Trim(Family) <> '' then
-    Font.Name := Trim(Family);
-  { A size in points; a percentage is of the default size. }
-  if TryParseFontSize(UTF8Decode(SizeText), S) then
-  begin
-    if S.Mode = fsmAbsolute then
-      Font.Size := EnsureRange(Round(S.Value), MinSize, MaxSize)
-    else
-    begin
-      if Default.Size > 0 then
-        I := Default.Size
-      else
-        I := UnknownSize;
-      Font.Size := EnsureRange(Round(I * S.Value / 100), MinSize, MaxSize);
-    end;
-  end;
-  Show;
-end;
-
-procedure TFontRow.BoldClick(Sender: TObject);
-begin
-  Font.Bold := Bold.Checked;
-  Show;
-end;
-
-procedure TFontRow.DefaultClick(Sender: TObject);
-begin
-  Font := Default;
-  Font.Name := '';
-  Font.Size := 0;
-  Show;
 end;
 
 function AskScreenFonts(var AReveal, AStatus: TScreenFont;

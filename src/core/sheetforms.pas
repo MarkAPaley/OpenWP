@@ -73,6 +73,108 @@ implementation
 
 uses
   CoreStrings;
+function CopySheetForm(const A: TSheetForm): TSheetForm;
+begin
+  Result := A;
+  Result.Cells := Copy(A.Cells, 0, Length(A.Cells));
+end;
+
+function Envelope10: TSheetForm;
+const
+  P = PointsPerInch;
+begin
+  { Landscape envelope.  The two areas are the same size so that they behave
+    like two labels: the return address first, then the mailing address. }
+  Result := NoSheet;
+  Result.Active := True;
+  Result.Name := 'ENV10';
+  Result.Title := UTF8Decode(rsSheetEnvelope10);
+  Result.SheetWidth := 9.5 * P;
+  Result.SheetHeight := 4.125 * P;
+  Result.CellWidth := 3.75 * P;
+  Result.CellHeight := 1.25 * P;
+  Result.InnerMargin := 0.1 * P;
+  SetLength(Result.Cells, 2);
+  Result.Cells[0].X := 0.5 * P;
+  Result.Cells[0].Y := 0.5 * P;
+  Result.Cells[0].Name := UTF8Decode(rsReturnAddress);
+  Result.Cells[1].X := 4.5 * P;
+  Result.Cells[1].Y := 1.75 * P;
+  Result.Cells[1].Name := UTF8Decode(rsMailingAddress);
+end;
+
+function GridSheet(const AName, ATitle: UnicodeString; ASheetW, ASheetH,
+  ACellW, ACellH: Double; AColumns, ARows: Integer; ALeft, ATop, APitchX,
+  APitchY, AInner: Double): TSheetForm;
+var
+  R, C, N: Integer;
+begin
+  Result := NoSheet;
+  Result.Active := True;
+  Result.Name := AName;
+  Result.Title := ATitle;
+  Result.SheetWidth := ASheetW;
+  Result.SheetHeight := ASheetH;
+  Result.CellWidth := ACellW;
+  Result.CellHeight := ACellH;
+  Result.InnerMargin := AInner;
+  SetLength(Result.Cells, AColumns * ARows);
+  N := 0;
+  for R := 0 to ARows - 1 do
+    for C := 0 to AColumns - 1 do
+    begin
+      Result.Cells[N].X := ALeft + C * APitchX;
+      Result.Cells[N].Y := ATop + R * APitchY;
+      Result.Cells[N].Name := '';
+      Inc(N);
+    end;
+end;
+
+function LabelsOL100: TSheetForm;
+const
+  P = PointsPerInch;
+begin
+  { 14 labels of 4" x 1.32", 0.195" between the columns, no gap between the
+    rows, 0.1525" at the sides, 0.88" top and bottom (OnlineLabels). }
+  Result := GridSheet('OL100', UTF8Decode(rsSheetOL100),
+    8.5 * P, 11 * P, 4 * P, 1.32 * P, 2, 7, 0.1525 * P, 0.88 * P, (4 + 0.195) * P,
+    1.32 * P, 0.1 * P);
+end;
+
+function LabelsOL125: TSheetForm;
+const
+  P = PointsPerInch;
+begin
+  { 10 labels of 4" x 2", 0.14" between the columns, no gap between the rows,
+    0.18" at the sides, 0.5" top and bottom (OnlineLabels). }
+  Result := GridSheet('OL125', UTF8Decode(rsSheetOL125),
+    8.5 * P, 11 * P, 4 * P, 2 * P, 2, 5, 0.18 * P, 0.5 * P, (4 + 0.14) * P,
+    2 * P, 0.1 * P);
+end;
+
+function LabelsOL125Half: TSheetForm;
+const
+  P = PointsPerInch;
+begin
+  { Cut down the middle, the left half has its labels 0.18" from the left
+    edge and the right half 0.07" from it: the label is centred (0.125" each
+    side), which is within 0.055" of either, well inside the 0.1" kept free. }
+  Result := GridSheet('OL125H', UTF8Decode(rsSheetOL125Half),
+    4.25 * P, 11 * P, 4 * P, 2 * P, 1, 5, 0.125 * P, 0.5 * P, 4 * P, 2 * P, 0.1 * P);
+end;
+
+function LabelsOL25: TSheetForm;
+const
+  P = PointsPerInch;
+begin
+  { 80 labels of 1.75" x 0.5", 0.28125" between the columns, no gap between
+    the rows, 0.32812" at the sides, 0.5" top and bottom (OnlineLabels).
+    A label is only half an inch tall, so less is kept free inside it. }
+  Result := GridSheet('OL25', UTF8Decode(rsSheetOL25),
+    8.5 * P, 11 * P, 1.75 * P, 0.5 * P, 4, 20, 0.32812 * P, 0.5 * P,
+    (1.75 + 0.28125) * P, 0.5 * P, 0.05 * P);
+end;
+
 function NoSheet: TSheetForm;
 begin
   Result.Active := False;
@@ -86,10 +188,9 @@ begin
   Result.Cells := nil;
 end;
 
-function CopySheetForm(const A: TSheetForm): TSheetForm;
+function SheetCellCount(const A: TSheetForm): Integer;
 begin
-  Result := A;
-  Result.Cells := Copy(A.Cells, 0, Length(A.Cells));
+  Result := Length(A.Cells);
 end;
 
 function SheetFormEqual(const A, B: TSheetForm): Boolean;
@@ -132,102 +233,6 @@ begin
   Result := True;
 end;
 
-function GridSheet(const AName, ATitle: UnicodeString; ASheetW, ASheetH,
-  ACellW, ACellH: Double; AColumns, ARows: Integer; ALeft, ATop, APitchX,
-  APitchY, AInner: Double): TSheetForm;
-var
-  R, C, N: Integer;
-begin
-  Result := NoSheet;
-  Result.Active := True;
-  Result.Name := AName;
-  Result.Title := ATitle;
-  Result.SheetWidth := ASheetW;
-  Result.SheetHeight := ASheetH;
-  Result.CellWidth := ACellW;
-  Result.CellHeight := ACellH;
-  Result.InnerMargin := AInner;
-  SetLength(Result.Cells, AColumns * ARows);
-  N := 0;
-  for R := 0 to ARows - 1 do
-    for C := 0 to AColumns - 1 do
-    begin
-      Result.Cells[N].X := ALeft + C * APitchX;
-      Result.Cells[N].Y := ATop + R * APitchY;
-      Result.Cells[N].Name := '';
-      Inc(N);
-    end;
-end;
-
-function LabelsOL100: TSheetForm;
-const
-  P = PointsPerInch;
-begin
-  { 14 labels of 4" x 1.32", 0.195" between the columns, no gap between the
-    rows, 0.1525" at the sides, 0.88" top and bottom (OnlineLabels). }
-  Result := GridSheet('OL100', UTF8Decode(rsSheetOL100),
-    8.5 * P, 11 * P, 4 * P, 1.32 * P, 2, 7, 0.1525 * P, 0.88 * P, (4 + 0.195) * P,
-    1.32 * P, 0.1 * P);
-end;
-
-function LabelsOL25: TSheetForm;
-const
-  P = PointsPerInch;
-begin
-  { 80 labels of 1.75" x 0.5", 0.28125" between the columns, no gap between
-    the rows, 0.32812" at the sides, 0.5" top and bottom (OnlineLabels).
-    A label is only half an inch tall, so less is kept free inside it. }
-  Result := GridSheet('OL25', UTF8Decode(rsSheetOL25),
-    8.5 * P, 11 * P, 1.75 * P, 0.5 * P, 4, 20, 0.32812 * P, 0.5 * P,
-    (1.75 + 0.28125) * P, 0.5 * P, 0.05 * P);
-end;
-
-function LabelsOL125: TSheetForm;
-const
-  P = PointsPerInch;
-begin
-  { 10 labels of 4" x 2", 0.14" between the columns, no gap between the rows,
-    0.18" at the sides, 0.5" top and bottom (OnlineLabels). }
-  Result := GridSheet('OL125', UTF8Decode(rsSheetOL125),
-    8.5 * P, 11 * P, 4 * P, 2 * P, 2, 5, 0.18 * P, 0.5 * P, (4 + 0.14) * P,
-    2 * P, 0.1 * P);
-end;
-
-function LabelsOL125Half: TSheetForm;
-const
-  P = PointsPerInch;
-begin
-  { Cut down the middle, the left half has its labels 0.18" from the left
-    edge and the right half 0.07" from it: the label is centred (0.125" each
-    side), which is within 0.055" of either, well inside the 0.1" kept free. }
-  Result := GridSheet('OL125H', UTF8Decode(rsSheetOL125Half),
-    4.25 * P, 11 * P, 4 * P, 2 * P, 1, 5, 0.125 * P, 0.5 * P, 4 * P, 2 * P, 0.1 * P);
-end;
-
-function Envelope10: TSheetForm;
-const
-  P = PointsPerInch;
-begin
-  { Landscape envelope.  The two areas are the same size so that they behave
-    like two labels: the return address first, then the mailing address. }
-  Result := NoSheet;
-  Result.Active := True;
-  Result.Name := 'ENV10';
-  Result.Title := UTF8Decode(rsSheetEnvelope10);
-  Result.SheetWidth := 9.5 * P;
-  Result.SheetHeight := 4.125 * P;
-  Result.CellWidth := 3.75 * P;
-  Result.CellHeight := 1.25 * P;
-  Result.InnerMargin := 0.1 * P;
-  SetLength(Result.Cells, 2);
-  Result.Cells[0].X := 0.5 * P;
-  Result.Cells[0].Y := 0.5 * P;
-  Result.Cells[0].Name := UTF8Decode(rsReturnAddress);
-  Result.Cells[1].X := 4.5 * P;
-  Result.Cells[1].Y := 1.75 * P;
-  Result.Cells[1].Name := UTF8Decode(rsMailingAddress);
-end;
-
 function SheetPageSetup(const A: TSheetForm): TPageSetup;
 begin
   Result.Width := A.CellWidth;
@@ -236,11 +241,6 @@ begin
   Result.MarginRight := A.InnerMargin;
   Result.MarginTop := A.InnerMargin;
   Result.MarginBottom := A.InnerMargin;
-end;
-
-function SheetCellCount(const A: TSheetForm): Integer;
-begin
-  Result := Length(A.Cells);
 end;
 
 function SheetsForPages(const A: TSheetForm; APages: Integer): Integer;

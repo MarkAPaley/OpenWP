@@ -76,23 +76,6 @@ implementation
 var
   CrcTable: array[0..255] of Cardinal;
 
-procedure MakeCrcTable;
-var
-  N, K: Integer;
-  C: Cardinal;
-begin
-  for N := 0 to 255 do
-  begin
-    C := Cardinal(N);
-    for K := 0 to 7 do
-      if (C and 1) <> 0 then
-        C := $EDB88320 xor (C shr 1)
-      else
-        C := C shr 1;
-    CrcTable[N] := C;
-  end;
-end;
-
 function Crc32Of(const AData; ALength: Int64): Cardinal;
 var
   P: PByte;
@@ -111,61 +94,28 @@ begin
   Result := Result xor $FFFFFFFF;
 end;
 
+procedure MakeCrcTable;
+var
+  N, K: Integer;
+  C: Cardinal;
+begin
+  for N := 0 to 255 do
+  begin
+    C := Cardinal(N);
+    for K := 0 to 7 do
+      if (C and 1) <> 0 then
+        C := $EDB88320 xor (C shr 1)
+      else
+        C := C shr 1;
+    CrcTable[N] := C;
+  end;
+end;
+
 { ---- GF(2^8), polynomial x^8 + x^4 + x^3 + x^2 + 1 ---- }
 
 var
   GfExp: array[0..511] of Byte;
   GfLog: array[0..255] of Integer;
-
-procedure MakeGfTables;
-var
-  I, X: Integer;
-begin
-  X := 1;
-  for I := 0 to 254 do
-  begin
-    GfExp[I] := X;
-    GfLog[X] := I;
-    X := X shl 1;
-    if X >= 256 then
-      X := X xor $11D;
-  end;
-  for I := 255 to 511 do
-    GfExp[I] := GfExp[I - 255];
-  GfLog[0] := 0;   { never used: zero has no logarithm }
-end;
-
-function GfMul(A, B: Byte): Byte; inline;
-begin
-  if (A = 0) or (B = 0) then
-    Result := 0
-  else
-    Result := GfExp[GfLog[A] + GfLog[B]];
-end;
-
-function GfInv(A: Byte): Byte; inline;
-begin
-  Result := GfExp[255 - GfLog[A]];
-end;
-
-function Cauchy(AParity, AData, AK: Integer): Byte; inline;
-begin
-  Result := GfInv(Byte((AK + AParity) xor AData));
-end;
-
-{ Dst[b] := Dst[b] xor C * Src[b] for ACount bytes. }
-procedure MulAdd(Dst, Src: PByte; C: Byte; ACount: Integer);
-var
-  T: array[0..255] of Byte;
-  I: Integer;
-begin
-  if C = 0 then
-    Exit;
-  for I := 0 to 255 do
-    T[I] := GfMul(Byte(I), C);
-  for I := 0 to ACount - 1 do
-    Dst[I] := Dst[I] xor T[Src[I]];
-end;
 
 { ---- parameters and header ---- }
 
@@ -199,38 +149,58 @@ begin
     AM := Small;
 end;
 
+function GfInv(A: Byte): Byte; inline;
+begin
+  Result := GfExp[255 - GfLog[A]];
+end;
+
+function Cauchy(AParity, AData, AK: Integer): Byte; inline;
+begin
+  Result := GfInv(Byte((AK + AParity) xor AData));
+end;
+
+function GfMul(A, B: Byte): Byte; inline;
+begin
+  if (A = 0) or (B = 0) then
+    Result := 0
+  else
+    Result := GfExp[GfLog[A] + GfLog[B]];
+end;
+
+procedure MakeGfTables;
+var
+  I, X: Integer;
+begin
+  X := 1;
+  for I := 0 to 254 do
+  begin
+    GfExp[I] := X;
+    GfLog[X] := I;
+    X := X shl 1;
+    if X >= 256 then
+      X := X xor $11D;
+  end;
+  for I := 255 to 511 do
+    GfExp[I] := GfExp[I - 255];
+  GfLog[0] := 0;   { never used: zero has no logarithm }
+end;
+
+{ Dst[b] := Dst[b] xor C * Src[b] for ACount bytes. }
+procedure MulAdd(Dst, Src: PByte; C: Byte; ACount: Integer);
+var
+  T: array[0..255] of Byte;
+  I: Integer;
+begin
+  if C = 0 then
+    Exit;
+  for I := 0 to 255 do
+    T[I] := GfMul(Byte(I), C);
+  for I := 0 to ACount - 1 do
+    Dst[I] := Dst[I] xor T[Src[I]];
+end;
+
 const
   FixedHeader = 8 + 8 + 4 + 2 + 2;
-
-function HeaderSize(AK, AM: Integer): Integer;
-begin
-  Result := FixedHeader + 4 * (AK + AM) + 4;
-end;
-
-procedure PutU16(var B: TBytes; AAt: Integer; V: Integer);
-begin
-  B[AAt] := V and $FF;
-  B[AAt + 1] := (V shr 8) and $FF;
-end;
-
-procedure PutU32(var B: TBytes; AAt: Integer; V: Cardinal);
-begin
-  B[AAt] := V and $FF;
-  B[AAt + 1] := (V shr 8) and $FF;
-  B[AAt + 2] := (V shr 16) and $FF;
-  B[AAt + 3] := (V shr 24) and $FF;
-end;
-
-function GetU16(const B: TBytes; AAt: Int64): Integer;
-begin
-  Result := B[AAt] or (B[AAt + 1] shl 8);
-end;
-
-function GetU32(const B: TBytes; AAt: Int64): Cardinal;
-begin
-  Result := Cardinal(B[AAt]) or (Cardinal(B[AAt + 1]) shl 8) or
-    (Cardinal(B[AAt + 2]) shl 16) or (Cardinal(B[AAt + 3]) shl 24);
-end;
 
 { Block I of the protected data, padded with zeros, copied to ADst. }
 procedure CopyBlock(const AData: PByte; ALength: Int64; ABlock, AIndex: Integer; ADst: PByte);
@@ -246,44 +216,36 @@ begin
     Move(AData[Start], ADst^, N);
 end;
 
-function BuildRecoveryRecord(const AData; ALength: Int64): TBytes;
-var
-  Block, K, M, H, I, J: Integer;
-  Data: PByte;
-  Buf: TBytes;
-  Parity: PByte;
-  L: Int64;
+function GetU16(const B: TBytes; AAt: Int64): Integer;
 begin
-  Data := @AData;
-  ChooseSizes(ALength, Block, K, M);
-  H := HeaderSize(K, M);
-  Result := nil;
-  SetLength(Result, 2 * Int64(H) + Int64(M) * Block);
-  FillChar(Result[0], Length(Result), 0);
-  Parity := @Result[H];
-  Buf := nil;
-  SetLength(Buf, Block);
-  Move(RecoveryMagic[0], Result[0], 8);
-  L := ALength;
-  for I := 0 to 7 do
-  begin
-    Result[8 + I] := L and $FF;
-    L := L shr 8;
-  end;
-  PutU32(Result, 16, Cardinal(Block));
-  PutU16(Result, 20, K);
-  PutU16(Result, 22, M);
-  for I := 0 to K - 1 do
-  begin
-    CopyBlock(Data, ALength, Block, I, @Buf[0]);
-    PutU32(Result, FixedHeader + 4 * I, Crc32Of(Buf[0], Block));
-    for J := 0 to M - 1 do
-      MulAdd(@Parity[Int64(J) * Block], @Buf[0], Cauchy(J, I, K), Block);
-  end;
-  for J := 0 to M - 1 do
-    PutU32(Result, FixedHeader + 4 * (K + J), Crc32Of(Parity[Int64(J) * Block], Block));
-  PutU32(Result, Int64(H) - 4, Crc32Of(Result[0], Int64(H) - 4));
-  Move(Result[0], Result[H + Int64(M) * Block], H);
+  Result := B[AAt] or (B[AAt + 1] shl 8);
+end;
+
+function GetU32(const B: TBytes; AAt: Int64): Cardinal;
+begin
+  Result := Cardinal(B[AAt]) or (Cardinal(B[AAt + 1]) shl 8) or
+    (Cardinal(B[AAt + 2]) shl 16) or (Cardinal(B[AAt + 3]) shl 24);
+end;
+
+{ How many of the parity blocks at AOffset match their checksums; -1 when
+  they would not fit in the file. }
+function GoodParityAt(const AFile: TBytes; const AInfo: TRecoveryInfo;
+  AOffset: Int64; const ACrcs: TBytes): Integer;
+var
+  J: Integer;
+begin
+  if (AOffset < 0) or (AOffset + Int64(AInfo.ParityBlocks) * AInfo.BlockSize > Length(AFile)) then
+    Exit(-1);
+  Result := 0;
+  for J := 0 to AInfo.ParityBlocks - 1 do
+    if Crc32Of(AFile[AOffset + Int64(J) * AInfo.BlockSize], AInfo.BlockSize) =
+      GetU32(ACrcs, 4 * (Int64(AInfo.DataBlocks) + J)) then
+      Inc(Result);
+end;
+
+function HeaderSize(AK, AM: Integer): Integer;
+begin
+  Result := FixedHeader + 4 * (AK + AM) + 4;
 end;
 
 { The header at AAt, when it is intact: its sizes and checksums. }
@@ -321,22 +283,6 @@ begin
   Move(AFile[AAt + FixedHeader], ACrcs[0], Length(ACrcs));
   AInfo.Valid := True;
   Result := True;
-end;
-
-{ How many of the parity blocks at AOffset match their checksums; -1 when
-  they would not fit in the file. }
-function GoodParityAt(const AFile: TBytes; const AInfo: TRecoveryInfo;
-  AOffset: Int64; const ACrcs: TBytes): Integer;
-var
-  J: Integer;
-begin
-  if (AOffset < 0) or (AOffset + Int64(AInfo.ParityBlocks) * AInfo.BlockSize > Length(AFile)) then
-    Exit(-1);
-  Result := 0;
-  for J := 0 to AInfo.ParityBlocks - 1 do
-    if Crc32Of(AFile[AOffset + Int64(J) * AInfo.BlockSize], AInfo.BlockSize) =
-      GetU32(ACrcs, 4 * (Int64(AInfo.DataBlocks) + J)) then
-      Inc(Result);
 end;
 
 function FindRecoveryRecord(const AFile: TBytes; out AInfo: TRecoveryInfo;
@@ -417,6 +363,60 @@ begin
   for K := 0 to N * N - 1 do
     A[K] := Inv[K];
   Result := True;
+end;
+
+procedure PutU16(var B: TBytes; AAt: Integer; V: Integer);
+begin
+  B[AAt] := V and $FF;
+  B[AAt + 1] := (V shr 8) and $FF;
+end;
+
+procedure PutU32(var B: TBytes; AAt: Integer; V: Cardinal);
+begin
+  B[AAt] := V and $FF;
+  B[AAt + 1] := (V shr 8) and $FF;
+  B[AAt + 2] := (V shr 16) and $FF;
+  B[AAt + 3] := (V shr 24) and $FF;
+end;
+
+function BuildRecoveryRecord(const AData; ALength: Int64): TBytes;
+var
+  Block, K, M, H, I, J: Integer;
+  Data: PByte;
+  Buf: TBytes;
+  Parity: PByte;
+  L: Int64;
+begin
+  Data := @AData;
+  ChooseSizes(ALength, Block, K, M);
+  H := HeaderSize(K, M);
+  Result := nil;
+  SetLength(Result, 2 * Int64(H) + Int64(M) * Block);
+  FillChar(Result[0], Length(Result), 0);
+  Parity := @Result[H];
+  Buf := nil;
+  SetLength(Buf, Block);
+  Move(RecoveryMagic[0], Result[0], 8);
+  L := ALength;
+  for I := 0 to 7 do
+  begin
+    Result[8 + I] := L and $FF;
+    L := L shr 8;
+  end;
+  PutU32(Result, 16, Cardinal(Block));
+  PutU16(Result, 20, K);
+  PutU16(Result, 22, M);
+  for I := 0 to K - 1 do
+  begin
+    CopyBlock(Data, ALength, Block, I, @Buf[0]);
+    PutU32(Result, FixedHeader + 4 * I, Crc32Of(Buf[0], Block));
+    for J := 0 to M - 1 do
+      MulAdd(@Parity[Int64(J) * Block], @Buf[0], Cauchy(J, I, K), Block);
+  end;
+  for J := 0 to M - 1 do
+    PutU32(Result, FixedHeader + 4 * (K + J), Crc32Of(Parity[Int64(J) * Block], Block));
+  PutU32(Result, Int64(H) - 4, Crc32Of(Result[0], Int64(H) - 4));
+  Move(Result[0], Result[H + Int64(M) * Block], H);
 end;
 
 function RepairData(var AFile: TBytes; var AInfo: TRecoveryInfo;

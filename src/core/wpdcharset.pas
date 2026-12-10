@@ -305,24 +305,6 @@ begin
   end;
 end;
 
-function WpExtendedToUnicode(ASet, AChar: Integer): Cardinal;
-var
-  T: ^TWpCharSet;
-begin
-  Result := 0;
-  if (AChar < 0) or (AChar > 255) then
-    Exit;
-  if ASet = 0 then
-  begin
-    if (AChar >= $20) and (AChar < $7F) then
-      Result := AChar;
-    Exit;
-  end;
-  T := SetTable(ASet);
-  if T <> nil then
-    Result := T^[AChar];
-end;
-
 function UnicodeToWpExtended(ACodePoint: Cardinal; out ASet, AChar: Integer): Boolean;
 const
   Preferred: array[0..7] of Integer = (1, 4, 2, 8, 9, 10, 6, 3);
@@ -346,6 +328,24 @@ begin
         Exit(True);
       end;
   end;
+end;
+
+function WpExtendedToUnicode(ASet, AChar: Integer): Cardinal;
+var
+  T: ^TWpCharSet;
+begin
+  Result := 0;
+  if (AChar < 0) or (AChar > 255) then
+    Exit;
+  if ASet = 0 then
+  begin
+    if (AChar >= $20) and (AChar < $7F) then
+      Result := AChar;
+    Exit;
+  end;
+  T := SetTable(ASet);
+  if T <> nil then
+    Result := T^[AChar];
 end;
 
 end.

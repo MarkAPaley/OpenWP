@@ -60,72 +60,6 @@ function XdgDesktopFolder(const AUserDirs, AHome: string): string;
 
 implementation
 
-function ExecArg(const S: string): string;
-const
-  Reserved = [' ', #9, #10, '"', '''', '\', '>', '<', '~', '|', '&', ';', '$',
-    '*', '?', '#', '(', ')', '`'];
-var
-  I: Integer;
-  NeedQuote: Boolean;
-begin
-  NeedQuote := S = '';
-  for I := 1 to Length(S) do
-    if S[I] in Reserved then
-      NeedQuote := True;
-  if not NeedQuote then
-    Exit(S);
-  Result := '"';
-  for I := 1 to Length(S) do
-  begin
-    if S[I] in ['"', '`', '$', '\'] then
-      Result := Result + '\';
-    Result := Result + S[I];
-  end;
-  Result := Result + '"';
-end;
-
-function EntryValue(const S: string): string;
-var
-  I: Integer;
-begin
-  Result := '';
-  for I := 1 to Length(S) do
-    case S[I] of
-      '\': Result := Result + '\\';
-      #10: Result := Result + '\n';
-      #13: Result := Result + '\r';
-      #9: Result := Result + '\t';
-    else
-      Result := Result + S[I];
-    end;
-end;
-
-function UnescapeValue(const S: string): string;
-var
-  I: Integer;
-begin
-  Result := '';
-  I := 1;
-  while I <= Length(S) do
-  begin
-    if (S[I] = '\') and (I < Length(S)) then
-    begin
-      Inc(I);
-      case S[I] of
-        'n': Result := Result + #10;
-        'r': Result := Result + #13;
-        't': Result := Result + #9;
-        's': Result := Result + ' ';
-      else
-        Result := Result + S[I];
-      end;
-    end
-    else
-      Result := Result + S[I];
-    Inc(I);
-  end;
-end;
-
 function BuildDesktopEntry(const AInfo: TDesktopEntryInfo): string;
 
   procedure Add(const AKey, AValue: string; AEscape: Boolean = True);
@@ -159,29 +93,53 @@ begin
   Add(ProgramKey, AInfo.ProgramFile);
 end;
 
-function EntryKey(const AText, AKey: string): string;
+function EntryProgram(const AText: string): string;
+begin
+  Result := EntryKey(AText, ProgramKey);
+  if Result = '' then
+    Result := EntryKey(AText, 'TryExec');
+  if Result = '' then
+    Result := ExecProgram(EntryKey(AText, 'Exec'));
+end;
+
+function EntryValue(const S: string): string;
 var
-  Lines: TStringArray;
-  Line: string;
-  InMain: Boolean;
-  P: Integer;
+  I: Integer;
 begin
   Result := '';
-  InMain := False;
-  Lines := StringReplace(AText, #13, '', [rfReplaceAll]).Split([#10]);
-  for Line in Lines do
-  begin
-    if (Line <> '') and (Line[1] = '[') then
-    begin
-      InMain := Trim(Line) = '[Desktop Entry]';
-      Continue;
+  for I := 1 to Length(S) do
+    case S[I] of
+      '\': Result := Result + '\\';
+      #10: Result := Result + '\n';
+      #13: Result := Result + '\r';
+      #9: Result := Result + '\t';
+    else
+      Result := Result + S[I];
     end;
-    if not InMain then
-      Continue;
-    P := Pos('=', Line);
-    if (P > 1) and (Trim(Copy(Line, 1, P - 1)) = AKey) then
-      Exit(UnescapeValue(Trim(Copy(Line, P + 1, MaxInt))));
+end;
+
+function ExecArg(const S: string): string;
+const
+  Reserved = [' ', #9, #10, '"', '''', '\', '>', '<', '~', '|', '&', ';', '$',
+    '*', '?', '#', '(', ')', '`'];
+var
+  I: Integer;
+  NeedQuote: Boolean;
+begin
+  NeedQuote := S = '';
+  for I := 1 to Length(S) do
+    if S[I] in Reserved then
+      NeedQuote := True;
+  if not NeedQuote then
+    Exit(S);
+  Result := '"';
+  for I := 1 to Length(S) do
+  begin
+    if S[I] in ['"', '`', '$', '\'] then
+      Result := Result + '\';
+    Result := Result + S[I];
   end;
+  Result := Result + '"';
 end;
 
 function ExecProgram(const AExec: string): string;
@@ -211,13 +169,55 @@ begin
     end;
 end;
 
-function EntryProgram(const AText: string): string;
+function UnescapeValue(const S: string): string;
+var
+  I: Integer;
 begin
-  Result := EntryKey(AText, ProgramKey);
-  if Result = '' then
-    Result := EntryKey(AText, 'TryExec');
-  if Result = '' then
-    Result := ExecProgram(EntryKey(AText, 'Exec'));
+  Result := '';
+  I := 1;
+  while I <= Length(S) do
+  begin
+    if (S[I] = '\') and (I < Length(S)) then
+    begin
+      Inc(I);
+      case S[I] of
+        'n': Result := Result + #10;
+        'r': Result := Result + #13;
+        't': Result := Result + #9;
+        's': Result := Result + ' ';
+      else
+        Result := Result + S[I];
+      end;
+    end
+    else
+      Result := Result + S[I];
+    Inc(I);
+  end;
+end;
+
+function EntryKey(const AText, AKey: string): string;
+var
+  Lines: TStringArray;
+  Line: string;
+  InMain: Boolean;
+  P: Integer;
+begin
+  Result := '';
+  InMain := False;
+  Lines := StringReplace(AText, #13, '', [rfReplaceAll]).Split([#10]);
+  for Line in Lines do
+  begin
+    if (Line <> '') and (Line[1] = '[') then
+    begin
+      InMain := Trim(Line) = '[Desktop Entry]';
+      Continue;
+    end;
+    if not InMain then
+      Continue;
+    P := Pos('=', Line);
+    if (P > 1) and (Trim(Copy(Line, 1, P - 1)) = AKey) then
+      Exit(UnescapeValue(Trim(Copy(Line, P + 1, MaxInt))));
+  end;
 end;
 
 function XdgDesktopFolder(const AUserDirs, AHome: string): string;

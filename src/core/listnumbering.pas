@@ -103,6 +103,16 @@ procedure AppendImportedListCode(Doc: TDocument; Par: TParagraph;
 
 implementation
 
+function ClampLevel(ALevel: Integer): Integer;
+begin
+  if ALevel < 1 then
+    Result := 1
+  else if ALevel > MaxListLevel then
+    Result := MaxListLevel
+  else
+    Result := ALevel;
+end;
+
 function FlattenListItem(var C: TListCounters; P: TParagraph;
   var AFmt: TFormattingState; ARTL, AHanging: Boolean): UnicodeString;
 var
@@ -130,12 +140,20 @@ begin
     AFmt.LeftIndent := AFmt.LeftIndent + Add;
 end;
 
-procedure ResetListCounters(out C: TListCounters);
+function LetterNumber(N: Integer; AUpper: Boolean): UnicodeString;
 var
-  I: Integer;
+  Reps, I: Integer;
+  Ch: WideChar;
 begin
-  for I := 1 to MaxListLevel do
-    C.N[I] := 0;
+  { a ... z, then aa ... zz, and so on, as word processors do. }
+  Reps := (N - 1) div 26 + 1;
+  if AUpper then
+    Ch := WideChar(Ord('A') + (N - 1) mod 26)
+  else
+    Ch := WideChar(Ord('a') + (N - 1) mod 26);
+  Result := '';
+  for I := 1 to Reps do
+    Result := Result + Ch;
 end;
 
 function ListCountersEqual(const A, B: TListCounters): Boolean;
@@ -146,26 +164,6 @@ begin
     if A.N[I] <> B.N[I] then
       Exit(False);
   Result := True;
-end;
-
-function ParagraphListStart(P: TParagraph): Integer;
-var
-  EI: Integer;
-begin
-  Result := 0;
-  for EI := P.Count - 1 downto 0 do
-    if P[EI].Kind = ikList then
-      Exit(TListElement(P[EI]).Start);
-end;
-
-function ClampLevel(ALevel: Integer): Integer;
-begin
-  if ALevel < 1 then
-    Result := 1
-  else if ALevel > MaxListLevel then
-    Result := MaxListLevel
-  else
-    Result := ALevel;
 end;
 
 function NextListMarker(var C: TListCounters; AStyle: TListStyle;
@@ -193,20 +191,22 @@ begin
   Result := ListMarkerText(AStyle, AScheme, ALevel, C);
 end;
 
-function LetterNumber(N: Integer; AUpper: Boolean): UnicodeString;
+function ParagraphListStart(P: TParagraph): Integer;
 var
-  Reps, I: Integer;
-  Ch: WideChar;
+  EI: Integer;
 begin
-  { a ... z, then aa ... zz, and so on, as word processors do. }
-  Reps := (N - 1) div 26 + 1;
-  if AUpper then
-    Ch := WideChar(Ord('A') + (N - 1) mod 26)
-  else
-    Ch := WideChar(Ord('a') + (N - 1) mod 26);
-  Result := '';
-  for I := 1 to Reps do
-    Result := Result + Ch;
+  Result := 0;
+  for EI := P.Count - 1 downto 0 do
+    if P[EI].Kind = ikList then
+      Exit(TListElement(P[EI]).Start);
+end;
+
+procedure ResetListCounters(out C: TListCounters);
+var
+  I: Integer;
+begin
+  for I := 1 to MaxListLevel do
+    C.N[I] := 0;
 end;
 
 function RomanNumber(N: Integer): UnicodeString;
@@ -248,6 +248,33 @@ const
     (Format: nfLowerRoman; Wrap: nwParen), (Format: nfLower; Wrap: nwParen),
     (Format: nfDecimal; Wrap: nwParen));
 
+procedure AppendImportedListCode(Doc: TDocument; Par: TParagraph;
+  var State: TFormattingState; var C: TListCounters; AStyle: TListStyle;
+  ALevel: Integer; AScheme: TNumberScheme; ANumber: Integer);
+var
+  Probe: TListCounters;
+  Start: Integer;
+  E: TListElement;
+begin
+  ALevel := ClampLevel(ALevel);
+  if AStyle <> lsNumber then
+    AScheme := nsParagraph;
+  Start := 0;
+  if (AStyle = lsNumber) and (ANumber > 0) then
+  begin
+    Probe := C;
+    NextListMarker(Probe, AStyle, AScheme, ALevel, 0);
+    if Probe.N[ALevel] <> ANumber then
+      Start := ANumber;
+  end;
+  E := TListElement.Create(AStyle, ALevel, Start, AScheme);
+  if ApplyElement(State, E) then
+    Doc.AppendElement(Par, E)
+  else
+    E.Free;
+  NextListMarker(C, State.ListStyle, State.ListScheme, State.ListLevel, Start);
+end;
+
 function FormatNumberAs(N: Integer; F: TLevelFormat): UnicodeString;
 begin
   if N < 1 then
@@ -284,30 +311,6 @@ begin
   end;
 end;
 
-function ListMarkerText(AStyle: TListStyle; AScheme: TNumberScheme;
-  ALevel: Integer; const C: TListCounters): UnicodeString;
-begin
-  ALevel := ClampLevel(ALevel);
-  case AStyle of
-    lsBullet:
-      case (ALevel - 1) mod 3 of
-        0: Result := UnicodeString(WideChar($2022));     { bullet }
-        1: Result := UnicodeString(WideChar($25E6));     { white bullet }
-      else
-        Result := UnicodeString(WideChar($25AA));        { small black square }
-      end;
-    lsNumber:
-      case AScheme of
-        nsOutline: Result := FormatNumberAs(C.N[ALevel], OutlineFormats[ALevel]);
-        nsLegal: Result := LegalNumber(ALevel, C);
-      else
-        Result := FormatNumberAs(C.N[ALevel], ParagraphFormats[ALevel]);
-      end;
-  else
-    Result := '';
-  end;
-end;
-
 procedure ListLevelFormat(AScheme: TNumberScheme; ALevel: Integer;
   out AKind: TListNumKind; out APrefix, ASuffix: UnicodeString);
 const
@@ -341,11 +344,6 @@ begin
   end;
 end;
 
-function ListTextIndent(ALevel: Integer): Double;
-begin
-  Result := ClampLevel(ALevel) * ListLevelStep;
-end;
-
 function ListMarkerIndent(ALevel: Integer; AScheme: TNumberScheme): Double;
 begin
   Result := (ClampLevel(ALevel) - 1) * ListLevelStep;
@@ -353,31 +351,33 @@ begin
     Result := Result + ListMarkerOffset;
 end;
 
-procedure AppendImportedListCode(Doc: TDocument; Par: TParagraph;
-  var State: TFormattingState; var C: TListCounters; AStyle: TListStyle;
-  ALevel: Integer; AScheme: TNumberScheme; ANumber: Integer);
-var
-  Probe: TListCounters;
-  Start: Integer;
-  E: TListElement;
+function ListMarkerText(AStyle: TListStyle; AScheme: TNumberScheme;
+  ALevel: Integer; const C: TListCounters): UnicodeString;
 begin
   ALevel := ClampLevel(ALevel);
-  if AStyle <> lsNumber then
-    AScheme := nsParagraph;
-  Start := 0;
-  if (AStyle = lsNumber) and (ANumber > 0) then
-  begin
-    Probe := C;
-    NextListMarker(Probe, AStyle, AScheme, ALevel, 0);
-    if Probe.N[ALevel] <> ANumber then
-      Start := ANumber;
-  end;
-  E := TListElement.Create(AStyle, ALevel, Start, AScheme);
-  if ApplyElement(State, E) then
-    Doc.AppendElement(Par, E)
+  case AStyle of
+    lsBullet:
+      case (ALevel - 1) mod 3 of
+        0: Result := UnicodeString(WideChar($2022));     { bullet }
+        1: Result := UnicodeString(WideChar($25E6));     { white bullet }
+      else
+        Result := UnicodeString(WideChar($25AA));        { small black square }
+      end;
+    lsNumber:
+      case AScheme of
+        nsOutline: Result := FormatNumberAs(C.N[ALevel], OutlineFormats[ALevel]);
+        nsLegal: Result := LegalNumber(ALevel, C);
+      else
+        Result := FormatNumberAs(C.N[ALevel], ParagraphFormats[ALevel]);
+      end;
   else
-    E.Free;
-  NextListMarker(C, State.ListStyle, State.ListScheme, State.ListLevel, Start);
+    Result := '';
+  end;
+end;
+
+function ListTextIndent(ALevel: Integer): Double;
+begin
+  Result := ClampLevel(ALevel) * ListLevelStep;
 end;
 
 end.

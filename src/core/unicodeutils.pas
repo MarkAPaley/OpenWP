@@ -39,16 +39,6 @@ implementation
 uses
   SysUtils;
 
-function IsHighSurrogate(C: WideChar): Boolean;
-begin
-  Result := (Ord(C) >= $D800) and (Ord(C) <= $DBFF);
-end;
-
-function IsLowSurrogate(C: WideChar): Boolean;
-begin
-  Result := (Ord(C) >= $DC00) and (Ord(C) <= $DFFF);
-end;
-
 function CodePointLength(const S: UnicodeString): SizeInt;
 var
   I, N: SizeInt;
@@ -99,6 +89,34 @@ begin
   Result := Copy(S, FirstIdx, LastIdx - FirstIdx);
 end;
 
+function IsHighSurrogate(C: WideChar): Boolean;
+begin
+  Result := (Ord(C) >= $D800) and (Ord(C) <= $DBFF);
+end;
+
+function IsLowSurrogate(C: WideChar): Boolean;
+begin
+  Result := (Ord(C) >= $DC00) and (Ord(C) <= $DFFF);
+end;
+
+function IsStorableText(const S: UnicodeString): Boolean;
+var
+  I: SizeInt;
+  C: Word;
+begin
+  if not IsWellFormedUtf16(S) then
+    Exit(False);
+  for I := 1 to Length(S) do
+  begin
+    C := Ord(S[I]);
+    if (C < $20) and (C <> 9) then
+      Exit(False);
+    if (C = $FFFE) or (C = $FFFF) then
+      Exit(False);
+  end;
+  Result := True;
+end;
+
 function IsWellFormedUtf16(const S: UnicodeString): Boolean;
 var
   I, N: SizeInt;
@@ -120,24 +138,6 @@ begin
     else
       Inc(I);
   end;
-end;
-
-function IsStorableText(const S: UnicodeString): Boolean;
-var
-  I: SizeInt;
-  C: Word;
-begin
-  if not IsWellFormedUtf16(S) then
-    Exit(False);
-  for I := 1 to Length(S) do
-  begin
-    C := Ord(S[I]);
-    if (C < $20) and (C <> 9) then
-      Exit(False);
-    if (C = $FFFE) or (C = $FFFF) then
-      Exit(False);
-  end;
-  Result := True;
 end;
 
 end.

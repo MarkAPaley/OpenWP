@@ -44,10 +44,10 @@ type
   { What the check needs from a dictionary. }
   TSpeller = class
   public
-    function IsCorrect(const AWord: UnicodeString): Boolean; virtual; abstract;
-    function Suggest(const AWord: UnicodeString): TWordList; virtual; abstract;
     { Known from now on, for as long as this speller lives. }
     procedure AddWord(const AWord: UnicodeString); virtual; abstract;
+    function IsCorrect(const AWord: UnicodeString): Boolean; virtual; abstract;
+    function Suggest(const AWord: UnicodeString): TWordList; virtual; abstract;
   end;
 
   { A speller over a plain list of words (tests; also what the personal
@@ -55,12 +55,13 @@ type
   TListSpeller = class(TSpeller)
   private
     FWords: TStringList;
+
   public
     constructor Create;
-    destructor Destroy; override;
+    procedure AddWord(const AWord: UnicodeString); override;
     function IsCorrect(const AWord: UnicodeString): Boolean; override;
     function Suggest(const AWord: UnicodeString): TWordList; override;
-    procedure AddWord(const AWord: UnicodeString); override;
+    destructor Destroy; override;
   end;
 
   TCheckPoint = record
@@ -72,93 +73,94 @@ type
 
   TSpellSession = class
   private
-    FEditor: TEditor;
-    FSpeller: TSpeller;
-    FIgnore: TStringList;
-    FOptions: TSpellWordOptions;
-    FWithContents: Boolean;
-    FPhase: TSpellPhase;
-    { body }
-    FWholeDocument: Boolean;
-    FStartPoint: TCheckPoint;   { the start of the selection }
-    FStop: TCheckPoint;      { the start (whole document) or the end of the selection }
-    FWrapped: Boolean;
     FBodyDone: Boolean;
-    FHasWord: Boolean;
-    FCurrent: TSpellWord;
-    FCurrentRaw: UnicodeString;
-    FParagraph: Integer;
     FChecked, FChanged: Integer;
     { headers, footers and footnotes }
     { The content codes to check, in order; for each every element ID it has
       had (a change replaces the code, undo brings the old one back). }
     FCodeIDs: array of array of QWord;
     FCodeIndex: Integer;
+    FCurrent: TSpellWord;
+    FCurrentRaw: UnicodeString;
+    FEditor: TEditor;
+    FHasWord: Boolean;
+    FIgnore: TStringList;
+    FOptions: TSpellWordOptions;
+    FParagraph: Integer;
+    FPhase: TSpellPhase;
+    FSpeller: TSpeller;
+    FStartPoint: TCheckPoint;   { the start of the selection }
+    FStop: TCheckPoint;      { the start (whole document) or the end of the selection }
+    FSub: TSpellSession;
     FSubDoc: TDocument;
     FSubEditor: TEditor;
-    FSub: TSpellSession;
     FWhere: string;
-    function PointAt(AParagraph, AColumn: Integer): TCheckPoint;
-    function ResolvePoint(const APoint: TCheckPoint; out AParagraph, AColumn: Integer): Boolean;
-    function Points(AParagraph: Integer): TCodePoints;
-    procedure CaretAfterCurrent(ADelta: Integer);
-    function StillShown: Boolean;
-    function BodyFindNext: Boolean;
+    { body }
+    FWholeDocument: Boolean;
+    FWithContents: Boolean;
+    FWrapped: Boolean;
     procedure BodyChange(const ANew: UnicodeString);
+    function BodyFindNext: Boolean;
     procedure BodySkip;
-    procedure SetOptions(const AValue: TSpellWordOptions);
-    function GetHasWord: Boolean;
-    function GetCurrentWord: UnicodeString;
-    function GetWhere: string;
-    function GetChecked: Integer;
-    function GetChanged: Integer;
-    function GetFinished: Boolean;
-    procedure CollectCodes;
-    function LocateCode(AIndex: Integer; out AParagraph, AElement: Integer): Boolean;
-    procedure RenameCode(AOld, ANew: QWord);
-    function OpenSub(AParagraph, AColumn: Integer): Boolean;
+    procedure CaretAfterCurrent(ADelta: Integer);
     procedure CloseSub;
-    procedure ShowCodeInMain;
-    function SubReady: Boolean;
+    procedure CollectCodes;
     procedure CommitSub;
+    function GetChanged: Integer;
+    function GetChecked: Integer;
+    function GetCurrentWord: UnicodeString;
+    function GetFinished: Boolean;
+    function GetHasWord: Boolean;
+    function GetWhere: string;
+    function LocateCode(AIndex: Integer; out AParagraph, AElement: Integer): Boolean;
+    function OpenSub(AParagraph, AColumn: Integer): Boolean;
+    function PointAt(AParagraph, AColumn: Integer): TCheckPoint;
+    function Points(AParagraph: Integer): TCodePoints;
+    procedure RenameCode(AOld, ANew: QWord);
+    function ResolvePoint(const APoint: TCheckPoint; out AParagraph, AColumn: Integer): Boolean;
+    procedure SetOptions(const AValue: TSpellWordOptions);
+    procedure ShowCodeInMain;
+    function StillShown: Boolean;
+    function SubReady: Boolean;
+
   public
     { AIgnore holds the words of Skip all (UTF-8; make it case-sensitive) and
       is shared between checks; the caller owns it and the speller.
       AWithContents adds headers, footers and footnotes after the body. }
     constructor Create(AEditor: TEditor; ASpeller: TSpeller; AIgnore: TStringList;
       const AOptions: TSpellWordOptions; AWithContents: Boolean = True);
-    destructor Destroy; override;
-    { Fixes the range from the editor's selection or caret. }
-    procedure Start;
-    { Checks the body from the caret to the end of the document only. }
-    procedure StartToEnd;
-    { Selects the next unknown word and returns True, or returns False when
-      the check is complete. }
-    function FindNext: Boolean;
-    { Suggestions for the current word, written as the document writes it. }
-    function Suggestions: TWordList;
+    { Adds the current word to the speller (the caller also keeps it in the
+      personal dictionary); False when the word is no longer shown. }
+    function AddCurrent: Boolean;
     { Replaces the current word.  Call FindNext afterwards. }
     procedure Change(const ANew: UnicodeString);
     { Replaces every occurrence of the current word in the document, headers,
       footers and footnotes included, as one undo step; returns the number of
       words changed. }
     function ChangeAll(const ANew: UnicodeString): Integer;
+    { Selects the next unknown word and returns True, or returns False when
+      the check is complete. }
+    function FindNext: Boolean;
     procedure Skip;
     procedure SkipAll;
-    { Adds the current word to the speller (the caller also keeps it in the
-      personal dictionary); False when the word is no longer shown. }
-    function AddCurrent: Boolean;
+    { Fixes the range from the editor's selection or caret. }
+    procedure Start;
+    { Checks the body from the caret to the end of the document only. }
+    procedure StartToEnd;
+    { Suggestions for the current word, written as the document writes it. }
+    function Suggestions: TWordList;
     { Goes on with another dictionary, checking the current word again. }
     procedure SwitchSpeller(ASpeller: TSpeller);
-    property Options: TSpellWordOptions read FOptions write SetOptions;
-    property HasWord: Boolean read GetHasWord;
+    destructor Destroy; override;
     property CurrentWord: UnicodeString read GetCurrentWord;
+    property Finished: Boolean read GetFinished;
+    property HasWord: Boolean read GetHasWord;
+    property Options: TSpellWordOptions read FOptions write SetOptions;
     { '' in the body, else 'Header A', 'Footnote 3' and so on. }
     property Where: string read GetWhere;
     property WholeDocument: Boolean read FWholeDocument;
-    property Finished: Boolean read GetFinished;
-    property WordsChecked: Integer read GetChecked;
     property WordsChanged: Integer read GetChanged;
+    property WordsChecked: Integer read GetChecked;
   end;
 
 { For the document's right-click menu: the word to check that a text column
@@ -192,10 +194,9 @@ begin
   FWords.Duplicates := dupIgnore;
 end;
 
-destructor TListSpeller.Destroy;
+procedure TListSpeller.AddWord(const AWord: UnicodeString);
 begin
-  FWords.Free;
-  inherited Destroy;
+  FWords.Add(UTF8Encode(DictionaryForm(AWord)));
 end;
 
 function TListSpeller.IsCorrect(const AWord: UnicodeString): Boolean;
@@ -231,9 +232,53 @@ begin
   end;
 end;
 
-procedure TListSpeller.AddWord(const AWord: UnicodeString);
+destructor TListSpeller.Destroy;
 begin
-  FWords.Add(UTF8Encode(DictionaryForm(AWord)));
+  FWords.Free;
+  inherited Destroy;
+end;
+
+procedure AppendWordToList(const AFileName: string; const AWord: UnicodeString);
+var
+  F: TFileStream;
+  S: string;
+begin
+  ForceDirectories(ExtractFileDir(AFileName));
+  if FileExists(AFileName) then
+  begin
+    F := TFileStream.Create(AFileName, fmOpenReadWrite or fmShareDenyWrite);
+    F.Seek(0, soEnd);
+  end
+  else
+    F := TFileStream.Create(AFileName, fmCreate);
+  try
+    S := UTF8Encode(AWord) + LineEnding;
+    F.WriteBuffer(S[1], Length(S));
+  finally
+    F.Free;
+  end;
+end;
+
+function CleanReplacement(const S: UnicodeString): UnicodeString; forward;
+
+function CleanReplacement(const S: UnicodeString): UnicodeString;
+var
+  I: Integer;
+begin
+  Result := S;
+  for I := 1 to Length(Result) do
+    if (Result[I] = #10) or (Result[I] = #13) or (Result[I] = #9) then
+      Result[I] := ' ';
+end;
+
+function ContentOf(E: TInlineElement): TDocument;
+begin
+  if E is THeaderFooterElement then
+    Result := THeaderFooterElement(E).Content
+  else if E is TFootnoteElement then
+    Result := TFootnoteElement(E).Content
+  else
+    Result := nil;
 end;
 
 { ---- word list files ---- }
@@ -263,25 +308,124 @@ begin
   end;
 end;
 
-procedure AppendWordToList(const AFileName: string; const AWord: UnicodeString);
-var
-  F: TFileStream;
-  S: string;
+function ParagraphPoints(AEditor: TEditor; AParagraph: Integer): TCodePoints;
 begin
-  ForceDirectories(ExtractFileDir(AFileName));
-  if FileExists(AFileName) then
+  Result := ToCodePoints(AEditor.Document.Paragraphs[AParagraph].PlainText);
+end;
+
+{ Replaces the differing middle of a word; returns the change in length.
+  Must run inside an undo group. }
+function ApplyChange(FEditor: TEditor; AParagraph: Integer; const AWord: TSpellWord;
+  const ANew: UnicodeString): Integer;
+var
+  Pts, Old, NewPts: TCodePoints;
+  Pre, Suf, A, B: Integer;
+  Mid: UnicodeString;
+begin
+  Pts := ParagraphPoints(FEditor, AParagraph);
+  Old := Copy(Pts, AWord.From, AWord.Till - AWord.From);
+  NewPts := ToCodePoints(ANew);
+  CommonEnds(Old, NewPts, Pre, Suf);
+  A := AWord.From + Pre;
+  B := AWord.Till - Suf;
+  Mid := FromCodePoints(NewPts, Pre, Length(NewPts) - Pre - Suf);
+  if B > A then
   begin
-    F := TFileStream.Create(AFileName, fmOpenReadWrite or fmShareDenyWrite);
-    F.Seek(0, soEnd);
+    FEditor.SelectTextRange(AParagraph, A, B);
+    if Mid = '' then
+      FEditor.DeleteSelection
+    else
+      FEditor.TypeText(Mid);
   end
-  else
-    F := TFileStream.Create(AFileName, fmCreate);
-  try
-    S := UTF8Encode(AWord) + LineEnding;
-    F.WriteBuffer(S[1], Length(S));
-  finally
-    F.Free;
+  else if Mid <> '' then
+  begin
+    FEditor.SetCaretAtTextColumn(AParagraph, A, False);
+    FEditor.TypeText(Mid);
   end;
+  Result := Length(NewPts) - Length(Old);
+end;
+
+{ Changes every ATarget in an editor's document (no undo group of its own).
+  For the word at (ACurPara, ACurFrom), if any, ABefore is the change in
+  length of the words before it in its paragraph and AOwn its own. }
+function ChangeAllIn(AEditor: TEditor; const AOptions: TSpellWordOptions;
+  const ATarget, ANew: UnicodeString; ACurPara, ACurFrom: Integer;
+  out ABefore, AOwn: Integer): Integer;
+var
+  Found: array of TSpellWord;
+  P, N, K, Col, Delta: Integer;
+  Pts: TCodePoints;
+  W: TSpellWord;
+begin
+  Result := 0;
+  ABefore := 0;
+  AOwn := 0;
+  W := Default(TSpellWord);
+  for P := 0 to AEditor.Document.ParagraphCount - 1 do
+  begin
+    Pts := ParagraphPoints(AEditor, P);
+    Found := nil;
+    N := 0;
+    Col := 0;
+    while NextSpellWord(Pts, Col, AOptions, W) do
+    begin
+      Col := W.Till;
+      if W.Word <> ATarget then
+        Continue;
+      if N >= Length(Found) then
+        SetLength(Found, N + 16);
+      Found[N] := W;
+      Inc(N);
+    end;
+    { Last first, so the columns of the earlier ones stay right. }
+    for K := N - 1 downto 0 do
+    begin
+      Delta := ApplyChange(AEditor, P, Found[K], ANew);
+      if P = ACurPara then
+        if Found[K].From < ACurFrom then
+          Inc(ABefore, Delta)
+        else if Found[K].From = ACurFrom then
+          AOwn := Delta;
+      Inc(Result);
+    end;
+  end;
+end;
+
+procedure ChangeSpellWord(AEditor: TEditor; AParagraph: Integer;
+  const AWord: TSpellWord; const ANew: UnicodeString);
+var
+  Delta: Integer;
+  S: UnicodeString;
+begin
+  S := CleanReplacement(ANew);
+  if S = AWord.Word then
+    Exit;
+  AEditor.BeginGroup(rsUndoSpelling);
+  try
+    Delta := ApplyChange(AEditor, AParagraph, AWord, S);
+  finally
+    AEditor.EndGroup;
+  end;
+  AEditor.SetCaretAtTextColumn(AParagraph, AWord.Till + Delta, False);
+end;
+
+function SpellWordAt(AEditor: TEditor; AParagraph, AColumn: Integer;
+  const AOptions: TSpellWordOptions; out AWord: TSpellWord): Boolean;
+begin
+  AWord := Default(TSpellWord);
+  Result := (AParagraph >= 0) and (AParagraph < AEditor.Document.ParagraphCount) and
+    NextSpellWord(ParagraphPoints(AEditor, AParagraph), AColumn - 1, AOptions, AWord) and
+    (AWord.From <= AColumn);
+end;
+
+{ The same code holding ADoc (taken over). }
+function WithContent(E: TInlineElement; ADoc: TDocument): TInlineElement;
+begin
+  if E is THeaderFooterElement then
+    Result := THeaderFooterElement.Create(THeaderFooterElement(E).Which,
+      THeaderFooterElement(E).Occurrence, ADoc)
+  else
+    Result := TFootnoteElement.Create(ADoc);
 end;
 
 { ---- TSpellSession ---- }
@@ -297,97 +441,43 @@ begin
   FWithContents := AWithContents;
 end;
 
-destructor TSpellSession.Destroy;
+function TSpellSession.AddCurrent: Boolean;
 begin
-  CloseSub;
-  inherited Destroy;
-end;
-
-function TSpellSession.Points(AParagraph: Integer): TCodePoints;
-begin
-  Result := ToCodePoints(FEditor.Document.Paragraphs[AParagraph].PlainText);
-end;
-
-function TSpellSession.PointAt(AParagraph, AColumn: Integer): TCheckPoint;
-var
-  P: TParagraph;
-begin
-  P := FEditor.Document.Paragraphs[AParagraph];
-  Result.ParagraphID := P.ID;
-  Result.FromEnd := P.TextLength - AColumn;
-  if Result.FromEnd < 0 then
-    Result.FromEnd := 0;
-end;
-
-function TSpellSession.ResolvePoint(const APoint: TCheckPoint;
-  out AParagraph, AColumn: Integer): Boolean;
-var
-  I: Integer;
-  P: TParagraph;
-begin
-  for I := 0 to FEditor.Document.ParagraphCount - 1 do
-  begin
-    P := FEditor.Document.Paragraphs[I];
-    if P.ID = APoint.ParagraphID then
-    begin
-      AParagraph := I;
-      AColumn := P.TextLength - APoint.FromEnd;
-      if AColumn < 0 then
-        AColumn := 0;
-      Exit(True);
-    end;
-  end;
-  { The paragraph is gone (deleted or joined by hand): stop at the end. }
-  AParagraph := FEditor.Document.ParagraphCount - 1;
-  AColumn := FEditor.Document.Paragraphs[AParagraph].TextLength;
   Result := False;
-end;
-
-procedure TSpellSession.Start;
-var
-  A, B: TCaretPos;
-begin
-  CloseSub;
-  FPhase := spBody;
-  FCodeIDs := nil;
-  FWrapped := False;
-  FBodyDone := False;
-  FHasWord := False;
-  FChecked := 0;
-  FChanged := 0;
-  if FEditor.HasSelection then
+  if FPhase = spBody then
   begin
-    FEditor.SelectionBounds(A, B);
-    FWholeDocument := False;
-    FStartPoint := PointAt(A.Paragraph, FEditor.TextColumnOf(A));
-    FStop := PointAt(B.Paragraph, FEditor.TextColumnOf(B));
-    FEditor.SetCaretAtTextColumn(A.Paragraph, FEditor.TextColumnOf(A), False);
+    Result := StillShown;
+    if not Result then
+      Exit;
+    FSpeller.AddWord(FCurrent.Word);
+    BodySkip;
   end
-  else
-  begin
-    FWholeDocument := True;
-    FStop := PointAt(FEditor.Caret.Paragraph, FEditor.TextColumnOf(FEditor.Caret));
-    FStartPoint := FStop;
-  end;
+  else if SubReady then
+    Result := FSub.AddCurrent;
 end;
 
-procedure TSpellSession.StartToEnd;
+procedure TSpellSession.BodyChange(const ANew: UnicodeString);
 var
-  Last: Integer;
+  Delta: Integer;
+  S: UnicodeString;
 begin
-  CloseSub;
-  FPhase := spBody;
-  FCodeIDs := nil;
-  FWrapped := False;
-  FBodyDone := False;
+  if not StillShown then
+    Exit;
+  S := CleanReplacement(ANew);
+  if S = FCurrent.Word then
+  begin
+    BodySkip;
+    Exit;
+  end;
+  FEditor.BeginGroup(rsUndoSpelling);
+  try
+    Delta := ApplyChange(FEditor, FParagraph, FCurrent, S);
+  finally
+    FEditor.EndGroup;
+  end;
+  CaretAfterCurrent(Delta);
+  Inc(FChanged);
   FHasWord := False;
-  FChecked := 0;
-  FChanged := 0;
-  FWholeDocument := False;
-  FEditor.SetCaretAtTextColumn(FEditor.Caret.Paragraph, FEditor.TextColumnOf(FEditor.Caret), False);
-  FStartPoint := PointAt(FEditor.Caret.Paragraph, FEditor.TextColumnOf(FEditor.Caret));
-  Last := FEditor.Document.ParagraphCount - 1;
-  FStop := PointAt(Last, FEditor.Document.Paragraphs[Last].TextLength);
 end;
 
 function TSpellSession.BodyFindNext: Boolean;
@@ -475,88 +565,12 @@ begin
   end;
 end;
 
-function TSpellSession.Suggestions: TWordList;
-var
-  I: Integer;
+procedure TSpellSession.BodySkip;
 begin
-  Result := nil;
-  if FPhase = spContents then
-  begin
-    if FSub <> nil then
-      Result := FSub.Suggestions;
+  if not StillShown then
     Exit;
-  end;
-  if not FHasWord then
-    Exit;
-  Result := FSpeller.Suggest(FCurrent.Word);
-  for I := 0 to High(Result) do
-    Result[I] := DocumentForm(Result[I], FCurrent.Word);
-end;
-
-function ParagraphPoints(AEditor: TEditor; AParagraph: Integer): TCodePoints;
-begin
-  Result := ToCodePoints(AEditor.Document.Paragraphs[AParagraph].PlainText);
-end;
-
-{ Replaces the differing middle of a word; returns the change in length.
-  Must run inside an undo group. }
-function ApplyChange(FEditor: TEditor; AParagraph: Integer; const AWord: TSpellWord;
-  const ANew: UnicodeString): Integer;
-var
-  Pts, Old, NewPts: TCodePoints;
-  Pre, Suf, A, B: Integer;
-  Mid: UnicodeString;
-begin
-  Pts := ParagraphPoints(FEditor, AParagraph);
-  Old := Copy(Pts, AWord.From, AWord.Till - AWord.From);
-  NewPts := ToCodePoints(ANew);
-  CommonEnds(Old, NewPts, Pre, Suf);
-  A := AWord.From + Pre;
-  B := AWord.Till - Suf;
-  Mid := FromCodePoints(NewPts, Pre, Length(NewPts) - Pre - Suf);
-  if B > A then
-  begin
-    FEditor.SelectTextRange(AParagraph, A, B);
-    if Mid = '' then
-      FEditor.DeleteSelection
-    else
-      FEditor.TypeText(Mid);
-  end
-  else if Mid <> '' then
-  begin
-    FEditor.SetCaretAtTextColumn(AParagraph, A, False);
-    FEditor.TypeText(Mid);
-  end;
-  Result := Length(NewPts) - Length(Old);
-end;
-
-function CleanReplacement(const S: UnicodeString): UnicodeString; forward;
-
-function SpellWordAt(AEditor: TEditor; AParagraph, AColumn: Integer;
-  const AOptions: TSpellWordOptions; out AWord: TSpellWord): Boolean;
-begin
-  AWord := Default(TSpellWord);
-  Result := (AParagraph >= 0) and (AParagraph < AEditor.Document.ParagraphCount) and
-    NextSpellWord(ParagraphPoints(AEditor, AParagraph), AColumn - 1, AOptions, AWord) and
-    (AWord.From <= AColumn);
-end;
-
-procedure ChangeSpellWord(AEditor: TEditor; AParagraph: Integer;
-  const AWord: TSpellWord; const ANew: UnicodeString);
-var
-  Delta: Integer;
-  S: UnicodeString;
-begin
-  S := CleanReplacement(ANew);
-  if S = AWord.Word then
-    Exit;
-  AEditor.BeginGroup(rsUndoSpelling);
-  try
-    Delta := ApplyChange(AEditor, AParagraph, AWord, S);
-  finally
-    AEditor.EndGroup;
-  end;
-  AEditor.SetCaretAtTextColumn(AParagraph, AWord.Till + Delta, False);
+  CaretAfterCurrent(0);
+  FHasWord := False;
 end;
 
 procedure TSpellSession.CaretAfterCurrent(ADelta: Integer);
@@ -564,129 +578,21 @@ begin
   FEditor.SetCaretAtTextColumn(FParagraph, FCurrent.Till + ADelta, False);
 end;
 
-function CleanReplacement(const S: UnicodeString): UnicodeString;
-var
-  I: Integer;
+procedure TSpellSession.Change(const ANew: UnicodeString);
 begin
-  Result := S;
-  for I := 1 to Length(Result) do
-    if (Result[I] = #10) or (Result[I] = #13) or (Result[I] = #9) then
-      Result[I] := ' ';
-end;
-
-{ The current word is still selected and unchanged.  When the document was
-  edited by hand meanwhile, the buttons do nothing to it and the next
-  FindNext carries on from the caret. }
-function TSpellSession.StillShown: Boolean;
-var
-  A, B: TCaretPos;
-  Pts: TCodePoints;
-begin
-  Result := False;
-  if not FHasWord then
-    Exit;
-  FHasWord := False;
-  if not FEditor.HasSelection or (FParagraph >= FEditor.Document.ParagraphCount) then
-    Exit;
-  FEditor.SelectionBounds(A, B);
-  if (A.Paragraph <> FParagraph) or (B.Paragraph <> FParagraph) or
-    (FEditor.TextColumnOf(A) <> FCurrent.From) or (FEditor.TextColumnOf(B) <> FCurrent.Till) then
-    Exit;
-  Pts := Points(FParagraph);
-  if FromCodePoints(Pts, FCurrent.From, FCurrent.Till - FCurrent.From) <> FCurrentRaw then
-    Exit;
-  FHasWord := True;
-  Result := True;
-end;
-
-procedure TSpellSession.BodyChange(const ANew: UnicodeString);
-var
-  Delta: Integer;
-  S: UnicodeString;
-begin
-  if not StillShown then
-    Exit;
-  S := CleanReplacement(ANew);
-  if S = FCurrent.Word then
+  if FPhase = spBody then
+    BodyChange(ANew)
+  else if SubReady then
   begin
-    BodySkip;
-    Exit;
-  end;
-  FEditor.BeginGroup(rsUndoSpelling);
-  try
-    Delta := ApplyChange(FEditor, FParagraph, FCurrent, S);
-  finally
-    FEditor.EndGroup;
-  end;
-  CaretAfterCurrent(Delta);
-  Inc(FChanged);
-  FHasWord := False;
-end;
-
-{ Changes every ATarget in an editor's document (no undo group of its own).
-  For the word at (ACurPara, ACurFrom), if any, ABefore is the change in
-  length of the words before it in its paragraph and AOwn its own. }
-function ChangeAllIn(AEditor: TEditor; const AOptions: TSpellWordOptions;
-  const ATarget, ANew: UnicodeString; ACurPara, ACurFrom: Integer;
-  out ABefore, AOwn: Integer): Integer;
-var
-  Found: array of TSpellWord;
-  P, N, K, Col, Delta: Integer;
-  Pts: TCodePoints;
-  W: TSpellWord;
-begin
-  Result := 0;
-  ABefore := 0;
-  AOwn := 0;
-  W := Default(TSpellWord);
-  for P := 0 to AEditor.Document.ParagraphCount - 1 do
-  begin
-    Pts := ParagraphPoints(AEditor, P);
-    Found := nil;
-    N := 0;
-    Col := 0;
-    while NextSpellWord(Pts, Col, AOptions, W) do
+    if CleanReplacement(ANew) = FSub.CurrentWord then
+      FSub.Skip
+    else
     begin
-      Col := W.Till;
-      if W.Word <> ATarget then
-        Continue;
-      if N >= Length(Found) then
-        SetLength(Found, N + 16);
-      Found[N] := W;
-      Inc(N);
-    end;
-    { Last first, so the columns of the earlier ones stay right. }
-    for K := N - 1 downto 0 do
-    begin
-      Delta := ApplyChange(AEditor, P, Found[K], ANew);
-      if P = ACurPara then
-        if Found[K].From < ACurFrom then
-          Inc(ABefore, Delta)
-        else if Found[K].From = ACurFrom then
-          AOwn := Delta;
-      Inc(Result);
+      FSub.Change(ANew);
+      CommitSub;
+      Inc(FChanged);
     end;
   end;
-end;
-
-function ContentOf(E: TInlineElement): TDocument;
-begin
-  if E is THeaderFooterElement then
-    Result := THeaderFooterElement(E).Content
-  else if E is TFootnoteElement then
-    Result := TFootnoteElement(E).Content
-  else
-    Result := nil;
-end;
-
-{ The same code holding ADoc (taken over). }
-function WithContent(E: TInlineElement; ADoc: TDocument): TInlineElement;
-begin
-  if E is THeaderFooterElement then
-    Result := THeaderFooterElement.Create(THeaderFooterElement(E).Which,
-      THeaderFooterElement(E).Occurrence, ADoc)
-  else
-    Result := TFootnoteElement.Create(ADoc);
 end;
 
 function TSpellSession.ChangeAll(const ANew: UnicodeString): Integer;
@@ -794,12 +700,33 @@ begin
   end;
 end;
 
-procedure TSpellSession.BodySkip;
+procedure TSpellSession.CloseSub;
 begin
-  if not StillShown then
+  if FSub <> nil then
+    Inc(FChecked, FSub.WordsChecked);
+  FreeAndNil(FSub);
+  FreeAndNil(FSubEditor);
+  FreeAndNil(FSubDoc);
+end;
+
+{ Writes the changed copy back: one undo step. }
+procedure TSpellSession.CommitSub;
+var
+  P, E: Integer;
+  Old: QWord;
+  NewCode: TInlineElement;
+begin
+  if not LocateCode(FCodeIndex, P, E) then
     Exit;
-  CaretAfterCurrent(0);
-  FHasWord := False;
+  Old := FEditor.Document.Paragraphs[P][E].ID;
+  NewCode := WithContent(FEditor.Document.Paragraphs[P][E], CopyDocument(FSubDoc));
+  FEditor.BeginGroup(rsUndoSpelling);
+  try
+    FEditor.ReplaceCode(P, E, NewCode);
+  finally
+    FEditor.EndGroup;
+  end;
+  RenameCode(Old, NewCode.ID);
 end;
 
 { ---- the public commands: the body, or the current header or note ---- }
@@ -839,21 +766,132 @@ begin
   end;
 end;
 
-procedure TSpellSession.Change(const ANew: UnicodeString);
+function TSpellSession.GetChanged: Integer;
 begin
-  if FPhase = spBody then
-    BodyChange(ANew)
-  else if SubReady then
+  Result := FChanged;
+end;
+
+function TSpellSession.GetChecked: Integer;
+begin
+  Result := FChecked;
+  if FSub <> nil then
+    Inc(Result, FSub.WordsChecked);
+end;
+
+function TSpellSession.GetCurrentWord: UnicodeString;
+begin
+  if FPhase = spContents then
   begin
-    if CleanReplacement(ANew) = FSub.CurrentWord then
-      FSub.Skip
+    if FSub <> nil then
+      Result := FSub.CurrentWord
     else
+      Result := '';
+  end
+  else
+    Result := FCurrent.Word;
+end;
+
+function TSpellSession.GetFinished: Boolean;
+begin
+  Result := FPhase = spDone;
+end;
+
+function TSpellSession.GetHasWord: Boolean;
+begin
+  if FPhase = spContents then
+    Result := (FSub <> nil) and FSub.HasWord
+  else
+    Result := (FPhase = spBody) and FHasWord;
+end;
+
+function TSpellSession.GetWhere: string;
+begin
+  if FPhase = spContents then
+    Result := FWhere
+  else
+    Result := '';
+end;
+
+function TSpellSession.LocateCode(AIndex: Integer; out AParagraph, AElement: Integer): Boolean;
+var
+  P, E, I: Integer;
+  Para: TParagraph;
+begin
+  for P := 0 to FEditor.Document.ParagraphCount - 1 do
+  begin
+    Para := FEditor.Document.Paragraphs[P];
+    for E := 0 to Para.Count - 1 do
+      for I := 0 to High(FCodeIDs[AIndex]) do
+        if Para[E].ID = FCodeIDs[AIndex][I] then
+        begin
+          AParagraph := P;
+          AElement := E;
+          Exit(ContentOf(Para[E]) <> nil);
+        end;
+  end;
+  AParagraph := -1;
+  AElement := -1;
+  Result := False;
+end;
+
+function TSpellSession.PointAt(AParagraph, AColumn: Integer): TCheckPoint;
+var
+  P: TParagraph;
+begin
+  P := FEditor.Document.Paragraphs[AParagraph];
+  Result.ParagraphID := P.ID;
+  Result.FromEnd := P.TextLength - AColumn;
+  if Result.FromEnd < 0 then
+    Result.FromEnd := 0;
+end;
+
+function TSpellSession.Points(AParagraph: Integer): TCodePoints;
+begin
+  Result := ToCodePoints(FEditor.Document.Paragraphs[AParagraph].PlainText);
+end;
+
+procedure TSpellSession.RenameCode(AOld, ANew: QWord);
+var
+  I, K: Integer;
+begin
+  for I := 0 to High(FCodeIDs) do
+    for K := 0 to High(FCodeIDs[I]) do
+      if FCodeIDs[I][K] = AOld then
+      begin
+        FCodeIDs[I] := Concat(FCodeIDs[I], [ANew]);
+        Exit;
+      end;
+end;
+
+function TSpellSession.ResolvePoint(const APoint: TCheckPoint;
+  out AParagraph, AColumn: Integer): Boolean;
+var
+  I: Integer;
+  P: TParagraph;
+begin
+  for I := 0 to FEditor.Document.ParagraphCount - 1 do
+  begin
+    P := FEditor.Document.Paragraphs[I];
+    if P.ID = APoint.ParagraphID then
     begin
-      FSub.Change(ANew);
-      CommitSub;
-      Inc(FChanged);
+      AParagraph := I;
+      AColumn := P.TextLength - APoint.FromEnd;
+      if AColumn < 0 then
+        AColumn := 0;
+      Exit(True);
     end;
   end;
+  { The paragraph is gone (deleted or joined by hand): stop at the end. }
+  AParagraph := FEditor.Document.ParagraphCount - 1;
+  AColumn := FEditor.Document.Paragraphs[AParagraph].TextLength;
+  Result := False;
+end;
+
+procedure TSpellSession.SetOptions(const AValue: TSpellWordOptions);
+begin
+  FOptions := AValue;
+  if FSub <> nil then
+    FSub.Options := AValue;
 end;
 
 procedure TSpellSession.Skip;
@@ -877,19 +915,110 @@ begin
     FSub.SkipAll;
 end;
 
-function TSpellSession.AddCurrent: Boolean;
+procedure TSpellSession.Start;
+var
+  A, B: TCaretPos;
+begin
+  CloseSub;
+  FPhase := spBody;
+  FCodeIDs := nil;
+  FWrapped := False;
+  FBodyDone := False;
+  FHasWord := False;
+  FChecked := 0;
+  FChanged := 0;
+  if FEditor.HasSelection then
+  begin
+    FEditor.SelectionBounds(A, B);
+    FWholeDocument := False;
+    FStartPoint := PointAt(A.Paragraph, FEditor.TextColumnOf(A));
+    FStop := PointAt(B.Paragraph, FEditor.TextColumnOf(B));
+    FEditor.SetCaretAtTextColumn(A.Paragraph, FEditor.TextColumnOf(A), False);
+  end
+  else
+  begin
+    FWholeDocument := True;
+    FStop := PointAt(FEditor.Caret.Paragraph, FEditor.TextColumnOf(FEditor.Caret));
+    FStartPoint := FStop;
+  end;
+end;
+
+procedure TSpellSession.StartToEnd;
+var
+  Last: Integer;
+begin
+  CloseSub;
+  FPhase := spBody;
+  FCodeIDs := nil;
+  FWrapped := False;
+  FBodyDone := False;
+  FHasWord := False;
+  FChecked := 0;
+  FChanged := 0;
+  FWholeDocument := False;
+  FEditor.SetCaretAtTextColumn(FEditor.Caret.Paragraph, FEditor.TextColumnOf(FEditor.Caret), False);
+  FStartPoint := PointAt(FEditor.Caret.Paragraph, FEditor.TextColumnOf(FEditor.Caret));
+  Last := FEditor.Document.ParagraphCount - 1;
+  FStop := PointAt(Last, FEditor.Document.Paragraphs[Last].TextLength);
+end;
+
+{ The current word is still selected and unchanged.  When the document was
+  edited by hand meanwhile, the buttons do nothing to it and the next
+  FindNext carries on from the caret. }
+function TSpellSession.StillShown: Boolean;
+var
+  A, B: TCaretPos;
+  Pts: TCodePoints;
 begin
   Result := False;
-  if FPhase = spBody then
+  if not FHasWord then
+    Exit;
+  FHasWord := False;
+  if not FEditor.HasSelection or (FParagraph >= FEditor.Document.ParagraphCount) then
+    Exit;
+  FEditor.SelectionBounds(A, B);
+  if (A.Paragraph <> FParagraph) or (B.Paragraph <> FParagraph) or
+    (FEditor.TextColumnOf(A) <> FCurrent.From) or (FEditor.TextColumnOf(B) <> FCurrent.Till) then
+    Exit;
+  Pts := Points(FParagraph);
+  if FromCodePoints(Pts, FCurrent.From, FCurrent.Till - FCurrent.From) <> FCurrentRaw then
+    Exit;
+  FHasWord := True;
+  Result := True;
+end;
+
+{ The current note or header still holds what its copy started from.  If
+  not (undone, edited by hand or deleted), its check starts again from the
+  beginning at the next FindNext. }
+function TSpellSession.SubReady: Boolean;
+var
+  P, E: Integer;
+begin
+  Result := (FSub <> nil) and FSub.HasWord and LocateCode(FCodeIndex, P, E) and
+    ContentsEqual(ContentOf(FEditor.Document.Paragraphs[P][E]), FSubDoc);
+  if not Result and (FSub <> nil) then
   begin
-    Result := StillShown;
-    if not Result then
-      Exit;
-    FSpeller.AddWord(FCurrent.Word);
-    BodySkip;
-  end
-  else if SubReady then
-    Result := FSub.AddCurrent;
+    CloseSub;
+    Dec(FCodeIndex);
+  end;
+end;
+
+function TSpellSession.Suggestions: TWordList;
+var
+  I: Integer;
+begin
+  Result := nil;
+  if FPhase = spContents then
+  begin
+    if FSub <> nil then
+      Result := FSub.Suggestions;
+    Exit;
+  end;
+  if not FHasWord then
+    Exit;
+  Result := FSpeller.Suggest(FCurrent.Word);
+  for I := 0 to High(Result) do
+    Result[I] := DocumentForm(Result[I], FCurrent.Word);
 end;
 
 procedure TSpellSession.SwitchSpeller(ASpeller: TSpeller);
@@ -906,57 +1035,10 @@ begin
   FHasWord := False;
 end;
 
-procedure TSpellSession.SetOptions(const AValue: TSpellWordOptions);
+destructor TSpellSession.Destroy;
 begin
-  FOptions := AValue;
-  if FSub <> nil then
-    FSub.Options := AValue;
-end;
-
-function TSpellSession.GetHasWord: Boolean;
-begin
-  if FPhase = spContents then
-    Result := (FSub <> nil) and FSub.HasWord
-  else
-    Result := (FPhase = spBody) and FHasWord;
-end;
-
-function TSpellSession.GetCurrentWord: UnicodeString;
-begin
-  if FPhase = spContents then
-  begin
-    if FSub <> nil then
-      Result := FSub.CurrentWord
-    else
-      Result := '';
-  end
-  else
-    Result := FCurrent.Word;
-end;
-
-function TSpellSession.GetWhere: string;
-begin
-  if FPhase = spContents then
-    Result := FWhere
-  else
-    Result := '';
-end;
-
-function TSpellSession.GetChecked: Integer;
-begin
-  Result := FChecked;
-  if FSub <> nil then
-    Inc(Result, FSub.WordsChecked);
-end;
-
-function TSpellSession.GetChanged: Integer;
-begin
-  Result := FChanged;
-end;
-
-function TSpellSession.GetFinished: Boolean;
-begin
-  Result := FPhase = spDone;
+  CloseSub;
+  inherited Destroy;
 end;
 
 { ---- headers, footers and footnotes ---- }
@@ -1012,41 +1094,6 @@ begin
   end;
 end;
 
-function TSpellSession.LocateCode(AIndex: Integer; out AParagraph, AElement: Integer): Boolean;
-var
-  P, E, I: Integer;
-  Para: TParagraph;
-begin
-  for P := 0 to FEditor.Document.ParagraphCount - 1 do
-  begin
-    Para := FEditor.Document.Paragraphs[P];
-    for E := 0 to Para.Count - 1 do
-      for I := 0 to High(FCodeIDs[AIndex]) do
-        if Para[E].ID = FCodeIDs[AIndex][I] then
-        begin
-          AParagraph := P;
-          AElement := E;
-          Exit(ContentOf(Para[E]) <> nil);
-        end;
-  end;
-  AParagraph := -1;
-  AElement := -1;
-  Result := False;
-end;
-
-procedure TSpellSession.RenameCode(AOld, ANew: QWord);
-var
-  I, K: Integer;
-begin
-  for I := 0 to High(FCodeIDs) do
-    for K := 0 to High(FCodeIDs[I]) do
-      if FCodeIDs[I][K] = AOld then
-      begin
-        FCodeIDs[I] := Concat(FCodeIDs[I], [ANew]);
-        Exit;
-      end;
-end;
-
 const
   HFNames: array[THeaderFooterKind] of string = (rsSpellHeaderA, rsSpellHeaderB, rsSpellFooterA,
     rsSpellFooterB);
@@ -1083,15 +1130,6 @@ begin
   FSub.StartToEnd;
 end;
 
-procedure TSpellSession.CloseSub;
-begin
-  if FSub <> nil then
-    Inc(FChecked, FSub.WordsChecked);
-  FreeAndNil(FSub);
-  FreeAndNil(FSubEditor);
-  FreeAndNil(FSubDoc);
-end;
-
 { Shows in the main editor where the current header or note is: a
   footnote's number is selected, for a header the caret goes to its code. }
 procedure TSpellSession.ShowCodeInMain;
@@ -1105,42 +1143,6 @@ begin
     FEditor.SelectTextRange(P, Col, Col + 1)
   else
     FEditor.SetCaretAtTextColumn(P, Col, False);
-end;
-
-{ The current note or header still holds what its copy started from.  If
-  not (undone, edited by hand or deleted), its check starts again from the
-  beginning at the next FindNext. }
-function TSpellSession.SubReady: Boolean;
-var
-  P, E: Integer;
-begin
-  Result := (FSub <> nil) and FSub.HasWord and LocateCode(FCodeIndex, P, E) and
-    ContentsEqual(ContentOf(FEditor.Document.Paragraphs[P][E]), FSubDoc);
-  if not Result and (FSub <> nil) then
-  begin
-    CloseSub;
-    Dec(FCodeIndex);
-  end;
-end;
-
-{ Writes the changed copy back: one undo step. }
-procedure TSpellSession.CommitSub;
-var
-  P, E: Integer;
-  Old: QWord;
-  NewCode: TInlineElement;
-begin
-  if not LocateCode(FCodeIndex, P, E) then
-    Exit;
-  Old := FEditor.Document.Paragraphs[P][E].ID;
-  NewCode := WithContent(FEditor.Document.Paragraphs[P][E], CopyDocument(FSubDoc));
-  FEditor.BeginGroup(rsUndoSpelling);
-  try
-    FEditor.ReplaceCode(P, E, NewCode);
-  finally
-    FEditor.EndGroup;
-  end;
-  RenameCode(Old, NewCode.ID);
 end;
 
 end.

@@ -32,30 +32,32 @@ type
     a Latin-only font, say), as the screen does through its own fallback. }
   TPdfFontProvider = class
   private
-    FFiles: TStringList;      { key -> file name }
     FFallback: TStringList;   { file + code point -> covering font (sorted) }
-    function Substitute(const AFamily: UnicodeString): string;
+    FFiles: TStringList;      { key -> file name }
     function FindCovering(const AFamily: string; ABold, AItalic: Boolean;
       ACode: Cardinal): TFPFontCacheItem;
     function ItemForChar(APrimary: TFPFontCacheItem; const AFont: TFontSpec;
       ACode: Cardinal): TFPFontCacheItem;
+    function Substitute(const AFamily: UnicodeString): string;
+
   public
     constructor Create;
-    destructor Destroy; override;
     { File name of the best font for the spec; raises if none is installed. }
     function FileFor(const AFont: TFontSpec): string;
     function Item(const AFont: TFontSpec): TFPFontCacheItem;
     { The text cut into runs, each with a font that has its glyphs. }
     function Runs(const AFont: TFontSpec; const AText: UnicodeString): TPdfFontRuns;
+    destructor Destroy; override;
   end;
 
   TPdfMeasurer = class(TTextMeasurer)
   private
     FProvider: TPdfFontProvider;
+
   public
     constructor Create(AProvider: TPdfFontProvider);
-    function TextWidth(const AFont: TFontSpec; const AText: UnicodeString): Double; override;
     procedure FontMetrics(const AFont: TFontSpec; out AAscent, ADescent: Double); override;
+    function TextWidth(const AFont: TFontSpec; const AText: UnicodeString): Double; override;
   end;
 
 { Exports the document; returns the number of pages written.  The document
@@ -113,15 +115,6 @@ begin
   FontCacheReady := True;
 end;
 
-{ Sizes are written to the PDF in hundredths of a point (10.5pt stays 10.5pt);
-  text is measured at the same size.  Never smaller than one point. }
-function PdfFontSize(ASize: Double): Double;
-begin
-  Result := Round(ASize * 100) / 100;
-  if Result < 1 then
-    Result := 1;
-end;
-
 { The name a font gets in the PDF.  It must be the font's PostScript name:
   the PDF writer finds the font again by that name to measure text for the
   underline, so a made-up name ("F1") meant that underlines were never
@@ -140,6 +133,15 @@ begin
   Result := 'F' + IntToStr(AIndex);
 end;
 
+{ Sizes are written to the PDF in hundredths of a point (10.5pt stays 10.5pt);
+  text is measured at the same size.  Never smaller than one point. }
+function PdfFontSize(ASize: Double): Double;
+begin
+  Result := Round(ASize * 100) / 100;
+  if Result < 1 then
+    Result := 1;
+end;
+
 { ---- TPdfFontProvider ---- }
 
 constructor TPdfFontProvider.Create;
@@ -153,28 +155,9 @@ begin
   FFallback.Sorted := True;
 end;
 
-destructor TPdfFontProvider.Destroy;
+function TPdfFontProvider.FileFor(const AFont: TFontSpec): string;
 begin
-  FFallback.Free;
-  FFiles.Free;
-  inherited Destroy;
-end;
-
-function TPdfFontProvider.Substitute(const AFamily: UnicodeString): string;
-var
-  L: string;
-begin
-  L := LowerCase(UTF8Encode(AFamily));
-  if (L = 'times new roman') or (L = 'times') or (L = 'serif') or (L = 'georgia') then
-    Result := 'Liberation Serif'
-  else if (L = 'arial') or (L = 'helvetica') or (L = 'sans-serif') or (L = 'calibri') or
-    (L = 'verdana') or (L = 'tahoma') then
-    Result := 'Liberation Sans'
-  else if (L = 'courier new') or (L = 'courier') or (L = 'monospace') or
-    (L = 'consolas') then
-    Result := 'Liberation Mono'
-  else
-    Result := '';
+  Result := Item(AFont).FileName;
 end;
 
 function TPdfFontProvider.Item(const AFont: TFontSpec): TFPFontCacheItem;
@@ -207,9 +190,28 @@ begin
     raise EPdfExport.CreateFmt(rsErrNoTrueTypeFont, [UTF8Encode(AFont.Family)]);
 end;
 
-function TPdfFontProvider.FileFor(const AFont: TFontSpec): string;
+function TPdfFontProvider.Substitute(const AFamily: UnicodeString): string;
+var
+  L: string;
 begin
-  Result := Item(AFont).FileName;
+  L := LowerCase(UTF8Encode(AFamily));
+  if (L = 'times new roman') or (L = 'times') or (L = 'serif') or (L = 'georgia') then
+    Result := 'Liberation Serif'
+  else if (L = 'arial') or (L = 'helvetica') or (L = 'sans-serif') or (L = 'calibri') or
+    (L = 'verdana') or (L = 'tahoma') then
+    Result := 'Liberation Sans'
+  else if (L = 'courier new') or (L = 'courier') or (L = 'monospace') or
+    (L = 'consolas') then
+    Result := 'Liberation Mono'
+  else
+    Result := '';
+end;
+
+destructor TPdfFontProvider.Destroy;
+begin
+  FFallback.Free;
+  FFiles.Free;
+  inherited Destroy;
 end;
 
 { True when the font has a glyph for the character.  The font's character
@@ -342,6 +344,12 @@ begin
   FProvider := AProvider;
 end;
 
+procedure TPdfMeasurer.FontMetrics(const AFont: TFontSpec; out AAscent, ADescent: Double);
+begin
+  AAscent := AFont.Size * 0.8;
+  ADescent := AFont.Size * 0.2;
+end;
+
 function TPdfMeasurer.TextWidth(const AFont: TFontSpec; const AText: UnicodeString): Double;
 var
   R: TPdfFontRuns;
@@ -356,12 +364,6 @@ begin
   for I := 0 to High(R) do
     Result := Result + R[I].Item.TextWidth(UTF8Encode(R[I].Text),
       PdfFontSize(AFont.Size)) * 72 / 96;
-end;
-
-procedure TPdfMeasurer.FontMetrics(const AFont: TFontSpec; out AAscent, ADescent: Double);
-begin
-  AAscent := AFont.Size * 0.8;
-  ADescent := AFont.Size * 0.2;
 end;
 
 { ---- export ---- }
@@ -781,6 +783,24 @@ begin
   end;
 end;
 
+function ExportLayoutPdf(ADoc: TDocument; ALayout: TDocumentLayout;
+  const AFileName: string): Integer;
+var
+  Provider: TPdfFontProvider;
+  Measurer: TPdfMeasurer;
+begin
+  { The measurer only sizes the dot leaders of tabs here; every position
+    comes from ALayout. }
+  Provider := TPdfFontProvider.Create;
+  Measurer := TPdfMeasurer.Create(Provider);
+  try
+    Result := WriteLayoutPdf(ADoc, ALayout, Provider, Measurer, AFileName);
+  finally
+    Measurer.Free;
+    Provider.Free;
+  end;
+end;
+
 function ExportPdf(ADoc: TDocument; const AFileName: string): Integer;
 var
   Provider: TPdfFontProvider;
@@ -797,24 +817,6 @@ begin
     Result := WriteLayoutPdf(ADoc, Lay, Provider, Measurer, AFileName);
   finally
     Lay.Free;
-    Measurer.Free;
-    Provider.Free;
-  end;
-end;
-
-function ExportLayoutPdf(ADoc: TDocument; ALayout: TDocumentLayout;
-  const AFileName: string): Integer;
-var
-  Provider: TPdfFontProvider;
-  Measurer: TPdfMeasurer;
-begin
-  { The measurer only sizes the dot leaders of tabs here; every position
-    comes from ALayout. }
-  Provider := TPdfFontProvider.Create;
-  Measurer := TPdfMeasurer.Create(Provider);
-  try
-    Result := WriteLayoutPdf(ADoc, ALayout, Provider, Measurer, AFileName);
-  finally
     Measurer.Free;
     Provider.Free;
   end;

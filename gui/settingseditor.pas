@@ -26,14 +26,15 @@ type
   private
     FFileName: string;
     FMemo: TMemo;
-    FStatus: TStatusBar;
     FSaved: Boolean;
+    FStatus: TStatusBar;
+    procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure MemoChange(Sender: TObject);
     procedure SaveClick(Sender: TObject);
-    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
-    procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     function SaveFile: Boolean;
     procedure UpdateStatus;
+
   public
     constructor CreateFor(const AFileName: string);
   end;
@@ -110,18 +111,38 @@ begin
   UpdateStatus;
 end;
 
-procedure TSettingsEditorForm.UpdateStatus;
+procedure TSettingsEditorForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
 begin
-  { The mark goes first: a long path is cut off at the right. }
-  if FMemo.Modified then
-    FStatus.SimpleText := Format(rsSettingsChanged, [FFileName])
+  if not FMemo.Modified then
+    Exit;
+  case MessageDlg(rsSettingsFile, rsSettingsSaveAsk,
+    mtConfirmation, [mbYes, mbNo, mbCancel], 0) of
+    mrYes: CanClose := SaveFile;
+    mrNo: CanClose := True;
   else
-    FStatus.SimpleText := FFileName;
+    CanClose := False;
+  end;
+end;
+
+procedure TSettingsEditorForm.FormKeyDown(Sender: TObject; var Key: Word;
+  Shift: TShiftState);
+begin
+  if (Key = VK_S) and (Shift = [ssCtrl]) then
+  begin
+    Key := 0;
+    SaveFile;
+  end;
 end;
 
 procedure TSettingsEditorForm.MemoChange(Sender: TObject);
 begin
   UpdateStatus;
+end;
+
+procedure TSettingsEditorForm.SaveClick(Sender: TObject);
+begin
+  if SaveFile then
+    ModalResult := mrOk;
 end;
 
 function TSettingsEditorForm.SaveFile: Boolean;
@@ -138,33 +159,13 @@ begin
       LineEnding + FFileName, mtError, [mbOK], 0);
 end;
 
-procedure TSettingsEditorForm.SaveClick(Sender: TObject);
+procedure TSettingsEditorForm.UpdateStatus;
 begin
-  if SaveFile then
-    ModalResult := mrOk;
-end;
-
-procedure TSettingsEditorForm.FormKeyDown(Sender: TObject; var Key: Word;
-  Shift: TShiftState);
-begin
-  if (Key = VK_S) and (Shift = [ssCtrl]) then
-  begin
-    Key := 0;
-    SaveFile;
-  end;
-end;
-
-procedure TSettingsEditorForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
-begin
-  if not FMemo.Modified then
-    Exit;
-  case MessageDlg(rsSettingsFile, rsSettingsSaveAsk,
-    mtConfirmation, [mbYes, mbNo, mbCancel], 0) of
-    mrYes: CanClose := SaveFile;
-    mrNo: CanClose := True;
+  { The mark goes first: a long path is cut off at the right. }
+  if FMemo.Modified then
+    FStatus.SimpleText := Format(rsSettingsChanged, [FFileName])
   else
-    CanClose := False;
-  end;
+    FStatus.SimpleText := FFileName;
 end;
 
 function EditSettingsFile(const AFileName: string): Boolean;

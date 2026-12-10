@@ -66,6 +66,19 @@ implementation
 uses
   SysUtils, CoreStrings;
 
+function OutlineLevelOf(const AStyle: IParagraphStyle): Integer;
+begin
+  Result := 0;
+  if AStyle = nil then
+    Exit;
+  if AStyle.Id = StyleHeading1 then
+    Result := 1
+  else if AStyle.Id = StyleHeading2 then
+    Result := 2
+  else if AStyle.Id = StyleHeading3 then
+    Result := 3;
+end;
+
 function StyleState(const AStyle: IParagraphStyle; const ADefaults: TDocumentDefaults;
   out ASet: TFormattingProperties): TFormattingState;
 var
@@ -85,19 +98,6 @@ begin
       Include(ASet, P);
 end;
 
-function OutlineLevelOf(const AStyle: IParagraphStyle): Integer;
-begin
-  Result := 0;
-  if AStyle = nil then
-    Exit;
-  if AStyle.Id = StyleHeading1 then
-    Result := 1
-  else if AStyle.Id = StyleHeading2 then
-    Result := 2
-  else if AStyle.Id = StyleHeading3 then
-    Result := 3;
-end;
-
 const
   BuiltinIds: array[0..4] of UnicodeString = (StyleTitle, StyleHeading1, StyleHeading2,
     StyleHeading3, StyleQuote);
@@ -106,29 +106,14 @@ const
   OdfNames: array[0..4] of UnicodeString = ('Title', 'Heading_20_1', 'Heading_20_2',
     'Heading_20_3', 'Quotations');
 
-function BuiltinIndex(const AStyle: IParagraphStyle): Integer;
-begin
-  if (AStyle <> nil) and AStyle.Builtin then
-    for Result := 0 to High(BuiltinIds) do
-      if BuiltinIds[Result] = AStyle.Id then
-        Exit;
-  Result := -1;
-end;
-
-function WordStyleId(const AStyle: IParagraphStyle): UnicodeString;
-begin
-  Result := AStyle.Id;
-end;
-
-function WordStyleName(const AStyle: IParagraphStyle): UnicodeString;
+function BuiltinIdForOdfName(const AName: UnicodeString): UnicodeString;
 var
   I: Integer;
 begin
-  I := BuiltinIndex(AStyle);
-  if I >= 0 then
-    Result := WordNames[I]
-  else
-    Result := AStyle.Name;
+  for I := 0 to High(OdfNames) do
+    if OdfNames[I] = AName then
+      Exit(BuiltinIds[I]);
+  Result := '';
 end;
 
 function BuiltinIdForWordName(const AName: UnicodeString): UnicodeString;
@@ -141,32 +126,13 @@ begin
   Result := '';
 end;
 
-function OdfStyleName(const AStyle: IParagraphStyle): UnicodeString;
-var
-  I: Integer;
-  C: WideChar;
+function BuiltinIndex(const AStyle: IParagraphStyle): Integer;
 begin
-  I := BuiltinIndex(AStyle);
-  if I >= 0 then
-    Exit(OdfNames[I]);
-  { As LibreOffice does: what is not a letter or digit becomes _hex_. }
-  Result := '';
-  for C in AStyle.Name do
-    if ((C >= 'A') and (C <= 'Z')) or ((C >= 'a') and (C <= 'z')) or
-      ((C >= '0') and (C <= '9') and (Result <> '')) then
-      Result := Result + C
-    else
-      Result := Result + '_' + UnicodeString(LowerCase(IntToHex(Ord(C), 2))) + '_';
-end;
-
-function BuiltinIdForOdfName(const AName: UnicodeString): UnicodeString;
-var
-  I: Integer;
-begin
-  for I := 0 to High(OdfNames) do
-    if OdfNames[I] = AName then
-      Exit(BuiltinIds[I]);
-  Result := '';
+  if (AStyle <> nil) and AStyle.Builtin then
+    for Result := 0 to High(BuiltinIds) do
+      if BuiltinIds[Result] = AStyle.Id then
+        Exit;
+  Result := -1;
 end;
 
 function IsStockOdfStyle(const AName: UnicodeString): Boolean;
@@ -238,6 +204,40 @@ begin
   SetLength(Result, Length(Ids));
   for I := 0 to High(Ids) do
     Result[I] := NewBuiltinStyle(Ids[I]);
+end;
+
+function OdfStyleName(const AStyle: IParagraphStyle): UnicodeString;
+var
+  I: Integer;
+  C: WideChar;
+begin
+  I := BuiltinIndex(AStyle);
+  if I >= 0 then
+    Exit(OdfNames[I]);
+  { As LibreOffice does: what is not a letter or digit becomes _hex_. }
+  Result := '';
+  for C in AStyle.Name do
+    if ((C >= 'A') and (C <= 'Z')) or ((C >= 'a') and (C <= 'z')) or
+      ((C >= '0') and (C <= '9') and (Result <> '')) then
+      Result := Result + C
+    else
+      Result := Result + '_' + UnicodeString(LowerCase(IntToHex(Ord(C), 2))) + '_';
+end;
+
+function WordStyleId(const AStyle: IParagraphStyle): UnicodeString;
+begin
+  Result := AStyle.Id;
+end;
+
+function WordStyleName(const AStyle: IParagraphStyle): UnicodeString;
+var
+  I: Integer;
+begin
+  I := BuiltinIndex(AStyle);
+  if I >= 0 then
+    Result := WordNames[I]
+  else
+    Result := AStyle.Name;
 end;
 
 end.

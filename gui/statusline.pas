@@ -20,16 +20,18 @@ type
   private
     FText: string;
     procedure SetText(const AValue: string);
+
   protected
-    procedure Paint; override;
     procedure FontChanged(Sender: TObject); override;
+    procedure Paint; override;
+
   public
     constructor Create(AOwner: TComponent); override;
     { Makes the bar as tall as its font needs. }
     procedure FitHeight;
+    property Font;
     { The text shown (the name kept from TStatusBar). }
     property SimpleText: string read FText write SetText;
-    property Font;
   end;
 
 implementation
@@ -46,21 +48,6 @@ begin
   Height := 24;
 end;
 
-procedure TStatusLine.SetText(const AValue: string);
-begin
-  if FText = AValue then
-    Exit;
-  FText := AValue;
-  Invalidate;
-end;
-
-procedure TStatusLine.FontChanged(Sender: TObject);
-begin
-  inherited FontChanged(Sender);
-  FitHeight;
-  Invalidate;
-end;
-
 procedure TStatusLine.FitHeight;
 var
   B: TBitmap;
@@ -72,6 +59,13 @@ begin
   finally
     B.Free;
   end;
+end;
+
+procedure TStatusLine.FontChanged(Sender: TObject);
+begin
+  inherited FontChanged(Sender);
+  FitHeight;
+  Invalidate;
 end;
 
 procedure TStatusLine.Paint;
@@ -93,6 +87,14 @@ begin
   Style.Opaque := False;
   Style.ShowPrefix := False;
   Canvas.TextRect(R, R.Left, R.Top, FText, Style);
+end;
+
+procedure TStatusLine.SetText(const AValue: string);
+begin
+  if FText = AValue then
+    Exit;
+  FText := AValue;
+  Invalidate;
 end;
 
 end.

@@ -64,6 +64,14 @@ var
   Done: Boolean = False;
   ChosenAddress: UnicodeString = '';
 
+function AddressFont: UnicodeString;
+begin
+  if ChosenAddress <> '' then
+    Result := ChosenAddress
+  else
+    Result := UnicodeString(AddressFontFamily);
+end;
+
 function BuiltinFontFileName(AIndex: Integer): string;
 begin
   Result := FileNames[AIndex];
@@ -116,6 +124,19 @@ begin
   end;
 end;
 
+function ResolveFontFamily(const AFamily: UnicodeString): UnicodeString;
+begin
+  if LowerCase(UTF8Encode(AFamily)) = LowerCase(LegacyPostalFamily) then
+    Result := AddressFont
+  else
+    Result := AFamily;
+end;
+
+procedure SetAddressFont(const AFamily: UnicodeString);
+begin
+  ChosenAddress := UTF8Decode(Trim(UTF8Encode(AFamily)));
+end;
+
 function TryFolder(const AFolder: string): Boolean;
 var
   I: Integer;
@@ -165,27 +186,6 @@ begin
       Folder := IncludeTrailingPathDelimiter(GetTempDir(False)) + 'openwp-fonts' + DirectorySeparator;
   end;
   Result := Folder;
-end;
-
-procedure SetAddressFont(const AFamily: UnicodeString);
-begin
-  ChosenAddress := UTF8Decode(Trim(UTF8Encode(AFamily)));
-end;
-
-function AddressFont: UnicodeString;
-begin
-  if ChosenAddress <> '' then
-    Result := ChosenAddress
-  else
-    Result := UnicodeString(AddressFontFamily);
-end;
-
-function ResolveFontFamily(const AFamily: UnicodeString): UnicodeString;
-begin
-  if LowerCase(UTF8Encode(AFamily)) = LowerCase(LegacyPostalFamily) then
-    Result := AddressFont
-  else
-    Result := AFamily;
 end;
 
 end.

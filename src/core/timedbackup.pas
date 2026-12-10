@@ -65,77 +65,28 @@ begin
   Result := IncludeTrailingPathDelimiter(ADataFolder) + 'backup' + PathDelim;
 end;
 
-function OwnBackupName(const AFolder: string): string;
-begin
-  Result := IncludeTrailingPathDelimiter(AFolder) + 'backup-' + IntToStr(GetProcessID) +
-    PackageExtension;
-end;
-
 function InfoName(const ABackup: string): string;
 begin
   Result := ChangeFileExt(ABackup, '.info');
 end;
 
-procedure WriteInfo(const ABackup, AOriginal: string; ASaved: TDateTime);
+procedure AdoptBackup(const AFileName, AFolder: string);
 var
-  L: TStringList;
+  Own: string;
 begin
-  L := TStringList.Create;
-  try
-    L.Values['Original'] := AOriginal;
-    L.Values['Saved'] := FormatDateTime('yyyy-mm-dd hh:nn:ss', ASaved);
-    L.WriteBOM := False;
-    L.SaveToFile(InfoName(ABackup));
-  finally
-    L.Free;
-  end;
+  Own := OwnBackupName(AFolder);
+  if AFileName = Own then
+    Exit;
+  RemoveOwnBackup(AFolder);
+  RenameFile(AFileName, Own);
+  if FileExists(InfoName(AFileName)) then
+    RenameFile(InfoName(AFileName), InfoName(Own));
 end;
 
-procedure WriteTimedBackup(Doc: TDocument; const AFolder, AOriginal: string);
-var
-  Name: string;
+function OwnBackupName(const AFolder: string): string;
 begin
-  ForceDirectories(AFolder);
-  Name := OwnBackupName(AFolder);
-  SaveDocumentToFile(Doc, Name);
-  WriteInfo(Name, AOriginal, Now);
-end;
-
-procedure RemoveBackup(const AFileName: string);
-begin
-  SysUtils.DeleteFile(AFileName);
-  SysUtils.DeleteFile(InfoName(AFileName));
-end;
-
-procedure RemoveOwnBackup(const AFolder: string);
-begin
-  RemoveBackup(OwnBackupName(AFolder));
-end;
-
-function ProcessAlive(APid: Integer): Boolean;
-{$IFDEF WINDOWS}
-var
-  H: THandle;
-  Code: DWORD;
-{$ENDIF}
-begin
-  if APid <= 0 then
-    Exit(False);
-  if APid = Integer(GetProcessID) then
-    Exit(True);
-  {$IFDEF UNIX}
-  Result := (FpKill(APid, 0) = 0) or (FpGetErrno = ESysEPERM);
-  {$ENDIF}
-  {$IFDEF WINDOWS}
-  Result := False;
-  H := OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, DWORD(APid));
-  if H <> 0 then
-  begin
-    Code := 0;
-    Result := GetExitCodeProcess(H, Code) and (Code = STILL_ACTIVE);
-    CloseHandle(H);
-  end;
-  {$ENDIF}
+  Result := IncludeTrailingPathDelimiter(AFolder) + 'backup-' + IntToStr(GetProcessID) +
+    PackageExtension;
 end;
 
 { A time written by WriteInfo, or ADefault. }
@@ -202,17 +153,66 @@ begin
   end;
 end;
 
-procedure AdoptBackup(const AFileName, AFolder: string);
+function ProcessAlive(APid: Integer): Boolean;
+{$IFDEF WINDOWS}
 var
-  Own: string;
+  H: THandle;
+  Code: DWORD;
+{$ENDIF}
 begin
-  Own := OwnBackupName(AFolder);
-  if AFileName = Own then
-    Exit;
-  RemoveOwnBackup(AFolder);
-  RenameFile(AFileName, Own);
-  if FileExists(InfoName(AFileName)) then
-    RenameFile(InfoName(AFileName), InfoName(Own));
+  if APid <= 0 then
+    Exit(False);
+  if APid = Integer(GetProcessID) then
+    Exit(True);
+  {$IFDEF UNIX}
+  Result := (FpKill(APid, 0) = 0) or (FpGetErrno = ESysEPERM);
+  {$ENDIF}
+  {$IFDEF WINDOWS}
+  Result := False;
+  H := OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, DWORD(APid));
+  if H <> 0 then
+  begin
+    Code := 0;
+    Result := GetExitCodeProcess(H, Code) and (Code = STILL_ACTIVE);
+    CloseHandle(H);
+  end;
+  {$ENDIF}
+end;
+
+procedure RemoveBackup(const AFileName: string);
+begin
+  SysUtils.DeleteFile(AFileName);
+  SysUtils.DeleteFile(InfoName(AFileName));
+end;
+
+procedure RemoveOwnBackup(const AFolder: string);
+begin
+  RemoveBackup(OwnBackupName(AFolder));
+end;
+
+procedure WriteInfo(const ABackup, AOriginal: string; ASaved: TDateTime);
+var
+  L: TStringList;
+begin
+  L := TStringList.Create;
+  try
+    L.Values['Original'] := AOriginal;
+    L.Values['Saved'] := FormatDateTime('yyyy-mm-dd hh:nn:ss', ASaved);
+    L.WriteBOM := False;
+    L.SaveToFile(InfoName(ABackup));
+  finally
+    L.Free;
+  end;
+end;
+
+procedure WriteTimedBackup(Doc: TDocument; const AFolder, AOriginal: string);
+var
+  Name: string;
+begin
+  ForceDirectories(AFolder);
+  Name := OwnBackupName(AFolder);
+  SaveDocumentToFile(Doc, Name);
+  WriteInfo(Name, AOriginal, Now);
 end;
 
 end.

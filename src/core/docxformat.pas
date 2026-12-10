@@ -94,10 +94,10 @@ type
 
   TDxStyle = class
   public
-    Id, Kind, BasedOn: string;
-    Name: string;                { w:name: Word knows its own styles by it }
-    IsDefault: Boolean;
     Custom: Boolean;             { w:customStyle: made by the user }
+    Id, Kind, BasedOn: string;
+    IsDefault: Boolean;
+    Name: string;                { w:name: Word knows its own styles by it }
     Para: TDxPara;
     Run: TDxRun;
     TblBorders: TDOMElement;     { a table style's w:tblBorders (in the styles part) }
@@ -145,111 +145,169 @@ type
 
   TDocxImporter = class
   private
-    FDoc: TDocument;
-    FStyles: TStringList;            { id -> TDxStyle }
+    FAbstract: TStringList;          { abstract id -> TList of levels, as object }
+    FBeforeStyle: TFormattingState;
+    FBorrowed: Boolean;              { the style and numbering tables are the parent's }
+    FCounters: TStringList;          { numId -> counters as "a,b,c,..." }
+    FCurNumStyle: TPageNumStyle;
     FDefaultPara: string;
     FDefaultTabs: Double;
-    FDocRun: TDxRun;
+    FDoc: TDocument;
     FDocPara: TDxPara;
-    FThemeMajor, FThemeMinor, FThemeCs: string;
-    FNumFmts: TStringList;           { numId -> abstract id }
-    FAbstract: TStringList;          { abstract id -> TList of levels, as object }
-    FCounters: TStringList;          { numId -> counters as "a,b,c,..." }
-    FStartOverrides: TStringList;    { "numId:level" -> start number }
-    FListNo: TListCounters;          { the counters as OpenWP will count }
-    FItemStyle: TListStyle;          { list formatting of the paragraph being emitted }
+    FDocRun: TDxRun;
+    FDropSpace: Boolean;             { a note's mark came: drop the space after it }
+    FEvenOdd: Boolean;               { settings: w:evenAndOddHeaders }
+    FFirstParagraph: Boolean;
+    FFldDepth, FFldState: Integer;   { complex fields: nesting; 1 instruction, 2 result }
+    FFldDone: Boolean;
+    FFldInstr: string;
+    FHF: array[THeaderFooterKind] of TDxHFState;
+    FHFDone: Boolean;
+    FHFSection: Integer;
+    FInTbl: Boolean;
     FItemLevel, FItemNumber: Integer;
     FItemScheme: TNumberScheme;
-    FSections: array of TPageSetup;
-    FSectionCols: array of TColumnDef;
-    FSectionCont: array of Boolean;   { the section starts without a new page }
-    FSection: Integer;
-    FState: TFormattingState;
-    FFirstParagraph: Boolean;
-    FPieces: array of TDxRunPiece;
-    FPieceCount: Integer;
-    FParts: TPackageParts;
-    FRels: TStringList;              { relationship id = part name }
-    FPendTbl: array of TInlineElement;   { table codes for the start of the next paragraph }
-    FInTbl: Boolean;
+    FItemStyle: TListStyle;          { list formatting of the paragraph being emitted }
+    FListNo: TListCounters;          { the counters as OpenWP will count }
+    FNotes, FEndnotes: TDOMElement;  { footnotes.xml and endnotes.xml roots }
+    FNumFmts: TStringList;           { numId -> abstract id }
+    FNumPos, FCurNumPos: TPageNumPosition;
     { Paragraph styles: the style of the w:p being imported (nil: none), and
       for the last paragraph made, whether it has a [STYLE] code, where, and
       the state before it (FinishStyled works out the state after it). }
     FParaStyle: IParagraphStyle;
-    FStyled: Boolean;
-    FStyledFrom: Integer;
-    FBeforeStyle: TFormattingState;
+    FParts: TPackageParts;
+    FPendTbl: array of TInlineElement;   { table codes for the start of the next paragraph }
+    FPieceCount: Integer;
+    FPieces: array of TDxRunPiece;
+    FRels: TStringList;              { relationship id = part name }
     { Headers, footers and notes. }
     FSectHF: array of TDxSectHF;
-    FEvenOdd: Boolean;               { settings: w:evenAndOddHeaders }
-    FNotes, FEndnotes: TDOMElement;  { footnotes.xml and endnotes.xml roots }
-    FSub: Boolean;                   { reading a header, footer or note's text }
-    FBorrowed: Boolean;              { the style and numbering tables are the parent's }
+    FSection: Integer;
+    FSectionCols: array of TColumnDef;
+    FSectionCont: array of Boolean;   { the section starts without a new page }
+    FSections: array of TPageSetup;
     FSkip: TDOMNode;                 { a paragraph not to read (a page number one) }
-    FDropSpace: Boolean;             { a note's mark came: drop the space after it }
-    FFldDepth, FFldState: Integer;   { complex fields: nesting; 1 instruction, 2 result }
-    FFldInstr: string;
-    FFldDone: Boolean;
-    FHFDone: Boolean;
-    FHFSection: Integer;
-    FHF: array[THeaderFooterKind] of TDxHFState;
-    FNumPos, FCurNumPos: TPageNumPosition;
-    FCurNumStyle: TPageNumStyle;
-    function RunProps(El: TDOMElement; const AParaRun: TDxRun): TDxRun;
+    FStartOverrides: TStringList;    { "numId:level" -> start number }
+    FState: TFormattingState;
+    FStyled: Boolean;
+    FStyledFrom: Integer;
+    FStyles: TStringList;            { id -> TDxStyle }
+    FSub: Boolean;                   { reading a header, footer or note's text }
+    FThemeMajor, FThemeMinor, FThemeCs: string;
     procedure AddCodePiece(ACode: TInlineElement; const ARun: TDxRun);
-    function NoteContent(AEndnote: Boolean; const AId: string): TDocument;
-    function ImportContent(ARoot, ASkip: TDOMNode; const ARelsPart: string): TDocument;
-    function NumberParagraph(ARoot: TDOMElement; AFooter: Boolean; out AAlign: Integer): TDOMNode;
-    procedure SetHF(APar: TParagraph; AKind: THeaderFooterKind; AOcc: THFOccurrence;
-      AContent: TDocument);
-    procedure PlaceSide(APar: TParagraph; const AOdd, AEven: string;
-      AKindA, AKindB: THeaderFooterKind; AFooter: Boolean);
-    procedure ApplySectionHF(APar: TParagraph);
-    function ImportedStyle(const AId: string): IParagraphStyle;
-    procedure GiveStyleCodes(const AStyle: IParagraphStyle; const AId: string);
-    procedure StartStyled(APar: TParagraph);
-    procedure FinishStyled;
-    procedure ImportTable(El: TDOMElement);
     procedure AddPending(ACode: TInlineElement);
-    procedure FlushPending;
-    procedure ReadRels(Root: TDOMElement);
-    function PartImage(const ARelId: string): IWpImage;
-    function DrawingPicture(El: TDOMElement; out APic: TDxPicture): Boolean;
-    function VmlPicture(El: TDOMElement; out APic: TDxPicture): Boolean;
     procedure AddPicture(const APic: TDxPicture; const ARun: TDxRun);
-    procedure ReadTheme(Root: TDOMElement);
-    procedure ReadStyles(Root: TDOMElement);
-    procedure ReadNumbering(Root: TDOMElement);
-    procedure ReadSettings(Root: TDOMElement);
-    procedure ReadNoteNumbers(Root: TDOMElement);
-    function ThemeFont(const AName: string): string;
-    function ParseRPr(El: TDOMElement): TDxRun;
-    function ParsePPr(El: TDOMElement; out AStyleId: string; out ASection: TDOMElement): TDxPara;
-    procedure MergeRun(var D: TDxRun; const S: TDxRun);
-    procedure MergePara(var D: TDxPara; const S: TDxPara);
-    procedure ApplyStyleChain(const AId: string; AKind: string; var P: TDxPara; var R: TDxRun);
-    function SectionSetup(El: TDOMElement): TPageSetup;
-    procedure AddSection(El: TDOMElement);
-    procedure FinishSectionColumns;
-    procedure ScanSections(Node: TDOMNode);
-    function ListItemOf(ANumId, ALevel: Integer; out ALevelPara: TDxPara): Boolean;
-    function SchemeOf(const AAbstractId: string): TNumberScheme;
-    function LevelOf(const AAbstractId: string; ALevel: Integer; out ALevelData: TDxLevel): Boolean;
     procedure AddPiece(const AText: UnicodeString; ABreak, APageBreak: Boolean; const ARun: TDxRun;
       AColBreak: Boolean = False);
-    procedure CollectRun(El: TDOMElement; const AParaRun: TDxRun);
+    procedure AddSection(El: TDOMElement);
+    procedure ApplySectionHF(APar: TParagraph);
+    procedure ApplyStyleChain(const AId: string; AKind: string; var P: TDxPara; var R: TDxRun);
     procedure CollectInline(Node: TDOMNode; const AParaRun: TDxRun);
-    procedure ImportParagraph(El: TDOMElement);
-    procedure WalkBlocks(Node: TDOMNode);
+    procedure CollectRun(El: TDOMElement; const AParaRun: TDxRun);
+    function DrawingPicture(El: TDOMElement; out APic: TDxPicture): Boolean;
     procedure EmitParagraphCodes(const P: TDxPara);
     procedure EmitRun(const APiece: TDxRunPiece);
+    procedure FinishSectionColumns;
+    procedure FinishStyled;
+    procedure FlushPending;
+    procedure GiveStyleCodes(const AStyle: IParagraphStyle; const AId: string);
+    function ImportContent(ARoot, ASkip: TDOMNode; const ARelsPart: string): TDocument;
+    function ImportedStyle(const AId: string): IParagraphStyle;
+    procedure ImportParagraph(El: TDOMElement);
+    procedure ImportTable(El: TDOMElement);
+    function LevelOf(const AAbstractId: string; ALevel: Integer; out ALevelData: TDxLevel): Boolean;
+    function ListItemOf(ANumId, ALevel: Integer; out ALevelPara: TDxPara): Boolean;
+    procedure MergePara(var D: TDxPara; const S: TDxPara);
+    procedure MergeRun(var D: TDxRun; const S: TDxRun);
+    function NoteContent(AEndnote: Boolean; const AId: string): TDocument;
+    function NumberParagraph(ARoot: TDOMElement; AFooter: Boolean; out AAlign: Integer): TDOMNode;
+    function ParsePPr(El: TDOMElement; out AStyleId: string; out ASection: TDOMElement): TDxPara;
+    function ParseRPr(El: TDOMElement): TDxRun;
+    function PartImage(const ARelId: string): IWpImage;
+    procedure PlaceSide(APar: TParagraph; const AOdd, AEven: string;
+      AKindA, AKindB: THeaderFooterKind; AFooter: Boolean);
+    procedure ReadNoteNumbers(Root: TDOMElement);
+    procedure ReadNumbering(Root: TDOMElement);
+    procedure ReadRels(Root: TDOMElement);
+    procedure ReadSettings(Root: TDOMElement);
+    procedure ReadStyles(Root: TDOMElement);
+    procedure ReadTheme(Root: TDOMElement);
+    function RunProps(El: TDOMElement; const AParaRun: TDxRun): TDxRun;
+    procedure ScanSections(Node: TDOMNode);
+    function SchemeOf(const AAbstractId: string): TNumberScheme;
+    function SectionSetup(El: TDOMElement): TPageSetup;
+    procedure SetHF(APar: TParagraph; AKind: THeaderFooterKind; AOcc: THFOccurrence;
+      AContent: TDocument);
     procedure SetupDefaults;
+    procedure StartStyled(APar: TParagraph);
+    function ThemeFont(const AName: string): string;
+    function VmlPicture(El: TDOMElement; out APic: TDxPicture): Boolean;
+    procedure WalkBlocks(Node: TDOMNode);
+
   public
     constructor Create(ADoc: TDocument);
     constructor CreateChild(AParent: TDocxImporter; ADoc: TDocument);
-    destructor Destroy; override;
     procedure Load(Parts: TPackageParts);
+    destructor Destroy; override;
   end;
+
+function EmptyPara: TDxPara;
+begin
+  Result.Align := '';
+  Result.HasLeft := False;
+  Result.HasRight := False;
+  Result.HasFirst := False;
+  Result.Left := 0;
+  Result.Right := 0;
+  Result.First := 0;
+  Result.HasBefore := False;
+  Result.HasAfter := False;
+  Result.HasLine := False;
+  Result.Before := 0;
+  Result.After := 0;
+  Result.LineMult := 1;
+  Result.PageBreakBefore := Unset;
+  Result.BottomLine := Unset;
+  Result.BottomOpt := DefaultLineOptions;
+  Result.Bidi := Unset;
+  Result.HasTabs := False;
+  Result.Tabs := nil;
+  Result.NumId := Unset;
+  Result.NumLvl := 0;
+end;
+
+function EmptyRun: TDxRun;
+begin
+  Result.Bold := Unset;
+  Result.Italic := Unset;
+  Result.Underline := Unset;
+  Result.Super := Unset;
+  Result.BoldCs := Unset;
+  Result.ItalicCs := Unset;
+  Result.Size := 0;
+  Result.SizeCs := 0;
+  Result.Font := '';
+  Result.FontCs := '';
+  Result.Lang := '';
+  Result.LangBidi := '';
+end;
+
+function HasRtl(const S: UnicodeString): Boolean;
+var
+  CPs: TCardinalDynArray;
+  I: Integer;
+  B: TBidiClass;
+begin
+  Result := False;
+  CPs := ToCodePoints(S);
+  for I := 0 to High(CPs) do
+  begin
+    B := BidiClassOf(CPs[I]);
+    if (B = bcR) or (B = bcAL) then
+      Exit(True);
+  end;
+end;
 
 { ---- small helpers ---- }
 
@@ -261,32 +319,6 @@ end;
 function IsEl(N: TDOMNode; const AName: string): Boolean;
 begin
   Result := (N.NodeType = ELEMENT_NODE) and (Nm(N) = AName);
-end;
-
-function ChildEl(Parent: TDOMNode; const AName: string): TDOMElement;
-var
-  C: TDOMNode;
-begin
-  Result := nil;
-  C := Parent.FirstChild;
-  while C <> nil do
-  begin
-    if IsEl(C, AName) then
-      Exit(TDOMElement(C));
-    C := C.NextSibling;
-  end;
-end;
-
-{ Word's on/off properties: present without a value means on. }
-function OnOff(El: TDOMElement): ShortInt;
-var
-  V: string;
-begin
-  V := LowerCase(AttrUtf8(El, 'w:val'));
-  if (V = '0') or (V = 'false') or (V = 'off') then
-    Result := 0
-  else
-    Result := 1;
 end;
 
 { 1 when a w:pBdr draws a line at the bottom, with the line's options in
@@ -340,6 +372,63 @@ begin
   end;
 end;
 
+function ChildEl(Parent: TDOMNode; const AName: string): TDOMElement;
+var
+  C: TDOMNode;
+begin
+  Result := nil;
+  C := Parent.FirstChild;
+  while C <> nil do
+  begin
+    if IsEl(C, AName) then
+      Exit(TDOMElement(C));
+    C := C.NextSibling;
+  end;
+end;
+
+{ ---- reading the support parts ---- }
+
+function FindDescendant(Node: TDOMNode; const AName: string): TDOMElement;
+var
+  C: TDOMNode;
+begin
+  Result := nil;
+  C := Node.FirstChild;
+  while C <> nil do
+  begin
+    if IsEl(C, AName) then
+      Exit(TDOMElement(C));
+    if C.NodeType = ELEMENT_NODE then
+    begin
+      Result := FindDescendant(C, AName);
+      if Result <> nil then
+        Exit;
+    end;
+    C := C.NextSibling;
+  end;
+end;
+
+function NumStyleOf(const AFmt: string): TPageNumStyle;
+begin
+  if AFmt = 'lowerRoman' then Result := psLowerRoman
+  else if AFmt = 'upperRoman' then Result := psUpperRoman
+  else if AFmt = 'lowerLetter' then Result := psLowerLetter
+  else if AFmt = 'upperLetter' then Result := psUpperLetter
+  else Result := psArabic;
+end;
+
+{ Word's on/off properties: present without a value means on. }
+function OnOff(El: TDOMElement): ShortInt;
+var
+  V: string;
+begin
+  V := LowerCase(AttrUtf8(El, 'w:val'));
+  if (V = '0') or (V = 'false') or (V = 'off') then
+    Result := 0
+  else
+    Result := 1;
+end;
+
 function Twips(const S: string; out APoints: Double): Boolean;
 var
   V: Integer;
@@ -349,61 +438,43 @@ begin
     APoints := V / 20.0;
 end;
 
-function EmptyRun: TDxRun;
-begin
-  Result.Bold := Unset;
-  Result.Italic := Unset;
-  Result.Underline := Unset;
-  Result.Super := Unset;
-  Result.BoldCs := Unset;
-  Result.ItalicCs := Unset;
-  Result.Size := 0;
-  Result.SizeCs := 0;
-  Result.Font := '';
-  Result.FontCs := '';
-  Result.Lang := '';
-  Result.LangBidi := '';
-end;
+{ ---- numbering ---- }
 
-function EmptyPara: TDxPara;
-begin
-  Result.Align := '';
-  Result.HasLeft := False;
-  Result.HasRight := False;
-  Result.HasFirst := False;
-  Result.Left := 0;
-  Result.Right := 0;
-  Result.First := 0;
-  Result.HasBefore := False;
-  Result.HasAfter := False;
-  Result.HasLine := False;
-  Result.Before := 0;
-  Result.After := 0;
-  Result.LineMult := 1;
-  Result.PageBreakBefore := Unset;
-  Result.BottomLine := Unset;
-  Result.BottomOpt := DefaultLineOptions;
-  Result.Bidi := Unset;
-  Result.HasTabs := False;
-  Result.Tabs := nil;
-  Result.NumId := Unset;
-  Result.NumLvl := 0;
-end;
-
-function HasRtl(const S: UnicodeString): Boolean;
-var
-  CPs: TCardinalDynArray;
-  I: Integer;
-  B: TBidiClass;
-begin
-  Result := False;
-  CPs := ToCodePoints(S);
-  for I := 0 to High(CPs) do
-  begin
-    B := BidiClassOf(CPs[I]);
-    if (B = bcR) or (B = bcAL) then
-      Exit(True);
+type
+  TLevelList = class
+    Known: array[0..8] of Boolean;
+    Levels: array[0..8] of TDxLevel;
   end;
+
+{ ---- runs ---- }
+
+{ True for the instruction of a PAGE field (" PAGE ", "PAGE \* roman"). }
+function IsPageField(const AInstr: string): Boolean;
+var
+  S: string;
+begin
+  S := UpperCase(Trim(AInstr));
+  Result := (S = 'PAGE') or (Copy(S, 1, 5) = 'PAGE ');
+end;
+
+function Third(ACenter, ASpan: Double): Integer;
+begin
+  if ACenter < ASpan / 3 then
+    Result := 0
+  else if ACenter > ASpan * 2 / 3 then
+    Result := 2
+  else
+    Result := 1;
+end;
+
+function TrimLeadingSpaces(const S: UnicodeString): UnicodeString;
+var
+  I: Integer;
+begin
+  I := 1;
+  while (I <= Length(S)) and (S[I] = ' ') do
+    Inc(I);
+  Result := Copy(S, I, MaxInt);
 end;
 
 { ---- construction ---- }
@@ -462,726 +533,40 @@ begin
   FFirstParagraph := True;
 end;
 
-destructor TDocxImporter.Destroy;
-var
-  I: Integer;
+{ A code (footnote or page number) and the object character it draws at. }
+procedure TDocxImporter.AddCodePiece(ACode: TInlineElement; const ARun: TDxRun);
 begin
-  if not FBorrowed then
-  begin
-    for I := 0 to FAbstract.Count - 1 do
-      FAbstract.Objects[I].Free;
-    FAbstract.Free;
-    FNumFmts.Free;
-    FStartOverrides.Free;
-    FStyles.Free;
-  end;
-  FCounters.Free;
-  FRels.Free;
-  for I := 0 to High(FPendTbl) do
-    FPendTbl[I].Free;
-  for I := 0 to High(FPieces) do
-    FPieces[I].Code.Free;
-  inherited Destroy;
+  AddPiece(UnicodeString(WideChar(ObjectCharacter)), False, False, ARun);
+  FPieces[FPieceCount - 1].Code := ACode;
 end;
 
-{ ---- reading the support parts ---- }
-
-function FindDescendant(Node: TDOMNode; const AName: string): TDOMElement;
-var
-  C: TDOMNode;
+procedure TDocxImporter.AddPending(ACode: TInlineElement);
 begin
-  Result := nil;
-  C := Node.FirstChild;
-  while C <> nil do
-  begin
-    if IsEl(C, AName) then
-      Exit(TDOMElement(C));
-    if C.NodeType = ELEMENT_NODE then
-    begin
-      Result := FindDescendant(C, AName);
-      if Result <> nil then
-        Exit;
-    end;
-    C := C.NextSibling;
-  end;
+  SetLength(FPendTbl, Length(FPendTbl) + 1);
+  FPendTbl[High(FPendTbl)] := ACode;
 end;
 
-procedure TDocxImporter.ReadTheme(Root: TDOMElement);
-
-  function Face(const AFont, AScript: string): string;
-  var
-    F, L: TDOMElement;
-  begin
-    Result := '';
-    F := FindDescendant(Root, AFont);
-    if F = nil then
-      Exit;
-    L := ChildEl(F, AScript);
-    if L <> nil then
-      Result := AttrUtf8(L, 'typeface');
-  end;
-
+procedure TDocxImporter.AddPicture(const APic: TDxPicture; const ARun: TDxRun);
 begin
-  if Root = nil then
-    Exit;
-  FThemeMajor := Face('a:majorFont', 'a:latin');
-  FThemeMinor := Face('a:minorFont', 'a:latin');
-  FThemeCs := Face('a:minorFont', 'a:cs');
+  AddPiece(UnicodeString(WideChar(ObjectCharacter)), False, False, ARun);
+  FPieces[FPieceCount - 1].Image := APic.Image;
+  FPieces[FPieceCount - 1].ImgWidth := APic.Width;
+  FPieces[FPieceCount - 1].ImgPlace := APic.Place;
 end;
 
-function TDocxImporter.ThemeFont(const AName: string): string;
+procedure TDocxImporter.AddPiece(const AText: UnicodeString; ABreak, APageBreak: Boolean;
+  const ARun: TDxRun; AColBreak: Boolean);
 begin
-  if Pos('major', AName) = 1 then
-    Result := FThemeMajor
-  else if Pos('minor', AName) = 1 then
-    Result := FThemeMinor
-  else
-    Result := '';
-  if (Pos('Bidi', AName) > 0) and (FThemeCs <> '') then
-    Result := FThemeCs;
-end;
-
-function TDocxImporter.ParseRPr(El: TDOMElement): TDxRun;
-var
-  C: TDOMNode;
-  E: TDOMElement;
-  Name, V: string;
-  H: Integer;
-begin
-  Result := EmptyRun;
-  C := El.FirstChild;
-  while C <> nil do
-  begin
-    if C.NodeType = ELEMENT_NODE then
-    begin
-      E := TDOMElement(C);
-      Name := Nm(E);
-      if Name = 'w:b' then
-        Result.Bold := OnOff(E)
-      else if Name = 'w:bCs' then
-        Result.BoldCs := OnOff(E)
-      else if Name = 'w:i' then
-        Result.Italic := OnOff(E)
-      else if Name = 'w:iCs' then
-        Result.ItalicCs := OnOff(E)
-      else if Name = 'w:u' then
-      begin
-        V := AttrUtf8(E, 'w:val');
-        if V = 'none' then
-          Result.Underline := 0
-        else
-          Result.Underline := 1;
-      end
-      else if Name = 'w:vertAlign' then
-      begin
-        { superscript; subscript and baseline are not kept as such }
-        if AttrUtf8(E, 'w:val') = 'superscript' then
-          Result.Super := 1
-        else
-          Result.Super := 0;
-      end
-      else if Name = 'w:sz' then
-      begin
-        if TryStrToInt(AttrUtf8(E, 'w:val'), H) and (H > 0) then
-          Result.Size := H / 2.0;
-      end
-      else if Name = 'w:szCs' then
-      begin
-        if TryStrToInt(AttrUtf8(E, 'w:val'), H) and (H > 0) then
-          Result.SizeCs := H / 2.0;
-      end
-      else if Name = 'w:rFonts' then
-      begin
-        V := AttrUtf8(E, 'w:ascii');
-        if V = '' then V := AttrUtf8(E, 'w:hAnsi');
-        if V = '' then V := ThemeFont(AttrUtf8(E, 'w:asciiTheme'));
-        if V = '' then V := ThemeFont(AttrUtf8(E, 'w:hAnsiTheme'));
-        if V <> '' then
-          Result.Font := V;
-        V := AttrUtf8(E, 'w:cs');
-        if V = '' then V := ThemeFont(AttrUtf8(E, 'w:cstheme'));
-        if V <> '' then
-          Result.FontCs := V;
-      end
-      else if Name = 'w:lang' then
-      begin
-        if AttrUtf8(E, 'w:val') <> '' then
-          Result.Lang := AttrUtf8(E, 'w:val');
-        if AttrUtf8(E, 'w:bidi') <> '' then
-          Result.LangBidi := AttrUtf8(E, 'w:bidi');
-      end;
-    end;
-    C := C.NextSibling;
-  end;
-end;
-
-function TDocxImporter.ParsePPr(El: TDOMElement; out AStyleId: string;
-  out ASection: TDOMElement): TDxPara;
-var
-  C, T: TDOMNode;
-  E, N: TDOMElement;
-  Name, V: string;
-  X: Double;
-  Tab: TDxTab;
-  Count: Integer;
-begin
-  Result := EmptyPara;
-  AStyleId := '';
-  ASection := nil;
-  C := El.FirstChild;
-  while C <> nil do
-  begin
-    if C.NodeType = ELEMENT_NODE then
-    begin
-      E := TDOMElement(C);
-      Name := Nm(E);
-      if Name = 'w:pStyle' then
-        AStyleId := AttrUtf8(E, 'w:val')
-      else if Name = 'w:jc' then
-        Result.Align := AttrUtf8(E, 'w:val')
-      else if Name = 'w:bidi' then
-        Result.Bidi := OnOff(E)
-      else if Name = 'w:pageBreakBefore' then
-        Result.PageBreakBefore := OnOff(E)
-      else if Name = 'w:pBdr' then
-        Result.BottomLine := BottomBorderOf(E, Result.BottomOpt)
-      else if Name = 'w:sectPr' then
-        ASection := E
-      else if Name = 'w:ind' then
-      begin
-        V := AttrUtf8(E, 'w:left');
-        if V = '' then V := AttrUtf8(E, 'w:start');
-        if Twips(V, X) then
-        begin
-          Result.HasLeft := True;
-          Result.Left := X;
-        end;
-        V := AttrUtf8(E, 'w:right');
-        if V = '' then V := AttrUtf8(E, 'w:end');
-        if Twips(V, X) then
-        begin
-          Result.HasRight := True;
-          Result.Right := X;
-        end;
-        if Twips(AttrUtf8(E, 'w:firstLine'), X) then
-        begin
-          Result.HasFirst := True;
-          Result.First := X;
-        end;
-        if Twips(AttrUtf8(E, 'w:hanging'), X) then
-        begin
-          Result.HasFirst := True;
-          Result.First := -X;
-        end;
-      end
-      else if Name = 'w:spacing' then
-      begin
-        if Twips(AttrUtf8(E, 'w:before'), X) then
-        begin
-          Result.HasBefore := True;
-          Result.Before := X;
-        end;
-        if Twips(AttrUtf8(E, 'w:after'), X) then
-        begin
-          Result.HasAfter := True;
-          Result.After := X;
-        end;
-        V := AttrUtf8(E, 'w:line');
-        if V <> '' then
-        begin
-          Result.HasLine := True;
-          Result.LineMult := 1;
-          if ((AttrUtf8(E, 'w:lineRule') = '') or (AttrUtf8(E, 'w:lineRule') = 'auto')) and
-            TryStrToInt(V, Count) and (Count >= 24) and (Count <= 2400) then
-            Result.LineMult := Count / 240.0;
-        end;
-      end
-      else if Name = 'w:tabs' then
-      begin
-        Result.HasTabs := True;
-        T := E.FirstChild;
-        while T <> nil do
-        begin
-          if IsEl(T, 'w:tab') then
-          begin
-            N := TDOMElement(T);
-            V := AttrUtf8(N, 'w:val');
-            { A "num" stop only places a list number, which OpenWP does itself. }
-            if Twips(AttrUtf8(N, 'w:pos'), X) and (V <> 'bar') and (V <> 'num') then
-            begin
-              Tab.Pos := X;
-              Tab.Clear := V = 'clear';
-              if V = 'center' then Tab.Kind := tkCenter
-              else if (V = 'right') or (V = 'end') then Tab.Kind := tkRight
-              else if V = 'decimal' then Tab.Kind := tkDecimal
-              else Tab.Kind := tkLeft;
-              Tab.Leader := (AttrUtf8(N, 'w:leader') = 'dot') or (AttrUtf8(N, 'w:leader') = 'middleDot');
-              SetLength(Result.Tabs, Length(Result.Tabs) + 1);
-              Result.Tabs[High(Result.Tabs)] := Tab;
-            end;
-          end;
-          T := T.NextSibling;
-        end;
-      end
-      else if Name = 'w:numPr' then
-      begin
-        N := ChildEl(E, 'w:numId');
-        if N <> nil then
-          Result.NumId := StrToIntDef(AttrUtf8(N, 'w:val'), Unset);
-        N := ChildEl(E, 'w:ilvl');
-        if N <> nil then
-          Result.NumLvl := StrToIntDef(AttrUtf8(N, 'w:val'), 0);
-      end;
-    end;
-    C := C.NextSibling;
-  end;
-end;
-
-procedure TDocxImporter.MergeRun(var D: TDxRun; const S: TDxRun);
-begin
-  if S.Bold <> Unset then D.Bold := S.Bold;
-  if S.Italic <> Unset then D.Italic := S.Italic;
-  if S.Underline <> Unset then D.Underline := S.Underline;
-  if S.Super <> Unset then D.Super := S.Super;
-  if S.BoldCs <> Unset then D.BoldCs := S.BoldCs;
-  if S.ItalicCs <> Unset then D.ItalicCs := S.ItalicCs;
-  if S.Size > 0 then D.Size := S.Size;
-  if S.SizeCs > 0 then D.SizeCs := S.SizeCs;
-  if S.Font <> '' then D.Font := S.Font;
-  if S.FontCs <> '' then D.FontCs := S.FontCs;
-  if S.Lang <> '' then D.Lang := S.Lang;
-  if S.LangBidi <> '' then D.LangBidi := S.LangBidi;
-end;
-
-procedure TDocxImporter.MergePara(var D: TDxPara; const S: TDxPara);
-var
-  I, J, K: Integer;
-begin
-  if S.Align <> '' then D.Align := S.Align;
-  if S.HasLeft then begin D.HasLeft := True; D.Left := S.Left; end;
-  if S.HasRight then begin D.HasRight := True; D.Right := S.Right; end;
-  if S.HasFirst then begin D.HasFirst := True; D.First := S.First; end;
-  if S.HasBefore then begin D.HasBefore := True; D.Before := S.Before; end;
-  if S.HasAfter then begin D.HasAfter := True; D.After := S.After; end;
-  if S.HasLine then begin D.HasLine := True; D.LineMult := S.LineMult; end;
-  if S.PageBreakBefore <> Unset then D.PageBreakBefore := S.PageBreakBefore;
-  if S.BottomLine <> Unset then
-  begin
-    D.BottomLine := S.BottomLine;
-    D.BottomOpt := S.BottomOpt;
-  end;
-  if S.Bidi <> Unset then D.Bidi := S.Bidi;
-  if S.NumId <> Unset then begin D.NumId := S.NumId; D.NumLvl := S.NumLvl; end;
-  if S.HasTabs then
-  begin
-    D.HasTabs := True;
-    for I := 0 to High(S.Tabs) do
-    begin
-      K := -1;
-      for J := 0 to High(D.Tabs) do
-        if Abs(D.Tabs[J].Pos - S.Tabs[I].Pos) < 0.5 then
-          K := J;
-      if S.Tabs[I].Clear then
-      begin
-        if K >= 0 then
-        begin
-          for J := K to High(D.Tabs) - 1 do
-            D.Tabs[J] := D.Tabs[J + 1];
-          SetLength(D.Tabs, Length(D.Tabs) - 1);
-        end;
-      end
-      else if K >= 0 then
-        D.Tabs[K] := S.Tabs[I]
-      else
-      begin
-        SetLength(D.Tabs, Length(D.Tabs) + 1);
-        D.Tabs[High(D.Tabs)] := S.Tabs[I];
-      end;
-    end;
-  end;
-end;
-
-procedure TDocxImporter.ReadStyles(Root: TDOMElement);
-var
-  C, S: TDOMNode;
-  E, D, El: TDOMElement;
-  St: TDxStyle;
-  Dummy: string;
-  Sec: TDOMElement;
-begin
-  if Root = nil then
-    Exit;
-  D := ChildEl(Root, 'w:docDefaults');
-  if D <> nil then
-  begin
-    El := ChildEl(D, 'w:rPrDefault');
-    if El <> nil then
-    begin
-      El := ChildEl(El, 'w:rPr');
-      if El <> nil then
-        FDocRun := ParseRPr(El);
-    end;
-    El := ChildEl(D, 'w:pPrDefault');
-    if El <> nil then
-    begin
-      El := ChildEl(El, 'w:pPr');
-      if El <> nil then
-        FDocPara := ParsePPr(El, Dummy, Sec);
-    end;
-  end;
-  C := Root.FirstChild;
-  while C <> nil do
-  begin
-    if IsEl(C, 'w:style') then
-    begin
-      E := TDOMElement(C);
-      St := TDxStyle.Create;
-      St.Id := AttrUtf8(E, 'w:styleId');
-      St.Kind := AttrUtf8(E, 'w:type');
-      St.IsDefault := AttrUtf8(E, 'w:default') = '1';
-      St.Custom := (AttrUtf8(E, 'w:customStyle') = '1') or
-        (LowerCase(AttrUtf8(E, 'w:customStyle')) = 'true');
-      if not St.IsDefault then
-        St.IsDefault := LowerCase(AttrUtf8(E, 'w:default')) = 'true';
-      St.Para := EmptyPara;
-      St.Run := EmptyRun;
-      S := E.FirstChild;
-      while S <> nil do
-      begin
-        if IsEl(S, 'w:basedOn') then
-          St.BasedOn := AttrUtf8(TDOMElement(S), 'w:val')
-        else if IsEl(S, 'w:name') then
-          St.Name := AttrUtf8(TDOMElement(S), 'w:val')
-        else if IsEl(S, 'w:pPr') then
-          St.Para := ParsePPr(TDOMElement(S), Dummy, Sec)
-        else if IsEl(S, 'w:rPr') then
-          St.Run := ParseRPr(TDOMElement(S))
-        else if IsEl(S, 'w:tblPr') then
-          St.TblBorders := ChildEl(S, 'w:tblBorders');
-        S := S.NextSibling;
-      end;
-      if (St.Id <> '') and (FStyles.IndexOf(St.Kind + '|' + St.Id) < 0) then
-      begin
-        FStyles.AddObject(St.Kind + '|' + St.Id, St);
-        if St.IsDefault and (St.Kind = 'paragraph') then
-          FDefaultPara := St.Id;
-      end
-      else
-        St.Free;
-    end;
-    C := C.NextSibling;
-  end;
-end;
-
-{ Applies the style and the styles it is based on, the oldest first. }
-procedure TDocxImporter.ApplyStyleChain(const AId: string; AKind: string; var P: TDxPara;
-  var R: TDxRun);
-type
-  TDxStyleChain = array[0..31] of TDxStyle;
-var
-  Chain: TDxStyleChain;
-  N, I, K: Integer;
-  Cur: string;
-begin
-  Chain := Default(TDxStyleChain);
-  N := 0;
-  Cur := AId;
-  while (Cur <> '') and (N < Length(Chain)) do
-  begin
-    K := FStyles.IndexOf(AKind + '|' + Cur);
-    if K < 0 then
-      Break;
-    Chain[N] := TDxStyle(FStyles.Objects[K]);
-    Inc(N);
-    Cur := Chain[N - 1].BasedOn;
-  end;
-  for I := N - 1 downto 0 do
-  begin
-    MergePara(P, Chain[I].Para);
-    MergeRun(R, Chain[I].Run);
-  end;
-end;
-
-function NumStyleOf(const AFmt: string): TPageNumStyle;
-begin
-  if AFmt = 'lowerRoman' then Result := psLowerRoman
-  else if AFmt = 'upperRoman' then Result := psUpperRoman
-  else if AFmt = 'lowerLetter' then Result := psLowerLetter
-  else if AFmt = 'upperLetter' then Result := psUpperLetter
-  else Result := psArabic;
-end;
-
-procedure TDocxImporter.ReadSettings(Root: TDOMElement);
-var
-  E: TDOMElement;
-  V: Double;
-begin
-  if Root = nil then
-    Exit;
-  E := ChildEl(Root, 'w:defaultTabStop');
-  if (E <> nil) and Twips(AttrUtf8(E, 'w:val'), V) and (V >= 1) then
-    FDefaultTabs := V;
-  E := ChildEl(Root, 'w:evenAndOddHeaders');
-  FEvenOdd := (E <> nil) and (OnOff(E) = 1);
-  ReadNoteNumbers(Root);
-end;
-
-{ How the notes are numbered, from the settings or a w:sectPr (Root);
-  Word's defaults (1 and i) unless one says otherwise. }
-procedure TDocxImporter.ReadNoteNumbers(Root: TDOMElement);
-var
-  E: TDOMElement;
-begin
-  if Root = nil then
-    Exit;
-  E := ChildEl(Root, 'w:footnotePr');
-  if E <> nil then
-    E := ChildEl(E, 'w:numFmt');
-  if E <> nil then
-    FDoc.FootnoteStyle := NumStyleOf(AttrUtf8(E, 'w:val'));
-  E := ChildEl(Root, 'w:endnotePr');
-  if E <> nil then
-    E := ChildEl(E, 'w:numFmt');
-  if E <> nil then
-    FDoc.EndnoteStyle := NumStyleOf(AttrUtf8(E, 'w:val'));
-end;
-
-{ ---- numbering ---- }
-
-type
-  TLevelList = class
-    Levels: array[0..8] of TDxLevel;
-    Known: array[0..8] of Boolean;
-  end;
-
-procedure TDocxImporter.ReadNumbering(Root: TDOMElement);
-var
-  C, L, P: TDOMNode;
-  E, N: TDOMElement;
-  List: TLevelList;
-  Lvl: Integer;
-  Dummy: string;
-  Sec: TDOMElement;
-begin
-  if Root = nil then
-    Exit;
-  C := Root.FirstChild;
-  while C <> nil do
-  begin
-    if IsEl(C, 'w:abstractNum') then
-    begin
-      E := TDOMElement(C);
-      List := TLevelList.Create;
-      FAbstract.AddObject(AttrUtf8(E, 'w:abstractNumId'), List);
-      L := E.FirstChild;
-      while L <> nil do
-      begin
-        if IsEl(L, 'w:lvl') then
-        begin
-          Lvl := StrToIntDef(AttrUtf8(TDOMElement(L), 'w:ilvl'), -1);
-          if (Lvl >= 0) and (Lvl <= 8) then
-          begin
-            List.Known[Lvl] := True;
-            List.Levels[Lvl].Start := 1;
-            List.Levels[Lvl].Para := EmptyPara;
-            P := L.FirstChild;
-            while P <> nil do
-            begin
-              if IsEl(P, 'w:numFmt') then
-                List.Levels[Lvl].Fmt := AttrUtf8(TDOMElement(P), 'w:val')
-              else if IsEl(P, 'w:lvlText') then
-                List.Levels[Lvl].Text := AttrUtf8(TDOMElement(P), 'w:val')
-              else if IsEl(P, 'w:start') then
-                List.Levels[Lvl].Start := StrToIntDef(AttrUtf8(TDOMElement(P), 'w:val'), 1)
-              else if IsEl(P, 'w:pPr') then
-                List.Levels[Lvl].Para := ParsePPr(TDOMElement(P), Dummy, Sec);
-              P := P.NextSibling;
-            end;
-          end;
-        end;
-        L := L.NextSibling;
-      end;
-    end
-    else if IsEl(C, 'w:num') then
-    begin
-      E := TDOMElement(C);
-      N := ChildEl(E, 'w:abstractNumId');
-      if N <> nil then
-        FNumFmts.Values[AttrUtf8(E, 'w:numId')] := AttrUtf8(N, 'w:val');
-      { "Restart numbering" in Word is a new list with a start override. }
-      L := E.FirstChild;
-      while L <> nil do
-      begin
-        if IsEl(L, 'w:lvlOverride') then
-        begin
-          P := ChildEl(TDOMElement(L), 'w:startOverride');
-          if P <> nil then
-            FStartOverrides.Values[AttrUtf8(E, 'w:numId') + ':' + AttrUtf8(TDOMElement(L), 'w:ilvl')] :=
-              AttrUtf8(TDOMElement(P), 'w:val');
-        end;
-        L := L.NextSibling;
-      end;
-    end;
-    C := C.NextSibling;
-  end;
-end;
-
-function TDocxImporter.LevelOf(const AAbstractId: string; ALevel: Integer;
-  out ALevelData: TDxLevel): Boolean;
-var
-  K: Integer;
-begin
-  Result := False;
-  if (ALevel < 0) or (ALevel > 8) then
-    Exit;
-  K := FAbstract.IndexOf(AAbstractId);
-  if K < 0 then
-    Exit;
-  with TLevelList(FAbstract.Objects[K]) do
-    if Known[ALevel] then
-    begin
-      ALevelData := Levels[ALevel];
-      Result := True;
-    end;
-end;
-
-{ The OpenWP scheme nearest to a Word list's formats. }
-function TDocxImporter.SchemeOf(const AAbstractId: string): TNumberScheme;
-var
-  Lvl, K: Integer;
-  Data: TDxLevel;
-begin
-  Data := Default(TDxLevel);
-  Result := nsParagraph;
-  for Lvl := 1 to 8 do
-    if LevelOf(AAbstractId, Lvl, Data) and (Data.Fmt <> 'bullet') then
-      for K := 1 to Lvl do
-        if Pos('%' + IntToStr(K), Data.Text) > 0 then
-          Exit(nsLegal);
-  if LevelOf(AAbstractId, 0, Data) and (Data.Fmt = 'upperRoman') then
-    Result := nsOutline;
-end;
-
-{ The list formatting of a numbered or bulleted paragraph, in FItemStyle,
-  FItemLevel, FItemScheme and FItemNumber (the number Word gives it), and
-  the level's own indents in ALevelPara.  False when the paragraph is not a
-  list item: no such list or level, or a level without a number. }
-function TDocxImporter.ListItemOf(ANumId, ALevel: Integer; out ALevelPara: TDxPara): Boolean;
-var
-  AbsId, Key, Cnt: string;
-  Data: TDxLevel;
-  Counts: array[0..8] of Integer;
-  Parts: TStringList;
-  I: Integer;
-const
-  NoCount = -MaxInt;
-
-  { Where level ALvl of this list starts: its start override, or the
-    level's own start value. }
-  function LevelStart(ALvl: Integer): Integer;
-  var
-    D: TDxLevel;
-  begin
-    D := Default(TDxLevel);
-    if LevelOf(AbsId, ALvl, D) then
-      Result := D.Start
-    else
-      Result := 1;
-    Result := StrToIntDef(FStartOverrides.Values[Key + ':' + IntToStr(ALvl)], Result);
-  end;
-
-begin
-  Result := False;
-  ALevelPara := EmptyPara;
-  if (ANumId <= 0) or (ALevel < 0) or (ALevel > 8) then
-    Exit;
-  AbsId := FNumFmts.Values[IntToStr(ANumId)];
-  if (AbsId = '') or not LevelOf(AbsId, ALevel, Data) then
-    Exit;
-  ALevelPara := Data.Para;
-  if Data.Fmt = 'none' then
-    Exit;
-  Result := True;
-  { Word counts each list (numId) on its own: a level not used since a
-  level above it was takes its start value (or the list's start override),
-  otherwise it counts on; an item also starts the levels above it that are
-  not in use yet (at their start values: the next item there counts on
-  from it), as Word and LibreOffice do.  NoCount marks a level not in use. }
-  Key := IntToStr(ANumId);
-  for I := 0 to 8 do
-    Counts[I] := NoCount;
-  Parts := TStringList.Create;
-  try
-    Parts.CommaText := FCounters.Values[Key];
-    for I := 0 to Min(8, Parts.Count - 1) do
-      Counts[I] := StrToIntDef(Parts[I], NoCount);
-  finally
-    Parts.Free;
-  end;
-  for I := 0 to ALevel - 1 do
-    if Counts[I] = NoCount then
-      Counts[I] := LevelStart(I);
-  if Counts[ALevel] = NoCount then
-    Counts[ALevel] := LevelStart(ALevel)
-  else
-    Inc(Counts[ALevel]);
-  for I := ALevel + 1 to 8 do
-    Counts[I] := NoCount;
-  Cnt := '';
-  for I := 0 to 8 do
-    Cnt := Cnt + IntToStr(Counts[I]) + ',';
-  FCounters.Values[Key] := Cnt;
-  FItemLevel := ALevel + 1;
-  FItemNumber := 0;
-  FItemScheme := nsParagraph;
-  if Data.Fmt = 'bullet' then
-    FItemStyle := lsBullet
-  else
-  begin
-    FItemStyle := lsNumber;
-    FItemScheme := SchemeOf(AbsId);
-    FItemNumber := Counts[ALevel];
-  end;
-end;
-
-{ ---- sections ---- }
-
-function TDocxImporter.SectionSetup(El: TDOMElement): TPageSetup;
-var
-  S: TPageSetup;
-  E: TDOMElement;
-  X: Double;
-begin
-  S := FDoc.Defaults.PageSetup;
-  if El <> nil then
-  begin
-    E := ChildEl(El, 'w:pgSz');
-    if E <> nil then
-    begin
-      if Twips(AttrUtf8(E, 'w:w'), X) and (X >= 72) then S.Width := X;
-      if Twips(AttrUtf8(E, 'w:h'), X) and (X >= 72) then S.Height := X;
-    end;
-    E := ChildEl(El, 'w:pgMar');
-    if E <> nil then
-    begin
-      if Twips(AttrUtf8(E, 'w:left'), X) and (X >= 0) then S.MarginLeft := X;
-      if Twips(AttrUtf8(E, 'w:right'), X) and (X >= 0) then S.MarginRight := X;
-      if Twips(AttrUtf8(E, 'w:top'), X) and (X >= 0) then S.MarginTop := X;
-      if Twips(AttrUtf8(E, 'w:bottom'), X) and (X >= 0) then S.MarginBottom := X;
-    end;
-  end;
-  { Margins that leave no room for text cannot be used. }
-  if S.MarginLeft + S.MarginRight > S.Width - 72 then
-  begin
-    S.MarginLeft := 72;
-    S.MarginRight := 72;
-  end;
-  if S.MarginTop + S.MarginBottom > S.Height - 72 then
-  begin
-    S.MarginTop := 72;
-    S.MarginBottom := 72;
-  end;
-  Result := S;
+  if FPieceCount >= Length(FPieces) then
+    SetLength(FPieces, FPieceCount + 16);
+  FPieces[FPieceCount].Text := AText;
+  FPieces[FPieceCount].IsBreak := ABreak;
+  FPieces[FPieceCount].IsPageBreak := APageBreak;
+  FPieces[FPieceCount].IsColBreak := AColBreak;
+  FPieces[FPieceCount].Run := ARun;
+  FPieces[FPieceCount].Image := nil;
+  FPieces[FPieceCount].Code := nil;
+  Inc(FPieceCount);
 end;
 
 { One section: paper, columns and how it starts. }
@@ -1275,390 +660,65 @@ begin
   end;
 end;
 
-{ Word evens out the columns of a section that a continuous section break
-  ends: those are balanced columns. }
-procedure TDocxImporter.FinishSectionColumns;
+{ Applies the style and the styles it is based on, the oldest first. }
+procedure TDocxImporter.ApplyStyleChain(const AId: string; AKind: string; var P: TDxPara;
+  var R: TDxRun);
+type
+  TDxStyleChain = array[0..31] of TDxStyle;
 var
-  I: Integer;
+  Chain: TDxStyleChain;
+  N, I, K: Integer;
+  Cur: string;
 begin
-  for I := 0 to High(FSectionCols) - 1 do
-    if (FSectionCols[I].Count > 1) and FSectionCont[I + 1] then
-      FSectionCols[I].Balanced := True;
+  Chain := Default(TDxStyleChain);
+  N := 0;
+  Cur := AId;
+  while (Cur <> '') and (N < Length(Chain)) do
+  begin
+    K := FStyles.IndexOf(AKind + '|' + Cur);
+    if K < 0 then
+      Break;
+    Chain[N] := TDxStyle(FStyles.Objects[K]);
+    Inc(N);
+    Cur := Chain[N - 1].BasedOn;
+  end;
+  for I := N - 1 downto 0 do
+  begin
+    MergePara(P, Chain[I].Para);
+    MergeRun(R, Chain[I].Run);
+  end;
 end;
 
-{ Section properties of paragraphs, in document order; the last section's
-  properties are a direct child of the body and are added by the caller. }
-procedure TDocxImporter.ScanSections(Node: TDOMNode);
+procedure TDocxImporter.CollectInline(Node: TDOMNode; const AParaRun: TDxRun);
 var
-  C, P: TDOMNode;
+  C: TDOMNode;
+  Name: string;
 begin
   C := Node.FirstChild;
   while C <> nil do
   begin
     if C.NodeType = ELEMENT_NODE then
     begin
-      if Nm(C) = 'w:p' then
+      Name := Nm(C);
+      if Name = 'w:r' then
+        CollectRun(TDOMElement(C), AParaRun)
+      else if (Name = 'w:fldSimple') and FSub and IsPageField(AttrUtf8(TDOMElement(C), 'w:instr')) then
       begin
-        P := TDOMElement(C).FirstChild;
-        while P <> nil do
-        begin
-          if IsEl(P, 'w:pPr') and (ChildEl(P, 'w:sectPr') <> nil) then
-            AddSection(ChildEl(P, 'w:sectPr'));
-          P := P.NextSibling;
-        end;
+        if ChildEl(C, 'w:r') <> nil then
+          AddCodePiece(TPageNumberElement.Create, RunProps(ChildEl(C, 'w:r'), AParaRun))
+        else
+          AddCodePiece(TPageNumberElement.Create, AParaRun);
       end
-      else if (Nm(C) = 'w:tbl') or (Nm(C) = 'w:tr') or (Nm(C) = 'w:tc') or (Nm(C) = 'w:sdt') or
-        (Nm(C) = 'w:sdtContent') then
-        ScanSections(C);
+      else if (Name = 'w:hyperlink') or (Name = 'w:smartTag') or (Name = 'w:ins') or
+        (Name = 'w:fldSimple') or (Name = 'w:customXml') or (Name = 'w:bdo') or
+        (Name = 'w:dir') or (Name = 'w:sdtContent') then
+        CollectInline(C, AParaRun)
+      else if Name = 'w:sdt' then
+        CollectInline(C, AParaRun);
+      { w:del, w:moveFrom, comments, bookmarks and proofing marks are skipped }
     end;
     C := C.NextSibling;
   end;
-end;
-
-{ ---- runs ---- }
-
-{ word/_rels/document.xml.rels: targets are relative to word/, or absolute
-  in the package; external ones are left out. }
-procedure TDocxImporter.ReadRels(Root: TDOMElement);
-var
-  C: TDOMNode;
-  E: TDOMElement;
-  T: string;
-  Parts: TStringList;
-  I: Integer;
-begin
-  if Root = nil then
-    Exit;
-  C := Root.FirstChild;
-  while C <> nil do
-  begin
-    if IsEl(C, 'Relationship') then
-    begin
-      E := TDOMElement(C);
-      T := AttrUtf8(E, 'Target');
-      if (AttrUtf8(E, 'TargetMode') <> 'External') and (T <> '') then
-      begin
-        if T[1] = '/' then
-          Delete(T, 1, 1)
-        else
-          T := 'word/' + T;
-        { resolve "." and ".." }
-        Parts := TStringList.Create;
-        try
-          Parts.StrictDelimiter := True;
-          Parts.Delimiter := '/';
-          Parts.DelimitedText := T;
-          I := 0;
-          while I < Parts.Count do
-            if Parts[I] = '.' then
-              Parts.Delete(I)
-            else if (Parts[I] = '..') then
-            begin
-              Parts.Delete(I);
-              if I > 0 then
-              begin
-                Parts.Delete(I - 1);
-                Dec(I);
-              end;
-            end
-            else
-              Inc(I);
-          T := Parts.DelimitedText;
-        finally
-          Parts.Free;
-        end;
-        FRels.Values[AttrUtf8(E, 'Id')] := T;
-      end;
-    end;
-    C := C.NextSibling;
-  end;
-end;
-
-function TDocxImporter.PartImage(const ARelId: string): IWpImage;
-var
-  Name: string;
-  M: TMemoryStream;
-  Data: TBytes;
-begin
-  Result := nil;
-  if ARelId = '' then
-    Exit;
-  Name := FRels.Values[ARelId];
-  if (Name = '') or not FParts.Has(Name) then
-    Exit;
-  M := FParts.OpenPart(Name);
-  try
-    Data := nil;
-    SetLength(Data, M.Size);
-    if M.Size > 0 then
-      M.ReadBuffer(Data[0], M.Size);
-  finally
-    M.Free;
-  end;
-  Result := ImportImage(Data);
-end;
-
-function Third(ACenter, ASpan: Double): Integer;
-begin
-  if ACenter < ASpan / 3 then
-    Result := 0
-  else if ACenter > ASpan * 2 / 3 then
-    Result := 2
-  else
-    Result := 1;
-end;
-
-{ A DrawingML picture.  An inline one, or a floating one with text wrapped
-  around it, becomes a picture in the line; a floating one behind the text
-  or with no wrapping is placed on the page's text area at the nearest of
-  left/centre/right and top/middle/bottom. }
-function TDocxImporter.DrawingPicture(El: TDOMElement; out APic: TDxPicture): Boolean;
-var
-  Box, Blip, E, Pos: TDOMElement;
-  Cx: Int64;
-  X, Y, H, TextW, TextH: Double;
-  Setup: TPageSetup;
-  A, Rel: string;
-begin
-  Result := False;
-  APic.Image := nil;
-  APic.Width := 0;
-  APic.Place := InlinePlacement;
-  Box := ChildEl(El, 'wp:inline');
-  if Box = nil then
-    Box := ChildEl(El, 'wp:anchor');
-  if Box = nil then
-    Exit;
-  Blip := FindDescendant(Box, 'a:blip');
-  if Blip = nil then
-    Exit;                        { a shape or text box, not a picture }
-  APic.Image := PartImage(AttrUtf8(Blip, 'r:embed'));
-  if APic.Image = nil then
-    Exit;
-  E := ChildEl(Box, 'wp:extent');
-  if (E <> nil) and TryStrToInt64(AttrUtf8(E, 'cx'), Cx) and (Cx > 0) then
-    APic.Width := Cx / 12700;
-  Result := True;
-  if Nm(Box) = 'wp:inline' then
-    Exit;
-  if (FSection >= 0) and (FSection < Length(FSections)) then
-    Setup := FSections[FSection]
-  else
-    Setup := FState.PageSetup;
-  TextW := Max(1, Setup.Width - Setup.MarginLeft - Setup.MarginRight);
-  TextH := Max(1, Setup.Height - Setup.MarginTop - Setup.MarginBottom);
-  { Text wrapping beside it: a floating picture, on the side the text
-    leaves free (or the side it is aligned to). }
-  if (AttrUtf8(Box, 'behindDoc') <> '1') and ((ChildEl(Box, 'wp:wrapSquare') <> nil) or
-    (ChildEl(Box, 'wp:wrapTight') <> nil) or (ChildEl(Box, 'wp:wrapThrough') <> nil)) then
-  begin
-    E := ChildEl(Box, 'wp:wrapSquare');
-    if E = nil then
-      E := ChildEl(Box, 'wp:wrapTight');
-    if E = nil then
-      E := ChildEl(Box, 'wp:wrapThrough');
-    A := AttrUtf8(E, 'wrapText');
-    APic.Place := FloatPlacement(ihLeft);
-    if A = 'left' then
-      APic.Place := FloatPlacement(ihRight)
-    else if A <> 'right' then
-    begin
-      Pos := ChildEl(Box, 'wp:positionH');
-      if Pos <> nil then
-      begin
-        E := ChildEl(Pos, 'wp:align');
-        if E <> nil then
-        begin
-          A := Trim(string(UTF8Encode(E.TextContent)));
-          if (A = 'right') or (A = 'outside') then
-            APic.Place := FloatPlacement(ihRight);
-        end
-        else
-        begin
-          E := ChildEl(Pos, 'wp:posOffset');
-          if (E <> nil) and TryStrToInt64(Trim(string(UTF8Encode(E.TextContent))), Cx) and
-            ((Cx / 12700 + APic.Width / 2) * 2 > TextW) then
-            APic.Place := FloatPlacement(ihRight);
-        end;
-      end;
-    end;
-    Exit;
-  end;
-  if not ((AttrUtf8(Box, 'behindDoc') = '1') or (ChildEl(Box, 'wp:wrapNone') <> nil)) then
-    Exit;
-  H := APic.Width * APic.Image.PixelHeight / APic.Image.PixelWidth;
-  APic.Place := PagePlacement(ihLeft, ivTop);
-  Pos := ChildEl(Box, 'wp:positionH');
-  if Pos <> nil then
-  begin
-    Rel := AttrUtf8(Pos, 'relativeFrom');
-    E := ChildEl(Pos, 'wp:align');
-    if E <> nil then
-    begin
-      A := Trim(string(UTF8Encode(E.TextContent)));
-      if A = 'center' then APic.Place.HPos := ihCenter
-      else if (A = 'right') or (A = 'outside') then APic.Place.HPos := ihRight;
-    end
-    else
-    begin
-      E := ChildEl(Pos, 'wp:posOffset');
-      if (E <> nil) and TryStrToInt64(Trim(string(UTF8Encode(E.TextContent))), Cx) then
-      begin
-        X := Cx / 12700;
-        if Rel = 'page' then
-          X := X - Setup.MarginLeft;
-        APic.Place.HPos := TImageHPos(Third(X + APic.Width / 2, TextW));
-      end;
-    end;
-  end;
-  Pos := ChildEl(Box, 'wp:positionV');
-  if Pos <> nil then
-  begin
-    Rel := AttrUtf8(Pos, 'relativeFrom');
-    E := ChildEl(Pos, 'wp:align');
-    if E <> nil then
-    begin
-      A := Trim(string(UTF8Encode(E.TextContent)));
-      if A = 'center' then APic.Place.VPos := ivMiddle
-      else if (A = 'bottom') or (A = 'outside') then APic.Place.VPos := ivBottom;
-    end
-    else if (Rel = 'page') or (Rel = 'margin') then
-    begin
-      E := ChildEl(Pos, 'wp:posOffset');
-      if (E <> nil) and TryStrToInt64(Trim(string(UTF8Encode(E.TextContent))), Cx) then
-      begin
-        Y := Cx / 12700;
-        if Rel = 'page' then
-          Y := Y - Setup.MarginTop;
-        APic.Place.VPos := TImageVPos(Third(Y + H / 2, TextH));
-      end;
-    end;
-  end;
-end;
-
-{ An old-style (VML) picture: v:imagedata in a shape whose style gives the
-  width.  Always in the line. }
-function TDocxImporter.VmlPicture(El: TDOMElement; out APic: TDxPicture): Boolean;
-var
-  Data, Shape: TDOMElement;
-  Style, Item, U: string;
-  P, K: Integer;
-  V: Double;
-  Fs: TFormatSettings;
-begin
-  Fs := DefaultFormatSettings;
-  Fs.DecimalSeparator := '.';
-  Result := False;
-  APic.Image := nil;
-  APic.Width := 0;
-  APic.Place := InlinePlacement;
-  Data := FindDescendant(El, 'v:imagedata');
-  if Data = nil then
-    Exit;
-  APic.Image := PartImage(AttrUtf8(Data, 'r:id'));
-  if APic.Image = nil then
-    Exit;
-  Shape := FindDescendant(El, 'v:shape');
-  if Shape <> nil then
-  begin
-    Style := AttrUtf8(Shape, 'style') + ';';
-    while Style <> '' do
-    begin
-      P := System.Pos(';', Style);
-      Item := Trim(Copy(Style, 1, P - 1));
-      Delete(Style, 1, P);
-      if LowerCase(Copy(Item, 1, 6)) = 'width:' then
-      begin
-        Item := Trim(Copy(Item, 7, MaxInt));
-        K := 1;
-        while (K <= Length(Item)) and (Item[K] in ['0'..'9', '.', '-']) do
-          Inc(K);
-        U := LowerCase(Copy(Item, K, MaxInt));
-        if TryStrToFloat(Copy(Item, 1, K - 1), V, Fs) and (V > 0) then
-        begin
-          if U = 'in' then V := V * 72
-          else if U = 'cm' then V := V * 72 / 2.54
-          else if U = 'mm' then V := V * 72 / 25.4
-          else if U = 'px' then V := V * 0.75;
-          APic.Width := V;
-        end;
-      end;
-    end;
-  end;
-  Result := True;
-end;
-
-procedure TDocxImporter.AddPicture(const APic: TDxPicture; const ARun: TDxRun);
-begin
-  AddPiece(UnicodeString(WideChar(ObjectCharacter)), False, False, ARun);
-  FPieces[FPieceCount - 1].Image := APic.Image;
-  FPieces[FPieceCount - 1].ImgWidth := APic.Width;
-  FPieces[FPieceCount - 1].ImgPlace := APic.Place;
-end;
-
-procedure TDocxImporter.AddPiece(const AText: UnicodeString; ABreak, APageBreak: Boolean;
-  const ARun: TDxRun; AColBreak: Boolean);
-begin
-  if FPieceCount >= Length(FPieces) then
-    SetLength(FPieces, FPieceCount + 16);
-  FPieces[FPieceCount].Text := AText;
-  FPieces[FPieceCount].IsBreak := ABreak;
-  FPieces[FPieceCount].IsPageBreak := APageBreak;
-  FPieces[FPieceCount].IsColBreak := AColBreak;
-  FPieces[FPieceCount].Run := ARun;
-  FPieces[FPieceCount].Image := nil;
-  FPieces[FPieceCount].Code := nil;
-  Inc(FPieceCount);
-end;
-
-{ The formatting of a run (w:r): its character style and own properties
-  over the paragraph's. }
-function TDocxImporter.RunProps(El: TDOMElement; const AParaRun: TDxRun): TDxRun;
-var
-  Pr: TDOMElement;
-  P: TDxPara;
-  Style: string;
-begin
-  Result := AParaRun;
-  Pr := ChildEl(El, 'w:rPr');
-  if Pr <> nil then
-  begin
-    Style := '';
-    if ChildEl(Pr, 'w:rStyle') <> nil then
-      Style := AttrUtf8(ChildEl(Pr, 'w:rStyle'), 'w:val');
-    if Style <> '' then
-    begin
-      P := EmptyPara;
-      ApplyStyleChain(Style, 'character', P, Result);
-    end;
-    MergeRun(Result, ParseRPr(Pr));
-  end;
-end;
-
-{ A code (footnote or page number) and the object character it draws at. }
-procedure TDocxImporter.AddCodePiece(ACode: TInlineElement; const ARun: TDxRun);
-begin
-  AddPiece(UnicodeString(WideChar(ObjectCharacter)), False, False, ARun);
-  FPieces[FPieceCount - 1].Code := ACode;
-end;
-
-{ True for the instruction of a PAGE field (" PAGE ", "PAGE \* roman"). }
-function IsPageField(const AInstr: string): Boolean;
-var
-  S: string;
-begin
-  S := UpperCase(Trim(AInstr));
-  Result := (S = 'PAGE') or (Copy(S, 1, 5) = 'PAGE ');
-end;
-
-function TrimLeadingSpaces(const S: UnicodeString): UnicodeString;
-var
-  I: Integer;
-begin
-  I := 1;
-  while (I <= Length(S)) and (S[I] = ' ') do
-    Inc(I);
-  Result := Copy(S, I, MaxInt);
 end;
 
 procedure TDocxImporter.CollectRun(El: TDOMElement; const AParaRun: TDxRun);
@@ -1815,35 +875,131 @@ begin
     AddPiece(Text, False, False, R);
 end;
 
-procedure TDocxImporter.CollectInline(Node: TDOMNode; const AParaRun: TDxRun);
+{ A DrawingML picture.  An inline one, or a floating one with text wrapped
+  around it, becomes a picture in the line; a floating one behind the text
+  or with no wrapping is placed on the page's text area at the nearest of
+  left/centre/right and top/middle/bottom. }
+function TDocxImporter.DrawingPicture(El: TDOMElement; out APic: TDxPicture): Boolean;
 var
-  C: TDOMNode;
-  Name: string;
+  Box, Blip, E, Pos: TDOMElement;
+  Cx: Int64;
+  X, Y, H, TextW, TextH: Double;
+  Setup: TPageSetup;
+  A, Rel: string;
 begin
-  C := Node.FirstChild;
-  while C <> nil do
+  Result := False;
+  APic.Image := nil;
+  APic.Width := 0;
+  APic.Place := InlinePlacement;
+  Box := ChildEl(El, 'wp:inline');
+  if Box = nil then
+    Box := ChildEl(El, 'wp:anchor');
+  if Box = nil then
+    Exit;
+  Blip := FindDescendant(Box, 'a:blip');
+  if Blip = nil then
+    Exit;                        { a shape or text box, not a picture }
+  APic.Image := PartImage(AttrUtf8(Blip, 'r:embed'));
+  if APic.Image = nil then
+    Exit;
+  E := ChildEl(Box, 'wp:extent');
+  if (E <> nil) and TryStrToInt64(AttrUtf8(E, 'cx'), Cx) and (Cx > 0) then
+    APic.Width := Cx / 12700;
+  Result := True;
+  if Nm(Box) = 'wp:inline' then
+    Exit;
+  if (FSection >= 0) and (FSection < Length(FSections)) then
+    Setup := FSections[FSection]
+  else
+    Setup := FState.PageSetup;
+  TextW := Max(1, Setup.Width - Setup.MarginLeft - Setup.MarginRight);
+  TextH := Max(1, Setup.Height - Setup.MarginTop - Setup.MarginBottom);
+  { Text wrapping beside it: a floating picture, on the side the text
+    leaves free (or the side it is aligned to). }
+  if (AttrUtf8(Box, 'behindDoc') <> '1') and ((ChildEl(Box, 'wp:wrapSquare') <> nil) or
+    (ChildEl(Box, 'wp:wrapTight') <> nil) or (ChildEl(Box, 'wp:wrapThrough') <> nil)) then
   begin
-    if C.NodeType = ELEMENT_NODE then
+    E := ChildEl(Box, 'wp:wrapSquare');
+    if E = nil then
+      E := ChildEl(Box, 'wp:wrapTight');
+    if E = nil then
+      E := ChildEl(Box, 'wp:wrapThrough');
+    A := AttrUtf8(E, 'wrapText');
+    APic.Place := FloatPlacement(ihLeft);
+    if A = 'left' then
+      APic.Place := FloatPlacement(ihRight)
+    else if A <> 'right' then
     begin
-      Name := Nm(C);
-      if Name = 'w:r' then
-        CollectRun(TDOMElement(C), AParaRun)
-      else if (Name = 'w:fldSimple') and FSub and IsPageField(AttrUtf8(TDOMElement(C), 'w:instr')) then
+      Pos := ChildEl(Box, 'wp:positionH');
+      if Pos <> nil then
       begin
-        if ChildEl(C, 'w:r') <> nil then
-          AddCodePiece(TPageNumberElement.Create, RunProps(ChildEl(C, 'w:r'), AParaRun))
+        E := ChildEl(Pos, 'wp:align');
+        if E <> nil then
+        begin
+          A := Trim(string(UTF8Encode(E.TextContent)));
+          if (A = 'right') or (A = 'outside') then
+            APic.Place := FloatPlacement(ihRight);
+        end
         else
-          AddCodePiece(TPageNumberElement.Create, AParaRun);
-      end
-      else if (Name = 'w:hyperlink') or (Name = 'w:smartTag') or (Name = 'w:ins') or
-        (Name = 'w:fldSimple') or (Name = 'w:customXml') or (Name = 'w:bdo') or
-        (Name = 'w:dir') or (Name = 'w:sdtContent') then
-        CollectInline(C, AParaRun)
-      else if Name = 'w:sdt' then
-        CollectInline(C, AParaRun);
-      { w:del, w:moveFrom, comments, bookmarks and proofing marks are skipped }
+        begin
+          E := ChildEl(Pos, 'wp:posOffset');
+          if (E <> nil) and TryStrToInt64(Trim(string(UTF8Encode(E.TextContent))), Cx) and
+            ((Cx / 12700 + APic.Width / 2) * 2 > TextW) then
+            APic.Place := FloatPlacement(ihRight);
+        end;
+      end;
     end;
-    C := C.NextSibling;
+    Exit;
+  end;
+  if not ((AttrUtf8(Box, 'behindDoc') = '1') or (ChildEl(Box, 'wp:wrapNone') <> nil)) then
+    Exit;
+  H := APic.Width * APic.Image.PixelHeight / APic.Image.PixelWidth;
+  APic.Place := PagePlacement(ihLeft, ivTop);
+  Pos := ChildEl(Box, 'wp:positionH');
+  if Pos <> nil then
+  begin
+    Rel := AttrUtf8(Pos, 'relativeFrom');
+    E := ChildEl(Pos, 'wp:align');
+    if E <> nil then
+    begin
+      A := Trim(string(UTF8Encode(E.TextContent)));
+      if A = 'center' then APic.Place.HPos := ihCenter
+      else if (A = 'right') or (A = 'outside') then APic.Place.HPos := ihRight;
+    end
+    else
+    begin
+      E := ChildEl(Pos, 'wp:posOffset');
+      if (E <> nil) and TryStrToInt64(Trim(string(UTF8Encode(E.TextContent))), Cx) then
+      begin
+        X := Cx / 12700;
+        if Rel = 'page' then
+          X := X - Setup.MarginLeft;
+        APic.Place.HPos := TImageHPos(Third(X + APic.Width / 2, TextW));
+      end;
+    end;
+  end;
+  Pos := ChildEl(Box, 'wp:positionV');
+  if Pos <> nil then
+  begin
+    Rel := AttrUtf8(Pos, 'relativeFrom');
+    E := ChildEl(Pos, 'wp:align');
+    if E <> nil then
+    begin
+      A := Trim(string(UTF8Encode(E.TextContent)));
+      if A = 'center' then APic.Place.VPos := ivMiddle
+      else if (A = 'bottom') or (A = 'outside') then APic.Place.VPos := ivBottom;
+    end
+    else if (Rel = 'page') or (Rel = 'margin') then
+    begin
+      E := ChildEl(Pos, 'wp:posOffset');
+      if (E <> nil) and TryStrToInt64(Trim(string(UTF8Encode(E.TextContent))), Cx) then
+      begin
+        Y := Cx / 12700;
+        if Rel = 'page' then
+          Y := Y - Setup.MarginTop;
+        APic.Place.VPos := TImageVPos(Third(Y + H / 2, TextH));
+      end;
+    end;
   end;
 end;
 
@@ -2060,6 +1216,154 @@ begin
   FDoc.AppendText(Par, APiece.Text);
 end;
 
+{ Word evens out the columns of a section that a continuous section break
+  ends: those are balanced columns. }
+procedure TDocxImporter.FinishSectionColumns;
+var
+  I: Integer;
+begin
+  for I := 0 to High(FSectionCols) - 1 do
+    if (FSectionCols[I].Count > 1) and FSectionCont[I + 1] then
+      FSectionCols[I].Balanced := True;
+end;
+
+{ After a paragraph with a [STYLE] code: the state as the codes leave it at
+  the end of the paragraph, where what the style set goes back. }
+procedure TDocxImporter.FinishStyled;
+var
+  Par: TParagraph;
+  S: TFormattingState;
+  EI: Integer;
+begin
+  if not FStyled then
+    Exit;
+  FStyled := False;
+  Par := FDoc.Paragraphs[FDoc.ParagraphCount - 1];
+  S := FBeforeStyle;
+  for EI := FStyledFrom to Par.Count - 1 do
+    ApplyElement(S, Par[EI]);
+  EndParagraph(S);
+  FState := S;
+end;
+
+{ Pending table codes that no paragraph took: an empty paragraph of their own. }
+procedure TDocxImporter.FlushPending;
+var
+  K: Integer;
+begin
+  if Length(FPendTbl) = 0 then
+    Exit;
+  if FFirstParagraph then
+    FFirstParagraph := False
+  else
+  begin
+    FinishStyled;
+    FDoc.AppendParagraph;
+  end;
+  for K := 0 to High(FPendTbl) do
+    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], FPendTbl[K]);
+  FPendTbl := nil;
+end;
+
+{ Gives AStyle the codes for what the Word style AId (with the styles it is
+  based on) sets on body text: the codes this importer writes for a
+  paragraph with that style and a run of its text, written into a scratch
+  document starting from the document defaults.  Codes a style cannot hold
+  (page setup, columns, lists) are left out. }
+procedure TDocxImporter.GiveStyleCodes(const AStyle: IParagraphStyle; const AId: string);
+var
+  P: TDxPara;
+  R: TDxRun;
+  Piece: TDxRunPiece;
+  Scratch, SavedDoc: TDocument;
+  SavedState: TFormattingState;
+  SavedSection, SavedLevel, SavedNumber: Integer;
+  SavedItem: TListStyle;
+  SavedScheme: TNumberScheme;
+  SavedList: TListCounters;
+  Par: TParagraph;
+  Codes: array of TInlineElement;
+  I: Integer;
+begin
+  P := FDocPara;
+  R := FDocRun;
+  ApplyStyleChain(AId, 'paragraph', P, R);
+  P.NumId := Unset;
+  SavedDoc := FDoc;
+  SavedState := FState;
+  SavedSection := FSection;
+  SavedItem := FItemStyle;
+  SavedLevel := FItemLevel;
+  SavedNumber := FItemNumber;
+  SavedScheme := FItemScheme;
+  SavedList := FListNo;
+  Codes := nil;
+  Scratch := TDocument.Create;
+  try
+    Scratch.Defaults := SavedDoc.Defaults;
+    FDoc := Scratch;
+    FState := DefaultFormattingState(Scratch.Defaults);
+    FSection := -1;
+    FItemStyle := lsNone;
+    EmitParagraphCodes(P);
+    Piece := Default(TDxRunPiece);
+    Piece.Text := 'x';
+    Piece.Run := R;
+    EmitRun(Piece);
+    Par := Scratch.Paragraphs[0];
+    for I := 0 to Par.Count - 1 do
+      if IsStyleCode(Par[I]) and (Par[I].Kind <> ikList) then
+      begin
+        SetLength(Codes, Length(Codes) + 1);
+        Codes[High(Codes)] := Par[I];
+      end;
+    AStyle.SetCodes(Codes);
+  finally
+    FDoc := SavedDoc;
+    FState := SavedState;
+    FSection := SavedSection;
+    FItemStyle := SavedItem;
+    FItemLevel := SavedLevel;
+    FItemNumber := SavedNumber;
+    FItemScheme := SavedScheme;
+    FListNo := SavedList;
+    Scratch.Free;
+  end;
+end;
+
+{ The OpenWP style for a Word paragraph style: a built-in one for Word's
+  Title, heading 1 to 3 and Quote; for a style the user made (customStyle),
+  the document's style of that name, made (with the codes for what the Word
+  style sets, see GiveStyleCodes) when there is none.  nil for Word's other
+  styles ("Body Text", "List Paragraph"...). }
+function TDocxImporter.ImportedStyle(const AId: string): IParagraphStyle;
+var
+  I: Integer;
+  St: TDxStyle;
+  B, N: UnicodeString;
+begin
+  if FSub then
+    Exit(nil);
+  Result := nil;
+  I := FStyles.IndexOf('paragraph|' + AId);
+  if I < 0 then
+    Exit;
+  St := TDxStyle(FStyles.Objects[I]);
+  N := UTF8Decode(Trim(St.Name));
+  B := BuiltinIdForWordName(N);
+  if B <> '' then
+    Exit(FDoc.FindStyle(B));
+  if not St.Custom or (N = '') then
+    Exit;
+  Result := FDoc.FindStyleByName(N);
+  if Result = nil then
+  begin
+    Result := TParagraphStyle.Create(FDoc.NewStyleId, N, False);
+    GiveStyleCodes(Result, AId);
+    FDoc.AddStyle(Result);
+  end;
+end;
+
 procedure TDocxImporter.ImportParagraph(El: TDOMElement);
 var
   P, LevelPara, Direct: TDxPara;
@@ -2178,103 +1482,931 @@ begin
     Inc(FSection);
 end;
 
-{ The OpenWP style for a Word paragraph style: a built-in one for Word's
-  Title, heading 1 to 3 and Quote; for a style the user made (customStyle),
-  the document's style of that name, made (with the codes for what the Word
-  style sets, see GiveStyleCodes) when there is none.  nil for Word's other
-  styles ("Body Text", "List Paragraph"...). }
-function TDocxImporter.ImportedStyle(const AId: string): IParagraphStyle;
+function TDocxImporter.LevelOf(const AAbstractId: string; ALevel: Integer;
+  out ALevelData: TDxLevel): Boolean;
 var
-  I: Integer;
-  St: TDxStyle;
-  B, N: UnicodeString;
+  K: Integer;
 begin
-  if FSub then
-    Exit(nil);
-  Result := nil;
-  I := FStyles.IndexOf('paragraph|' + AId);
-  if I < 0 then
+  Result := False;
+  if (ALevel < 0) or (ALevel > 8) then
     Exit;
-  St := TDxStyle(FStyles.Objects[I]);
-  N := UTF8Decode(Trim(St.Name));
-  B := BuiltinIdForWordName(N);
-  if B <> '' then
-    Exit(FDoc.FindStyle(B));
-  if not St.Custom or (N = '') then
+  K := FAbstract.IndexOf(AAbstractId);
+  if K < 0 then
     Exit;
-  Result := FDoc.FindStyleByName(N);
-  if Result = nil then
+  with TLevelList(FAbstract.Objects[K]) do
+    if Known[ALevel] then
+    begin
+      ALevelData := Levels[ALevel];
+      Result := True;
+    end;
+end;
+
+{ The list formatting of a numbered or bulleted paragraph, in FItemStyle,
+  FItemLevel, FItemScheme and FItemNumber (the number Word gives it), and
+  the level's own indents in ALevelPara.  False when the paragraph is not a
+  list item: no such list or level, or a level without a number. }
+function TDocxImporter.ListItemOf(ANumId, ALevel: Integer; out ALevelPara: TDxPara): Boolean;
+var
+  AbsId, Key, Cnt: string;
+  Data: TDxLevel;
+  Counts: array[0..8] of Integer;
+  Parts: TStringList;
+  I: Integer;
+const
+  NoCount = -MaxInt;
+
+  { Where level ALvl of this list starts: its start override, or the
+    level's own start value. }
+  function LevelStart(ALvl: Integer): Integer;
+  var
+    D: TDxLevel;
   begin
-    Result := TParagraphStyle.Create(FDoc.NewStyleId, N, False);
-    GiveStyleCodes(Result, AId);
-    FDoc.AddStyle(Result);
+    D := Default(TDxLevel);
+    if LevelOf(AbsId, ALvl, D) then
+      Result := D.Start
+    else
+      Result := 1;
+    Result := StrToIntDef(FStartOverrides.Values[Key + ':' + IntToStr(ALvl)], Result);
+  end;
+
+begin
+  Result := False;
+  ALevelPara := EmptyPara;
+  if (ANumId <= 0) or (ALevel < 0) or (ALevel > 8) then
+    Exit;
+  AbsId := FNumFmts.Values[IntToStr(ANumId)];
+  if (AbsId = '') or not LevelOf(AbsId, ALevel, Data) then
+    Exit;
+  ALevelPara := Data.Para;
+  if Data.Fmt = 'none' then
+    Exit;
+  Result := True;
+  { Word counts each list (numId) on its own: a level not used since a
+  level above it was takes its start value (or the list's start override),
+  otherwise it counts on; an item also starts the levels above it that are
+  not in use yet (at their start values: the next item there counts on
+  from it), as Word and LibreOffice do.  NoCount marks a level not in use. }
+  Key := IntToStr(ANumId);
+  for I := 0 to 8 do
+    Counts[I] := NoCount;
+  Parts := TStringList.Create;
+  try
+    Parts.CommaText := FCounters.Values[Key];
+    for I := 0 to Min(8, Parts.Count - 1) do
+      Counts[I] := StrToIntDef(Parts[I], NoCount);
+  finally
+    Parts.Free;
+  end;
+  for I := 0 to ALevel - 1 do
+    if Counts[I] = NoCount then
+      Counts[I] := LevelStart(I);
+  if Counts[ALevel] = NoCount then
+    Counts[ALevel] := LevelStart(ALevel)
+  else
+    Inc(Counts[ALevel]);
+  for I := ALevel + 1 to 8 do
+    Counts[I] := NoCount;
+  Cnt := '';
+  for I := 0 to 8 do
+    Cnt := Cnt + IntToStr(Counts[I]) + ',';
+  FCounters.Values[Key] := Cnt;
+  FItemLevel := ALevel + 1;
+  FItemNumber := 0;
+  FItemScheme := nsParagraph;
+  if Data.Fmt = 'bullet' then
+    FItemStyle := lsBullet
+  else
+  begin
+    FItemStyle := lsNumber;
+    FItemScheme := SchemeOf(AbsId);
+    FItemNumber := Counts[ALevel];
   end;
 end;
 
-{ Gives AStyle the codes for what the Word style AId (with the styles it is
-  based on) sets on body text: the codes this importer writes for a
-  paragraph with that style and a run of its text, written into a scratch
-  document starting from the document defaults.  Codes a style cannot hold
-  (page setup, columns, lists) are left out. }
-procedure TDocxImporter.GiveStyleCodes(const AStyle: IParagraphStyle; const AId: string);
+procedure TDocxImporter.MergePara(var D: TDxPara; const S: TDxPara);
 var
-  P: TDxPara;
-  R: TDxRun;
-  Piece: TDxRunPiece;
-  Scratch, SavedDoc: TDocument;
-  SavedState: TFormattingState;
-  SavedSection, SavedLevel, SavedNumber: Integer;
-  SavedItem: TListStyle;
-  SavedScheme: TNumberScheme;
-  SavedList: TListCounters;
-  Par: TParagraph;
-  Codes: array of TInlineElement;
-  I: Integer;
+  I, J, K: Integer;
 begin
+  if S.Align <> '' then D.Align := S.Align;
+  if S.HasLeft then begin D.HasLeft := True; D.Left := S.Left; end;
+  if S.HasRight then begin D.HasRight := True; D.Right := S.Right; end;
+  if S.HasFirst then begin D.HasFirst := True; D.First := S.First; end;
+  if S.HasBefore then begin D.HasBefore := True; D.Before := S.Before; end;
+  if S.HasAfter then begin D.HasAfter := True; D.After := S.After; end;
+  if S.HasLine then begin D.HasLine := True; D.LineMult := S.LineMult; end;
+  if S.PageBreakBefore <> Unset then D.PageBreakBefore := S.PageBreakBefore;
+  if S.BottomLine <> Unset then
+  begin
+    D.BottomLine := S.BottomLine;
+    D.BottomOpt := S.BottomOpt;
+  end;
+  if S.Bidi <> Unset then D.Bidi := S.Bidi;
+  if S.NumId <> Unset then begin D.NumId := S.NumId; D.NumLvl := S.NumLvl; end;
+  if S.HasTabs then
+  begin
+    D.HasTabs := True;
+    for I := 0 to High(S.Tabs) do
+    begin
+      K := -1;
+      for J := 0 to High(D.Tabs) do
+        if Abs(D.Tabs[J].Pos - S.Tabs[I].Pos) < 0.5 then
+          K := J;
+      if S.Tabs[I].Clear then
+      begin
+        if K >= 0 then
+        begin
+          for J := K to High(D.Tabs) - 1 do
+            D.Tabs[J] := D.Tabs[J + 1];
+          SetLength(D.Tabs, Length(D.Tabs) - 1);
+        end;
+      end
+      else if K >= 0 then
+        D.Tabs[K] := S.Tabs[I]
+      else
+      begin
+        SetLength(D.Tabs, Length(D.Tabs) + 1);
+        D.Tabs[High(D.Tabs)] := S.Tabs[I];
+      end;
+    end;
+  end;
+end;
+
+procedure TDocxImporter.MergeRun(var D: TDxRun; const S: TDxRun);
+begin
+  if S.Bold <> Unset then D.Bold := S.Bold;
+  if S.Italic <> Unset then D.Italic := S.Italic;
+  if S.Underline <> Unset then D.Underline := S.Underline;
+  if S.Super <> Unset then D.Super := S.Super;
+  if S.BoldCs <> Unset then D.BoldCs := S.BoldCs;
+  if S.ItalicCs <> Unset then D.ItalicCs := S.ItalicCs;
+  if S.Size > 0 then D.Size := S.Size;
+  if S.SizeCs > 0 then D.SizeCs := S.SizeCs;
+  if S.Font <> '' then D.Font := S.Font;
+  if S.FontCs <> '' then D.FontCs := S.FontCs;
+  if S.Lang <> '' then D.Lang := S.Lang;
+  if S.LangBidi <> '' then D.LangBidi := S.LangBidi;
+end;
+
+{ A footnote's (or endnote's) text; an empty document when it is missing. }
+function TDocxImporter.NoteContent(AEndnote: Boolean; const AId: string): TDocument;
+var
+  Root: TDOMElement;
+  C: TDOMNode;
+begin
+  if AEndnote then
+    Root := FEndnotes
+  else
+    Root := FNotes;
+  if Root <> nil then
+  begin
+    C := Root.FirstChild;
+    while C <> nil do
+    begin
+      if (IsEl(C, 'w:footnote') or IsEl(C, 'w:endnote')) and (AttrUtf8(TDOMElement(C), 'w:id') = AId) then
+      begin
+        if AEndnote then
+          Exit(ImportContent(C, nil, 'word/_rels/endnotes.xml.rels'))
+        else
+          Exit(ImportContent(C, nil, 'word/_rels/footnotes.xml.rels'));
+      end;
+      C := C.NextSibling;
+    end;
+  end;
+  Result := NewContentDocument(FDoc.Defaults);
+end;
+
+{ The paragraph of a header (its first) or footer (its last) that holds
+  only a PAGE field, as OpenWP's own export writes a page numbering code,
+  and its alignment (0 left, 1 centre, 2 right); nil when there is none. }
+function TDocxImporter.NumberParagraph(ARoot: TDOMElement; AFooter: Boolean;
+  out AAlign: Integer): TDOMNode;
+var
+  C, Par: TDOMNode;
+  Ok, Found: Boolean;
+  Depth, State: Integer;
+  Instr, StyleId: string;
+  P, Direct: TDxPara;
+  R: TDxRun;
+  Sect: TDOMElement;
+
+  procedure Scan(N: TDOMNode);
+  var
+    K: TDOMNode;
+    Nam, Kind: string;
+  begin
+    K := N.FirstChild;
+    while (K <> nil) and Ok do
+    begin
+      if K.NodeType = ELEMENT_NODE then
+      begin
+        Nam := Nm(K);
+        if (Nam = 'w:pPr') or (Nam = 'w:rPr') or (Nam = 'w:proofErr') or
+          (Nam = 'w:bookmarkStart') or (Nam = 'w:bookmarkEnd') or (Nam = 'w:lastRenderedPageBreak') then
+          { nothing to see }
+        else if Nam = 'w:fldSimple' then
+        begin
+          if IsPageField(AttrUtf8(TDOMElement(K), 'w:instr')) and not Found then
+            Found := True
+          else
+            Ok := False;
+        end
+        else if Nam = 'w:fldChar' then
+        begin
+          Kind := AttrUtf8(TDOMElement(K), 'w:fldCharType');
+          if Kind = 'begin' then
+          begin
+            Inc(Depth);
+            if Depth = 1 then
+            begin
+              Instr := '';
+              State := 1;
+            end;
+          end
+          else if Kind = 'separate' then
+            State := 2
+          else if (Kind = 'end') and (Depth > 0) then
+          begin
+            Dec(Depth);
+            if Depth = 0 then
+            begin
+              if IsPageField(Instr) and not Found then
+                Found := True
+              else
+                Ok := False;
+              State := 0;
+            end;
+          end;
+        end
+        else if Nam = 'w:instrText' then
+          Instr := Instr + string(UTF8Encode(K.TextContent))
+        else if Nam = 'w:t' then
+        begin
+          if (State <> 2) and (Trim(K.TextContent) <> '') then
+            Ok := False;
+        end
+        else if (Nam = 'w:r') or (Nam = 'w:smartTag') or (Nam = 'w:sdt') or (Nam = 'w:sdtContent') then
+          Scan(K)
+        else
+          Ok := False;
+      end;
+      K := K.NextSibling;
+    end;
+  end;
+
+begin
+  Result := nil;
+  AAlign := 0;
+  if ARoot = nil then
+    Exit;
+  Par := nil;
+  C := ARoot.FirstChild;
+  while C <> nil do
+  begin
+    if C.NodeType = ELEMENT_NODE then
+    begin
+      Par := C;
+      if not AFooter then
+        Break;
+    end;
+    C := C.NextSibling;
+  end;
+  if (Par = nil) or (Nm(Par) <> 'w:p') then
+    Exit;
+  Ok := True;
+  Found := False;
+  Depth := 0;
+  State := 0;
+  Instr := '';
+  Scan(Par);
+  if not (Ok and Found) then
+    Exit;
+  StyleId := '';
+  Direct := EmptyPara;
+  Sect := nil;
+  if ChildEl(Par, 'w:pPr') <> nil then
+    Direct := ParsePPr(ChildEl(Par, 'w:pPr'), StyleId, Sect);
+  if StyleId = '' then
+    StyleId := FDefaultPara;
   P := FDocPara;
   R := FDocRun;
-  ApplyStyleChain(AId, 'paragraph', P, R);
-  P.NumId := Unset;
-  SavedDoc := FDoc;
-  SavedState := FState;
-  SavedSection := FSection;
-  SavedItem := FItemStyle;
-  SavedLevel := FItemLevel;
-  SavedNumber := FItemNumber;
-  SavedScheme := FItemScheme;
-  SavedList := FListNo;
-  Codes := nil;
-  Scratch := TDocument.Create;
-  try
-    Scratch.Defaults := SavedDoc.Defaults;
-    FDoc := Scratch;
-    FState := DefaultFormattingState(Scratch.Defaults);
-    FSection := -1;
-    FItemStyle := lsNone;
-    EmitParagraphCodes(P);
-    Piece := Default(TDxRunPiece);
-    Piece.Text := 'x';
-    Piece.Run := R;
-    EmitRun(Piece);
-    Par := Scratch.Paragraphs[0];
-    for I := 0 to Par.Count - 1 do
-      if IsStyleCode(Par[I]) and (Par[I].Kind <> ikList) then
+  ApplyStyleChain(StyleId, 'paragraph', P, R);
+  MergePara(P, Direct);
+  if P.Align = 'center' then
+    AAlign := 1
+  else if (P.Align = 'right') or (P.Align = 'end') then
+    AAlign := 2;
+  Result := Par;
+end;
+
+function TDocxImporter.ParsePPr(El: TDOMElement; out AStyleId: string;
+  out ASection: TDOMElement): TDxPara;
+var
+  C, T: TDOMNode;
+  E, N: TDOMElement;
+  Name, V: string;
+  X: Double;
+  Tab: TDxTab;
+  Count: Integer;
+begin
+  Result := EmptyPara;
+  AStyleId := '';
+  ASection := nil;
+  C := El.FirstChild;
+  while C <> nil do
+  begin
+    if C.NodeType = ELEMENT_NODE then
+    begin
+      E := TDOMElement(C);
+      Name := Nm(E);
+      if Name = 'w:pStyle' then
+        AStyleId := AttrUtf8(E, 'w:val')
+      else if Name = 'w:jc' then
+        Result.Align := AttrUtf8(E, 'w:val')
+      else if Name = 'w:bidi' then
+        Result.Bidi := OnOff(E)
+      else if Name = 'w:pageBreakBefore' then
+        Result.PageBreakBefore := OnOff(E)
+      else if Name = 'w:pBdr' then
+        Result.BottomLine := BottomBorderOf(E, Result.BottomOpt)
+      else if Name = 'w:sectPr' then
+        ASection := E
+      else if Name = 'w:ind' then
       begin
-        SetLength(Codes, Length(Codes) + 1);
-        Codes[High(Codes)] := Par[I];
+        V := AttrUtf8(E, 'w:left');
+        if V = '' then V := AttrUtf8(E, 'w:start');
+        if Twips(V, X) then
+        begin
+          Result.HasLeft := True;
+          Result.Left := X;
+        end;
+        V := AttrUtf8(E, 'w:right');
+        if V = '' then V := AttrUtf8(E, 'w:end');
+        if Twips(V, X) then
+        begin
+          Result.HasRight := True;
+          Result.Right := X;
+        end;
+        if Twips(AttrUtf8(E, 'w:firstLine'), X) then
+        begin
+          Result.HasFirst := True;
+          Result.First := X;
+        end;
+        if Twips(AttrUtf8(E, 'w:hanging'), X) then
+        begin
+          Result.HasFirst := True;
+          Result.First := -X;
+        end;
+      end
+      else if Name = 'w:spacing' then
+      begin
+        if Twips(AttrUtf8(E, 'w:before'), X) then
+        begin
+          Result.HasBefore := True;
+          Result.Before := X;
+        end;
+        if Twips(AttrUtf8(E, 'w:after'), X) then
+        begin
+          Result.HasAfter := True;
+          Result.After := X;
+        end;
+        V := AttrUtf8(E, 'w:line');
+        if V <> '' then
+        begin
+          Result.HasLine := True;
+          Result.LineMult := 1;
+          if ((AttrUtf8(E, 'w:lineRule') = '') or (AttrUtf8(E, 'w:lineRule') = 'auto')) and
+            TryStrToInt(V, Count) and (Count >= 24) and (Count <= 2400) then
+            Result.LineMult := Count / 240.0;
+        end;
+      end
+      else if Name = 'w:tabs' then
+      begin
+        Result.HasTabs := True;
+        T := E.FirstChild;
+        while T <> nil do
+        begin
+          if IsEl(T, 'w:tab') then
+          begin
+            N := TDOMElement(T);
+            V := AttrUtf8(N, 'w:val');
+            { A "num" stop only places a list number, which OpenWP does itself. }
+            if Twips(AttrUtf8(N, 'w:pos'), X) and (V <> 'bar') and (V <> 'num') then
+            begin
+              Tab.Pos := X;
+              Tab.Clear := V = 'clear';
+              if V = 'center' then Tab.Kind := tkCenter
+              else if (V = 'right') or (V = 'end') then Tab.Kind := tkRight
+              else if V = 'decimal' then Tab.Kind := tkDecimal
+              else Tab.Kind := tkLeft;
+              Tab.Leader := (AttrUtf8(N, 'w:leader') = 'dot') or (AttrUtf8(N, 'w:leader') = 'middleDot');
+              SetLength(Result.Tabs, Length(Result.Tabs) + 1);
+              Result.Tabs[High(Result.Tabs)] := Tab;
+            end;
+          end;
+          T := T.NextSibling;
+        end;
+      end
+      else if Name = 'w:numPr' then
+      begin
+        N := ChildEl(E, 'w:numId');
+        if N <> nil then
+          Result.NumId := StrToIntDef(AttrUtf8(N, 'w:val'), Unset);
+        N := ChildEl(E, 'w:ilvl');
+        if N <> nil then
+          Result.NumLvl := StrToIntDef(AttrUtf8(N, 'w:val'), 0);
       end;
-    AStyle.SetCodes(Codes);
-  finally
-    FDoc := SavedDoc;
-    FState := SavedState;
-    FSection := SavedSection;
-    FItemStyle := SavedItem;
-    FItemLevel := SavedLevel;
-    FItemNumber := SavedNumber;
-    FItemScheme := SavedScheme;
-    FListNo := SavedList;
-    Scratch.Free;
+    end;
+    C := C.NextSibling;
   end;
+end;
+
+function TDocxImporter.ParseRPr(El: TDOMElement): TDxRun;
+var
+  C: TDOMNode;
+  E: TDOMElement;
+  Name, V: string;
+  H: Integer;
+begin
+  Result := EmptyRun;
+  C := El.FirstChild;
+  while C <> nil do
+  begin
+    if C.NodeType = ELEMENT_NODE then
+    begin
+      E := TDOMElement(C);
+      Name := Nm(E);
+      if Name = 'w:b' then
+        Result.Bold := OnOff(E)
+      else if Name = 'w:bCs' then
+        Result.BoldCs := OnOff(E)
+      else if Name = 'w:i' then
+        Result.Italic := OnOff(E)
+      else if Name = 'w:iCs' then
+        Result.ItalicCs := OnOff(E)
+      else if Name = 'w:u' then
+      begin
+        V := AttrUtf8(E, 'w:val');
+        if V = 'none' then
+          Result.Underline := 0
+        else
+          Result.Underline := 1;
+      end
+      else if Name = 'w:vertAlign' then
+      begin
+        { superscript; subscript and baseline are not kept as such }
+        if AttrUtf8(E, 'w:val') = 'superscript' then
+          Result.Super := 1
+        else
+          Result.Super := 0;
+      end
+      else if Name = 'w:sz' then
+      begin
+        if TryStrToInt(AttrUtf8(E, 'w:val'), H) and (H > 0) then
+          Result.Size := H / 2.0;
+      end
+      else if Name = 'w:szCs' then
+      begin
+        if TryStrToInt(AttrUtf8(E, 'w:val'), H) and (H > 0) then
+          Result.SizeCs := H / 2.0;
+      end
+      else if Name = 'w:rFonts' then
+      begin
+        V := AttrUtf8(E, 'w:ascii');
+        if V = '' then V := AttrUtf8(E, 'w:hAnsi');
+        if V = '' then V := ThemeFont(AttrUtf8(E, 'w:asciiTheme'));
+        if V = '' then V := ThemeFont(AttrUtf8(E, 'w:hAnsiTheme'));
+        if V <> '' then
+          Result.Font := V;
+        V := AttrUtf8(E, 'w:cs');
+        if V = '' then V := ThemeFont(AttrUtf8(E, 'w:cstheme'));
+        if V <> '' then
+          Result.FontCs := V;
+      end
+      else if Name = 'w:lang' then
+      begin
+        if AttrUtf8(E, 'w:val') <> '' then
+          Result.Lang := AttrUtf8(E, 'w:val');
+        if AttrUtf8(E, 'w:bidi') <> '' then
+          Result.LangBidi := AttrUtf8(E, 'w:bidi');
+      end;
+    end;
+    C := C.NextSibling;
+  end;
+end;
+
+function TDocxImporter.PartImage(const ARelId: string): IWpImage;
+var
+  Name: string;
+  M: TMemoryStream;
+  Data: TBytes;
+begin
+  Result := nil;
+  if ARelId = '' then
+    Exit;
+  Name := FRels.Values[ARelId];
+  if (Name = '') or not FParts.Has(Name) then
+    Exit;
+  M := FParts.OpenPart(Name);
+  try
+    Data := nil;
+    SetLength(Data, M.Size);
+    if M.Size > 0 then
+      M.ReadBuffer(Data[0], M.Size);
+  finally
+    M.Free;
+  end;
+  Result := ImportImage(Data);
+end;
+
+{ How the notes are numbered, from the settings or a w:sectPr (Root);
+  Word's defaults (1 and i) unless one says otherwise. }
+procedure TDocxImporter.ReadNoteNumbers(Root: TDOMElement);
+var
+  E: TDOMElement;
+begin
+  if Root = nil then
+    Exit;
+  E := ChildEl(Root, 'w:footnotePr');
+  if E <> nil then
+    E := ChildEl(E, 'w:numFmt');
+  if E <> nil then
+    FDoc.FootnoteStyle := NumStyleOf(AttrUtf8(E, 'w:val'));
+  E := ChildEl(Root, 'w:endnotePr');
+  if E <> nil then
+    E := ChildEl(E, 'w:numFmt');
+  if E <> nil then
+    FDoc.EndnoteStyle := NumStyleOf(AttrUtf8(E, 'w:val'));
+end;
+
+procedure TDocxImporter.ReadNumbering(Root: TDOMElement);
+var
+  C, L, P: TDOMNode;
+  E, N: TDOMElement;
+  List: TLevelList;
+  Lvl: Integer;
+  Dummy: string;
+  Sec: TDOMElement;
+begin
+  if Root = nil then
+    Exit;
+  C := Root.FirstChild;
+  while C <> nil do
+  begin
+    if IsEl(C, 'w:abstractNum') then
+    begin
+      E := TDOMElement(C);
+      List := TLevelList.Create;
+      FAbstract.AddObject(AttrUtf8(E, 'w:abstractNumId'), List);
+      L := E.FirstChild;
+      while L <> nil do
+      begin
+        if IsEl(L, 'w:lvl') then
+        begin
+          Lvl := StrToIntDef(AttrUtf8(TDOMElement(L), 'w:ilvl'), -1);
+          if (Lvl >= 0) and (Lvl <= 8) then
+          begin
+            List.Known[Lvl] := True;
+            List.Levels[Lvl].Start := 1;
+            List.Levels[Lvl].Para := EmptyPara;
+            P := L.FirstChild;
+            while P <> nil do
+            begin
+              if IsEl(P, 'w:numFmt') then
+                List.Levels[Lvl].Fmt := AttrUtf8(TDOMElement(P), 'w:val')
+              else if IsEl(P, 'w:lvlText') then
+                List.Levels[Lvl].Text := AttrUtf8(TDOMElement(P), 'w:val')
+              else if IsEl(P, 'w:start') then
+                List.Levels[Lvl].Start := StrToIntDef(AttrUtf8(TDOMElement(P), 'w:val'), 1)
+              else if IsEl(P, 'w:pPr') then
+                List.Levels[Lvl].Para := ParsePPr(TDOMElement(P), Dummy, Sec);
+              P := P.NextSibling;
+            end;
+          end;
+        end;
+        L := L.NextSibling;
+      end;
+    end
+    else if IsEl(C, 'w:num') then
+    begin
+      E := TDOMElement(C);
+      N := ChildEl(E, 'w:abstractNumId');
+      if N <> nil then
+        FNumFmts.Values[AttrUtf8(E, 'w:numId')] := AttrUtf8(N, 'w:val');
+      { "Restart numbering" in Word is a new list with a start override. }
+      L := E.FirstChild;
+      while L <> nil do
+      begin
+        if IsEl(L, 'w:lvlOverride') then
+        begin
+          P := ChildEl(TDOMElement(L), 'w:startOverride');
+          if P <> nil then
+            FStartOverrides.Values[AttrUtf8(E, 'w:numId') + ':' + AttrUtf8(TDOMElement(L), 'w:ilvl')] :=
+              AttrUtf8(TDOMElement(P), 'w:val');
+        end;
+        L := L.NextSibling;
+      end;
+    end;
+    C := C.NextSibling;
+  end;
+end;
+
+{ word/_rels/document.xml.rels: targets are relative to word/, or absolute
+  in the package; external ones are left out. }
+procedure TDocxImporter.ReadRels(Root: TDOMElement);
+var
+  C: TDOMNode;
+  E: TDOMElement;
+  T: string;
+  Parts: TStringList;
+  I: Integer;
+begin
+  if Root = nil then
+    Exit;
+  C := Root.FirstChild;
+  while C <> nil do
+  begin
+    if IsEl(C, 'Relationship') then
+    begin
+      E := TDOMElement(C);
+      T := AttrUtf8(E, 'Target');
+      if (AttrUtf8(E, 'TargetMode') <> 'External') and (T <> '') then
+      begin
+        if T[1] = '/' then
+          Delete(T, 1, 1)
+        else
+          T := 'word/' + T;
+        { resolve "." and ".." }
+        Parts := TStringList.Create;
+        try
+          Parts.StrictDelimiter := True;
+          Parts.Delimiter := '/';
+          Parts.DelimitedText := T;
+          I := 0;
+          while I < Parts.Count do
+            if Parts[I] = '.' then
+              Parts.Delete(I)
+            else if (Parts[I] = '..') then
+            begin
+              Parts.Delete(I);
+              if I > 0 then
+              begin
+                Parts.Delete(I - 1);
+                Dec(I);
+              end;
+            end
+            else
+              Inc(I);
+          T := Parts.DelimitedText;
+        finally
+          Parts.Free;
+        end;
+        FRels.Values[AttrUtf8(E, 'Id')] := T;
+      end;
+    end;
+    C := C.NextSibling;
+  end;
+end;
+
+procedure TDocxImporter.ReadSettings(Root: TDOMElement);
+var
+  E: TDOMElement;
+  V: Double;
+begin
+  if Root = nil then
+    Exit;
+  E := ChildEl(Root, 'w:defaultTabStop');
+  if (E <> nil) and Twips(AttrUtf8(E, 'w:val'), V) and (V >= 1) then
+    FDefaultTabs := V;
+  E := ChildEl(Root, 'w:evenAndOddHeaders');
+  FEvenOdd := (E <> nil) and (OnOff(E) = 1);
+  ReadNoteNumbers(Root);
+end;
+
+procedure TDocxImporter.ReadStyles(Root: TDOMElement);
+var
+  C, S: TDOMNode;
+  E, D, El: TDOMElement;
+  St: TDxStyle;
+  Dummy: string;
+  Sec: TDOMElement;
+begin
+  if Root = nil then
+    Exit;
+  D := ChildEl(Root, 'w:docDefaults');
+  if D <> nil then
+  begin
+    El := ChildEl(D, 'w:rPrDefault');
+    if El <> nil then
+    begin
+      El := ChildEl(El, 'w:rPr');
+      if El <> nil then
+        FDocRun := ParseRPr(El);
+    end;
+    El := ChildEl(D, 'w:pPrDefault');
+    if El <> nil then
+    begin
+      El := ChildEl(El, 'w:pPr');
+      if El <> nil then
+        FDocPara := ParsePPr(El, Dummy, Sec);
+    end;
+  end;
+  C := Root.FirstChild;
+  while C <> nil do
+  begin
+    if IsEl(C, 'w:style') then
+    begin
+      E := TDOMElement(C);
+      St := TDxStyle.Create;
+      St.Id := AttrUtf8(E, 'w:styleId');
+      St.Kind := AttrUtf8(E, 'w:type');
+      St.IsDefault := AttrUtf8(E, 'w:default') = '1';
+      St.Custom := (AttrUtf8(E, 'w:customStyle') = '1') or
+        (LowerCase(AttrUtf8(E, 'w:customStyle')) = 'true');
+      if not St.IsDefault then
+        St.IsDefault := LowerCase(AttrUtf8(E, 'w:default')) = 'true';
+      St.Para := EmptyPara;
+      St.Run := EmptyRun;
+      S := E.FirstChild;
+      while S <> nil do
+      begin
+        if IsEl(S, 'w:basedOn') then
+          St.BasedOn := AttrUtf8(TDOMElement(S), 'w:val')
+        else if IsEl(S, 'w:name') then
+          St.Name := AttrUtf8(TDOMElement(S), 'w:val')
+        else if IsEl(S, 'w:pPr') then
+          St.Para := ParsePPr(TDOMElement(S), Dummy, Sec)
+        else if IsEl(S, 'w:rPr') then
+          St.Run := ParseRPr(TDOMElement(S))
+        else if IsEl(S, 'w:tblPr') then
+          St.TblBorders := ChildEl(S, 'w:tblBorders');
+        S := S.NextSibling;
+      end;
+      if (St.Id <> '') and (FStyles.IndexOf(St.Kind + '|' + St.Id) < 0) then
+      begin
+        FStyles.AddObject(St.Kind + '|' + St.Id, St);
+        if St.IsDefault and (St.Kind = 'paragraph') then
+          FDefaultPara := St.Id;
+      end
+      else
+        St.Free;
+    end;
+    C := C.NextSibling;
+  end;
+end;
+
+procedure TDocxImporter.ReadTheme(Root: TDOMElement);
+
+  function Face(const AFont, AScript: string): string;
+  var
+    F, L: TDOMElement;
+  begin
+    Result := '';
+    F := FindDescendant(Root, AFont);
+    if F = nil then
+      Exit;
+    L := ChildEl(F, AScript);
+    if L <> nil then
+      Result := AttrUtf8(L, 'typeface');
+  end;
+
+begin
+  if Root = nil then
+    Exit;
+  FThemeMajor := Face('a:majorFont', 'a:latin');
+  FThemeMinor := Face('a:minorFont', 'a:latin');
+  FThemeCs := Face('a:minorFont', 'a:cs');
+end;
+
+{ The formatting of a run (w:r): its character style and own properties
+  over the paragraph's. }
+function TDocxImporter.RunProps(El: TDOMElement; const AParaRun: TDxRun): TDxRun;
+var
+  Pr: TDOMElement;
+  P: TDxPara;
+  Style: string;
+begin
+  Result := AParaRun;
+  Pr := ChildEl(El, 'w:rPr');
+  if Pr <> nil then
+  begin
+    Style := '';
+    if ChildEl(Pr, 'w:rStyle') <> nil then
+      Style := AttrUtf8(ChildEl(Pr, 'w:rStyle'), 'w:val');
+    if Style <> '' then
+    begin
+      P := EmptyPara;
+      ApplyStyleChain(Style, 'character', P, Result);
+    end;
+    MergeRun(Result, ParseRPr(Pr));
+  end;
+end;
+
+{ Section properties of paragraphs, in document order; the last section's
+  properties are a direct child of the body and are added by the caller. }
+procedure TDocxImporter.ScanSections(Node: TDOMNode);
+var
+  C, P: TDOMNode;
+begin
+  C := Node.FirstChild;
+  while C <> nil do
+  begin
+    if C.NodeType = ELEMENT_NODE then
+    begin
+      if Nm(C) = 'w:p' then
+      begin
+        P := TDOMElement(C).FirstChild;
+        while P <> nil do
+        begin
+          if IsEl(P, 'w:pPr') and (ChildEl(P, 'w:sectPr') <> nil) then
+            AddSection(ChildEl(P, 'w:sectPr'));
+          P := P.NextSibling;
+        end;
+      end
+      else if (Nm(C) = 'w:tbl') or (Nm(C) = 'w:tr') or (Nm(C) = 'w:tc') or (Nm(C) = 'w:sdt') or
+        (Nm(C) = 'w:sdtContent') then
+        ScanSections(C);
+    end;
+    C := C.NextSibling;
+  end;
+end;
+
+{ The OpenWP scheme nearest to a Word list's formats. }
+function TDocxImporter.SchemeOf(const AAbstractId: string): TNumberScheme;
+var
+  Lvl, K: Integer;
+  Data: TDxLevel;
+begin
+  Data := Default(TDxLevel);
+  Result := nsParagraph;
+  for Lvl := 1 to 8 do
+    if LevelOf(AAbstractId, Lvl, Data) and (Data.Fmt <> 'bullet') then
+      for K := 1 to Lvl do
+        if Pos('%' + IntToStr(K), Data.Text) > 0 then
+          Exit(nsLegal);
+  if LevelOf(AAbstractId, 0, Data) and (Data.Fmt = 'upperRoman') then
+    Result := nsOutline;
+end;
+
+{ ---- sections ---- }
+
+function TDocxImporter.SectionSetup(El: TDOMElement): TPageSetup;
+var
+  S: TPageSetup;
+  E: TDOMElement;
+  X: Double;
+begin
+  S := FDoc.Defaults.PageSetup;
+  if El <> nil then
+  begin
+    E := ChildEl(El, 'w:pgSz');
+    if E <> nil then
+    begin
+      if Twips(AttrUtf8(E, 'w:w'), X) and (X >= 72) then S.Width := X;
+      if Twips(AttrUtf8(E, 'w:h'), X) and (X >= 72) then S.Height := X;
+    end;
+    E := ChildEl(El, 'w:pgMar');
+    if E <> nil then
+    begin
+      if Twips(AttrUtf8(E, 'w:left'), X) and (X >= 0) then S.MarginLeft := X;
+      if Twips(AttrUtf8(E, 'w:right'), X) and (X >= 0) then S.MarginRight := X;
+      if Twips(AttrUtf8(E, 'w:top'), X) and (X >= 0) then S.MarginTop := X;
+      if Twips(AttrUtf8(E, 'w:bottom'), X) and (X >= 0) then S.MarginBottom := X;
+    end;
+  end;
+  { Margins that leave no room for text cannot be used. }
+  if S.MarginLeft + S.MarginRight > S.Width - 72 then
+  begin
+    S.MarginLeft := 72;
+    S.MarginRight := 72;
+  end;
+  if S.MarginTop + S.MarginBottom > S.Height - 72 then
+  begin
+    S.MarginTop := 72;
+    S.MarginBottom := 72;
+  end;
+  Result := S;
+end;
+
+procedure TDocxImporter.SetupDefaults;
+var
+  D: TDocumentDefaults;
+  R: TDxRun;
+  P: TDxPara;
+begin
+  D := FDoc.Defaults;
+  R := FDocRun;
+  P := FDocPara;
+  ApplyStyleChain(FDefaultPara, 'paragraph', P, R);
+  if R.Size >= 1 then
+    D.BaseFontSize := R.Size;
+  if R.Font <> '' then
+    D.FontFamily := UTF8Decode(R.Font);
+  if R.Lang <> '' then
+    D.Language := UTF8Decode(R.Lang);
+  D.DefaultTabInterval := FDefaultTabs;
+  if Length(FSections) > 0 then
+    D.PageSetup := FSections[0];
+  FDoc.Defaults := D;
 end;
 
 { Puts the paragraph's [STYLE] code in APar, and into the state, so that
@@ -2293,23 +2425,68 @@ begin
   FStyled := True;
 end;
 
-{ After a paragraph with a [STYLE] code: the state as the codes leave it at
-  the end of the paragraph, where what the style set goes back. }
-procedure TDocxImporter.FinishStyled;
-var
-  Par: TParagraph;
-  S: TFormattingState;
-  EI: Integer;
+function TDocxImporter.ThemeFont(const AName: string): string;
 begin
-  if not FStyled then
+  if Pos('major', AName) = 1 then
+    Result := FThemeMajor
+  else if Pos('minor', AName) = 1 then
+    Result := FThemeMinor
+  else
+    Result := '';
+  if (Pos('Bidi', AName) > 0) and (FThemeCs <> '') then
+    Result := FThemeCs;
+end;
+
+{ An old-style (VML) picture: v:imagedata in a shape whose style gives the
+  width.  Always in the line. }
+function TDocxImporter.VmlPicture(El: TDOMElement; out APic: TDxPicture): Boolean;
+var
+  Data, Shape: TDOMElement;
+  Style, Item, U: string;
+  P, K: Integer;
+  V: Double;
+  Fs: TFormatSettings;
+begin
+  Fs := DefaultFormatSettings;
+  Fs.DecimalSeparator := '.';
+  Result := False;
+  APic.Image := nil;
+  APic.Width := 0;
+  APic.Place := InlinePlacement;
+  Data := FindDescendant(El, 'v:imagedata');
+  if Data = nil then
     Exit;
-  FStyled := False;
-  Par := FDoc.Paragraphs[FDoc.ParagraphCount - 1];
-  S := FBeforeStyle;
-  for EI := FStyledFrom to Par.Count - 1 do
-    ApplyElement(S, Par[EI]);
-  EndParagraph(S);
-  FState := S;
+  APic.Image := PartImage(AttrUtf8(Data, 'r:id'));
+  if APic.Image = nil then
+    Exit;
+  Shape := FindDescendant(El, 'v:shape');
+  if Shape <> nil then
+  begin
+    Style := AttrUtf8(Shape, 'style') + ';';
+    while Style <> '' do
+    begin
+      P := System.Pos(';', Style);
+      Item := Trim(Copy(Style, 1, P - 1));
+      Delete(Style, 1, P);
+      if LowerCase(Copy(Item, 1, 6)) = 'width:' then
+      begin
+        Item := Trim(Copy(Item, 7, MaxInt));
+        K := 1;
+        while (K <= Length(Item)) and (Item[K] in ['0'..'9', '.', '-']) do
+          Inc(K);
+        U := LowerCase(Copy(Item, K, MaxInt));
+        if TryStrToFloat(Copy(Item, 1, K - 1), V, Fs) and (V > 0) then
+        begin
+          if U = 'in' then V := V * 72
+          else if U = 'cm' then V := V * 72 / 2.54
+          else if U = 'mm' then V := V * 72 / 25.4
+          else if U = 'px' then V := V * 0.75;
+          APic.Width := V;
+        end;
+      end;
+    end;
+  end;
+  Result := True;
 end;
 
 procedure TDocxImporter.WalkBlocks(Node: TDOMNode);
@@ -2335,29 +2512,26 @@ begin
   end;
 end;
 
-procedure TDocxImporter.AddPending(ACode: TInlineElement);
-begin
-  SetLength(FPendTbl, Length(FPendTbl) + 1);
-  FPendTbl[High(FPendTbl)] := ACode;
-end;
-
-{ Pending table codes that no paragraph took: an empty paragraph of their own. }
-procedure TDocxImporter.FlushPending;
+destructor TDocxImporter.Destroy;
 var
-  K: Integer;
+  I: Integer;
 begin
-  if Length(FPendTbl) = 0 then
-    Exit;
-  if FFirstParagraph then
-    FFirstParagraph := False
-  else
+  if not FBorrowed then
   begin
-    FinishStyled;
-    FDoc.AppendParagraph;
+    for I := 0 to FAbstract.Count - 1 do
+      FAbstract.Objects[I].Free;
+    FAbstract.Free;
+    FNumFmts.Free;
+    FStartOverrides.Free;
+    FStyles.Free;
   end;
-  for K := 0 to High(FPendTbl) do
-    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], FPendTbl[K]);
-  FPendTbl := nil;
+  FCounters.Free;
+  FRels.Free;
+  for I := 0 to High(FPendTbl) do
+    FPendTbl[I].Free;
+  for I := 0 to High(FPieces) do
+    FPieces[I].Code.Free;
+  inherited Destroy;
 end;
 
 type
@@ -2597,28 +2771,6 @@ begin
   AddPending(TTableOffElement.Create);
 end;
 
-procedure TDocxImporter.SetupDefaults;
-var
-  D: TDocumentDefaults;
-  R: TDxRun;
-  P: TDxPara;
-begin
-  D := FDoc.Defaults;
-  R := FDocRun;
-  P := FDocPara;
-  ApplyStyleChain(FDefaultPara, 'paragraph', P, R);
-  if R.Size >= 1 then
-    D.BaseFontSize := R.Size;
-  if R.Font <> '' then
-    D.FontFamily := UTF8Decode(R.Font);
-  if R.Lang <> '' then
-    D.Language := UTF8Decode(R.Lang);
-  D.DefaultTabInterval := FDefaultTabs;
-  if Length(FSections) > 0 then
-    D.PageSetup := FSections[0];
-  FDoc.Defaults := D;
-end;
-
 function ParseXmlPart(Parts: TPackageParts; const AName: string; ARequired: Boolean): TXMLDocument;
 var
   Stream: TMemoryStream;
@@ -2700,157 +2852,6 @@ begin
   end;
 end;
 
-{ A footnote's (or endnote's) text; an empty document when it is missing. }
-function TDocxImporter.NoteContent(AEndnote: Boolean; const AId: string): TDocument;
-var
-  Root: TDOMElement;
-  C: TDOMNode;
-begin
-  if AEndnote then
-    Root := FEndnotes
-  else
-    Root := FNotes;
-  if Root <> nil then
-  begin
-    C := Root.FirstChild;
-    while C <> nil do
-    begin
-      if (IsEl(C, 'w:footnote') or IsEl(C, 'w:endnote')) and (AttrUtf8(TDOMElement(C), 'w:id') = AId) then
-      begin
-        if AEndnote then
-          Exit(ImportContent(C, nil, 'word/_rels/endnotes.xml.rels'))
-        else
-          Exit(ImportContent(C, nil, 'word/_rels/footnotes.xml.rels'));
-      end;
-      C := C.NextSibling;
-    end;
-  end;
-  Result := NewContentDocument(FDoc.Defaults);
-end;
-
-{ The paragraph of a header (its first) or footer (its last) that holds
-  only a PAGE field, as OpenWP's own export writes a page numbering code,
-  and its alignment (0 left, 1 centre, 2 right); nil when there is none. }
-function TDocxImporter.NumberParagraph(ARoot: TDOMElement; AFooter: Boolean;
-  out AAlign: Integer): TDOMNode;
-var
-  C, Par: TDOMNode;
-  Ok, Found: Boolean;
-  Depth, State: Integer;
-  Instr, StyleId: string;
-  P, Direct: TDxPara;
-  R: TDxRun;
-  Sect: TDOMElement;
-
-  procedure Scan(N: TDOMNode);
-  var
-    K: TDOMNode;
-    Nam, Kind: string;
-  begin
-    K := N.FirstChild;
-    while (K <> nil) and Ok do
-    begin
-      if K.NodeType = ELEMENT_NODE then
-      begin
-        Nam := Nm(K);
-        if (Nam = 'w:pPr') or (Nam = 'w:rPr') or (Nam = 'w:proofErr') or
-          (Nam = 'w:bookmarkStart') or (Nam = 'w:bookmarkEnd') or (Nam = 'w:lastRenderedPageBreak') then
-          { nothing to see }
-        else if Nam = 'w:fldSimple' then
-        begin
-          if IsPageField(AttrUtf8(TDOMElement(K), 'w:instr')) and not Found then
-            Found := True
-          else
-            Ok := False;
-        end
-        else if Nam = 'w:fldChar' then
-        begin
-          Kind := AttrUtf8(TDOMElement(K), 'w:fldCharType');
-          if Kind = 'begin' then
-          begin
-            Inc(Depth);
-            if Depth = 1 then
-            begin
-              Instr := '';
-              State := 1;
-            end;
-          end
-          else if Kind = 'separate' then
-            State := 2
-          else if (Kind = 'end') and (Depth > 0) then
-          begin
-            Dec(Depth);
-            if Depth = 0 then
-            begin
-              if IsPageField(Instr) and not Found then
-                Found := True
-              else
-                Ok := False;
-              State := 0;
-            end;
-          end;
-        end
-        else if Nam = 'w:instrText' then
-          Instr := Instr + string(UTF8Encode(K.TextContent))
-        else if Nam = 'w:t' then
-        begin
-          if (State <> 2) and (Trim(K.TextContent) <> '') then
-            Ok := False;
-        end
-        else if (Nam = 'w:r') or (Nam = 'w:smartTag') or (Nam = 'w:sdt') or (Nam = 'w:sdtContent') then
-          Scan(K)
-        else
-          Ok := False;
-      end;
-      K := K.NextSibling;
-    end;
-  end;
-
-begin
-  Result := nil;
-  AAlign := 0;
-  if ARoot = nil then
-    Exit;
-  Par := nil;
-  C := ARoot.FirstChild;
-  while C <> nil do
-  begin
-    if C.NodeType = ELEMENT_NODE then
-    begin
-      Par := C;
-      if not AFooter then
-        Break;
-    end;
-    C := C.NextSibling;
-  end;
-  if (Par = nil) or (Nm(Par) <> 'w:p') then
-    Exit;
-  Ok := True;
-  Found := False;
-  Depth := 0;
-  State := 0;
-  Instr := '';
-  Scan(Par);
-  if not (Ok and Found) then
-    Exit;
-  StyleId := '';
-  Direct := EmptyPara;
-  Sect := nil;
-  if ChildEl(Par, 'w:pPr') <> nil then
-    Direct := ParsePPr(ChildEl(Par, 'w:pPr'), StyleId, Sect);
-  if StyleId = '' then
-    StyleId := FDefaultPara;
-  P := FDocPara;
-  R := FDocRun;
-  ApplyStyleChain(StyleId, 'paragraph', P, R);
-  MergePara(P, Direct);
-  if P.Align = 'center' then
-    AAlign := 1
-  else if (P.Align = 'right') or (P.Align = 'end') then
-    AAlign := 2;
-  Result := Par;
-end;
-
 function ContentIsEmpty(D: TDocument): Boolean;
 var
   I: Integer;
@@ -2861,120 +2862,6 @@ begin
     if D.Paragraphs[I].Count > 0 then
       Exit(False);
   Result := True;
-end;
-
-{ Puts AContent in effect for AKind (nil or empty: none), with a code in
-  APar only when that changes what is printed.  Takes AContent. }
-procedure TDocxImporter.SetHF(APar: TParagraph; AKind: THeaderFooterKind; AOcc: THFOccurrence;
-  AContent: TDocument);
-var
-  H: THeaderFooterElement;
-begin
-  if ContentIsEmpty(AContent) then
-  begin
-    AContent.Free;
-    if FHF[AKind].Active then
-    begin
-      FDoc.AppendElement(APar, THeaderFooterElement.Create(AKind, hoDiscontinue, nil));
-      FHF[AKind].Active := False;
-    end;
-    Exit;
-  end;
-  if FHF[AKind].Active and (FHF[AKind].Occ = AOcc) and ContentsEqual(FHF[AKind].Content, AContent) then
-  begin
-    AContent.Free;
-    Exit;
-  end;
-  H := THeaderFooterElement.Create(AKind, AOcc, AContent);
-  FDoc.AppendElement(APar, H);
-  FHF[AKind].Active := True;
-  FHF[AKind].Occ := AOcc;
-  FHF[AKind].Content := H.Content;
-end;
-
-{ A section's header (or footer): with an even-page one (and the document
-  set for different odd and even pages), A on odd and B on even pages;
-  otherwise A on every page.  A page number paragraph becomes the page
-  numbering, when the header has not taken it and both have one at the same
-  place (or mirrored: the outside corner). }
-procedure TDocxImporter.PlaceSide(APar: TParagraph; const AOdd, AEven: string;
-  AKindA, AKindB: THeaderFooterKind; AFooter: Boolean);
-const
-  Fixed: array[Boolean, 0..2] of TPageNumPosition = (
-    (ppTopLeft, ppTopCenter, ppTopRight), (ppBottomLeft, ppBottomCenter, ppBottomRight));
-  Outside: array[Boolean] of TPageNumPosition = (ppTopOutside, ppBottomOutside);
-var
-  OddX, EvenX: TXMLDocument;
-  OddEl, EvenEl: TDOMElement;
-  NumOdd, NumEven: TDOMNode;
-  AlOdd, AlEven: Integer;
-  OddDoc, EvenDoc: TDocument;
-begin
-  OddX := nil;
-  EvenX := nil;
-  OddDoc := nil;
-  EvenDoc := nil;
-  try
-    OddEl := nil;
-    EvenEl := nil;
-    if AOdd <> '' then
-      OddX := ParseXmlPart(FParts, AOdd, False);
-    if OddX <> nil then
-      OddEl := OddX.DocumentElement;
-    if AEven <> '' then
-      EvenX := ParseXmlPart(FParts, AEven, False);
-    if EvenX <> nil then
-      EvenEl := EvenX.DocumentElement;
-    NumOdd := nil;
-    NumEven := nil;
-    if FNumPos = ppNone then
-    begin
-      NumOdd := NumberParagraph(OddEl, AFooter, AlOdd);
-      if NumOdd <> nil then
-      begin
-        if EvenEl = nil then
-          FNumPos := Fixed[AFooter, AlOdd]
-        else
-        begin
-          NumEven := NumberParagraph(EvenEl, AFooter, AlEven);
-          if NumEven = nil then
-            NumOdd := nil
-          else if AlEven = AlOdd then
-            FNumPos := Fixed[AFooter, AlOdd]
-          else if (AlOdd = 2) and (AlEven = 0) then
-            FNumPos := Outside[AFooter]
-          else
-            NumOdd := nil;
-        end;
-        if NumOdd = nil then
-          NumEven := nil;
-      end;
-    end;
-    if OddEl <> nil then
-      OddDoc := ImportContent(OddEl, NumOdd, RelsPartOf(AOdd));
-    if EvenEl <> nil then
-      EvenDoc := ImportContent(EvenEl, NumEven, RelsPartOf(AEven));
-  except
-    OddDoc.Free;
-    EvenDoc.Free;
-    OddX.Free;
-    EvenX.Free;
-    raise;
-  end;
-  OddX.Free;
-  EvenX.Free;
-  if (EvenDoc = nil) or (ContentIsEmpty(OddDoc) = ContentIsEmpty(EvenDoc)) and
-    (ContentIsEmpty(OddDoc) or ContentsEqual(OddDoc, EvenDoc)) then
-  begin
-    EvenDoc.Free;
-    SetHF(APar, AKindA, hoEveryPage, OddDoc);
-    SetHF(APar, AKindB, hoEveryPage, nil);
-  end
-  else
-  begin
-    SetHF(APar, AKindA, hoOddPages, OddDoc);
-    SetHF(APar, AKindB, hoEvenPages, EvenDoc);
-  end;
 end;
 
 { At the first paragraph of each section: the codes for its headers,
@@ -3148,16 +3035,118 @@ begin
   end;
 end;
 
-procedure LoadDocumentFromDocxParts(Doc: TDocument; Parts: TPackageParts);
+{ A section's header (or footer): with an even-page one (and the document
+  set for different odd and even pages), A on odd and B on even pages;
+  otherwise A on every page.  A page number paragraph becomes the page
+  numbering, when the header has not taken it and both have one at the same
+  place (or mirrored: the outside corner). }
+procedure TDocxImporter.PlaceSide(APar: TParagraph; const AOdd, AEven: string;
+  AKindA, AKindB: THeaderFooterKind; AFooter: Boolean);
+const
+  Fixed: array[Boolean, 0..2] of TPageNumPosition = (
+    (ppTopLeft, ppTopCenter, ppTopRight), (ppBottomLeft, ppBottomCenter, ppBottomRight));
+  Outside: array[Boolean] of TPageNumPosition = (ppTopOutside, ppBottomOutside);
 var
-  X: TDocxImporter;
+  OddX, EvenX: TXMLDocument;
+  OddEl, EvenEl: TDOMElement;
+  NumOdd, NumEven: TDOMNode;
+  AlOdd, AlEven: Integer;
+  OddDoc, EvenDoc: TDocument;
 begin
-  X := TDocxImporter.Create(Doc);
+  OddX := nil;
+  EvenX := nil;
+  OddDoc := nil;
+  EvenDoc := nil;
   try
-    X.Load(Parts);
-  finally
-    X.Free;
+    OddEl := nil;
+    EvenEl := nil;
+    if AOdd <> '' then
+      OddX := ParseXmlPart(FParts, AOdd, False);
+    if OddX <> nil then
+      OddEl := OddX.DocumentElement;
+    if AEven <> '' then
+      EvenX := ParseXmlPart(FParts, AEven, False);
+    if EvenX <> nil then
+      EvenEl := EvenX.DocumentElement;
+    NumOdd := nil;
+    NumEven := nil;
+    if FNumPos = ppNone then
+    begin
+      NumOdd := NumberParagraph(OddEl, AFooter, AlOdd);
+      if NumOdd <> nil then
+      begin
+        if EvenEl = nil then
+          FNumPos := Fixed[AFooter, AlOdd]
+        else
+        begin
+          NumEven := NumberParagraph(EvenEl, AFooter, AlEven);
+          if NumEven = nil then
+            NumOdd := nil
+          else if AlEven = AlOdd then
+            FNumPos := Fixed[AFooter, AlOdd]
+          else if (AlOdd = 2) and (AlEven = 0) then
+            FNumPos := Outside[AFooter]
+          else
+            NumOdd := nil;
+        end;
+        if NumOdd = nil then
+          NumEven := nil;
+      end;
+    end;
+    if OddEl <> nil then
+      OddDoc := ImportContent(OddEl, NumOdd, RelsPartOf(AOdd));
+    if EvenEl <> nil then
+      EvenDoc := ImportContent(EvenEl, NumEven, RelsPartOf(AEven));
+  except
+    OddDoc.Free;
+    EvenDoc.Free;
+    OddX.Free;
+    EvenX.Free;
+    raise;
   end;
+  OddX.Free;
+  EvenX.Free;
+  if (EvenDoc = nil) or (ContentIsEmpty(OddDoc) = ContentIsEmpty(EvenDoc)) and
+    (ContentIsEmpty(OddDoc) or ContentsEqual(OddDoc, EvenDoc)) then
+  begin
+    EvenDoc.Free;
+    SetHF(APar, AKindA, hoEveryPage, OddDoc);
+    SetHF(APar, AKindB, hoEveryPage, nil);
+  end
+  else
+  begin
+    SetHF(APar, AKindA, hoOddPages, OddDoc);
+    SetHF(APar, AKindB, hoEvenPages, EvenDoc);
+  end;
+end;
+
+{ Puts AContent in effect for AKind (nil or empty: none), with a code in
+  APar only when that changes what is printed.  Takes AContent. }
+procedure TDocxImporter.SetHF(APar: TParagraph; AKind: THeaderFooterKind; AOcc: THFOccurrence;
+  AContent: TDocument);
+var
+  H: THeaderFooterElement;
+begin
+  if ContentIsEmpty(AContent) then
+  begin
+    AContent.Free;
+    if FHF[AKind].Active then
+    begin
+      FDoc.AppendElement(APar, THeaderFooterElement.Create(AKind, hoDiscontinue, nil));
+      FHF[AKind].Active := False;
+    end;
+    Exit;
+  end;
+  if FHF[AKind].Active and (FHF[AKind].Occ = AOcc) and ContentsEqual(FHF[AKind].Content, AContent) then
+  begin
+    AContent.Free;
+    Exit;
+  end;
+  H := THeaderFooterElement.Create(AKind, AOcc, AContent);
+  FDoc.AppendElement(APar, H);
+  FHF[AKind].Active := True;
+  FHF[AKind].Occ := AOcc;
+  FHF[AKind].Content := H.Content;
 end;
 
 procedure LoadDocumentFromDocx(Doc: TDocument; const AFileName: string);
@@ -3175,6 +3164,18 @@ begin
     LoadDocumentFromDocxParts(Doc, Parts);
   finally
     Parts.Free;
+  end;
+end;
+
+procedure LoadDocumentFromDocxParts(Doc: TDocument; Parts: TPackageParts);
+var
+  X: TDocxImporter;
+begin
+  X := TDocxImporter.Create(Doc);
+  try
+    X.Load(Parts);
+  finally
+    X.Free;
   end;
 end;
 

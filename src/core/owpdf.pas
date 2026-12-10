@@ -131,13 +131,13 @@ type
   }
   TPDFMatrix = object
     _00, _20, _11, _21: TPDFFloat;
-    function Transform(APoint: TPDFCoord): TPDFCoord; overload;
-    function Transform(X, Y: TPDFFloat): TPDFCoord; overload;
     function ReverseTransform(APoint: TPDFCoord): TPDFCoord;
     procedure SetXScalation(const AValue: TPDFFloat);
-    procedure SetYScalation(const AValue: TPDFFloat);
     procedure SetXTranslation(const AValue: TPDFFloat);
+    procedure SetYScalation(const AValue: TPDFFloat);
     procedure SetYTranslation(const AValue: TPDFFloat);
+    function Transform(APoint: TPDFCoord): TPDFCoord; overload;
+    function Transform(X, Y: TPDFFloat): TPDFCoord; overload;
   end;
 
   // CharWidth array of standard PDF fonts
@@ -145,10 +145,11 @@ type
 
 
   TPDFObject = class(TObject)
-  Protected
+  protected
     Class Function FloatStr(F: TPDFFloat) : String;
-    procedure Write(const AStream: TStream); virtual;
     Class procedure WriteString(const AValue: RawByteString; AStream: TStream);
+    procedure Write(const AStream: TStream); virtual;
+
   public
     Constructor Create(Const ADocument : TPDFDocument); virtual; overload;
   end;
@@ -262,15 +263,17 @@ type
 
   TPDFName = class(TPDFDocumentObject)
   private
-    FName : string;
     FMustEscape: boolean;
+    FName : string;
     function  ConvertCharsToHex: string;
+
   protected
     procedure Write(const AStream: TStream); override;
+
   public
     constructor Create(Const ADocument : TPDFDocument; const AValue: string; const AMustEscape: boolean = True); overload;
-    property Name : String read FName;
     property MustScape: boolean read FMustEscape;
+    property Name : String read FName;
   end;
 
 
@@ -345,12 +348,14 @@ type
   TPDFArray = class(TPDFDocumentObject)
   private
     FArray: TFPObjectList;
+
   protected
-    procedure Write(const AStream: TStream); override;
-    procedure AddItem(const AValue: TPDFObject);
+    procedure AddFreeFormArrayValues(S: string);
     // Add integers in S as TPDFInteger elements to the array
     Procedure AddIntArray(S : String);
-    procedure AddFreeFormArrayValues(S: string);
+    procedure AddItem(const AValue: TPDFObject);
+    procedure Write(const AStream: TStream); override;
+
   public
     constructor Create(Const ADocument : TPDFDocument); override;
     destructor Destroy; override;
@@ -361,9 +366,11 @@ type
   private
     FCompressionProhibited: Boolean;
     FItems: TFPObjectList;
+
   protected
-    procedure Write(const AStream: TStream); override;
     procedure AddItem(const AValue: TPDFObject);
+    procedure Write(const AStream: TStream); override;
+
   public
     constructor Create(Const ADocument : TPDFDocument; OwnsObjects : Boolean = True); overload;
     destructor Destroy; override;
@@ -384,50 +391,55 @@ type
 
   TPDFEmbeddedFont = class(TPDFDocumentObject)
   private
+    FPage: TPDFPage;
     FTxtFont: integer;
     FTxtSize: string;
-    FPage: TPDFPage;
     function    GetPointSize: single;
+
   protected
-    procedure Write(const AStream: TStream); override;
     class function WriteEmbeddedFont(const ADocument: TPDFDocument; const Src: TMemoryStream; const AStream: TStream): int64;
     class function WriteEmbeddedSubsetFont(const ADocument: TPDFDocument; const AFontNum: integer; const AOutStream: TStream): int64;
+    procedure Write(const AStream: TStream); override;
+
   public
     constructor Create(const ADocument: TPDFDocument;const APage: TPDFPage; const AFont: integer; const ASize: string); overload;
     property    FontIndex: integer read FTxtFont;
-    property    PointSize: single read GetPointSize;
     property    Page: TPDFPage read FPage;
+    property    PointSize: single read GetPointSize;
   end;
 
 
   TPDFBaseText = class(TPDFDocumentObject)
   private
+    FColor: TARGBColor;
+    FDegrees: single;
+    FFont: TPDFEmbeddedFont;
+    FStrikeThrough: boolean;
+    FUnderline: boolean;
     FX: TPDFFloat;
     FY: TPDFFloat;
-    FFont: TPDFEmbeddedFont;
-    FDegrees: single;
-    FUnderline: boolean;
-    FColor: TARGBColor;
-    FStrikeThrough: boolean;
+
   public
     constructor Create(const ADocument: TPDFDocument); override;
+    property    Color: TARGBColor read FColor write FColor;
+    property    Degrees: single read FDegrees write FDegrees;
+    property    Font: TPDFEmbeddedFont read FFont write FFont;
+    property    StrikeThrough: boolean read FStrikeThrough write FStrikeThrough;
+    property    Underline: boolean read FUnderline write FUnderline;
     property    X: TPDFFloat read FX write FX;
     property    Y: TPDFFloat read FY write FY;
-    property    Font: TPDFEmbeddedFont read FFont write FFont;
-    property    Degrees: single read FDegrees write FDegrees;
-    property    Underline: boolean read FUnderline write FUnderline;
-    property    Color: TARGBColor read FColor write FColor;
-    property    StrikeThrough: boolean read FStrikeThrough write FStrikeThrough;
   end;
 
 
   TPDFText = class(TPDFBaseText)
   private
     FString: TPDFString;
-    function    GetTextWidth: single;
     function    GetTextHeight: single;
+    function    GetTextWidth: single;
+
   protected
     procedure   Write(const AStream: TStream); override;
+
   public
     constructor Create(const ADocument: TPDFDocument; const AX, AY: TPDFFloat; const AText: AnsiString; const AFont: TPDFEmbeddedFont; const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean); overload;
     destructor  Destroy; override;
@@ -460,11 +472,13 @@ type
 
   TPDFLineSegment = class(TPDFDocumentObject)
   private
-    FWidth: TPDFFloat;
     FStroke: boolean;
+    FWidth: TPDFFloat;
     P1, p2: TPDFCoord;
+
   protected
     procedure Write(const AStream: TStream); override;
+
   public
     Class Function Command(APos : TPDFCoord) : String; overload;
     Class Function Command(x1, y1 : TPDFFloat) : String; overload;
@@ -475,13 +489,15 @@ type
 
   TPDFRectangle = class(TPDFDocumentObject)
   private
-    FWidth: TPDFFloat;
-    FTopLeft: TPDFCoord;
     FDimensions: TPDFCoord;
     FFill: Boolean;
     FStroke: Boolean;
+    FTopLeft: TPDFCoord;
+    FWidth: TPDFFloat;
+
   protected
     procedure Write(const AStream: TStream); override;
+
   public
     constructor Create(const ADocument: TPDFDocument; const APosX, APosY, AWidth, AHeight, ALineWidth: TPDFFloat; const AFill, AStroke: Boolean);overload;
   end;
@@ -489,14 +505,16 @@ type
 
   TPDFRoundedRectangle = class(TPDFDocumentObject)
   private
-    FWidth: TPDFFloat;
     FBottomLeft: TPDFCoord;
     FDimensions: TPDFCoord;
     FFill: Boolean;
-    FStroke: Boolean;
     FRadius: TPDFFloat;
+    FStroke: Boolean;
+    FWidth: TPDFFloat;
+
   protected
     procedure   Write(const AStream: TStream); override;
+
   public
     constructor Create(const ADocument: TPDFDocument; const APosX, APosY, AWidth, AHeight, ARadius, ALineWidth: TPDFFloat; const AFill, AStroke: Boolean);overload;
   end;
@@ -505,10 +523,12 @@ type
   TPDFCurveC = class(TPDFDocumentObject)
   private
     FCtrl1, FCtrl2, FTo: TPDFCoord;
-    FWidth: TPDFFloat;
     FStroke: Boolean;
+    FWidth: TPDFFloat;
+
   protected
     procedure Write(const AStream: TStream); override;
+
   public
     Class Function Command(Const xCtrl1, yCtrl1, xCtrl2, yCtrl2, xTo, yTo: TPDFFloat): String; overload;
     Class Function Command(Const ACtrl1, ACtrl2, ATo3: TPDFCoord): String; overload;
@@ -520,10 +540,12 @@ type
   TPDFCurveV = class(TPDFDocumentObject)
   private
     FP2,FP3: TPDFCoord;
-    FWidth: TPDFFloat;
     FStroke : Boolean;
+    FWidth: TPDFFloat;
+
   protected
     procedure Write(const AStream: TStream); override;
+
   public
     constructor Create(Const ADocument : TPDFDocument; const X2,Y2,X3,Y3,AWidth : TPDFFloat;AStroke: Boolean = True);overload;
     constructor Create(Const ADocument : TPDFDocument; const AP2,AP3 : TPDFCoord; AWidth: TPDFFloat;AStroke: Boolean = True);overload;
@@ -533,10 +555,12 @@ type
   TPDFCurveY = class(TPDFDocumentObject)
   private
     FP1,FP3: TPDFCoord;
-    FWidth: TPDFFloat;
     FStroke : Boolean;
+    FWidth: TPDFFloat;
+
   protected
     procedure Write(const AStream: TStream); override;
+
   public
     constructor Create(Const ADocument : TPDFDocument; const X1,Y1,X3,Y3,AWidth : TPDFFloat;AStroke: Boolean = True);overload;
     constructor Create(Const ADocument : TPDFDocument; const AP1,AP3 : TPDFCoord; AWidth: TPDFFloat;AStroke: Boolean = True);overload;
@@ -548,10 +572,12 @@ type
     FCenter,
     FDimensions: TPDFCoord;
     FFill : Boolean;
-    FStroke : Boolean;
     FLineWidth : TPDFFloat;
+    FStroke : Boolean;
+
   protected
     procedure Write(const AStream: TStream); override;
+
   public
     constructor Create(Const ADocument : TPDFDocument; const APosX, APosY, AWidth, AHeight, ALineWidth: TPDFFloat; const AFill : Boolean = True; AStroke: Boolean = True);overload;
   end;
@@ -559,11 +585,13 @@ type
 
   TPDFSurface = class(TPDFDocumentObject)
   private
-    FPoints: TPDFCoordArray;
-    FFill : Boolean;
     FClose : Boolean;
+    FFill : Boolean;
+    FPoints: TPDFCoordArray;
+
   protected
     procedure Write(const AStream: TStream); override;
+
   public
     constructor Create(Const ADocument : TPDFDocument; const APoints: TPDFCoordArray; AClose : Boolean; AFill : Boolean = True); overload;
   end;
@@ -583,11 +611,13 @@ type
 
   TPDFLineStyle = class(TPDFDocumentObject)
   private
-    FStyle: TPDFPenStyle;
-    FPhase: integer;
     FLineWidth: TPDFFloat;
+    FPhase: integer;
+    FStyle: TPDFPenStyle;
+
   protected
     procedure Write(const AStream: TStream);override;
+
   public
     constructor Create(Const ADocument : TPDFDocument; AStyle: TPDFPenStyle; APhase: integer; ALineWidth: TPDFFloat); overload;
   end;
@@ -595,13 +625,15 @@ type
 
   TPDFColor = class(TPDFDocumentObject)
   private
-    FRed: string;
-    FGreen: string;
     FBlue: string;
-    FStroke: Boolean;
     FColor: TARGBColor;
+    FGreen: string;
+    FRed: string;
+    FStroke: Boolean;
+
   protected
     procedure Write(const AStream: TStream);override;
+
   public
     class function Command(const AStroke: boolean; const AColor: TARGBColor): string;
     constructor Create(Const ADocument : TPDFDocument; const AStroke: Boolean; AColor: TARGBColor); overload;
@@ -628,43 +660,47 @@ type
     function GetE(AIndex : Integer): TPDFDictionaryItem;
     function GetEC: Integer;
     function GetV(AIndex : Integer): TPDFObject;
+
   protected
     procedure AddElement(const AKey: string; const AValue: TPDFObject);
-    procedure AddName(const AKey,AName : String; const AMustEscape: boolean = True);
     procedure AddInteger(const AKey : String; AInteger : Integer);
+    procedure AddName(const AKey,AName : String; const AMustEscape: boolean = True);
     procedure AddReference(const AKey : String; AReference : Integer);
     procedure AddString(const AKey, AString : String);
     procedure AddString(const AKey:string;const AString : UnicodeString);
     function IndexOfKey(const AValue: string): integer;
     procedure Write(const AStream: TStream); override;
     procedure WriteDictionary(const AObject: integer; const AStream: TStream);
+
   public
     constructor Create(Const ADocument : TPDFDocument); override;
-    destructor Destroy; override;
-    Function LastElement : TPDFDictionaryItem;
-    Function LastValue : TPDFObject;
+    Function ElementByName(Const AKey : String) : TPDFDictionaryItem;
     Function FindElement(Const AKey : String) : TPDFDictionaryItem;
     Function FindValue(Const AKey : String) : TPDFObject;
-    Function ElementByName(Const AKey : String) : TPDFDictionaryItem;
+    Function LastElement : TPDFDictionaryItem;
+    Function LastValue : TPDFObject;
     Function ValueByName(Const AKey : String) : TPDFObject;
+    destructor Destroy; override;
+    Property ElementCount : Integer Read GetEC;
     Property Elements[AIndex : Integer] : TPDFDictionaryItem Read GetE;
     Property Values[AIndex : Integer] : TPDFObject Read GetV;
-    Property ElementCount : Integer Read GetEC;
   end;
 
 
   TPDFXRef = class(TPDFDocumentObject)
   private
-    FOffset: integer;
     FDict: TPDFDictionary;
+    FOffset: integer;
     FStream: TPDFStream;
+
   protected
     procedure Write(const AStream: TStream);override;
+
   public
     constructor Create(Const ADocument : TPDFDocument); override;
     destructor Destroy; override;
-    property Offset: integer read FOffset write FOffset;
     Property Dict : TPDFDictionary Read FDict;
+    property Offset: integer read FOffset write FOffset;
   end;
 
 
@@ -673,17 +709,18 @@ type
     FApplicationName: String;
     FAuthor: String;
     FCreationDate: TDateTime;
+    FKeywords: String;
     FProducer: String;
     FTitle: String;
-    FKeywords: String;
+
   public
     constructor Create; virtual;
-    Property Author : String Read FAuthor Write FAuthor;
-    Property Title : String Read FTitle Write FTitle;
     Property ApplicationName : String Read FApplicationName Write FApplicationName;
-    Property Producer : String Read FProducer Write FProducer;
+    Property Author : String Read FAuthor Write FAuthor;
     Property CreationDate : TDateTime Read FCreationDate Write FCreationDate;
     Property Keywords : String read FKeywords write FKeywords;
+    Property Producer : String Read FProducer Write FProducer;
+    Property Title : String Read FTitle Write FTitle;
   end;
 
 
@@ -694,85 +731,39 @@ type
 
   TPDFPage = Class(TPDFDocumentObject)
   private
+    FAnnots: TPDFAnnotList;
+    FLastFont: TPDFEmbeddedFont;
+    FLastFontColor: TARGBColor;
+    FMatrix: TPDFMatrix;
     FObjects : TObjectList;
     FOrientation: TPDFPaperOrientation;
     FPaper: TPDFPaper;
     FPaperType: TPDFPaperType;
     FUnitOfMeasure: TPDFUnitOfMeasure;
-    FMatrix: TPDFMatrix;
-    FAnnots: TPDFAnnotList;
-    FLastFont: TPDFEmbeddedFont;
-    FLastFontColor: TARGBColor;
+    procedure AddTextToLookupLists(AText: UTF8String);
     procedure CalcPaperSize;
+    function CreateAnnotList: TPDFAnnotList; virtual;
     function GetO(AIndex : Integer): TPDFObject;
     function GetObjectCount: Integer;
-    function CreateAnnotList: TPDFAnnotList; virtual;
     procedure SetOrientation(AValue: TPDFPaperOrientation);
     procedure SetPaperType(AValue: TPDFPaperType);
-    procedure AddTextToLookupLists(AText: UTF8String);
     procedure SetUnitOfMeasure(AValue: TPDFUnitOfMeasure);
+
   protected
     procedure AdjustMatrix; virtual;
-    procedure DoUnitConversion(var APoint: TPDFCoord); virtual;
     procedure CreateStdFontText(X, Y: TPDFFloat; AText: AnsiString; const AFont: TPDFEmbeddedFont; const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean); virtual;
     procedure CreateTTFFontText(X, Y: TPDFFloat; AText: UTF8String; const AFont: TPDFEmbeddedFont; const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean); virtual;
-  Public
+    procedure DoUnitConversion(var APoint: TPDFCoord); virtual;
+
+  public
     Constructor Create(Const ADocument : TPDFDocument); override;
-    Destructor Destroy; override;
+    { Define a rectangle that becomes a clickable hotspot, referencing the URI argument. }
+    Procedure AddExternalLink(const APosX, APosY, AWidth, AHeight: TPDFFloat; const AURI: string; ABorder: boolean = false);
     Procedure AddObject(AObject : TPDFObject);
-    // Commands. These will create objects in the objects list of the page.
-    Procedure SetFont(AFontIndex : Integer; AFontSize : Integer); virtual;
-    // Like SetFont, but with a fractional size in points (OpenWP addition).
-    Procedure SetFontPoints(AFontIndex : Integer; ASize : Double);
-    // used for stroking and nonstroking colors - purpose determined by the AStroke parameter
-    Procedure SetColor(AColor : TARGBColor; AStroke : Boolean = True); virtual;
-    Procedure SetPenStyle(AStyle : TPDFPenStyle; const ALineWidth: TPDFFloat = 1.0); virtual;
-    // Set color and pen style from line style
-    Procedure SetLineStyle(AIndex : Integer; AStroke : Boolean = True); overload;
-    Procedure SetLineStyle(S : TPDFLineStyleDef; AStroke : Boolean = True); overload;
-    { output coordinate is the font baseline. }
-    Procedure WriteText(X, Y: TPDFFloat; AText : UTF8String; const ADegrees: single = 0.0; const AUnderline: boolean = false; const AStrikethrough: boolean = false); overload;
-    Procedure WriteText(APos: TPDFCoord; AText : UTF8String; const ADegrees: single = 0.0; const AUnderline: boolean = false; const AStrikethrough: boolean = false); overload;
-    procedure DrawLine(X1, Y1, X2, Y2, ALineWidth : TPDFFloat; const AStroke: Boolean = True); overload;
-    procedure DrawLine(APos1, APos2: TPDFCoord; ALineWidth: TPDFFloat; const AStroke: Boolean = True); overload;
-    Procedure DrawLineStyle(X1, Y1, X2, Y2: TPDFFloat; AStyle: Integer); overload;
-    Procedure DrawLineStyle(APos1, APos2: TPDFCoord; AStyle: Integer); overload;
-    { X, Y coordinates are the bottom-left coordinate of the rectangle. The W and H parameters are in the UnitOfMeasure units. }
-    Procedure DrawRect(const X, Y, W, H, ALineWidth: TPDFFloat; const AFill, AStroke : Boolean; const ADegrees: single = 0.0); overload;
-    Procedure DrawRect(const APos: TPDFCoord; const W, H, ALineWidth: TPDFFloat; const AFill, AStroke : Boolean; const ADegrees: single = 0.0); overload;
-    { X, Y coordinates are the bottom-left coordinate of the rectangle. The W and H parameters are in the UnitOfMeasure units. }
-    procedure DrawRoundedRect(const X, Y, W, H, ARadius, ALineWidth: TPDFFloat; const AFill, AStroke : Boolean; const ADegrees: single = 0.0);
-    { X, Y coordinates are the bottom-left coordinate of the image. AWidth and AHeight are in image pixels. }
-    Procedure DrawImageRawSize(const X, Y: TPDFFloat; const APixelWidth, APixelHeight, ANumber: integer; const ADegrees: single = 0.0); overload;
-    Procedure DrawImageRawSize(const APos: TPDFCoord; const APixelWidth, APixelHeight, ANumber: integer; const ADegrees: single = 0.0); overload;
-    { X, Y coordinates are the bottom-left coordinate of the image. AWidth and AHeight are in UnitOfMeasure units. }
-    Procedure DrawImage(const X, Y: TPDFFloat; const AWidth, AHeight: TPDFFloat; const ANumber: integer; const ADegrees: single = 0.0); overload;
-    Procedure DrawImage(const APos: TPDFCoord; const AWidth, AHeight: TPDFFloat; const ANumber: integer; const ADegrees: single = 0.0); overload;
-    { X, Y coordinates are the bottom-left coordinate of the boundry rectangle.
-      The W and H parameters are in the UnitOfMeasure units. A negative AWidth will
-      cause the ellpise to draw to the left of the origin point. }
-    Procedure DrawEllipse(const APosX, APosY, AWidth, AHeight, ALineWidth: TPDFFloat; const AFill: Boolean = True; AStroke: Boolean = True; const ADegrees: single = 0.0); overload;
-    Procedure DrawEllipse(const APos: TPDFCoord; const AWidth, AHeight, ALineWidth: TPDFFloat; const AFill: Boolean = True; AStroke: Boolean = True; const ADegrees: single = 0.0); overload;
-    procedure DrawPolygon(const APoints: array of TPDFCoord; const ALineWidth: TPDFFloat);
-    procedure DrawPolyLine(const APoints: array of TPDFCoord; const ALineWidth: TPDFFloat);
-    { start a new subpath }
-    procedure ResetPath;
     procedure ClipPath;
     { Close the current subpath by appending a straight line segment from the current point to the starting point of the subpath. }
     procedure ClosePath;
     procedure ClosePathStroke;
-    { render the actual path }
-    procedure StrokePath;
-    { Fill using the nonzero winding number rule. }
-    procedure FillStrokePath;
-    { Fill using the Even-Odd rule. }
-    procedure FillEvenOddStrokePath;
-    { Graphic stack management }
-    procedure PushGraphicsStack;
-    procedure PopGraphicsStack;
-    { Move the current drawing position to (x, y) }
-    procedure MoveTo(x, y: TPDFFloat); overload;
-    procedure MoveTo(APos: TPDFCoord); overload;
     { Append a cubic Bezier curve to the current path
       - The curve extends from the current point to the point (xTo, yTo),
         using (xCtrl1, yCtrl1) and (xCtrl2, yCtrl2) as the Bezier control points
@@ -791,25 +782,73 @@ type
       - The new current point is (xTo, yTo) }
     procedure CubicCurveToY(xCtrl1, yCtrl1, xTo, yTo: TPDFFloat; const ALineWidth: TPDFFloat; AStroke: Boolean = True); overload;
     procedure CubicCurveToY(ACtrl1, ATo: TPDFCoord; const ALineWidth: TPDFFloat; AStroke: Boolean = True); overload;
-    { Define a rectangle that becomes a clickable hotspot, referencing the URI argument. }
-    Procedure AddExternalLink(const APosX, APosY, AWidth, AHeight: TPDFFloat; const AURI: string; ABorder: boolean = false);
+    { X, Y coordinates are the bottom-left coordinate of the boundry rectangle.
+      The W and H parameters are in the UnitOfMeasure units. A negative AWidth will
+      cause the ellpise to draw to the left of the origin point. }
+    Procedure DrawEllipse(const APosX, APosY, AWidth, AHeight, ALineWidth: TPDFFloat; const AFill: Boolean = True; AStroke: Boolean = True; const ADegrees: single = 0.0); overload;
+    Procedure DrawEllipse(const APos: TPDFCoord; const AWidth, AHeight, ALineWidth: TPDFFloat; const AFill: Boolean = True; AStroke: Boolean = True; const ADegrees: single = 0.0); overload;
+    { X, Y coordinates are the bottom-left coordinate of the image. AWidth and AHeight are in UnitOfMeasure units. }
+    Procedure DrawImage(const X, Y: TPDFFloat; const AWidth, AHeight: TPDFFloat; const ANumber: integer; const ADegrees: single = 0.0); overload;
+    Procedure DrawImage(const APos: TPDFCoord; const AWidth, AHeight: TPDFFloat; const ANumber: integer; const ADegrees: single = 0.0); overload;
+    { X, Y coordinates are the bottom-left coordinate of the image. AWidth and AHeight are in image pixels. }
+    Procedure DrawImageRawSize(const X, Y: TPDFFloat; const APixelWidth, APixelHeight, ANumber: integer; const ADegrees: single = 0.0); overload;
+    Procedure DrawImageRawSize(const APos: TPDFCoord; const APixelWidth, APixelHeight, ANumber: integer; const ADegrees: single = 0.0); overload;
+    procedure DrawLine(X1, Y1, X2, Y2, ALineWidth : TPDFFloat; const AStroke: Boolean = True); overload;
+    procedure DrawLine(APos1, APos2: TPDFCoord; ALineWidth: TPDFFloat; const AStroke: Boolean = True); overload;
+    Procedure DrawLineStyle(X1, Y1, X2, Y2: TPDFFloat; AStyle: Integer); overload;
+    Procedure DrawLineStyle(APos1, APos2: TPDFCoord; AStyle: Integer); overload;
+    procedure DrawPolygon(const APoints: array of TPDFCoord; const ALineWidth: TPDFFloat);
+    procedure DrawPolyLine(const APoints: array of TPDFCoord; const ALineWidth: TPDFFloat);
+    { X, Y coordinates are the bottom-left coordinate of the rectangle. The W and H parameters are in the UnitOfMeasure units. }
+    Procedure DrawRect(const X, Y, W, H, ALineWidth: TPDFFloat; const AFill, AStroke : Boolean; const ADegrees: single = 0.0); overload;
+    Procedure DrawRect(const APos: TPDFCoord; const W, H, ALineWidth: TPDFFloat; const AFill, AStroke : Boolean; const ADegrees: single = 0.0); overload;
+    { X, Y coordinates are the bottom-left coordinate of the rectangle. The W and H parameters are in the UnitOfMeasure units. }
+    procedure DrawRoundedRect(const X, Y, W, H, ARadius, ALineWidth: TPDFFloat; const AFill, AStroke : Boolean; const ADegrees: single = 0.0);
+    { Fill using the Even-Odd rule. }
+    procedure FillEvenOddStrokePath;
+    { Fill using the nonzero winding number rule. }
+    procedure FillStrokePath;
     { This returns the paper height, converted to whatever UnitOfMeasure is set too }
     function GetPaperHeight: TPDFFloat;
     Function HasImages : Boolean;
-    // Quick settings for Paper.
-    Property PaperType : TPDFPaperType Read FPaperType Write SetPaperType default ptA4;
-    Property Orientation : TPDFPaperOrientation Read FOrientation Write SetOrientation;
-    // Set this if you want custom paper size. You must set this before setting PaperType = ptCustom.
-    Property Paper : TPDFPaper Read FPaper Write FPaper;
-    // Unit of Measure - how the PDF Page should convert the coordinates and dimensions
-    property UnitOfMeasure: TPDFUnitOfMeasure read FUnitOfMeasure write SetUnitOfMeasure default uomMillimeters;
-    Property ObjectCount: Integer Read GetObjectCount;
-    Property Objects[AIndex : Integer] : TPDFObject Read GetO; default;
+    { Move the current drawing position to (x, y) }
+    procedure MoveTo(x, y: TPDFFloat); overload;
+    procedure MoveTo(APos: TPDFCoord); overload;
+    procedure PopGraphicsStack;
+    { Graphic stack management }
+    procedure PushGraphicsStack;
+    { start a new subpath }
+    procedure ResetPath;
+    // used for stroking and nonstroking colors - purpose determined by the AStroke parameter
+    Procedure SetColor(AColor : TARGBColor; AStroke : Boolean = True); virtual;
+    // Commands. These will create objects in the objects list of the page.
+    Procedure SetFont(AFontIndex : Integer; AFontSize : Integer); virtual;
+    // Like SetFont, but with a fractional size in points (OpenWP addition).
+    Procedure SetFontPoints(AFontIndex : Integer; ASize : Double);
+    // Set color and pen style from line style
+    Procedure SetLineStyle(AIndex : Integer; AStroke : Boolean = True); overload;
+    Procedure SetLineStyle(S : TPDFLineStyleDef; AStroke : Boolean = True); overload;
+    Procedure SetPenStyle(AStyle : TPDFPenStyle; const ALineWidth: TPDFFloat = 1.0); virtual;
+    { render the actual path }
+    procedure StrokePath;
+    { output coordinate is the font baseline. }
+    Procedure WriteText(X, Y: TPDFFloat; AText : UTF8String; const ADegrees: single = 0.0; const AUnderline: boolean = false; const AStrikethrough: boolean = false); overload;
+    Procedure WriteText(APos: TPDFCoord; AText : UTF8String; const ADegrees: single = 0.0; const AUnderline: boolean = false; const AStrikethrough: boolean = false); overload;
+    Destructor Destroy; override;
+    property Annots: TPDFAnnotList read FAnnots;
     // returns the last font object created by SetFont()
     property LastFont: TPDFEmbeddedFont read FLastFont;
     { A 3x3 matrix used to translate the PDF Cartesian coordinate system to an Image coordinate system. }
     property Matrix: TPDFMatrix read FMatrix write FMatrix;
-    property Annots: TPDFAnnotList read FAnnots;
+    Property ObjectCount: Integer Read GetObjectCount;
+    Property Objects[AIndex : Integer] : TPDFObject Read GetO; default;
+    Property Orientation : TPDFPaperOrientation Read FOrientation Write SetOrientation;
+    // Set this if you want custom paper size. You must set this before setting PaperType = ptCustom.
+    Property Paper : TPDFPaper Read FPaper Write FPaper;
+    // Quick settings for Paper.
+    Property PaperType : TPDFPaperType Read FPaperType Write SetPaperType default ptA4;
+    // Unit of Measure - how the PDF Page should convert the coordinates and dimensions
+    property UnitOfMeasure: TPDFUnitOfMeasure read FUnitOfMeasure write SetUnitOfMeasure default uomMillimeters;
   end;
 
 
@@ -818,16 +857,17 @@ type
 
   TPDFSection = Class(TCollectionItem)
   private
-    FTitle: String;
     FPages : TFPList; // not owned
+    FTitle: String;
     function GetP(AIndex : Integer): TPDFPage;
     function GetP: Integer;
-  Public
-    Destructor Destroy; override;
+
+  public
     Procedure AddPage(APage : TPDFPage);
-    Property Title : String Read FTitle Write FTitle;
-    Property Pages[AIndex : Integer] : TPDFPage Read GetP;
+    Destructor Destroy; override;
     Property PageCount : Integer Read GetP;
+    Property Pages[AIndex : Integer] : TPDFPage Read GetP;
+    Property Title : String Read FTitle Write FTitle;
   end;
 
 
@@ -842,27 +882,28 @@ type
 
   TPDFFont = class(TCollectionItem)
   private
+    FFontFilename: String;
     FIsStdFont: boolean;
     FName: String;
-    FFontFilename: String;
-    FTrueTypeFile: TTFFileInfo;
+    FSubsetFont: TStream;
     { stores mapping of Char IDs to font Glyph IDs }
     FTextMappingList: TTextMappingList;
-    FSubsetFont: TStream;
+    FTrueTypeFile: TTFFileInfo;
+    procedure   GenerateSubsetFont;
     procedure   PrepareTextMapping;
     procedure   SetFontFilename(AValue: string);
-    procedure   GenerateSubsetFont;
+
   public
     constructor Create(ACollection: TCollection); override;
-    destructor  Destroy; override;
+    procedure   AddTextToMappingList(const AText: UnicodeString);
     { Returns a string where each character is replaced with a glyph index value instead. }
     function    GetGlyphIndices(const AText: UnicodeString): AnsiString;
-    procedure   AddTextToMappingList(const AText: UnicodeString);
+    destructor  Destroy; override;
     Property    FontFile: string read FFontFilename write SetFontFilename;
-    Property    Name: String Read FName Write FName;
-    property    TextMapping: TTextMappingList read FTextMappingList;
     property    IsStdFont: boolean read FIsStdFont write FIsStdFont;
+    Property    Name: String Read FName Write FName;
     property    SubsetFont: TStream read FSubsetFont;
+    property    TextMapping: TTextMappingList read FTextMappingList;
   end;
 
 
@@ -884,9 +925,10 @@ type
   TPDFFontDefs = Class(TCollection)
   private
     function GetF(AIndex : Integer): TPDFFont;
-  Public
-    Function FindFont(const AName:string):integer;
+
+  public
     Function AddFontDef : TPDFFont;
+    Function FindFont(const AName:string):integer;
     Property FontDefs[AIndex : Integer] : TPDFFont Read GetF; Default;
   end;
 
@@ -897,25 +939,27 @@ type
     FPageClass: TPDFPageClass;
     function    GetP(AIndex: Integer): TPDFPage;
     function    GetPageCount: integer;
+
   public
     constructor Create(const ADocument: TPDFDocument); override; overload;
-    destructor  Destroy; override;
-    function    AddPage: TPDFPage;
     procedure   Add(APage: TPDFPage);
+    function    AddPage: TPDFPage;
+    destructor  Destroy; override;
     property    Count: integer read GetPageCount;
-    property    Pages[AIndex: Integer]: TPDFPage read GetP; default;
     property    PageClass: TPDFPageClass read FPageClass write FPageClass;
+    property    Pages[AIndex: Integer]: TPDFPage read GetP; default;
   end;
 
 
   TPDFAnnot = class(TPDFObject)
   private
-    FLeft: TPDFFloat;
-    FBottom: TPDFFloat;
-    FWidth: TPDFFloat;
-    FHeight: TPDFFloat;
-    FURI: string;
     FBorder: boolean;
+    FBottom: TPDFFloat;
+    FHeight: TPDFFloat;
+    FLeft: TPDFFloat;
+    FURI: string;
+    FWidth: TPDFFloat;
+
   public
     constructor Create(const ADocument: TPDFDocument); override; overload;
     constructor Create(const ADocument: TPDFDocument; const ALeft, ABottom, AWidth, AHeight: TPDFFloat; const AURI: String; const ABorder: Boolean = false); overload;
@@ -927,11 +971,12 @@ type
     FList: TFPObjectList;
     procedure   CheckList;
     function    GetAnnot(AIndex: integer): TPDFAnnot;
+
   public
-    destructor  Destroy; override;
+    procedure   Add(AAnnot: TPDFAnnot);
     function    AddAnnot: TPDFAnnot;
     function    Count: integer;
-    procedure   Add(AAnnot: TPDFAnnot);
+    destructor  Destroy; override;
     property    Annots[AIndex: integer]: TPDFAnnot read GetAnnot; default;
   end;
 
@@ -942,12 +987,12 @@ type
 
   TPDFImageItem = Class(TCollectionItem)
   private
+    FCompression: TPDFImageCompression;
+    FCompressionMask: TPDFImageCompression;
     FImage: TFPCustomImage;
     FOwnsImage: Boolean;
     FStreamed: TBytes;
-    FCompression: TPDFImageCompression;
     FStreamedMask: TBytes;
-    FCompressionMask: TPDFImageCompression;
     FWidth,FHeight : Integer;
     function GetHasMask: Boolean;
     function GetHeight: Integer;
@@ -956,40 +1001,44 @@ type
     function GetWidth: Integer;
     procedure SetImage(AValue: TFPCustomImage);
     procedure SetStreamed(AValue: TBytes);
-  Protected
+
+  protected
     Function WriteStream(const AStreamedData: TBytes; AStream: TStream): int64; virtual;
-  Public
-    Destructor Destroy; override;
+
+  public
     Procedure CreateStreamedData(AUseCompression: Boolean); overload;
     Procedure CreateStreamedData(aOptions : TPDFImageStreamOptions); overload;
     Procedure DetachImage;
+    function Equals(AImage: TFPCustomImage): boolean; reintroduce;
     procedure SetStreamedMask(const AValue: TBytes; const ACompression: TPDFImageCompression);
     Function WriteImageStream(AStream: TStream): int64;
     Function WriteMaskStream(AStream: TStream): int64;
-    function Equals(AImage: TFPCustomImage): boolean; reintroduce;
+    Destructor Destroy; override;
+    Property HasMask : Boolean read GetHasMask;
+    Property Height : Integer Read GetHeight;
     Property Image : TFPCustomImage Read FImage Write SetImage;
+    Property OwnsImage : Boolean Read FOwnsImage Write FOwnsImage;
     Property StreamedData : TBytes Read GetStreamed Write SetStreamed;
     Property StreamedMask : TBytes Read GetStreamedMask;
-    Property OwnsImage : Boolean Read FOwnsImage Write FOwnsImage;
     Property Width : Integer Read GetWidth;
-    Property Height : Integer Read GetHeight;
-    Property HasMask : Boolean read GetHasMask;
   end;
 
 
   TPDFImages = Class(TCollection)
-  Private
+  private
     FOwner: TPDFDocument;
     function GetI(AIndex : Integer): TPDFImageItem;
-  Protected
+
+  protected
     function GetOwner: TPersistent; override;
-  Public
+
+  public
     Constructor Create(AOwner: TPDFDocument; AItemClass : TCollectionItemClass);
-    Function AddImageItem : TPDFImageItem;
-    Function AddJPEGStream(Const AStream : TStream; Width,Height : Integer): Integer;
+    Function AddFromFile(Const AFileName : String; KeepImage : Boolean = False): Integer;
     Function AddFromStream(Const AStream : TStream; Handler : TFPCustomImageReaderClass;
       KeepImage : Boolean = False): Integer;
-    Function AddFromFile(Const AFileName : String; KeepImage : Boolean = False): Integer;
+    Function AddImageItem : TPDFImageItem;
+    Function AddJPEGStream(Const AStream : TStream; Width,Height : Integer): Integer;
     Property Images[AIndex : Integer] : TPDFImageItem Read GetI; default;
     Property Owner: TPDFDocument read FOwner;
   end;
@@ -1030,11 +1079,13 @@ type
     FColor: TARGBColor;
     FLineWidth: TPDFFloat;
     FPenStyle: TPDFPenStyle;
-  Public
+
+  public
     Procedure Assign(Source : TPersistent); override;
-  Published
-    Property LineWidth : TPDFFloat Read FLineWidth Write FLineWidth;
+
+  published
     Property Color : TARGBColor Read FColor Write FColor Default clBlack;
+    Property LineWidth : TPDFFloat Read FLineWidth Write FLineWidth;
     Property PenStyle : TPDFPenStyle Read FPenStyle Write FPenStyle Default ppsSolid;
   end;
 
@@ -1054,146 +1105,148 @@ type
     FCatalogue: integer;
     FCurrentColor: string;
     FCurrentWidth: string;
-    FLineCapStyle: TPDFLineCapStyle;
     FDefaultOrientation: TPDFPaperOrientation;
     FDefaultPaperType: TPDFPaperType;
     FFontDirectory: string;
     FFontFiles: TStrings;
     FFonts: TPDFFontDefs;
+    FGlobalXRefs: TFPObjectList; // list of TPDFXRef
     FImages: TPDFImages;
     FInfos: TPDFInfos;
+    FLineCapStyle: TPDFLineCapStyle;
     FLineStyleDefs: TPDFLineStyleDefs;
     FObjectCount: Integer;
     FOptions: TPDFOptions;
+    FPageLayout: TPDFPageLayout;
     FPages: TPDFPages;
     FPreferences: Boolean;
-    FPageLayout: TPDFPageLayout;
     FSections: TPDFSectionList;
     FTrailer: TPDFDictionary;
-    FZoomValue: string;
-    FGlobalXRefs: TFPObjectList; // list of TPDFXRef
     FUnitOfMeasure: TPDFUnitOfMeasure;
+    FZoomValue: string;
+    function GetFontNamePrefix(const AFontNum: Integer): string;
     function GetStdFontCharWidthsArray(const AFontName: string): TPDFFontWidthArray;
+    function GetTotalAnnotsCount: integer;
     function GetX(AIndex : Integer): TPDFXRef;
     function GetXC: Integer;
-    function GetTotalAnnotsCount: integer;
-    function GetFontNamePrefix(const AFontNum: Integer): string;
     procedure SetFontFiles(AValue: TStrings);
     procedure SetFonts(AValue: TPDFFontDefs);
     procedure SetInfos(AValue: TPDFInfos);
     procedure SetLineStyles(AValue: TPDFLineStyleDefs);
     Procedure SetOptions(aValue : TPDFOptions);
+
   protected
-    // Create all kinds of things, virtual so they can be overridden to create descendents instead
-    function CreatePDFPages: TPDFPages; virtual;
-    function CreateLineStyles: TPDFLineStyleDefs; virtual;
-    function CreateFontDefs: TPDFFontDefs; virtual;
-    function CreatePDFImages: TPDFImages; virtual;
-    function CreatePDFInfos: TPDFInfos; virtual;
-    function CreateSectionList: TPDFSectionList; virtual;
-    // Returns next prevoutline
-    function CreateSectionOutLine(Const SectionIndex,OutLineRoot,ParentOutLine,NextSect,PrevSect : Integer): Integer; virtual;
-    Function CreateSectionsOutLine : Integer; virtual;
-    Function CreateSectionPageOutLine(Const S: TPDFSection; Const PageOutLine, PageIndex, NewPage,  ParentOutline, NextOutline, PrevOutLine : Integer) : Integer;virtual;
     procedure AddFontNameToPages(const AName: String; ANum : Integer);
-    procedure WriteXRefTable(const AStream: TStream);
-    procedure WriteObject(const AObject: integer; const AStream: TStream);
-    procedure CreateRefTable;virtual;
-    procedure CreateTrailer;virtual;
-    procedure CreateFontEntries; virtual;
-    procedure CreateImageEntries; virtual;
+    Function AddGlobalXRef(AXRef : TPDFXRef) : Integer;
     procedure CreateAnnotEntries(const APageNum: integer; const APageDict: TPDFDictionary); virtual;
-    function CreateContentsEntry(const APageNum: integer): integer;virtual;
+    function CreateAnnotEntry(const APageNum, AnnotNum: integer): integer; virtual;
     function CreateCatalogEntry: integer;virtual;
-    procedure CreateInfoEntry(UseUTF16 : Boolean);virtual;
-    procedure CreateMetadataEntry;virtual;
-    procedure CreateTrailerID;virtual;
-    procedure CreatePreferencesEntry;virtual;
-    function CreatePagesEntry(Parent: integer): integer;virtual;
-    function CreatePageEntry(Parent, PageNum: integer): integer;virtual;
-    function CreateOutlines: integer;virtual;
-    function CreateOutlineEntry(Parent, SectNo, PageNo: integer; ATitle: string): integer;virtual;
-    function LoadFont(AFont: TPDFFont): boolean;
-    procedure CreateStdFont(EmbeddedFontName: string; EmbeddedFontNum: integer);virtual;
-    procedure CreateTTFFont(const EmbeddedFontNum: integer);virtual;
-    procedure CreateTTFDescendantFont(const EmbeddedFontNum: integer);virtual;
-    procedure CreateTTFCIDSystemInfo;virtual;
-    procedure CreateTp1Font(const EmbeddedFontNum: integer);virtual;
-    procedure CreateFontDescriptor(const EmbeddedFontNum: integer);virtual;
-    procedure CreateToUnicode(const AFontNum: integer);virtual;
-    procedure CreateFontFileEntry(const AFontNum: integer);virtual;
     procedure CreateCIDSet(const AFontNum: integer); virtual;
+    function CreateCIDToGIDMap(const AFontNum: integer): integer; virtual;
+    function CreateContentsEntry(const APageNum: integer): integer;virtual;
+    function CreateFontDefs: TPDFFontDefs; virtual;
+    procedure CreateFontDescriptor(const EmbeddedFontNum: integer);virtual;
+    procedure CreateFontEntries; virtual;
+    procedure CreateFontFileEntry(const AFontNum: integer);virtual;
+    Function CreateGlobalXRef: TPDFXRef;
+    procedure CreateImageEntries; virtual;
     procedure CreateImageEntry(ImgWidth, ImgHeight, NumImg: integer;
       out ImageDict: TPDFDictionary);virtual;
     procedure CreateImageMaskEntry(ImgWidth, ImgHeight, NumImg: integer;
       ImageDict: TPDFDictionary);virtual;
-    function CreateAnnotEntry(const APageNum, AnnotNum: integer): integer; virtual;
-    function CreateCIDToGIDMap(const AFontNum: integer): integer; virtual;
+    procedure CreateInfoEntry(UseUTF16 : Boolean);virtual;
+    function CreateLineStyles: TPDFLineStyleDefs; virtual;
+    procedure CreateMetadataEntry;virtual;
+    function CreateOutlineEntry(Parent, SectNo, PageNo: integer; ATitle: string): integer;virtual;
+    function CreateOutlines: integer;virtual;
+    function CreatePageEntry(Parent, PageNum: integer): integer;virtual;
+    function CreatePagesEntry(Parent: integer): integer;virtual;
     procedure CreatePageStream(APage : TPDFPage; PageNum: integer);
+    function CreatePDFImages: TPDFImages; virtual;
+    function CreatePDFInfos: TPDFInfos; virtual;
+    // Create all kinds of things, virtual so they can be overridden to create descendents instead
+    function CreatePDFPages: TPDFPages; virtual;
+    procedure CreatePreferencesEntry;virtual;
+    procedure CreateRefTable;virtual;
+    function CreateSectionList: TPDFSectionList; virtual;
+    // Returns next prevoutline
+    function CreateSectionOutLine(Const SectionIndex,OutLineRoot,ParentOutLine,NextSect,PrevSect : Integer): Integer; virtual;
+    Function CreateSectionPageOutLine(Const S: TPDFSection; Const PageOutLine, PageIndex, NewPage,  ParentOutline, NextOutline, PrevOutLine : Integer) : Integer;virtual;
+    Function CreateSectionsOutLine : Integer; virtual;
+    procedure CreateStdFont(EmbeddedFontName: string; EmbeddedFontNum: integer);virtual;
     Function CreateString(Const AValue : String) : TPDFString;
+    procedure CreateToUnicode(const AFontNum: integer);virtual;
+    procedure CreateTp1Font(const EmbeddedFontNum: integer);virtual;
+    procedure CreateTrailer;virtual;
+    procedure CreateTrailerID;virtual;
+    procedure CreateTTFCIDSystemInfo;virtual;
+    procedure CreateTTFDescendantFont(const EmbeddedFontNum: integer);virtual;
+    procedure CreateTTFFont(const EmbeddedFontNum: integer);virtual;
     Function CreateUTF16String(Const AValue : UnicodeString; const AFontIndex: integer) : TPDFUTF16String;
     Function CreateUTF8String(Const AValue : UTF8String; const AFontIndex: integer) : TPDFUTF8String;
-    Function CreateGlobalXRef: TPDFXRef;
-    Function AddGlobalXRef(AXRef : TPDFXRef) : Integer;
-    function IndexOfGlobalXRef(const AValue: string): integer;
     Function FindGlobalXRef(Const AName : String) : TPDFXRef;
     Function GlobalXRefByName(Const AName : String) : TPDFXRef;
-    Property GlobalXRefs[AIndex : Integer] : TPDFXRef Read GetX;
-    Property GlobalXRefCount : Integer Read GetXC;
+    function IndexOfGlobalXRef(const AValue: string): integer;
+    function LoadFont(AFont: TPDFFont): boolean;
+    procedure WriteObject(const AObject: integer; const AStream: TStream);
+    procedure WriteXRefTable(const AStream: TStream);
     Property CurrentColor: string Read FCurrentColor Write FCurrentColor;
     Property CurrentWidth: string Read FCurrentWidth Write FCurrentWidth;
+    Property GlobalXRefCount : Integer Read GetXC;
+    Property GlobalXRefs[AIndex : Integer] : TPDFXRef Read GetX;
+
   public
     constructor Create(AOwner : TComponent); override;
-    destructor Destroy; override;
-    procedure StartDocument;
-    procedure Reset;
-    procedure SaveToStream(const AStream: TStream); virtual;
-    Procedure SaveToFile(Const AFileName : String);
-    function  IsStandardPDFFont(AFontName: string): boolean;
-    // Create objects, owned by this document.
-    Function CreateEmbeddedFont(const APage: TPDFPage; AFontIndex, AFontSize : Integer) : TPDFEmbeddedFont;
-    Function CreateEmbeddedFontSized(const APage: TPDFPage; AFontIndex : Integer; ASize : Double) : TPDFEmbeddedFont;
-    Function CreateText(X,Y : TPDFFloat; AText : AnsiString; const AFont: TPDFEmbeddedFont; const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean) : TPDFText; overload;
-    Function CreateText(X,Y : TPDFFloat; AText : UTF8String; const AFont: TPDFEmbeddedFont; const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean) : TPDFUTF8Text; overload;
-    Function CreateText(X,Y : TPDFFloat; AText : UnicodeString; const AFont: TPDFEmbeddedFont; const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean) : TPDFUTF16Text; overload;
-    Function CreateRectangle(const X,Y,W,H, ALineWidth: TPDFFloat; const AFill, AStroke: Boolean) : TPDFRectangle;
-    function CreateRoundedRectangle(const X, Y, W, H, ARadius, ALineWidth: TPDFFloat; const AFill, AStroke: Boolean): TPDFRoundedRectangle;
-    Function CreateColor(AColor : TARGBColor; AStroke : Boolean) : TPDFColor;
-    Function CreateBoolean(AValue : Boolean) : TPDFBoolean;
-    Function CreateInteger(AValue : Integer) : TPDFInteger;
-    Function CreateReference(AValue : Integer) : TPDFReference;
-    Function CreateLineStyle(APenStyle: TPDFPenStyle; const ALineWidth: TPDFFloat) : TPDFLineStyle;
-    Function CreateName(AValue : String; const AMustEscape: boolean = True) : TPDFName;
-    Function CreateStream(OwnsObjects : Boolean = True) : TPDFStream;
-    Function CreateDictionary : TPDFDictionary;
-    Function CreateXRef : TPDFXRef;
-    Function CreateArray : TPDFArray;
-    Function CreateImage(const ALeft, ABottom, AWidth, AHeight: TPDFFloat; ANumber: integer) : TPDFImage;
     Function AddFont(AName : String) : Integer; overload;
     Function AddFont(AFontFile: String; AName : String) : Integer; overload;
     Function AddLineStyleDef(ALineWidth : TPDFFloat; AColor : TARGBColor = clBlack; APenStyle : TPDFPenStyle = ppsSolid) : Integer;
     procedure AddOutputIntent(const Subtype, OutputConditionIdentifier, Info: string; ICCProfile: TStream);
     procedure AddPDFA1sRGBOutputIntent;virtual;
-    Property Fonts : TPDFFontDefs Read FFonts Write SetFonts;
-    Property Pages : TPDFPages Read FPages;
-    Property Images : TPDFImages Read FImages;
+    Function CreateArray : TPDFArray;
+    Function CreateBoolean(AValue : Boolean) : TPDFBoolean;
+    Function CreateColor(AColor : TARGBColor; AStroke : Boolean) : TPDFColor;
+    Function CreateDictionary : TPDFDictionary;
+    // Create objects, owned by this document.
+    Function CreateEmbeddedFont(const APage: TPDFPage; AFontIndex, AFontSize : Integer) : TPDFEmbeddedFont;
+    Function CreateEmbeddedFontSized(const APage: TPDFPage; AFontIndex : Integer; ASize : Double) : TPDFEmbeddedFont;
+    Function CreateImage(const ALeft, ABottom, AWidth, AHeight: TPDFFloat; ANumber: integer) : TPDFImage;
+    Function CreateInteger(AValue : Integer) : TPDFInteger;
+    Function CreateLineStyle(APenStyle: TPDFPenStyle; const ALineWidth: TPDFFloat) : TPDFLineStyle;
+    Function CreateName(AValue : String; const AMustEscape: boolean = True) : TPDFName;
+    Function CreateRectangle(const X,Y,W,H, ALineWidth: TPDFFloat; const AFill, AStroke: Boolean) : TPDFRectangle;
+    Function CreateReference(AValue : Integer) : TPDFReference;
+    function CreateRoundedRectangle(const X, Y, W, H, ARadius, ALineWidth: TPDFFloat; const AFill, AStroke: Boolean): TPDFRoundedRectangle;
+    Function CreateStream(OwnsObjects : Boolean = True) : TPDFStream;
+    Function CreateText(X,Y : TPDFFloat; AText : AnsiString; const AFont: TPDFEmbeddedFont; const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean) : TPDFText; overload;
+    Function CreateText(X,Y : TPDFFloat; AText : UTF8String; const AFont: TPDFEmbeddedFont; const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean) : TPDFUTF8Text; overload;
+    Function CreateText(X,Y : TPDFFloat; AText : UnicodeString; const AFont: TPDFEmbeddedFont; const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean) : TPDFUTF16Text; overload;
+    Function CreateXRef : TPDFXRef;
     Function ImageStreamOptions : TPDFImageStreamOptions;
+    function  IsStandardPDFFont(AFontName: string): boolean;
+    procedure Reset;
+    Procedure SaveToFile(Const AFileName : String);
+    procedure SaveToStream(const AStream: TStream); virtual;
+    procedure StartDocument;
+    destructor Destroy; override;
     Property Catalogue: integer Read FCatalogue;
-    Property Trailer: TPDFDictionary Read FTrailer;
-    Property FontFiles : TStrings Read FFontFiles Write SetFontFiles;
     Property FontDirectory: string Read FFontDirectory Write FFontDirectory;
-    Property Sections : TPDFSectionList Read FSections;
-    Property ObjectCount : Integer Read FObjectCount;
+    Property FontFiles : TStrings Read FFontFiles Write SetFontFiles;
+    Property Fonts : TPDFFontDefs Read FFonts Write SetFonts;
+    Property Images : TPDFImages Read FImages;
     Property LineCapStyle: TPDFLineCapStyle Read FLineCapStyle Write FLineCapStyle;
-  Published
-    Property Options : TPDFOptions Read FOptions Write SetOptions;
-    Property LineStyles : TPDFLineStyleDefs Read FLineStyleDefs Write SetLineStyles;
-    property PageLayout: TPDFPageLayout read FPageLayout write FPageLayout default lSingle;
-    Property Infos : TPDFInfos Read FInfos Write SetInfos;
-    Property DefaultPaperType : TPDFPaperTYpe Read FDefaultPaperType Write FDefaultPaperType;
-    Property DefaultOrientation : TPDFPaperOrientation Read FDefaultOrientation Write FDefaultOrientation;
-    property DefaultUnitOfMeasure: TPDFUnitOfMeasure read FUnitOfMeasure write FUnitOfMeasure default uomMillimeters;
+    Property ObjectCount : Integer Read FObjectCount;
+    Property Pages : TPDFPages Read FPages;
+    Property Sections : TPDFSectionList Read FSections;
+    Property Trailer: TPDFDictionary Read FTrailer;
 
+  published
+    Property DefaultOrientation : TPDFPaperOrientation Read FDefaultOrientation Write FDefaultOrientation;
+    Property DefaultPaperType : TPDFPaperTYpe Read FDefaultPaperType Write FDefaultPaperType;
+    property DefaultUnitOfMeasure: TPDFUnitOfMeasure read FUnitOfMeasure write FUnitOfMeasure default uomMillimeters;
+    Property Infos : TPDFInfos Read FInfos Write SetInfos;
+    Property LineStyles : TPDFLineStyleDefs Read FLineStyleDefs Write SetLineStyles;
+    Property Options : TPDFOptions Read FOptions Write SetOptions;
+    property PageLayout: TPDFPageLayout read FPageLayout write FPageLayout default lSingle;
   end;
 
 
@@ -1300,42 +1353,6 @@ const
 Var
   PDFFormatSettings : TFormatSettings;
 
-//Works correctly ony with Now (problem with DST depended on time)
-//Is used only for CreationDate and it is usualy Now
-function GetLocalTZD(ISO8601: Boolean): string;
-var
-  i: Integer;
-  fmt: string;
-begin
-  if ISO8601 then
-    fmt := '%.2d:%.2d'
-  else
-    fmt := '%.2d''%.2d''';
-  i := GetLocalTimeOffset; //min
-  if i < 0 then
-    Result := '+'
-  else if i = 0 then begin
-    Result := 'Z';
-    Exit;
-  end else
-    Result := '-';
-  i := Abs(i);
-  Result := Result + Format(fmt, [i div 60, i mod 60]);
-end;
-
-function DateToPdfDate(const ADate: TDateTime): string;
-begin
-  Result:=FormatDateTime('"D:"yyyymmddhhnnss', ADate)+GetLocalTZD(False);
-end;
-
-function FormatPDFInt(const Value: integer; PadLen: integer): string;
-begin
-  Result:=IntToStr(Value);
-  Dec(PadLen,Length(Result));
-  if PadLen>0 then
-    Result:=StringOfChar('0',Padlen)+Result;
-end;
-
 procedure CompressStream(AFrom: TStream; ATo: TStream; ACompressLevel: TCompressionLevel = clDefault; ASkipHeader: boolean = False);
 var
   c: TCompressionStream;
@@ -1377,6 +1394,42 @@ begin
   finally
     lStreamFrom.Free;
   end;
+end;
+
+function FormatPDFInt(const Value: integer; PadLen: integer): string;
+begin
+  Result:=IntToStr(Value);
+  Dec(PadLen,Length(Result));
+  if PadLen>0 then
+    Result:=StringOfChar('0',Padlen)+Result;
+end;
+
+//Works correctly ony with Now (problem with DST depended on time)
+//Is used only for CreationDate and it is usualy Now
+function GetLocalTZD(ISO8601: Boolean): string;
+var
+  i: Integer;
+  fmt: string;
+begin
+  if ISO8601 then
+    fmt := '%.2d:%.2d'
+  else
+    fmt := '%.2d''%.2d''';
+  i := GetLocalTimeOffset; //min
+  if i < 0 then
+    Result := '+'
+  else if i = 0 then begin
+    Result := 'Z';
+    Exit;
+  end else
+    Result := '-';
+  i := Abs(i);
+  Result := Result + Format(fmt, [i div 60, i mod 60]);
+end;
+
+function DateToPdfDate(const ADate: TDateTime): string;
+begin
+  Result:=FormatDateTime('"D:"yyyymmddhhnnss', ADate)+GetLocalTZD(False);
 end;
 
 procedure DecompressStream(AFrom: TStream; ATo: TStream);
@@ -1429,29 +1482,19 @@ begin
   end;
 end;
 
-function mmToPDF(mm: single): TPDFFloat;
-begin
-  Result := mm * (cDefaultDPI / cInchToMM);
-end;
-
-function PDFTomm(APixels: TPDFFloat): Single;
-begin
-  Result := (APixels * cInchToMM) / cDefaultDPI;
-end;
-
 function cmToPDF(cm: single): TPDFFloat;
 begin
   Result := cm *(cDefaultDPI / cInchToCM);
 end;
 
-function PDFtoCM(APixels: TPDFFloat): single;
-begin
-  Result := (APixels * cInchToCM) / cDefaultDPI;
-end;
-
 function InchesToPDF(Inches: single): TPDFFloat;
 begin
   Result := Inches * cDefaultDPI;
+end;
+
+function mmToPDF(mm: single): TPDFFloat;
+begin
+  Result := mm * (cDefaultDPI / cInchToMM);
 end;
 
 function PDFCoord(x, y: TPDFFloat): TPDFCoord;
@@ -1460,9 +1503,19 @@ begin
   Result.y := y;
 end;
 
+function PDFtoCM(APixels: TPDFFloat): single;
+begin
+  Result := (APixels * cInchToCM) / cDefaultDPI;
+end;
+
 function PDFtoInches(APixels: TPDFFloat): single;
 begin
   Result := APixels / cDefaultDPI;
+end;
+
+function PDFTomm(APixels: TPDFFloat): Single;
+begin
+  Result := (APixels * cInchToMM) / cDefaultDPI;
 end;
 
 function XMLEscape(const Data: string): string;
@@ -1494,16 +1547,16 @@ end;
 
 { TPDFMemoryStream }
 
-procedure TPDFMemoryStream.Write(const AStream: TStream);
-begin
-  FBuffer.Position := 0;
-  AStream.CopyFrom(FBuffer, FBuffer.Size);
-end;
-
 constructor TPDFMemoryStream.Create(const ADocument: TPDFDocument; AStream: TStream);
 begin
   FBuffer := TMemoryStream.Create;
   FBuffer.LoadFromStream(AStream);
+end;
+
+procedure TPDFMemoryStream.Write(const AStream: TStream);
+begin
+  FBuffer.Position := 0;
+  AStream.CopyFrom(FBuffer, FBuffer.Size);
 end;
 
 destructor TPDFMemoryStream.Destroy;
@@ -1586,18 +1639,44 @@ end;
 
 { TPDFRawHexString }
 
-procedure TPDFRawHexString.Write(const AStream: TStream);
-begin
-  WriteString('<'+FValue+'>', AStream);
-end;
-
 constructor TPDFRawHexString.Create(const ADocument: TPDFDocument; const AValue: String);
 begin
   inherited Create(ADocument);
   FValue := AValue;
 end;
 
+procedure TPDFRawHexString.Write(const AStream: TStream);
+begin
+  WriteString('<'+FValue+'>', AStream);
+end;
+
 { TPDFMatrix }
+
+function TPDFMatrix.ReverseTransform(APoint: TPDFCoord): TPDFCoord;
+begin
+  Result.x := (APoint.x - _20) / _00;
+  Result.y := (APoint.y - _21) / _11;
+end;
+
+procedure TPDFMatrix.SetXScalation(const AValue: TPDFFloat);
+begin
+  _00 := AValue;
+end;
+
+procedure TPDFMatrix.SetXTranslation(const AValue: TPDFFloat);
+begin
+  _20 := AValue;
+end;
+
+procedure TPDFMatrix.SetYScalation(const AValue: TPDFFloat);
+begin
+  _11 := AValue;
+end;
+
+procedure TPDFMatrix.SetYTranslation(const AValue: TPDFFloat);
+begin
+  _21 := AValue;
+end;
 
 function TPDFMatrix.Transform(APoint: TPDFCoord): TPDFCoord;
 begin
@@ -1611,52 +1690,28 @@ begin
   Result.y := _11 * Y + _21;
 end;
 
-function TPDFMatrix.ReverseTransform(APoint: TPDFCoord): TPDFCoord;
-begin
-  Result.x := (APoint.x - _20) / _00;
-  Result.y := (APoint.y - _21) / _11;
-end;
-
-procedure TPDFMatrix.SetXScalation(const AValue: TPDFFloat);
-begin
-  _00 := AValue;
-end;
-
-procedure TPDFMatrix.SetYScalation(const AValue: TPDFFloat);
-begin
-  _11 := AValue;
-end;
-
-procedure TPDFMatrix.SetXTranslation(const AValue: TPDFFloat);
-begin
-  _20 := AValue;
-end;
-
-procedure TPDFMatrix.SetYTranslation(const AValue: TPDFFloat);
-begin
-  _21 := AValue;
-end;
-
 { TPDFFont }
 
-procedure TPDFFont.PrepareTextMapping;
+constructor TPDFFont.Create(ACollection: TCollection);
 begin
-  if FFontFilename <> '' then
-  begin
-    // only create objects when needed
-    FTextMappingList := TTextMappingList.Create;
-    FTrueTypeFile := TTFFileInfo.Create;
-    FTrueTypeFile.LoadFromFile(FFontFilename);
-    FTrueTypeFile.PrepareFontDefinition('cp1252', True);
-  end;
+  inherited Create(ACollection);
+  FSubsetFont := nil;
 end;
 
-procedure TPDFFont.SetFontFilename(AValue: string);
+procedure TPDFFont.AddTextToMappingList(const AText: UnicodeString);
+var
+  i: integer;
+  c: uint16; // Unicode codepoint
+  gid: uint16;
 begin
-  if FFontFilename = AValue then
+  if AText = '' then
     Exit;
-  FFontFilename := AValue;
-  PrepareTextMapping;
+  for i := 1 to Length(AText) do
+  begin
+    c := uint16(AText[i]);
+    gid := FTrueTypeFile.GetGlyphIndex(c);
+    FTextMappingList.Add(c, gid);
+  end;
 end;
 
 procedure TPDFFont.GenerateSubsetFont;
@@ -1683,20 +1738,6 @@ begin
   end;
 end;
 
-constructor TPDFFont.Create(ACollection: TCollection);
-begin
-  inherited Create(ACollection);
-  FSubsetFont := nil;
-end;
-
-destructor TPDFFont.Destroy;
-begin
-  FTextMappingList.Free;
-  FTrueTypeFile.Free;
-  FSubSetFont.Free;
-  inherited Destroy;
-end;
-
 function TPDFFont.GetGlyphIndices(const AText: UnicodeString): AnsiString;
 var
   i: integer;
@@ -1720,23 +1761,41 @@ begin
   end;
 end;
 
-procedure TPDFFont.AddTextToMappingList(const AText: UnicodeString);
-var
-  i: integer;
-  c: uint16; // Unicode codepoint
-  gid: uint16;
+procedure TPDFFont.PrepareTextMapping;
 begin
-  if AText = '' then
-    Exit;
-  for i := 1 to Length(AText) do
+  if FFontFilename <> '' then
   begin
-    c := uint16(AText[i]);
-    gid := FTrueTypeFile.GetGlyphIndex(c);
-    FTextMappingList.Add(c, gid);
+    // only create objects when needed
+    FTextMappingList := TTextMappingList.Create;
+    FTrueTypeFile := TTFFileInfo.Create;
+    FTrueTypeFile.LoadFromFile(FFontFilename);
+    FTrueTypeFile.PrepareFontDefinition('cp1252', True);
   end;
 end;
 
+procedure TPDFFont.SetFontFilename(AValue: string);
+begin
+  if FFontFilename = AValue then
+    Exit;
+  FFontFilename := AValue;
+  PrepareTextMapping;
+end;
+
+destructor TPDFFont.Destroy;
+begin
+  FTextMappingList.Free;
+  FTrueTypeFile.Free;
+  FSubSetFont.Free;
+  inherited Destroy;
+end;
+
 { TPDFTrueTypeCharWidths }
+
+constructor TPDFTrueTypeCharWidths.Create(const ADocument: TPDFDocument; const AEmbeddedFontNum: integer);
+begin
+  inherited Create(ADocument);
+  FEmbeddedFontNum := AEmbeddedFontNum;
+end;
 
 // TODO: (optional improvement) CID -> Unicode mappings, use ranges to generate a smaller CMap
 //       See pdfbox's writeTo() method in ToUnicodeWriter.java
@@ -1773,13 +1832,22 @@ begin
   WriteString(s, AStream);
 end;
 
-constructor TPDFTrueTypeCharWidths.Create(const ADocument: TPDFDocument; const AEmbeddedFontNum: integer);
+{ TPDFMoveTo }
+
+constructor TPDFMoveTo.Create(const ADocument: TPDFDocument; const AX,
+  AY: TPDFFloat);
 begin
-  inherited Create(ADocument);
-  FEmbeddedFontNum := AEmbeddedFontNum;
+  Inherited Create(ADocument);
+  FPos.X:=AX;
+  FPos.Y:=AY;
 end;
 
-{ TPDFMoveTo }
+constructor TPDFMoveTo.Create(const ADocument: TPDFDocument;
+  const APos: TPDFCoord);
+begin
+  Inherited Create(ADocument);
+  FPos:=APos;
+end;
 
 class function TPDFMoveTo.Command(APos: TPDFCoord): String;
 
@@ -1797,83 +1865,73 @@ begin
   WriteString(Command(FPos),AStream);
 end;
 
-constructor TPDFMoveTo.Create(const ADocument: TPDFDocument; const AX,
-  AY: TPDFFloat);
-begin
-  Inherited Create(ADocument);
-  FPos.X:=AX;
-  FPos.Y:=AY;
-end;
-
-constructor TPDFMoveTo.Create(const ADocument: TPDFDocument;
-  const APos: TPDFCoord);
-begin
-  Inherited Create(ADocument);
-  FPos:=APos;
-end;
-
 { TPDFResetPath }
-
-procedure TPDFResetPath.Write(const AStream: TStream);
-begin
-  WriteString(Command, AStream);
-end;
 
 class function TPDFResetPath.Command: string;
 begin
   Result := 'n' + CRLF;
 end;
 
-{ TPDFClosePath }
-
-procedure TPDFClosePath.Write(const AStream: TStream);
+procedure TPDFResetPath.Write(const AStream: TStream);
 begin
   WriteString(Command, AStream);
 end;
+
+{ TPDFClosePath }
 
 class function TPDFClosePath.Command: string;
 begin
   Result := 'h' + CRLF;
 end;
 
-{ TPDFStrokePath }
-
-procedure TPDFStrokePath.Write(const AStream: TStream);
+procedure TPDFClosePath.Write(const AStream: TStream);
 begin
   WriteString(Command, AStream);
 end;
+
+{ TPDFStrokePath }
 
 class function TPDFStrokePath.Command: string;
 begin
   Result := 'S' + CRLF;
 end;
 
-{ TPDFClipPath }
-
-procedure TPDFClipPath.Write(const AStream: TStream);
+procedure TPDFStrokePath.Write(const AStream: TStream);
 begin
   WriteString(Command, AStream);
 end;
+
+{ TPDFClipPath }
 
 class function TPDFClipPath.Command: string;
 begin
   Result := 'W n' + CRLF;
 end;
 
-
-{ TPDFPushGraphicsStack }
-
-procedure TPDFPushGraphicsStack.Write(const AStream: TStream);
+procedure TPDFClipPath.Write(const AStream: TStream);
 begin
   WriteString(Command, AStream);
 end;
+
+
+{ TPDFPushGraphicsStack }
 
 class function TPDFPushGraphicsStack.Command: string;
 begin
   Result := 'q'+CRLF;
 end;
 
+procedure TPDFPushGraphicsStack.Write(const AStream: TStream);
+begin
+  WriteString(Command, AStream);
+end;
+
 { TPDFPopGraphicsStack }
+
+class function TPDFPopGraphicsStack.Command: string;
+begin
+  Result := 'Q' + CRLF;
+end;
 
 procedure TPDFPopGraphicsStack.Write(const AStream: TStream);
 begin
@@ -1883,12 +1941,20 @@ begin
   Self.Document.CurrentColor:='';
 end;
 
-class function TPDFPopGraphicsStack.Command: string;
-begin
-  Result := 'Q' + CRLF;
-end;
-
 { TPDFEllipse }
+
+constructor TPDFEllipse.Create(const ADocument: TPDFDocument; const APosX, APosY, AWidth, AHeight,
+  ALineWidth: TPDFFloat; const AFill: Boolean; AStroke: Boolean);
+begin
+  Inherited Create(ADocument);
+  FLineWidth:=ALineWidth;
+  FCenter.X:=APosX;
+  FCenter.Y:=APosY;
+  FDimensions.X:=AWidth;
+  FDimensions.Y:=AHeight;
+  FFill:=AFill;
+  FStroke:=AStroke;
+end;
 
 procedure TPDFEllipse.Write(const AStream: TStream);
 Var
@@ -1923,31 +1989,7 @@ begin
   *)
 end;
 
-constructor TPDFEllipse.Create(const ADocument: TPDFDocument; const APosX, APosY, AWidth, AHeight,
-  ALineWidth: TPDFFloat; const AFill: Boolean; AStroke: Boolean);
-begin
-  Inherited Create(ADocument);
-  FLineWidth:=ALineWidth;
-  FCenter.X:=APosX;
-  FCenter.Y:=APosY;
-  FDimensions.X:=AWidth;
-  FDimensions.Y:=AHeight;
-  FFill:=AFill;
-  FStroke:=AStroke;
-end;
-
 { TPDFCurveY }
-
-procedure TPDFCurveY.Write(const AStream: TStream);
-
-begin
-  if FStroke then
-    SetWidth(FWidth,AStream);
-  WriteString(FloatStr(FP1.X)+' '+FloatStr(FP1.Y)+' '+
-              FloatStr(FP3.X)+' '+FloatStr(FP3.Y)+' y'+CRLF,AStream);
-  if FStroke then
-    WriteString('S'+CRLF, AStream);
-end;
 
 constructor TPDFCurveY.Create(const ADocument: TPDFDocument; const X1, Y1, X3,
   Y3, AWidth: TPDFFloat; AStroke: Boolean);
@@ -1971,19 +2013,19 @@ begin
   FStroke:=AStroke;
 end;
 
-
-{ TPDFCurveV }
-
-procedure TPDFCurveV.Write(const AStream: TStream);
+procedure TPDFCurveY.Write(const AStream: TStream);
 
 begin
   if FStroke then
     SetWidth(FWidth,AStream);
-  WriteString(FloatStr(FP2.X)+' '+FloatStr(FP2.Y)+' '+
-              FloatStr(FP3.X)+' '+FloatStr(FP3.Y)+' v'+CRLF,AStream);
+  WriteString(FloatStr(FP1.X)+' '+FloatStr(FP1.Y)+' '+
+              FloatStr(FP3.X)+' '+FloatStr(FP3.Y)+' y'+CRLF,AStream);
   if FStroke then
     WriteString('S'+CRLF, AStream);
 end;
+
+
+{ TPDFCurveV }
 
 constructor TPDFCurveV.Create(const ADocument: TPDFDocument; const X2, Y2, X3,
   Y3, AWidth: TPDFFloat;AStroke: Boolean = True);
@@ -2007,28 +2049,18 @@ begin
   FStroke:=AStroke;
 end;
 
-{ TPDFCurveC }
+procedure TPDFCurveV.Write(const AStream: TStream);
 
-class function TPDFCurveC.Command(const xCtrl1, yCtrl1, xCtrl2, yCtrl2, xTo, yTo: TPDFFloat): String;
-begin
-  Result:=FloatStr(xCtrl1)+' '+FloatStr(yCtrl1)+' '+
-          FloatStr(xCtrl2)+' '+FloatStr(yCtrl2)+' '+
-          FloatStr(xTo)+' '+FloatStr(yTo)+' c'+CRLF
-end;
-
-class function TPDFCurveC.Command(const ACtrl1, ACtrl2, ATo3: TPDFCoord): String;
-begin
-  Result := Command(ACtrl1.X, ACtrl1.Y, ACtrl2.X, ACtrl2.Y, ATo3.X, ATo3.Y);
-end;
-
-procedure TPDFCurveC.Write(const AStream: TStream);
 begin
   if FStroke then
-    SetWidth(FWidth, AStream);
-  WriteString(Command(FCtrl1, FCtrl2, FTo), AStream);
+    SetWidth(FWidth,AStream);
+  WriteString(FloatStr(FP2.X)+' '+FloatStr(FP2.Y)+' '+
+              FloatStr(FP3.X)+' '+FloatStr(FP3.Y)+' v'+CRLF,AStream);
   if FStroke then
     WriteString('S'+CRLF, AStream);
 end;
+
+{ TPDFCurveC }
 
 constructor TPDFCurveC.Create(const ADocument: TPDFDocument; const xCtrl1, yCtrl1, xCtrl2, yCtrl2, xTo, yTo,
   AWidth: TPDFFloat; AStroke: Boolean);
@@ -2055,6 +2087,27 @@ begin
   FStroke := AStroke;
 end;
 
+class function TPDFCurveC.Command(const xCtrl1, yCtrl1, xCtrl2, yCtrl2, xTo, yTo: TPDFFloat): String;
+begin
+  Result:=FloatStr(xCtrl1)+' '+FloatStr(yCtrl1)+' '+
+          FloatStr(xCtrl2)+' '+FloatStr(yCtrl2)+' '+
+          FloatStr(xTo)+' '+FloatStr(yTo)+' c'+CRLF
+end;
+
+class function TPDFCurveC.Command(const ACtrl1, ACtrl2, ATo3: TPDFCoord): String;
+begin
+  Result := Command(ACtrl1.X, ACtrl1.Y, ACtrl2.X, ACtrl2.Y, ATo3.X, ATo3.Y);
+end;
+
+procedure TPDFCurveC.Write(const AStream: TStream);
+begin
+  if FStroke then
+    SetWidth(FWidth, AStream);
+  WriteString(Command(FCtrl1, FCtrl2, FTo), AStream);
+  if FStroke then
+    WriteString('S'+CRLF, AStream);
+end;
+
 { TPDFLineStyleDef }
 
 Procedure TPDFLineStyleDef.Assign(Source : TPersistent);
@@ -2077,17 +2130,38 @@ end;
 
 { TPDFLineStyleDefs }
 
-function TPDFLineStyleDefs.GetI(AIndex : Integer): TPDFLineStyleDef;
-begin
-  Result:=TPDFLineStyleDef(Items[AIndex]);
-end;
-
 function TPDFLineStyleDefs.AddLineStyleDef: TPDFLineStyleDef;
 begin
   Result:=Add as TPDFLineStyleDef;
 end;
 
+function TPDFLineStyleDefs.GetI(AIndex : Integer): TPDFLineStyleDef;
+begin
+  Result:=TPDFLineStyleDef(Items[AIndex]);
+end;
+
 { TPDFPages }
+
+constructor TPDFPages.Create(const ADocument: TPDFDocument);
+begin
+  inherited Create(ADocument);
+  FPageClass := TPDFPage;
+end;
+
+procedure TPDFPages.Add(APage: TPDFPage);
+begin
+  if (FList = nil) then
+    FList := TFPObjectList.Create;
+  FList.Add(APage);
+end;
+
+function TPDFPages.AddPage: TPDFPage;
+begin
+  if (FList=Nil) then
+    FList:=TFPObjectList.Create;
+  Result := PageClass.Create(Document);
+  FList.Add(Result);
+end;
 
 function TPDFPages.GetP(AIndex : Integer): TPDFPage;
 begin
@@ -2102,31 +2176,10 @@ begin
   result := FList.Count;
 end;
 
-constructor TPDFPages.Create(const ADocument: TPDFDocument);
-begin
-  inherited Create(ADocument);
-  FPageClass := TPDFPage;
-end;
-
 destructor TPDFPages.Destroy;
 begin
   FreeAndNil(FList);
   inherited Destroy;
-end;
-
-function TPDFPages.AddPage: TPDFPage;
-begin
-  if (FList=Nil) then
-    FList:=TFPObjectList.Create;
-  Result := PageClass.Create(Document);
-  FList.Add(Result);
-end;
-
-procedure TPDFPages.Add(APage: TPDFPage);
-begin
-  if (FList = nil) then
-    FList := TFPObjectList.Create;
-  FList.Add(APage);
 end;
 
 { TPDFAnnot }
@@ -2150,10 +2203,31 @@ end;
 
 { TPDFAnnotList }
 
+procedure TPDFAnnotList.Add(AAnnot: TPDFAnnot);
+begin
+  CheckList;
+  FList.Add(AAnnot);
+end;
+
+function TPDFAnnotList.AddAnnot: TPDFAnnot;
+begin
+  CheckList;
+  Result := TPDFAnnot.Create(Document);
+  FList.Add(Result);
+end;
+
 procedure TPDFAnnotList.CheckList;
 begin
   if (FList = nil) then
     FList := TFPObjectList.Create;
+end;
+
+function TPDFAnnotList.Count: integer;
+begin
+  if Assigned(FList) then
+    result := FList.Count
+  else
+    result := 0;
 end;
 
 function TPDFAnnotList.GetAnnot(AIndex: integer): TPDFAnnot;
@@ -2170,54 +2244,75 @@ begin
   inherited Destroy;
 end;
 
-function TPDFAnnotList.AddAnnot: TPDFAnnot;
-begin
-  CheckList;
-  Result := TPDFAnnot.Create(Document);
-  FList.Add(Result);
-end;
-
-function TPDFAnnotList.Count: integer;
-begin
-  if Assigned(FList) then
-    result := FList.Count
-  else
-    result := 0;
-end;
-
-procedure TPDFAnnotList.Add(AAnnot: TPDFAnnot);
-begin
-  CheckList;
-  FList.Add(AAnnot);
-end;
-
 
 { TPDFPage }
 
-function TPDFPage.GetO(AIndex : Integer): TPDFObject;
+constructor TPDFPage.Create(const ADocument: TPDFDocument);
 begin
-  Result:=TPDFObject(FObjects[AIndex]);
+  inherited Create(ADocument);
+  FLastFont := nil;
+  FLastFontColor := clBlack;
+  FPaperType := ptA4;
+  FUnitOfMeasure := uomMillimeters;
+  CalcPaperSize;
+  If Assigned(ADocument) then
+  begin
+    PaperType := ADocument.DefaultPaperType;
+    Orientation := ADocument.DefaultOrientation;
+    FUnitOfMeasure:=ADocument.DefaultUnitOfMeasure;
+  end;
+
+  FMatrix._00 := 1;
+  FMatrix._20 := 0;
+  AdjustMatrix;
+
+  FAnnots := CreateAnnotList;
 end;
 
-function TPDFPage.GetObjectCount: Integer;
+procedure TPDFPage.AddExternalLink(const APosX, APosY, AWidth, AHeight: TPDFFloat;
+    const AURI: string; ABorder: boolean);
+var
+  an: TPDFAnnot;
+  p1, p2: TPDFCoord;
+begin
+  p1 := Matrix.Transform(APosX, APosY);
+  DoUnitConversion(p1);
+  p2.X := AWidth;
+  p2.Y := AHeight;
+  DoUnitConversion(p2);
+  an := TPDFAnnot.Create(Document, p1.X, p1.Y, p2.X, p2.Y, AURI, ABorder);
+  Annots.Add(an);
+end;
+
+procedure TPDFPage.AddObject(AObject: TPDFObject);
 begin
   if FObjects=Nil then
-    Result:=0
+    FObjects:=TObjectList.Create;
+  FObjects.Add(AObject);
+end;
+
+procedure TPDFPage.AddTextToLookupLists(AText: UTF8String);
+var
+  str: UnicodeString;
+begin
+  if AText = '' then
+    Exit;
+  str := UTF8Decode(AText);
+  Document.Fonts[FLastFont.FontIndex].AddTextToMappingList(str);
+end;
+
+procedure TPDFPage.AdjustMatrix;
+begin
+  if poPageOriginAtTop in Document.Options then
+  begin
+    FMatrix._11 := -1;
+    FMatrix._21 := GetPaperHeight;
+  end
   else
-    Result:=FObjects.Count;
-end;
-
-function TPDFPage.CreateAnnotList: TPDFAnnotList;
-begin
-  result := TPDFAnnotList.Create(Document);
-end;
-
-procedure TPDFPage.SetOrientation(AValue: TPDFPaperOrientation);
-begin
-  if FOrientation=AValue then Exit;
-  FOrientation:=AValue;
-  CalcPaperSize;
-  AdjustMatrix;
+  begin
+    FMatrix._11 := 1;
+    FMatrix._21 := 0;
+  end;
 end;
 
 procedure TPDFPage.CalcPaperSize;
@@ -2243,22 +2338,93 @@ begin
   Paper:=PP;
 end;
 
-procedure TPDFPage.SetPaperType(AValue: TPDFPaperType);
+procedure TPDFPage.ClipPath;
 begin
-  if FPaperType=AValue then Exit;
-  FPaperType:=AValue;
-  CalcPaperSize;
-  AdjustMatrix;
+  AddObject(TPDFClipPath.Create(Document));
 end;
 
-procedure TPDFPage.AddTextToLookupLists(AText: UTF8String);
-var
-  str: UnicodeString;
+procedure TPDFPage.ClosePath;
 begin
-  if AText = '' then
-    Exit;
-  str := UTF8Decode(AText);
-  Document.Fonts[FLastFont.FontIndex].AddTextToMappingList(str);
+  AddObject(TPDFClosePath.Create(Document));
+end;
+
+procedure TPDFPage.ClosePathStroke;
+begin
+  AddObject(TPDFFreeFormString.Create(Document, 's'+CRLF));
+end;
+
+function TPDFPage.CreateAnnotList: TPDFAnnotList;
+begin
+  result := TPDFAnnotList.Create(Document);
+end;
+
+procedure TPDFPage.CreateStdFontText(X, Y: TPDFFloat; AText: AnsiString; const AFont: TPDFEmbeddedFont;
+  const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean);
+var
+  T: TPDFText;
+begin
+  T := Document.CreateText(X, Y, AText, AFont, ADegrees, AUnderline, AStrikeThrough);
+  AddObject(T);
+end;
+
+procedure TPDFPage.CreateTTFFontText(X, Y: TPDFFloat; AText: UTF8String; const AFont: TPDFEmbeddedFont;
+  const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean);
+var
+  T: TPDFUTF8Text;
+begin
+  AddTextToLookupLists(AText);
+  T := Document.CreateText(X, Y, AText, AFont, ADegrees, AUnderline, AStrikeThrough);
+  AddObject(T);
+end;
+
+procedure TPDFPage.CubicCurveTo(const xCtrl1, yCtrl1, xCtrl2, yCtrl2, xTo, yTo, ALineWidth: TPDFFloat; AStroke: Boolean);
+var
+  p1, p2, p3: TPDFCoord;
+begin
+  p1 := Matrix.Transform(xCtrl1, yCtrl1);
+  DoUnitConversion(p1);
+  p2 := Matrix.Transform(xCtrl2, yCtrl2);
+  DoUnitConversion(p2);
+  p3 := Matrix.Transform(xTo, yTo);
+  DoUnitConversion(p3);
+  AddObject(TPDFCurveC.Create(Document, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, ALineWidth, AStroke));
+end;
+
+procedure TPDFPage.CubicCurveTo(ACtrl1, ACtrl2, ATo: TPDFCoord; const ALineWidth: TPDFFloat; AStroke: Boolean);
+begin
+  CubicCurveTo(ACtrl1.X, ACtrl1.Y, ACtrl2.X, ACtrl2.Y, ATo.X, ATo.Y, ALineWidth, AStroke);
+end;
+
+procedure TPDFPage.CubicCurveToV(xCtrl2, yCtrl2, xTo, yTo: TPDFFloat; const ALineWidth: TPDFFloat; AStroke: Boolean);
+var
+  p2, p3: TPDFCoord;
+begin
+  p2 := Matrix.Transform(xCtrl2, yCtrl2);
+  DoUnitConversion(p2);
+  p3 := Matrix.Transform(xTo, yTo);
+  DoUnitConversion(p3);
+  AddObject(TPDFCurveV.Create(Document, p2.x, p2.y, p3.x, p3.y, ALineWidth, AStroke));
+end;
+
+procedure TPDFPage.CubicCurveToV(ACtrl2, ATo: TPDFCoord; const ALineWidth: TPDFFloat; AStroke: Boolean);
+begin
+  CubicCurveToV(ACtrl2.X, ACtrl2.Y, ATo.X, ATo.Y, ALineWidth, AStroke);
+end;
+
+procedure TPDFPage.CubicCurveToY(xCtrl1, yCtrl1, xTo, yTo: TPDFFloat; const ALineWidth: TPDFFloat; AStroke: Boolean);
+var
+  p1, p3: TPDFCoord;
+begin
+  p1 := Matrix.Transform(xCtrl1, yCtrl1);
+  DoUnitConversion(p1);
+  p3 := Matrix.Transform(xTo, yTo);
+  DoUnitConversion(p3);
+  AddObject(TPDFCurveY.Create(Document, p1.x, p1.y, p3.x, p3.y, ALineWidth, AStroke));
+end;
+
+procedure TPDFPage.CubicCurveToY(ACtrl1, ATo: TPDFCoord; const ALineWidth: TPDFFloat; AStroke: Boolean);
+begin
+  CubicCurveToY(ACtrl1.X, ACtrl1.Y, ATo.X, ATo.Y, ALineWidth, AStroke);
 end;
 
 procedure TPDFPage.DoUnitConversion(var APoint: TPDFCoord);
@@ -2284,149 +2450,117 @@ begin
   end;
 end;
 
-procedure TPDFPage.CreateStdFontText(X, Y: TPDFFloat; AText: AnsiString; const AFont: TPDFEmbeddedFont;
-  const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean);
+procedure TPDFPage.DrawEllipse(const APosX, APosY, AWidth, AHeight, ALineWidth: TPDFFloat; const AFill: Boolean;
+  AStroke: Boolean; const ADegrees: single);
 var
-  T: TPDFText;
+  p1, p2: TPDFCoord;
+  t1, t2, t3: string;
+  rad: single;
 begin
-  T := Document.CreateText(X, Y, AText, AFont, ADegrees, AUnderline, AStrikeThrough);
-  AddObject(T);
-end;
+  p1 := Matrix.Transform(APosX, APosY);
+  DoUnitConversion(p1);
+  p2.X := AWidth;
+  p2.Y := AHeight;
+  DoUnitConversion(p2);
 
-procedure TPDFPage.CreateTTFFontText(X, Y: TPDFFloat; AText: UTF8String; const AFont: TPDFEmbeddedFont;
-  const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean);
-var
-  T: TPDFUTF8Text;
-begin
-  AddTextToLookupLists(AText);
-  T := Document.CreateText(X, Y, AText, AFont, ADegrees, AUnderline, AStrikeThrough);
-  AddObject(T);
-end;
-
-procedure TPDFPage.SetUnitOfMeasure(AValue: TPDFUnitOfMeasure);
-begin
-  if FUnitOfMeasure = AValue then
-    Exit;
-  FUnitOfMeasure := AValue;
-  AdjustMatrix;
-end;
-
-procedure TPDFPage.AdjustMatrix;
-begin
-  if poPageOriginAtTop in Document.Options then
+  if ADegrees <> 0.0 then
   begin
-    FMatrix._11 := -1;
-    FMatrix._21 := GetPaperHeight;
+    rad := DegToRad(-ADegrees);
+    t1 := FormatFloat(PDF_NUMBER_MASK, Cos(rad), PDFFormatSettings);
+    t2 := FormatFloat(PDF_NUMBER_MASK, -Sin(rad), PDFFormatSettings);
+    t3 := FormatFloat(PDF_NUMBER_MASK, Sin(rad), PDFFormatSettings);
+    AddObject(TPDFPushGraphicsStack.Create(Document));
+    // PDF v1.3 page 132 & 143
+    AddObject(TPDFFreeFormString.Create(Document, Format('%s %s %s %s %.4f %.4f cm',
+      [t1, t2, t3, t1, p1.X, p1.Y], PDFFormatSettings) + CRLF));
+    // co-ordinates are now based on the newly transformed matrix co-ordinates.
+    AddObject(TPDFEllipse.Create(Document, 0, 0, p2.X, p2.Y, ALineWidth, AFill, AStroke));
   end
   else
-  begin
-    FMatrix._11 := 1;
-    FMatrix._21 := 0;
-  end;
+    AddObject(TPDFEllipse.Create(Document, p1.X, p1.Y, p2.X, p2.Y, ALineWidth, AFill, AStroke));
+
+  if ADegrees <> 0.0 then
+    AddObject(TPDFPopGraphicsStack.Create(Document));
 end;
 
-constructor TPDFPage.Create(const ADocument: TPDFDocument);
+procedure TPDFPage.DrawEllipse(const APos: TPDFCoord; const AWidth, AHeight, ALineWidth: TPDFFloat;
+  const AFill: Boolean; AStroke: Boolean; const ADegrees: single);
 begin
-  inherited Create(ADocument);
-  FLastFont := nil;
-  FLastFontColor := clBlack;
-  FPaperType := ptA4;
-  FUnitOfMeasure := uomMillimeters;
-  CalcPaperSize;
-  If Assigned(ADocument) then
-  begin
-    PaperType := ADocument.DefaultPaperType;
-    Orientation := ADocument.DefaultOrientation;
-    FUnitOfMeasure:=ADocument.DefaultUnitOfMeasure;
-  end;
-
-  FMatrix._00 := 1;
-  FMatrix._20 := 0;
-  AdjustMatrix;
-
-  FAnnots := CreateAnnotList;
+  DrawEllipse(APos.X, APos.Y, AWidth, AHeight, ALineWidth, AFill, AStroke, ADegrees);
 end;
 
-destructor TPDFPage.Destroy;
-begin
-  FreeAndNil(FObjects);
-  FreeAndNil(FAnnots);
-  inherited Destroy;
-end;
-
-procedure TPDFPage.AddObject(AObject: TPDFObject);
-begin
-  if FObjects=Nil then
-    FObjects:=TObjectList.Create;
-  FObjects.Add(AObject);
-end;
-
-procedure TPDFPage.SetFont(AFontIndex: Integer; AFontSize: Integer);
-Var
-  F : TPDFEmbeddedFont;
-begin
-  F:=Document.CreateEmbeddedFont(self, AFontIndex, AFontSize);
-  AddObject(F);
-  FLastFont := F;
-end;
-
-procedure TPDFPage.SetFontPoints(AFontIndex: Integer; ASize: Double);
-Var
-  F : TPDFEmbeddedFont;
-begin
-  F:=Document.CreateEmbeddedFontSized(self, AFontIndex, ASize);
-  AddObject(F);
-  FLastFont := F;
-end;
-
-procedure TPDFPage.SetColor(AColor: TARGBColor; AStroke : Boolean = True);
-Var
-  C : TPDFColor;
-begin
-  C:=Document.CreateColor(AColor,AStroke);
-  if not AStroke then
-    FLastFontColor := AColor;
-  AddObject(C);
-end;
-
-procedure TPDFPage.SetPenStyle(AStyle: TPDFPenStyle; const ALineWidth: TPDFFloat);
-Var
-  L : TPDFLineStyle;
-begin
-  L:=Document.CreateLineStyle(AStyle, ALineWidth);
-  AddObject(L);
-end;
-
-procedure TPDFPage.SetLineStyle(AIndex: Integer; AStroke : Boolean = True);
-begin
-  SetLineStyle(Document.LineStyles[Aindex],AStroke);
-end;
-
-procedure TPDFPage.SetLineStyle(S: TPDFLineStyleDef; AStroke: Boolean = True);
-begin
-  SetColor(S.Color,AStroke);
-  SetPenStyle(S.PenStyle,S.LineWidth);
-end;
-
-procedure TPDFPage.WriteText(X, Y: TPDFFloat; AText: UTF8String; const ADegrees: single;
-    const AUnderline: boolean; const AStrikethrough: boolean);
+procedure TPDFPage.DrawImage(const X, Y: TPDFFloat; const AWidth, AHeight: TPDFFloat; const ANumber: integer;
+  const ADegrees: single);
 var
-  p: TPDFCoord;
+  p1, p2: TPDFCoord;
+  t1, t2, t3: string;
+  rad: single;
 begin
-  if not Assigned(FLastFont) then
-    raise EPDF.Create(rsErrNoFontDefined);
-  p := Matrix.Transform(X, Y);
-  DoUnitConversion(p);
-  if Document.Fonts[FLastFont.FontIndex].IsStdFont then
-    CreateStdFontText(p.X, p.Y, AText, FLastFont, ADegrees, AUnderline, AStrikeThrough)
+  p1 := Matrix.Transform(X, Y);
+  DoUnitConversion(p1);
+  p2.X := AWidth;
+  p2.Y := AHeight;
+  DoUnitConversion(p2);
+
+  if ADegrees <> 0.0 then
+  begin
+    rad := DegToRad(-ADegrees);
+    t1 := FormatFloat(PDF_NUMBER_MASK, Cos(rad), PDFFormatSettings);
+    t2 := FormatFloat(PDF_NUMBER_MASK, -Sin(rad), PDFFormatSettings);
+    t3 := FormatFloat(PDF_NUMBER_MASK, Sin(rad), PDFFormatSettings);
+    AddObject(TPDFPushGraphicsStack.Create(Document));
+    // PDF v1.3 page 132 & 143
+    AddObject(TPDFFreeFormString.Create(Document, Format('%s %s %s %s %.4f %.4f cm',
+      [t1, t2, t3, t1, p1.X, p1.Y], PDFFormatSettings) + CRLF));
+    // co-ordinates are now based on the newly transformed matrix co-ordinates.
+    AddObject(Document.CreateImage(0, 0, p2.X, p2.Y, ANumber));
+  end
   else
-    CreateTTFFontText(p.X, p.Y, AText, FLastFont, ADegrees, AUnderline, AStrikeThrough);
+    AddObject(Document.CreateImage(p1.X, p1.Y, p2.X, p2.Y, ANumber));
+
+  if ADegrees <> 0.0 then
+    AddObject(TPDFPopGraphicsStack.Create(Document));
 end;
 
-procedure TPDFPage.WriteText(APos: TPDFCoord; AText: UTF8String; const ADegrees: single;
-    const AUnderline: boolean; const AStrikethrough: boolean);
+procedure TPDFPage.DrawImage(const APos: TPDFCoord; const AWidth, AHeight: TPDFFloat; const ANumber: integer;
+  const ADegrees: single);
 begin
-  WriteText(APos.X, APos.Y, AText, ADegrees, AUnderline, AStrikeThrough);
+  DrawImage(APos.X, APos.Y, AWidth, AHeight, ANumber, ADegrees);
+end;
+
+procedure TPDFPage.DrawImageRawSize(const X, Y: TPDFFloat; const APixelWidth, APixelHeight, ANumber: integer;
+  const ADegrees: single);
+var
+  p1: TPDFCoord;
+  t1, t2, t3: string;
+  rad: single;
+begin
+  p1 := Matrix.Transform(X, Y);
+  DoUnitConversion(p1);
+  if ADegrees <> 0.0 then
+  begin
+    rad := DegToRad(-ADegrees);
+    t1 := FormatFloat(PDF_NUMBER_MASK, Cos(rad), PDFFormatSettings);
+    t2 := FormatFloat(PDF_NUMBER_MASK, -Sin(rad), PDFFormatSettings);
+    t3 := FormatFloat(PDF_NUMBER_MASK, Sin(rad), PDFFormatSettings);
+    AddObject(TPDFPushGraphicsStack.Create(Document));
+    // PDF v1.3 page 132 & 143
+    AddObject(TPDFFreeFormString.Create(Document, Format('%s %s %s %s %.4f %.4f cm',
+      [t1, t2, t3, t1, p1.X, p1.Y], PDFFormatSettings) + CRLF));
+    // co-ordinates are now based on the newly transformed matrix co-ordinates.
+    AddObject(Document.CreateImage(0, 0, APixelWidth, APixelHeight, ANumber));
+  end
+  else
+    AddObject(Document.CreateImage(p1.X, p1.Y, APixelWidth, APixelHeight, ANumber));
+
+  if ADegrees <> 0.0 then
+    AddObject(TPDFPopGraphicsStack.Create(Document));
+end;
+
+procedure TPDFPage.DrawImageRawSize(const APos: TPDFCoord; const APixelWidth, APixelHeight, ANumber: integer;
+  const ADegrees: single);
+begin
+  DrawImage(APos.X, APos.Y, APixelWidth, APixelHeight, ANumber, ADegrees);
 end;
 
 procedure TPDFPage.DrawLine(X1, Y1, X2, Y2, ALineWidth: TPDFFloat; const AStroke: Boolean = True);
@@ -2460,6 +2594,23 @@ end;
 procedure TPDFPage.DrawLineStyle(APos1, APos2: TPDFCoord; AStyle: Integer);
 begin
   DrawLineStyle(APos1.X, APos1.Y, APos2.X, APos2.Y, AStyle);
+end;
+
+procedure TPDFPage.DrawPolygon(const APoints: array of TPDFCoord; const ALineWidth: TPDFFloat);
+begin
+  DrawPolyLine(APoints, ALineWidth);
+  ClosePath;
+end;
+
+procedure TPDFPage.DrawPolyLine(const APoints: array of TPDFCoord; const ALineWidth: TPDFFloat);
+var
+  i: integer;
+begin
+  if Length(APoints) < 2 then
+    Exit; { not enough points to draw a line. Should this raise an exception? }
+  MoveTo(APoints[0].X, APoints[0].Y);
+  for i := Low(APoints)+1 to High(APoints) do
+    DrawLine(APoints[i-1].X, APoints[i-1].Y, APoints[i].X, APoints[i].Y, ALineWidth, False);
 end;
 
 procedure TPDFPage.DrawRect(const X, Y, W, H, ALineWidth: TPDFFloat; const AFill, AStroke: Boolean;
@@ -2542,160 +2693,9 @@ begin
     AddObject(TPDFPopGraphicsStack.Create(Document));
 end;
 
-procedure TPDFPage.DrawImageRawSize(const X, Y: TPDFFloat; const APixelWidth, APixelHeight, ANumber: integer;
-  const ADegrees: single);
-var
-  p1: TPDFCoord;
-  t1, t2, t3: string;
-  rad: single;
+procedure TPDFPage.FillEvenOddStrokePath;
 begin
-  p1 := Matrix.Transform(X, Y);
-  DoUnitConversion(p1);
-  if ADegrees <> 0.0 then
-  begin
-    rad := DegToRad(-ADegrees);
-    t1 := FormatFloat(PDF_NUMBER_MASK, Cos(rad), PDFFormatSettings);
-    t2 := FormatFloat(PDF_NUMBER_MASK, -Sin(rad), PDFFormatSettings);
-    t3 := FormatFloat(PDF_NUMBER_MASK, Sin(rad), PDFFormatSettings);
-    AddObject(TPDFPushGraphicsStack.Create(Document));
-    // PDF v1.3 page 132 & 143
-    AddObject(TPDFFreeFormString.Create(Document, Format('%s %s %s %s %.4f %.4f cm',
-      [t1, t2, t3, t1, p1.X, p1.Y], PDFFormatSettings) + CRLF));
-    // co-ordinates are now based on the newly transformed matrix co-ordinates.
-    AddObject(Document.CreateImage(0, 0, APixelWidth, APixelHeight, ANumber));
-  end
-  else
-    AddObject(Document.CreateImage(p1.X, p1.Y, APixelWidth, APixelHeight, ANumber));
-
-  if ADegrees <> 0.0 then
-    AddObject(TPDFPopGraphicsStack.Create(Document));
-end;
-
-procedure TPDFPage.DrawImageRawSize(const APos: TPDFCoord; const APixelWidth, APixelHeight, ANumber: integer;
-  const ADegrees: single);
-begin
-  DrawImage(APos.X, APos.Y, APixelWidth, APixelHeight, ANumber, ADegrees);
-end;
-
-procedure TPDFPage.DrawImage(const X, Y: TPDFFloat; const AWidth, AHeight: TPDFFloat; const ANumber: integer;
-  const ADegrees: single);
-var
-  p1, p2: TPDFCoord;
-  t1, t2, t3: string;
-  rad: single;
-begin
-  p1 := Matrix.Transform(X, Y);
-  DoUnitConversion(p1);
-  p2.X := AWidth;
-  p2.Y := AHeight;
-  DoUnitConversion(p2);
-
-  if ADegrees <> 0.0 then
-  begin
-    rad := DegToRad(-ADegrees);
-    t1 := FormatFloat(PDF_NUMBER_MASK, Cos(rad), PDFFormatSettings);
-    t2 := FormatFloat(PDF_NUMBER_MASK, -Sin(rad), PDFFormatSettings);
-    t3 := FormatFloat(PDF_NUMBER_MASK, Sin(rad), PDFFormatSettings);
-    AddObject(TPDFPushGraphicsStack.Create(Document));
-    // PDF v1.3 page 132 & 143
-    AddObject(TPDFFreeFormString.Create(Document, Format('%s %s %s %s %.4f %.4f cm',
-      [t1, t2, t3, t1, p1.X, p1.Y], PDFFormatSettings) + CRLF));
-    // co-ordinates are now based on the newly transformed matrix co-ordinates.
-    AddObject(Document.CreateImage(0, 0, p2.X, p2.Y, ANumber));
-  end
-  else
-    AddObject(Document.CreateImage(p1.X, p1.Y, p2.X, p2.Y, ANumber));
-
-  if ADegrees <> 0.0 then
-    AddObject(TPDFPopGraphicsStack.Create(Document));
-end;
-
-procedure TPDFPage.DrawImage(const APos: TPDFCoord; const AWidth, AHeight: TPDFFloat; const ANumber: integer;
-  const ADegrees: single);
-begin
-  DrawImage(APos.X, APos.Y, AWidth, AHeight, ANumber, ADegrees);
-end;
-
-procedure TPDFPage.DrawEllipse(const APosX, APosY, AWidth, AHeight, ALineWidth: TPDFFloat; const AFill: Boolean;
-  AStroke: Boolean; const ADegrees: single);
-var
-  p1, p2: TPDFCoord;
-  t1, t2, t3: string;
-  rad: single;
-begin
-  p1 := Matrix.Transform(APosX, APosY);
-  DoUnitConversion(p1);
-  p2.X := AWidth;
-  p2.Y := AHeight;
-  DoUnitConversion(p2);
-
-  if ADegrees <> 0.0 then
-  begin
-    rad := DegToRad(-ADegrees);
-    t1 := FormatFloat(PDF_NUMBER_MASK, Cos(rad), PDFFormatSettings);
-    t2 := FormatFloat(PDF_NUMBER_MASK, -Sin(rad), PDFFormatSettings);
-    t3 := FormatFloat(PDF_NUMBER_MASK, Sin(rad), PDFFormatSettings);
-    AddObject(TPDFPushGraphicsStack.Create(Document));
-    // PDF v1.3 page 132 & 143
-    AddObject(TPDFFreeFormString.Create(Document, Format('%s %s %s %s %.4f %.4f cm',
-      [t1, t2, t3, t1, p1.X, p1.Y], PDFFormatSettings) + CRLF));
-    // co-ordinates are now based on the newly transformed matrix co-ordinates.
-    AddObject(TPDFEllipse.Create(Document, 0, 0, p2.X, p2.Y, ALineWidth, AFill, AStroke));
-  end
-  else
-    AddObject(TPDFEllipse.Create(Document, p1.X, p1.Y, p2.X, p2.Y, ALineWidth, AFill, AStroke));
-
-  if ADegrees <> 0.0 then
-    AddObject(TPDFPopGraphicsStack.Create(Document));
-end;
-
-procedure TPDFPage.DrawEllipse(const APos: TPDFCoord; const AWidth, AHeight, ALineWidth: TPDFFloat;
-  const AFill: Boolean; AStroke: Boolean; const ADegrees: single);
-begin
-  DrawEllipse(APos.X, APos.Y, AWidth, AHeight, ALineWidth, AFill, AStroke, ADegrees);
-end;
-
-procedure TPDFPage.DrawPolygon(const APoints: array of TPDFCoord; const ALineWidth: TPDFFloat);
-begin
-  DrawPolyLine(APoints, ALineWidth);
-  ClosePath;
-end;
-
-procedure TPDFPage.DrawPolyLine(const APoints: array of TPDFCoord; const ALineWidth: TPDFFloat);
-var
-  i: integer;
-begin
-  if Length(APoints) < 2 then
-    Exit; { not enough points to draw a line. Should this raise an exception? }
-  MoveTo(APoints[0].X, APoints[0].Y);
-  for i := Low(APoints)+1 to High(APoints) do
-    DrawLine(APoints[i-1].X, APoints[i-1].Y, APoints[i].X, APoints[i].Y, ALineWidth, False);
-end;
-
-procedure TPDFPage.ResetPath;
-begin
-  AddObject(TPDFResetPath.Create(Document));
-end;
-
-procedure TPDFPage.ClipPath;
-begin
-  AddObject(TPDFClipPath.Create(Document));
-end;
-
-
-procedure TPDFPage.ClosePath;
-begin
-  AddObject(TPDFClosePath.Create(Document));
-end;
-
-procedure TPDFPage.ClosePathStroke;
-begin
-  AddObject(TPDFFreeFormString.Create(Document, 's'+CRLF));
-end;
-
-procedure TPDFPage.StrokePath;
-begin
-  AddObject(TPDFStrokePath.Create(Document));
+  AddObject(TPDFFreeFormString.Create(Document, 'B*'+CRLF));
 end;
 
 procedure TPDFPage.FillStrokePath;
@@ -2703,98 +2703,17 @@ begin
   AddObject(TPDFFreeFormString.Create(Document, 'B'+CRLF));
 end;
 
-procedure TPDFPage.FillEvenOddStrokePath;
+function TPDFPage.GetO(AIndex : Integer): TPDFObject;
 begin
-  AddObject(TPDFFreeFormString.Create(Document, 'B*'+CRLF));
+  Result:=TPDFObject(FObjects[AIndex]);
 end;
 
-procedure TPDFPage.PushGraphicsStack;
+function TPDFPage.GetObjectCount: Integer;
 begin
-  AddObject(TPDFPushGraphicsStack.Create(Document));
-end;
-
-procedure TPDFPage.PopGraphicsStack;
-begin
-  AddObject(TPDFPopGraphicsStack.Create(Document));
-end;
-
-procedure TPDFPage.MoveTo(x, y: TPDFFloat);
-var
-  p1: TPDFCoord;
-begin
-  p1 := Matrix.Transform(x, y);
-  DoUnitConversion(p1);
-  AddObject(TPDFMoveTo.Create(Document, p1.x, p1.y));
-end;
-
-procedure TPDFPage.MoveTo(APos: TPDFCoord);
-begin
-  MoveTo(APos.X, APos.Y);
-end;
-
-procedure TPDFPage.CubicCurveTo(const xCtrl1, yCtrl1, xCtrl2, yCtrl2, xTo, yTo, ALineWidth: TPDFFloat; AStroke: Boolean);
-var
-  p1, p2, p3: TPDFCoord;
-begin
-  p1 := Matrix.Transform(xCtrl1, yCtrl1);
-  DoUnitConversion(p1);
-  p2 := Matrix.Transform(xCtrl2, yCtrl2);
-  DoUnitConversion(p2);
-  p3 := Matrix.Transform(xTo, yTo);
-  DoUnitConversion(p3);
-  AddObject(TPDFCurveC.Create(Document, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, ALineWidth, AStroke));
-end;
-
-procedure TPDFPage.CubicCurveTo(ACtrl1, ACtrl2, ATo: TPDFCoord; const ALineWidth: TPDFFloat; AStroke: Boolean);
-begin
-  CubicCurveTo(ACtrl1.X, ACtrl1.Y, ACtrl2.X, ACtrl2.Y, ATo.X, ATo.Y, ALineWidth, AStroke);
-end;
-
-procedure TPDFPage.CubicCurveToV(xCtrl2, yCtrl2, xTo, yTo: TPDFFloat; const ALineWidth: TPDFFloat; AStroke: Boolean);
-var
-  p2, p3: TPDFCoord;
-begin
-  p2 := Matrix.Transform(xCtrl2, yCtrl2);
-  DoUnitConversion(p2);
-  p3 := Matrix.Transform(xTo, yTo);
-  DoUnitConversion(p3);
-  AddObject(TPDFCurveV.Create(Document, p2.x, p2.y, p3.x, p3.y, ALineWidth, AStroke));
-end;
-
-procedure TPDFPage.CubicCurveToV(ACtrl2, ATo: TPDFCoord; const ALineWidth: TPDFFloat; AStroke: Boolean);
-begin
-  CubicCurveToV(ACtrl2.X, ACtrl2.Y, ATo.X, ATo.Y, ALineWidth, AStroke);
-end;
-
-procedure TPDFPage.CubicCurveToY(xCtrl1, yCtrl1, xTo, yTo: TPDFFloat; const ALineWidth: TPDFFloat; AStroke: Boolean);
-var
-  p1, p3: TPDFCoord;
-begin
-  p1 := Matrix.Transform(xCtrl1, yCtrl1);
-  DoUnitConversion(p1);
-  p3 := Matrix.Transform(xTo, yTo);
-  DoUnitConversion(p3);
-  AddObject(TPDFCurveY.Create(Document, p1.x, p1.y, p3.x, p3.y, ALineWidth, AStroke));
-end;
-
-procedure TPDFPage.CubicCurveToY(ACtrl1, ATo: TPDFCoord; const ALineWidth: TPDFFloat; AStroke: Boolean);
-begin
-  CubicCurveToY(ACtrl1.X, ACtrl1.Y, ATo.X, ATo.Y, ALineWidth, AStroke);
-end;
-
-procedure TPDFPage.AddExternalLink(const APosX, APosY, AWidth, AHeight: TPDFFloat;
-    const AURI: string; ABorder: boolean);
-var
-  an: TPDFAnnot;
-  p1, p2: TPDFCoord;
-begin
-  p1 := Matrix.Transform(APosX, APosY);
-  DoUnitConversion(p1);
-  p2.X := AWidth;
-  p2.Y := AHeight;
-  DoUnitConversion(p2);
-  an := TPDFAnnot.Create(Document, p1.X, p1.Y, p2.X, p2.Y, AURI, ABorder);
-  Annots.Add(an);
+  if FObjects=Nil then
+    Result:=0
+  else
+    Result:=FObjects.Count;
 end;
 
 function TPDFPage.GetPaperHeight: TPDFFloat;
@@ -2834,11 +2753,144 @@ begin
     end;
 end;
 
+procedure TPDFPage.MoveTo(x, y: TPDFFloat);
+var
+  p1: TPDFCoord;
+begin
+  p1 := Matrix.Transform(x, y);
+  DoUnitConversion(p1);
+  AddObject(TPDFMoveTo.Create(Document, p1.x, p1.y));
+end;
+
+procedure TPDFPage.MoveTo(APos: TPDFCoord);
+begin
+  MoveTo(APos.X, APos.Y);
+end;
+
+procedure TPDFPage.PopGraphicsStack;
+begin
+  AddObject(TPDFPopGraphicsStack.Create(Document));
+end;
+
+procedure TPDFPage.PushGraphicsStack;
+begin
+  AddObject(TPDFPushGraphicsStack.Create(Document));
+end;
+
+procedure TPDFPage.ResetPath;
+begin
+  AddObject(TPDFResetPath.Create(Document));
+end;
+
+procedure TPDFPage.SetColor(AColor: TARGBColor; AStroke : Boolean = True);
+Var
+  C : TPDFColor;
+begin
+  C:=Document.CreateColor(AColor,AStroke);
+  if not AStroke then
+    FLastFontColor := AColor;
+  AddObject(C);
+end;
+
+procedure TPDFPage.SetFont(AFontIndex: Integer; AFontSize: Integer);
+Var
+  F : TPDFEmbeddedFont;
+begin
+  F:=Document.CreateEmbeddedFont(self, AFontIndex, AFontSize);
+  AddObject(F);
+  FLastFont := F;
+end;
+
+procedure TPDFPage.SetFontPoints(AFontIndex: Integer; ASize: Double);
+Var
+  F : TPDFEmbeddedFont;
+begin
+  F:=Document.CreateEmbeddedFontSized(self, AFontIndex, ASize);
+  AddObject(F);
+  FLastFont := F;
+end;
+
+procedure TPDFPage.SetLineStyle(AIndex: Integer; AStroke : Boolean = True);
+begin
+  SetLineStyle(Document.LineStyles[Aindex],AStroke);
+end;
+
+procedure TPDFPage.SetLineStyle(S: TPDFLineStyleDef; AStroke: Boolean = True);
+begin
+  SetColor(S.Color,AStroke);
+  SetPenStyle(S.PenStyle,S.LineWidth);
+end;
+
+procedure TPDFPage.SetOrientation(AValue: TPDFPaperOrientation);
+begin
+  if FOrientation=AValue then Exit;
+  FOrientation:=AValue;
+  CalcPaperSize;
+  AdjustMatrix;
+end;
+
+procedure TPDFPage.SetPaperType(AValue: TPDFPaperType);
+begin
+  if FPaperType=AValue then Exit;
+  FPaperType:=AValue;
+  CalcPaperSize;
+  AdjustMatrix;
+end;
+
+procedure TPDFPage.SetPenStyle(AStyle: TPDFPenStyle; const ALineWidth: TPDFFloat);
+Var
+  L : TPDFLineStyle;
+begin
+  L:=Document.CreateLineStyle(AStyle, ALineWidth);
+  AddObject(L);
+end;
+
+procedure TPDFPage.SetUnitOfMeasure(AValue: TPDFUnitOfMeasure);
+begin
+  if FUnitOfMeasure = AValue then
+    Exit;
+  FUnitOfMeasure := AValue;
+  AdjustMatrix;
+end;
+
+procedure TPDFPage.StrokePath;
+begin
+  AddObject(TPDFStrokePath.Create(Document));
+end;
+
+procedure TPDFPage.WriteText(X, Y: TPDFFloat; AText: UTF8String; const ADegrees: single;
+    const AUnderline: boolean; const AStrikethrough: boolean);
+var
+  p: TPDFCoord;
+begin
+  if not Assigned(FLastFont) then
+    raise EPDF.Create(rsErrNoFontDefined);
+  p := Matrix.Transform(X, Y);
+  DoUnitConversion(p);
+  if Document.Fonts[FLastFont.FontIndex].IsStdFont then
+    CreateStdFontText(p.X, p.Y, AText, FLastFont, ADegrees, AUnderline, AStrikeThrough)
+  else
+    CreateTTFFontText(p.X, p.Y, AText, FLastFont, ADegrees, AUnderline, AStrikeThrough);
+end;
+
+procedure TPDFPage.WriteText(APos: TPDFCoord; AText: UTF8String; const ADegrees: single;
+    const AUnderline: boolean; const AStrikethrough: boolean);
+begin
+  WriteText(APos.X, APos.Y, AText, ADegrees, AUnderline, AStrikeThrough);
+end;
+
+destructor TPDFPage.Destroy;
+begin
+  FreeAndNil(FObjects);
+  FreeAndNil(FAnnots);
+  inherited Destroy;
+end;
+
 { TPDFFontDefs }
 
-function TPDFFontDefs.GetF(AIndex : Integer): TPDFFont;
+function TPDFFontDefs.AddFontDef: TPDFFont;
 begin
-  Result:=Items[AIndex] as TPDFFont;
+  Result:=Add as TPDFFont;
 end;
 
 function TPDFFontDefs.FindFont(const AName: string): integer;
@@ -2856,12 +2908,19 @@ begin
   end;
 end;
 
-function TPDFFontDefs.AddFontDef: TPDFFont;
+function TPDFFontDefs.GetF(AIndex : Integer): TPDFFont;
 begin
-  Result:=Add as TPDFFont;
+  Result:=Items[AIndex] as TPDFFont;
 end;
 
 { TPDFSection }
+
+procedure TPDFSection.AddPage(APage: TPDFPage);
+begin
+  if Not Assigned(FPages) then
+    FPages:=TFPList.Create;
+  FPages.Add(APage);
+end;
 
 function TPDFSection.GetP(AIndex : Integer): TPDFPage;
 begin
@@ -2885,23 +2944,16 @@ begin
   inherited Destroy;
 end;
 
-procedure TPDFSection.AddPage(APage: TPDFPage);
-begin
-  if Not Assigned(FPages) then
-    FPages:=TFPList.Create;
-  FPages.Add(APage);
-end;
-
 { TPDFSectionList }
-
-function TPDFSectionList.GetS(AIndex : Integer): TPDFSection;
-begin
-  Result:=Items[AIndex] as TPDFSection
-end;
 
 function TPDFSectionList.AddSection: TPDFSection;
 begin
   Result:=Add as TPDFSection;
+end;
+
+function TPDFSectionList.GetS(AIndex : Integer): TPDFSection;
+begin
+  Result:=Items[AIndex] as TPDFSection
 end;
 
 { TPDFDocumentObject }
@@ -2926,17 +2978,6 @@ begin
     WriteString(S+CRLF, AStream);
     Document.CurrentWidth:=S;
     end;
-end;
-
-class procedure TPDFObject.WriteString(const AValue: RawByteString; AStream: TStream);
-
-Var
-  L : Integer;
-
-begin
-  L:=Length(AValue);
-  if L>0 then
-    AStream.Write(AValue[1],L);
 end;
 
 // Font=Name-Size:x:y
@@ -2974,86 +3015,6 @@ begin
 end;
 
 { TPDFImageItem }
-
-procedure TPDFImageItem.SetImage(AValue: TFPCustomImage);
-begin
-  if FImage=AValue then Exit;
-  FImage:=AValue;
-  SetLength(FStreamed,0);
-end;
-
-function TPDFImageItem.GetStreamed: TBytes;
-
-Var
-  Opts : TPDFImageStreamOptions;
-
-begin
-  Opts:=[];
-  if Length(FStreamed)=0 then
-    begin
-    if Collection.Owner is TPDFDocument then
-      Opts:=TPDFDocument(Collection.Owner).ImageStreamOptions
-    else
-      Opts:=[isoCompressed,isoTransparent];
-    CreateStreamedData(Opts);
-    end;
-  Result:=FStreamed;
-end;
-
-function TPDFImageItem.GetStreamedMask: TBytes;
-begin
-  GetStreamed; // calls CreateStreamedData
-  Result:=FStreamedMask;
-end;
-
-function TPDFImageItem.GetHeight: Integer;
-begin
-  If Assigned(FImage) then
-    Result:=FImage.Height
-  else
-    Result:=FHeight;
-end;
-
-function TPDFImageItem.GetWidth: Integer;
-begin
-  If Assigned(FImage) then
-    Result:=FImage.Width
-  else
-    Result:=FWidth;
-end;
-
-procedure TPDFImageItem.SetStreamed(AValue: TBytes);
-begin
-  If AValue=FStreamed then exit;
-  SetLength(FStreamed,0);
-  FStreamed:=AValue;
-end;
-
-procedure TPDFImageItem.SetStreamedMask(const AValue: TBytes;
-  const ACompression: TPDFImageCompression);
-begin
-  If AValue=FStreamedMask then exit;
-  SetLength(FStreamedMask,0);
-  FStreamedMask:=AValue;
-  FCompressionMask:=ACompression;
-end;
-
-function TPDFImageItem.WriteImageStream(AStream: TStream): int64;
-begin
-  Result:=WriteStream(FStreamed, AStream);
-end;
-
-function TPDFImageItem.WriteMaskStream(AStream: TStream): int64;
-begin
-  Result:=WriteStream(FStreamedMask, AStream);
-end;
-
-destructor TPDFImageItem.Destroy;
-begin
-  if FOwnsImage then
-    FreeAndNil(FImage);
-  inherited Destroy;
-end;
 
 procedure TPDFImageItem.CreateStreamedData(AUseCompression: Boolean);
 
@@ -3155,19 +3116,6 @@ begin
   FImage := nil;
 end;
 
-function TPDFImageItem.WriteStream(const AStreamedData: TBytes;
-  AStream: TStream): int64;
-var
-  Img : TBytes;
-begin
-  TPDFObject.WriteString(CRLF+'stream'+CRLF,AStream);
-  Img:=AStreamedData;
-  Result:=Length(Img);
-  AStream.WriteBuffer(Img[0],Result);
-  TPDFObject.WriteString(CRLF, AStream);
-  TPDFObject.WriteString('endstream', AStream);
-end;
-
 function TPDFImageItem.Equals(AImage: TFPCustomImage): boolean;
 var
   x, y: Integer;
@@ -3197,38 +3145,100 @@ begin
   Result := Length(FStreamedMask)>0;
 end;
 
-{ TPDFImages }
-
-function TPDFImages.GetI(AIndex : Integer): TPDFImageItem;
+function TPDFImageItem.GetHeight: Integer;
 begin
-  Result:=Items[AIndex] as TPDFImageItem;
+  If Assigned(FImage) then
+    Result:=FImage.Height
+  else
+    Result:=FHeight;
 end;
 
-function TPDFImages.GetOwner: TPersistent;
-begin
-  Result := FOwner;
-end;
+function TPDFImageItem.GetStreamed: TBytes;
 
-function TPDFImages.AddImageItem: TPDFImageItem;
-begin
-  Result:=Add as TPDFImageItem;
-end;
-
-function TPDFImages.AddJPEGStream(const AStream: TStream; Width, Height: Integer
-  ): Integer;
 Var
-  IP : TPDFImageItem;
+  Opts : TPDFImageStreamOptions;
 
 begin
-  IP:=AddImageItem;
-  IP.FWidth := Width;
-  IP.FHeight := Height;
-  IP.FCompression := icJPEG;
-  SetLength(IP.FStreamed, AStream.Size-AStream.Position);
-  if Length(IP.FStreamed)>0 then
-    AStream.ReadBuffer(IP.FStreamed[0], Length(IP.FStreamed));
-  Result:=Count-1;
+  Opts:=[];
+  if Length(FStreamed)=0 then
+    begin
+    if Collection.Owner is TPDFDocument then
+      Opts:=TPDFDocument(Collection.Owner).ImageStreamOptions
+    else
+      Opts:=[isoCompressed,isoTransparent];
+    CreateStreamedData(Opts);
+    end;
+  Result:=FStreamed;
 end;
+
+function TPDFImageItem.GetStreamedMask: TBytes;
+begin
+  GetStreamed; // calls CreateStreamedData
+  Result:=FStreamedMask;
+end;
+
+function TPDFImageItem.GetWidth: Integer;
+begin
+  If Assigned(FImage) then
+    Result:=FImage.Width
+  else
+    Result:=FWidth;
+end;
+
+procedure TPDFImageItem.SetImage(AValue: TFPCustomImage);
+begin
+  if FImage=AValue then Exit;
+  FImage:=AValue;
+  SetLength(FStreamed,0);
+end;
+
+procedure TPDFImageItem.SetStreamed(AValue: TBytes);
+begin
+  If AValue=FStreamed then exit;
+  SetLength(FStreamed,0);
+  FStreamed:=AValue;
+end;
+
+procedure TPDFImageItem.SetStreamedMask(const AValue: TBytes;
+  const ACompression: TPDFImageCompression);
+begin
+  If AValue=FStreamedMask then exit;
+  SetLength(FStreamedMask,0);
+  FStreamedMask:=AValue;
+  FCompressionMask:=ACompression;
+end;
+
+function TPDFImageItem.WriteImageStream(AStream: TStream): int64;
+begin
+  Result:=WriteStream(FStreamed, AStream);
+end;
+
+function TPDFImageItem.WriteMaskStream(AStream: TStream): int64;
+begin
+  Result:=WriteStream(FStreamedMask, AStream);
+end;
+
+function TPDFImageItem.WriteStream(const AStreamedData: TBytes;
+  AStream: TStream): int64;
+var
+  Img : TBytes;
+begin
+  TPDFObject.WriteString(CRLF+'stream'+CRLF,AStream);
+  Img:=AStreamedData;
+  Result:=Length(Img);
+  AStream.WriteBuffer(Img[0],Result);
+  TPDFObject.WriteString(CRLF, AStream);
+  TPDFObject.WriteString('endstream', AStream);
+end;
+
+destructor TPDFImageItem.Destroy;
+begin
+  if FOwnsImage then
+    FreeAndNil(FImage);
+  inherited Destroy;
+end;
+
+{ TPDFImages }
 
 constructor TPDFImages.Create(AOwner: TPDFDocument;
   AItemClass: TCollectionItemClass);
@@ -3343,6 +3353,37 @@ begin
   Result:=Count-1;
 end;
 
+function TPDFImages.AddImageItem: TPDFImageItem;
+begin
+  Result:=Add as TPDFImageItem;
+end;
+
+function TPDFImages.AddJPEGStream(const AStream: TStream; Width, Height: Integer
+  ): Integer;
+Var
+  IP : TPDFImageItem;
+
+begin
+  IP:=AddImageItem;
+  IP.FWidth := Width;
+  IP.FHeight := Height;
+  IP.FCompression := icJPEG;
+  SetLength(IP.FStreamed, AStream.Size-AStream.Position);
+  if Length(IP.FStreamed)>0 then
+    AStream.ReadBuffer(IP.FStreamed[0], Length(IP.FStreamed));
+  Result:=Count-1;
+end;
+
+function TPDFImages.GetI(AIndex : Integer): TPDFImageItem;
+begin
+  Result:=Items[AIndex] as TPDFImageItem;
+end;
+
+function TPDFImages.GetOwner: TPersistent;
+begin
+  Result := FOwner;
+end;
+
 { TPDFObject }
 
 constructor TPDFObject.Create(const ADocument: TPDFDocument);
@@ -3368,12 +3409,15 @@ begin
   Assert(AStream<>Nil);
 end;
 
-procedure TPDFBoolean.Write(const AStream: TStream);
+class procedure TPDFObject.WriteString(const AValue: RawByteString; AStream: TStream);
+
+Var
+  L : Integer;
+
 begin
-  if FValue then
-    WriteString('true', AStream)
-  else
-    WriteString('false', AStream);
+  L:=Length(AValue);
+  if L>0 then
+    AStream.Write(AValue[1],L);
 end;
 
 constructor TPDFBoolean.Create(Const ADocument : TPDFDocument; const AValue: Boolean);
@@ -3382,14 +3426,12 @@ begin
   FValue:=AValue;
 end;
 
-procedure TPDFInteger.Write(const AStream: TStream);
+procedure TPDFBoolean.Write(const AStream: TStream);
 begin
-  WriteString(IntToStr(FInt), AStream);
-end;
-
-procedure TPDFInteger.Inc;
-begin
-  system.Inc(FInt);
+  if FValue then
+    WriteString('true', AStream)
+  else
+    WriteString('false', AStream);
 end;
 
 constructor TPDFInteger.Create(Const ADocument : TPDFDocument; const AValue: integer);
@@ -3398,10 +3440,14 @@ begin
   FInt:=AValue;
 end;
 
-
-procedure TPDFReference.Write(const AStream: TStream);
+procedure TPDFInteger.Inc;
 begin
-  WriteString(IntToStr(FValue)+' 0 R', AStream);
+  system.Inc(FInt);
+end;
+
+procedure TPDFInteger.Write(const AStream: TStream);
+begin
+  WriteString(IntToStr(FInt), AStream);
 end;
 
 constructor TPDFReference.Create(Const ADocument : TPDFDocument; const AValue: integer);
@@ -3410,18 +3456,9 @@ begin
   FValue:=AValue;
 end;
 
-procedure TPDFName.Write(const AStream: TStream);
+procedure TPDFReference.Write(const AStream: TStream);
 begin
-  if FName <> '' then
-    if Pos('Length1', FName) > 0 then
-      WriteString('/Length1', AStream)
-    else
-    begin
-      if FMustEscape then
-        WriteString('/'+ConvertCharsToHex, AStream)
-      else
-        WriteString('/'+FName, AStream);
-    end;
+  WriteString(IntToStr(FValue)+' 0 R', AStream);
 end;
 
 constructor TPDFName.Create(const ADocument: TPDFDocument; const AValue: string; const AMustEscape: boolean = True);
@@ -3449,6 +3486,20 @@ begin
   Result := s;
 end;
 
+procedure TPDFName.Write(const AStream: TStream);
+begin
+  if FName <> '' then
+    if Pos('Length1', FName) > 0 then
+      WriteString('/Length1', AStream)
+    else
+    begin
+      if FMustEscape then
+        WriteString('/'+ConvertCharsToHex, AStream)
+      else
+        WriteString('/'+FName, AStream);
+    end;
+end;
+
 { TPDFAbstractString }
 
 function TPDFAbstractString.InsertEscape(const AValue: string): string;
@@ -3468,20 +3519,20 @@ end;
 
 { TPDFString }
 
-procedure TPDFString.Write(const AStream: TStream);
-var
-  s: AnsiString;
-begin
-  s := Utf8ToAnsi(FValue);
-  WriteString('('+s+')', AStream);
-end;
-
 constructor TPDFString.Create(Const ADocument : TPDFDocument; const AValue: string);
 begin
   inherited Create(ADocument);
   FValue := AValue;
   if (Pos('(', FValue) > 0) or (Pos(')', FValue) > 0) or (Pos('\', FValue) > 0) then
     FValue := InsertEscape(FValue);
+end;
+
+procedure TPDFString.Write(const AStream: TStream);
+var
+  s: AnsiString;
+begin
+  s := Utf8ToAnsi(FValue);
+  WriteString('('+s+')', AStream);
 end;
 
 
@@ -3534,6 +3585,13 @@ end;
 
 { TPDFUTF8String }
 
+constructor TPDFUTF8String.Create(const ADocument: TPDFDocument; const AValue: UTF8String; const AFontIndex: integer);
+begin
+  inherited Create(ADocument);
+  FValue := AValue;
+  FFontIndex := AFontIndex;
+end;
+
 function TPDFUTF8String.RemapedText: AnsiString;
 var
   s: UnicodeString;
@@ -3547,14 +3605,13 @@ begin
   WriteString('<'+RemapedText+'>', AStream);
 end;
 
-constructor TPDFUTF8String.Create(const ADocument: TPDFDocument; const AValue: UTF8String; const AFontIndex: integer);
+{ TPDFFreeFormString }
+
+constructor TPDFFreeFormString.Create(const ADocument: TPDFDocument; const AValue: string);
 begin
   inherited Create(ADocument);
   FValue := AValue;
-  FFontIndex := AFontIndex;
 end;
-
-{ TPDFFreeFormString }
 
 procedure TPDFFreeFormString.Write(const AStream: TStream);
 var
@@ -3564,32 +3621,18 @@ begin
   WriteString(s, AStream);
 end;
 
-constructor TPDFFreeFormString.Create(const ADocument: TPDFDocument; const AValue: string);
-begin
-  inherited Create(ADocument);
-  FValue := AValue;
-end;
-
 
 { TPDFArray }
 
-procedure TPDFArray.Write(const AStream: TStream);
-var
-  i: integer;
+constructor TPDFArray.Create(const ADocument: TPDFDocument);
 begin
-  WriteString('[', AStream);
-  for i:=0 to Pred(FArray.Count) do
-    begin
-    if i > 0 then
-      WriteString(' ', AStream);
-    TPDFObject(FArray[i]).Write(AStream);
-    end;
-  WriteString(']', AStream);
+  inherited Create(ADocument);
+  FArray:=TFPObjectList.Create;
 end;
 
-procedure TPDFArray.AddItem(const AValue: TPDFObject);
+procedure TPDFArray.AddFreeFormArrayValues(S: string);
 begin
-  FArray.Add(AValue);
+  AddItem(TPDFFreeFormString.Create(nil, S));
 end;
 
 procedure TPDFArray.AddIntArray(S: String);
@@ -3609,15 +3652,23 @@ begin
     AddItem(Document.CreateInteger(StrToInt(S)));
 end;
 
-procedure TPDFArray.AddFreeFormArrayValues(S: string);
+procedure TPDFArray.AddItem(const AValue: TPDFObject);
 begin
-  AddItem(TPDFFreeFormString.Create(nil, S));
+  FArray.Add(AValue);
 end;
 
-constructor TPDFArray.Create(const ADocument: TPDFDocument);
+procedure TPDFArray.Write(const AStream: TStream);
+var
+  i: integer;
 begin
-  inherited Create(ADocument);
-  FArray:=TFPObjectList.Create;
+  WriteString('[', AStream);
+  for i:=0 to Pred(FArray.Count) do
+    begin
+    if i > 0 then
+      WriteString(' ', AStream);
+    TPDFObject(FArray[i]).Write(AStream);
+    end;
+  WriteString(']', AStream);
 end;
 
 destructor TPDFArray.Destroy;
@@ -3628,6 +3679,17 @@ begin
   inherited;
 end;
 
+constructor TPDFStream.Create(Const ADocument : TPDFDocument; OwnsObjects : Boolean = True);
+begin
+  inherited Create(ADocument);
+  FItems:=TFPObjectList.Create(OwnsObjects);
+end;
+
+procedure TPDFStream.AddItem(const AValue: TPDFObject);
+begin
+  FItems.Add(AValue);
+end;
+
 procedure TPDFStream.Write(const AStream: TStream);
 var
   i: integer;
@@ -3636,21 +3698,19 @@ begin
     TPDFObject(FItems[i]).Write(AStream);
 end;
 
-procedure TPDFStream.AddItem(const AValue: TPDFObject);
-begin
-  FItems.Add(AValue);
-end;
-
-constructor TPDFStream.Create(Const ADocument : TPDFDocument; OwnsObjects : Boolean = True);
-begin
-  inherited Create(ADocument);
-  FItems:=TFPObjectList.Create(OwnsObjects);
-end;
-
 destructor TPDFStream.Destroy;
 begin
   FreeAndNil(FItems);
   inherited;
+end;
+
+constructor TPDFEmbeddedFont.Create(const ADocument: TPDFDocument; const APage: TPDFPage; const AFont: integer;
+  const ASize: string);
+begin
+  inherited Create(ADocument);
+  FTxtFont := AFont;
+  FTxtSize := ASize;
+  FPage := APage;
 end;
 
 function TPDFEmbeddedFont.GetPointSize: single;
@@ -3721,15 +3781,6 @@ begin
   WriteString('endstream', AOutStream);
 end;
 
-constructor TPDFEmbeddedFont.Create(const ADocument: TPDFDocument; const APage: TPDFPage; const AFont: integer;
-  const ASize: string);
-begin
-  inherited Create(ADocument);
-  FTxtFont := AFont;
-  FTxtSize := ASize;
-  FPage := APage;
-end;
-
 { TPDFBaseText }
 
 constructor TPDFBaseText.Create(const ADocument: TPDFDocument);
@@ -3746,20 +3797,19 @@ end;
 
 { TPDFText }
 
-function TPDFText.GetTextWidth: single;
-var
-  i: integer;
-  lWidth: double;
-  lFontName: string;
+constructor TPDFText.Create(const ADocument: TPDFDocument; const AX, AY: TPDFFloat; const AText: AnsiString;
+  const AFont: TPDFEmbeddedFont; const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean);
 begin
-  lFontName := Document.Fonts[Font.FontIndex].Name;
-  if not Document.IsStandardPDFFont(lFontName) then
-    raise EPDF.CreateFmt(rsErrUnknownStdFont, [lFontName]);
-
-  lWidth := 0;
-  for i := 1 to Length(FString.Value) do
-    lWidth := lWidth + Document.GetStdFontCharWidthsArray(lFontName)[Ord(FString.Value[i])];
-  Result := lWidth * Font.PointSize / 1540;
+  inherited Create(ADocument);
+  X := AX;
+  Y := AY;
+  Font := AFont;
+  Degrees := ADegrees;
+  Underline := AUnderline;
+  StrikeThrough := AStrikeThrough;
+  if Assigned(AFont) and Assigned(AFont.Page) then
+    Color := AFont.Page.FLastFontColor;
+  FString := ADocument.CreateString(AText);
 end;
 
 function TPDFText.GetTextHeight: single;
@@ -3787,6 +3837,22 @@ begin
       raise EPDF.CreateFmt(rsErrUnknownStdFont, [lFontName]);
   end;
   Result := Result * Font.PointSize / 1540;
+end;
+
+function TPDFText.GetTextWidth: single;
+var
+  i: integer;
+  lWidth: double;
+  lFontName: string;
+begin
+  lFontName := Document.Fonts[Font.FontIndex].Name;
+  if not Document.IsStandardPDFFont(lFontName) then
+    raise EPDF.CreateFmt(rsErrUnknownStdFont, [lFontName]);
+
+  lWidth := 0;
+  for i := 1 to Length(FString.Value) do
+    lWidth := lWidth + Document.GetStdFontCharWidthsArray(lFontName)[Ord(FString.Value[i])];
+  Result := lWidth * Font.PointSize / 1540;
 end;
 
 procedure TPDFText.Write(const AStream: TStream);
@@ -3853,7 +3919,15 @@ begin
   WriteString('Q' + CRLF, AStream);
 end;
 
-constructor TPDFText.Create(const ADocument: TPDFDocument; const AX, AY: TPDFFloat; const AText: AnsiString;
+destructor TPDFText.Destroy;
+begin
+  FreeAndNil(FString);
+  inherited;
+end;
+
+{ TPDFUTF8Text }
+
+constructor TPDFUTF8Text.Create(const ADocument: TPDFDocument; const AX, AY: TPDFFloat; const AText: UTF8String;
   const AFont: TPDFEmbeddedFont; const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean);
 begin
   inherited Create(ADocument);
@@ -3862,19 +3936,11 @@ begin
   Font := AFont;
   Degrees := ADegrees;
   Underline := AUnderline;
-  StrikeThrough := AStrikeThrough;
   if Assigned(AFont) and Assigned(AFont.Page) then
     Color := AFont.Page.FLastFontColor;
-  FString := ADocument.CreateString(AText);
+  StrikeThrough := AStrikeThrough;
+  FString := ADocument.CreateUTF8String(AText, AFont.FontIndex);
 end;
-
-destructor TPDFText.Destroy;
-begin
-  FreeAndNil(FString);
-  inherited;
-end;
-
-{ TPDFUTF8Text }
 
 procedure TPDFUTF8Text.Write(const AStream: TStream);
 var
@@ -3948,7 +4014,15 @@ begin
 
 end;
 
-constructor TPDFUTF8Text.Create(const ADocument: TPDFDocument; const AX, AY: TPDFFloat; const AText: UTF8String;
+destructor TPDFUTF8Text.Destroy;
+begin
+  FreeAndNil(FString);
+  inherited Destroy;
+end;
+
+{ TPDFUTF16Text }
+
+constructor TPDFUTF16Text.Create(const ADocument: TPDFDocument; const AX, AY: TPDFFloat; const AText: UnicodeString;
   const AFont: TPDFEmbeddedFont; const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean);
 begin
   inherited Create(ADocument);
@@ -3960,16 +4034,8 @@ begin
   if Assigned(AFont) and Assigned(AFont.Page) then
     Color := AFont.Page.FLastFontColor;
   StrikeThrough := AStrikeThrough;
-  FString := ADocument.CreateUTF8String(AText, AFont.FontIndex);
+  FString := ADocument.CreateUTF16String(AText, AFont.FontIndex);
 end;
-
-destructor TPDFUTF8Text.Destroy;
-begin
-  FreeAndNil(FString);
-  inherited Destroy;
-end;
-
-{ TPDFUTF16Text }
 
 procedure TPDFUTF16Text.Write(const AStream: TStream);
 var
@@ -4046,21 +4112,6 @@ begin
 
 end;
 
-constructor TPDFUTF16Text.Create(const ADocument: TPDFDocument; const AX, AY: TPDFFloat; const AText: UnicodeString;
-  const AFont: TPDFEmbeddedFont; const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean);
-begin
-  inherited Create(ADocument);
-  X := AX;
-  Y := AY;
-  Font := AFont;
-  Degrees := ADegrees;
-  Underline := AUnderline;
-  if Assigned(AFont) and Assigned(AFont.Page) then
-    Color := AFont.Page.FLastFontColor;
-  StrikeThrough := AStrikeThrough;
-  FString := ADocument.CreateUTF16String(AText, AFont.FontIndex);
-end;
-
 destructor TPDFUTF16Text.Destroy;
 begin
   FreeAndNil(FString);
@@ -4069,15 +4120,16 @@ end;
 
 { TPDFLineSegment  }
 
-procedure TPDFLineSegment.Write(const AStream: TStream);
-
+constructor TPDFLineSegment.Create(const ADocument: TPDFDocument; const AWidth, X1, Y1, X2, Y2: TPDFFloat;
+  const AStroke: Boolean);
 begin
-  SetWidth(FWidth,AStream);
-  if FStroke then
-    WriteString(TPDFMoveTo.Command(P1), AStream);
-  WriteString(Command(P2),AStream);
-  if FStroke then
-    WriteString('S'+CRLF, AStream);
+  inherited Create(ADocument);
+  FWidth:=AWidth;
+  P1.X:=X1;
+  P1.Y:=Y1;
+  P2.X:=X2;
+  P2.Y:=Y2;
+  FStroke := AStroke;
 end;
 
 class function TPDFLineSegment.Command(APos: TPDFCoord): String;
@@ -4095,19 +4147,31 @@ begin
   Result:=TPDFMoveTo.Command(APos1)+Command(APos2);
 end;
 
-constructor TPDFLineSegment.Create(const ADocument: TPDFDocument; const AWidth, X1, Y1, X2, Y2: TPDFFloat;
-  const AStroke: Boolean);
+procedure TPDFLineSegment.Write(const AStream: TStream);
+
 begin
-  inherited Create(ADocument);
-  FWidth:=AWidth;
-  P1.X:=X1;
-  P1.Y:=Y1;
-  P2.X:=X2;
-  P2.Y:=Y2;
-  FStroke := AStroke;
+  SetWidth(FWidth,AStream);
+  if FStroke then
+    WriteString(TPDFMoveTo.Command(P1), AStream);
+  WriteString(Command(P2),AStream);
+  if FStroke then
+    WriteString('S'+CRLF, AStream);
 end;
 
 { TPDFRectangle }
+
+constructor TPDFRectangle.Create(const ADocument: TPDFDocument; const APosX, APosY, AWidth, AHeight,
+    ALineWidth: TPDFFloat; const AFill, AStroke: Boolean);
+begin
+  inherited Create(ADocument);
+  FTopLeft.X := APosX;
+  FTopLeft.Y := APosY;
+  FDimensions.X := AWidth;
+  FDimensions.Y := AHeight;
+  FWidth := ALineWidth;
+  FFill := AFill;
+  FStroke := AStroke;
+end;
 
 procedure TPDFRectangle.Write(const AStream: TStream);
 begin
@@ -4127,20 +4191,21 @@ begin
   *)
 end;
 
-constructor TPDFRectangle.Create(const ADocument: TPDFDocument; const APosX, APosY, AWidth, AHeight,
-    ALineWidth: TPDFFloat; const AFill, AStroke: Boolean);
+{ TPDFRoundedRectangle }
+
+constructor TPDFRoundedRectangle.Create(const ADocument: TPDFDocument; const APosX, APosY, AWidth, AHeight, ARadius,
+  ALineWidth: TPDFFloat; const AFill, AStroke: Boolean);
 begin
   inherited Create(ADocument);
-  FTopLeft.X := APosX;
-  FTopLeft.Y := APosY;
+  FBottomLeft.X := APosX;
+  FBottomLeft.Y := APosY;
   FDimensions.X := AWidth;
   FDimensions.Y := AHeight;
   FWidth := ALineWidth;
   FFill := AFill;
   FStroke := AStroke;
+  FRadius := ARadius;
 end;
-
-{ TPDFRoundedRectangle }
 
 procedure TPDFRoundedRectangle.Write(const AStream: TStream);
 var
@@ -4185,21 +4250,15 @@ begin
     WriteString('S'+CRLF, AStream);
 end;
 
-constructor TPDFRoundedRectangle.Create(const ADocument: TPDFDocument; const APosX, APosY, AWidth, AHeight, ARadius,
-  ALineWidth: TPDFFloat; const AFill, AStroke: Boolean);
+{ TPDFSurface }
+
+constructor TPDFSurface.Create(Const ADocument : TPDFDocument; const APoints: TPDFCoordArray; AClose : Boolean; AFill : Boolean = True);
 begin
   inherited Create(ADocument);
-  FBottomLeft.X := APosX;
-  FBottomLeft.Y := APosY;
-  FDimensions.X := AWidth;
-  FDimensions.Y := AHeight;
-  FWidth := ALineWidth;
-  FFill := AFill;
-  FStroke := AStroke;
-  FRadius := ARadius;
+  FPoints:=APoints;
+  FClose:=AClose;
+  FFill:=AFill;
 end;
-
-{ TPDFSurface }
 
 procedure TPDFSurface.Write(const AStream: TStream);
 var
@@ -4214,12 +4273,14 @@ begin
     WriteString('f'+CRLF, AStream);
 end;
 
-constructor TPDFSurface.Create(Const ADocument : TPDFDocument; const APoints: TPDFCoordArray; AClose : Boolean; AFill : Boolean = True);
+constructor TPDFImage.Create(const ADocument: TPDFDocument; const ALeft, ABottom, AWidth, AHeight: TPDFFloat; ANumber: integer);
 begin
   inherited Create(ADocument);
-  FPoints:=APoints;
-  FClose:=AClose;
-  FFill:=AFill;
+  FNumber:=ANumber;
+  FPos.X:=ALeft;
+  FPos.Y:=ABottom;
+  FSize.X:=AWidth;
+  FSize.Y:=AHeight;
 end;
 
 procedure TPDFImage.Write(const AStream: TStream);
@@ -4230,14 +4291,13 @@ begin
   WriteString(TPDFPopGraphicsStack.Command, AStream);   // restore graphics state
 end;
 
-constructor TPDFImage.Create(const ADocument: TPDFDocument; const ALeft, ABottom, AWidth, AHeight: TPDFFloat; ANumber: integer);
+constructor TPDFLineStyle.Create(const ADocument: TPDFDocument; AStyle: TPDFPenStyle; APhase: integer;
+  ALineWidth: TPDFFloat);
 begin
   inherited Create(ADocument);
-  FNumber:=ANumber;
-  FPos.X:=ALeft;
-  FPos.Y:=ABottom;
-  FSize.X:=AWidth;
-  FSize.Y:=AHeight;
+  FStyle := AStyle;
+  FPhase := APhase;
+  FLineWidth := ALineWidth;
 end;
 
 // Dot = linewidth; Dash = (5 x linewidth); Gap = (3 x linewidth);
@@ -4272,25 +4332,10 @@ begin
   WriteString(Format('[%s] %d d'+CRLF,[lMask, FPhase]), AStream);
 end;
 
-constructor TPDFLineStyle.Create(const ADocument: TPDFDocument; AStyle: TPDFPenStyle; APhase: integer;
-  ALineWidth: TPDFFloat);
-begin
-  inherited Create(ADocument);
-  FStyle := AStyle;
-  FPhase := APhase;
-  FLineWidth := ALineWidth;
-end;
-
-Function ARGBGetRed(AColor : TARGBColor) : Byte;
+Function ARGBGetAlpha(AColor : TARGBColor) : Byte;
 
 begin
-  Result:=((AColor shr 16) and $FF)
-end;
-
-Function ARGBGetGreen(AColor : TARGBColor) : Byte;
-
-begin
-  Result:=((AColor shr 8) and $FF)
+  Result:=((AColor shr 24) and $FF)
 end;
 
 Function ARGBGetBlue(AColor : TARGBColor) : Byte;
@@ -4299,10 +4344,40 @@ begin
   Result:=AColor and $FF;
 end;
 
-Function ARGBGetAlpha(AColor : TARGBColor) : Byte;
+Function ARGBGetGreen(AColor : TARGBColor) : Byte;
 
 begin
-  Result:=((AColor shr 24) and $FF)
+  Result:=((AColor shr 8) and $FF)
+end;
+
+Function ARGBGetRed(AColor : TARGBColor) : Byte;
+
+begin
+  Result:=((AColor shr 16) and $FF)
+end;
+
+constructor TPDFColor.Create(Const ADocument : TPDFDocument; const AStroke: Boolean; AColor: TARGBColor);
+begin
+  inherited Create(ADocument);
+  FColor := AColor;
+  FRed:=FloatStr( ARGBGetRed(AColor)/256);
+  FGreen:=FloatStr( ARGBGetGreen(AColor)/256);
+  FBlue:=FloatStr( ARGBGetBlue(AColor)/256);
+  FStroke:=AStroke;
+end;
+
+class function TPDFColor.Command(const AStroke: boolean; const AColor: TARGBColor): string;
+var
+  lR, lG, lB: string;
+begin
+  lR := FloatStr(ARGBGetRed(AColor)/256);
+  lG := FloatStr(ARGBGetGreen(AColor)/256);
+  lB := FloatStr(ARGBGetBlue(AColor)/256);
+  result := lR+' '+lG+' '+lB+' ';
+  if AStroke then
+    result := result + 'RG'
+  else
+    result := result + 'rg'
 end;
 
 procedure TPDFColor.Write(const AStream: TStream);
@@ -4321,28 +4396,11 @@ begin
   end;
 end;
 
-class function TPDFColor.Command(const AStroke: boolean; const AColor: TARGBColor): string;
-var
-  lR, lG, lB: string;
-begin
-  lR := FloatStr(ARGBGetRed(AColor)/256);
-  lG := FloatStr(ARGBGetGreen(AColor)/256);
-  lB := FloatStr(ARGBGetBlue(AColor)/256);
-  result := lR+' '+lG+' '+lB+' ';
-  if AStroke then
-    result := result + 'RG'
-  else
-    result := result + 'rg'
-end;
-
-constructor TPDFColor.Create(Const ADocument : TPDFDocument; const AStroke: Boolean; AColor: TARGBColor);
+constructor TPDFDictionaryItem.Create(Const ADocument : TPDFDocument;const AKey: string; const AValue: TPDFObject);
 begin
   inherited Create(ADocument);
-  FColor := AColor;
-  FRed:=FloatStr( ARGBGetRed(AColor)/256);
-  FGreen:=FloatStr( ARGBGetGreen(AColor)/256);
-  FBlue:=FloatStr( ARGBGetBlue(AColor)/256);
-  FStroke:=AStroke;
+  FKey:=ADocument.CreateName(AKey);
+  FObj:=AValue;
 end;
 
 procedure TPDFDictionaryItem.Write(const AStream: TStream);
@@ -4353,13 +4411,6 @@ begin
   TPDFObject.WriteString(CRLF, AStream);
 end;
 
-constructor TPDFDictionaryItem.Create(Const ADocument : TPDFDocument;const AKey: string; const AValue: TPDFObject);
-begin
-  inherited Create(ADocument);
-  FKey:=ADocument.CreateName(AKey);
-  FObj:=AValue;
-end;
-
 destructor TPDFDictionaryItem.Destroy;
 begin
   FreeAndNil(FKey);
@@ -4368,19 +4419,10 @@ begin
   inherited;
 end;
 
-function TPDFDictionary.GetE(AIndex : Integer): TPDFDictionaryItem;
+constructor TPDFDictionary.Create(const ADocument: TPDFDocument);
 begin
-  Result:=TPDFDictionaryItem(FElements[AIndex]);
-end;
-
-function TPDFDictionary.GetEC: Integer;
-begin
-  Result:=FElements.Count;
-end;
-
-function TPDFDictionary.GetV(AIndex : Integer): TPDFObject;
-begin
-  Result:=Elements[AIndex].Value;
+  inherited Create(ADocument);
+  FElements:=TFPObjectList.Create;
 end;
 
 procedure TPDFDictionary.AddElement(const AKey: string; const AValue: TPDFObject);
@@ -4391,14 +4433,14 @@ begin
   FElements.Add(DicElement);
 end;
 
-procedure TPDFDictionary.AddName(const AKey, AName: String; const AMustEscape: boolean = True);
-begin
-  AddElement(AKey,Document.CreateName(AName, AMustEscape));
-end;
-
 procedure TPDFDictionary.AddInteger(const AKey: String; AInteger: Integer);
 begin
   AddElement(AKey,Document.CreateInteger(AInteger));
+end;
+
+procedure TPDFDictionary.AddName(const AKey, AName: String; const AMustEscape: boolean = True);
+begin
+  AddElement(AKey,Document.CreateName(AName, AMustEscape));
 end;
 
 procedure TPDFDictionary.AddReference(const AKey: String; AReference: Integer);
@@ -4416,6 +4458,54 @@ begin
   AddElement(AKey,Document.CreateUTF16String(AString,-1));
 end;
 
+function TPDFDictionary.ElementByName(const AKey: String): TPDFDictionaryItem;
+begin
+  Result:=FindElement(AKey);
+  If (Result=Nil) then
+    Raise EPDF.CreateFmt(rsErrDictElementNotFound,[AKey]);
+end;
+
+function TPDFDictionary.FindElement(const AKey: String): TPDFDictionaryItem;
+
+Var
+  I : integer;
+
+begin
+  I:=IndexOfKey(AKey);
+  if I=-1 then
+    Result:=Nil
+  else
+    Result:=GetE(I);
+end;
+
+function TPDFDictionary.FindValue(const AKey: String): TPDFObject;
+
+Var
+  DI : TPDFDictionaryItem;
+
+begin
+  DI:=FindElement(AKey);
+  if Assigned(DI) then
+    Result:=DI.Value
+  else
+    Result:=Nil;
+end;
+
+function TPDFDictionary.GetE(AIndex : Integer): TPDFDictionaryItem;
+begin
+  Result:=TPDFDictionaryItem(FElements[AIndex]);
+end;
+
+function TPDFDictionary.GetEC: Integer;
+begin
+  Result:=FElements.Count;
+end;
+
+function TPDFDictionary.GetV(AIndex : Integer): TPDFObject;
+begin
+  Result:=Elements[AIndex].Value;
+end;
+
 function TPDFDictionary.IndexOfKey(const AValue: string): integer;
 var
   i: integer;
@@ -4428,6 +4518,30 @@ begin
       Result:=I;
     Inc(I);
     end;
+end;
+
+function TPDFDictionary.LastElement: TPDFDictionaryItem;
+begin
+  if (ElementCount=0) then
+    Result:=Nil
+  else
+    Result:=GetE(ElementCount-1);
+end;
+
+function TPDFDictionary.LastValue: TPDFObject;
+Var
+  DE : TPDFDictionaryItem;
+begin
+  DE:=LastElement;
+  If Assigned(DE) then
+    Result:=DE.Value
+  else
+    Result:=Nil;
+end;
+
+function TPDFDictionary.ValueByName(const AKey: String): TPDFObject;
+begin
+  Result:=ElementByName(AKey).Value;
 end;
 
 procedure TPDFDictionary.Write(const AStream: TStream);
@@ -4550,80 +4664,11 @@ begin
       WriteString('>>', AStream);
 end; { if/else }
 
-
-function TPDFDictionary.LastElement: TPDFDictionaryItem;
-begin
-  if (ElementCount=0) then
-    Result:=Nil
-  else
-    Result:=GetE(ElementCount-1);
-end;
-
-function TPDFDictionary.LastValue: TPDFObject;
-Var
-  DE : TPDFDictionaryItem;
-begin
-  DE:=LastElement;
-  If Assigned(DE) then
-    Result:=DE.Value
-  else
-    Result:=Nil;
-end;
-
-function TPDFDictionary.FindElement(const AKey: String): TPDFDictionaryItem;
-
-Var
-  I : integer;
-
-begin
-  I:=IndexOfKey(AKey);
-  if I=-1 then
-    Result:=Nil
-  else
-    Result:=GetE(I);
-end;
-
-function TPDFDictionary.FindValue(const AKey: String): TPDFObject;
-
-Var
-  DI : TPDFDictionaryItem;
-
-begin
-  DI:=FindElement(AKey);
-  if Assigned(DI) then
-    Result:=DI.Value
-  else
-    Result:=Nil;
-end;
-
-function TPDFDictionary.ElementByName(const AKey: String): TPDFDictionaryItem;
-begin
-  Result:=FindElement(AKey);
-  If (Result=Nil) then
-    Raise EPDF.CreateFmt(rsErrDictElementNotFound,[AKey]);
-end;
-
-function TPDFDictionary.ValueByName(const AKey: String): TPDFObject;
-begin
-  Result:=ElementByName(AKey).Value;
-end;
-
-constructor TPDFDictionary.Create(const ADocument: TPDFDocument);
-begin
-  inherited Create(ADocument);
-  FElements:=TFPObjectList.Create;
-end;
-
 destructor TPDFDictionary.Destroy;
 
 begin
   FreeAndNil(FElements);
   inherited;
-end;
-
-procedure TPDFXRef.Write(const AStream: TStream);
-begin
-  TPDFObject.WriteString(FormatPDFInt(FOffset, 10)+' '+FormatPDFInt(0, 5)+' n'+CRLF, AStream);
 end;
 
 constructor TPDFXRef.Create(Const ADocument : TPDFDocument);
@@ -4632,6 +4677,11 @@ begin
   FOffset:=0;
   FDict:=ADocument.CreateDictionary;
   FStream:=nil;
+end;
+
+procedure TPDFXRef.Write(const AStream: TStream);
+begin
+  TPDFObject.WriteString(FormatPDFInt(FOffset, 10)+' '+FormatPDFInt(0, 5)+' n'+CRLF, AStream);
 end;
 
 destructor TPDFXRef.Destroy;
@@ -4790,278 +4840,6 @@ end;
 
 { TPDFDocument }
 
-procedure TPDFDocument.SetInfos(AValue: TPDFInfos);
-begin
-  if FInfos=AValue then Exit;
-  FInfos.Assign(AValue);
-end;
-
-procedure TPDFDocument.SetOptions(aValue: TPDFOptions);
-begin
-  if FOptions=AValue then Exit;
-  if (poNoEmbeddedFonts in  aValue) then
-    Exclude(aValue,poSubsetFont);
-  FOptions:=aValue;
-end;
-
-procedure TPDFDocument.SetLineStyles(AValue: TPDFLineStyleDefs);
-begin
-  if FLineStyleDefs=AValue then Exit;
-  FLineStyleDefs.Assign(AValue);
-end;
-
-procedure TPDFDocument.SetFonts(AValue: TPDFFontDefs);
-begin
-  if FFonts=AValue then Exit;
-  FFonts:=AValue;
-end;
-
-procedure TPDFDocument.SetFontFiles(AValue: TStrings);
-begin
-  if FFontFiles=AValue then Exit;
-  FFontFiles.Assign(AValue);
-end;
-
-function TPDFDocument.GetStdFontCharWidthsArray(const AFontName: string): TPDFFontWidthArray;
-begin
-  case AFontName of
-    'Courier':                 result := FONT_COURIER_FULL;
-    'Courier-Bold':            result := FONT_COURIER_FULL;
-    'Courier-Oblique':         result := FONT_COURIER_FULL;
-    'Courier-BoldOblique':     result := FONT_COURIER_FULL;
-    'Helvetica':               result := FONT_HELVETICA_ARIAL;
-    'Helvetica-Bold':          result := FONT_HELVETICA_ARIAL_BOLD;
-    'Helvetica-Oblique':       result := FONT_HELVETICA_ARIAL_ITALIC;
-    'Helvetica-BoldOblique':   result := FONT_HELVETICA_ARIAL_BOLD_ITALIC;
-    'Times-Roman':             result := FONT_TIMES;
-    'Times-Bold':              result := FONT_TIMES_BOLD;
-    'Times-Italic':            result := FONT_TIMES_ITALIC;
-    'Times-BoldItalic':        result := FONT_TIMES_BOLD_ITALIC;
-    'Symbol':                  result := FONT_SYMBOL;
-    'ZapfDingbats':            result := FONT_ZAPFDINGBATS;
-    else
-      raise EPDF.CreateFmt(rsErrUnknownStdFont, [AFontName]);
-  end;
-end;
-
-function TPDFDocument.GetX(AIndex : Integer): TPDFXRef;
-begin
-  Result:=FGlobalXRefs[Aindex] as TPDFXRef;
-end;
-
-function TPDFDocument.GetXC: Integer;
-begin
-  Result:=FGlobalXRefs.Count;
-end;
-
-function TPDFDocument.GetTotalAnnotsCount: integer;
-var
-  i: integer;
-begin
-  Result := 0;
-  for i := 0 to Pages.Count-1 do
-    Result := Result + Pages[i].Annots.Count;
-end;
-
-function TPDFDocument.GetFontNamePrefix(const AFontNum: Integer): string;
-begin
-  // TODO: it must be 6 uppercase characters - no numbers!
-  Result := 'GRAEA' + Char(65+AFontNum) + '+';
-end;
-
-function TPDFDocument.IndexOfGlobalXRef(const AValue: string): integer;
-var
-  i: integer;
-  p : TPDFObject;
-begin
-  Result:=-1;
-  I:=1;
-  While (Result=-1) and (I<FGlobalXRefs.Count) do
-    begin
-    p:=GetX(i).Dict.Elements[0].Value;
-    if (p is TPDFName) and (TPDFName(p).Name=AValue) then
-      Result:=i;
-    Inc(I);
-    end;
-end;
-
-function TPDFDocument.FindGlobalXRef(const AName: String): TPDFXRef;
-
-Var
-  I : Integer;
-
-begin
-  I:=IndexOfGlobalXRef(AName);
-  if I=-1 then
-    Result:=Nil
-  else
-    Result:=GlobalXRefs[i];
-end;
-
-procedure TPDFDocument.WriteXRefTable(const AStream: TStream);
-var
-  i: integer;
-begin
-  if FGlobalXRefs.Count > 1 then
-    for i:=1 to FGlobalXRefs.Count-1 do
-      GetX(i).Write(AStream);
-end;
-
-procedure TPDFDocument.WriteObject(const AObject: integer; const AStream: TStream);
-var
-  M : TMemoryStream;
-  MCompressed: TMemoryStream;
-  X : TPDFXRef;
-  d: integer;
-begin
-  MCompressed:=nil;
-  TPDFObject.WriteString(IntToStr(AObject)+' 0 obj'+CRLF, AStream);
-  X:=GlobalXRefs[AObject];
-  if X.FStream = nil then
-    X.Dict.WriteDictionary(AObject, AStream)
-  else
-  begin
-    CurrentColor := '';
-    CurrentWidth := '';
-
-    M := TMemoryStream.Create;
-    X.FStream.Write(M);
-    d := M.Size;
-
-    if (poCompressText in Options) and not X.FStream.CompressionProhibited then
-    begin
-      MCompressed := TMemoryStream.Create;
-      CompressStream(M, MCompressed);
-      X.Dict.AddName('Filter', 'FlateDecode');
-      //X.Dict.AddInteger('Length1', MCompressed.Size); //Missing 'endstream' or incorrect stream length|stream Length incorrect
-      d :=  MCompressed.Size;
-    end;
-    X.Dict.AddInteger('Length', d);
-
-    X.Dict.Write(AStream);
-
-    // write stream in contents dictionary
-    CurrentColor:='';
-    CurrentWidth:='';
-    TPDFObject.WriteString(CRLF+'stream'+CRLF, AStream);
-    if (poCompressText in Options) and not X.FStream.CompressionProhibited  then
-    begin
-      MCompressed.Position := 0;
-      MCompressed.SaveToStream(AStream);
-      MCompressed.Free;
-    end
-    else
-    begin
-      M.Position := 0;
-      m.SaveToStream(AStream);
-//      X.FStream.Write(AStream);
-    end;
-
-    M.Free;
-    TPDFObject.WriteString(CRLF, AStream);
-    TPDFObject.WriteString('endstream', AStream);
-  end;
-  TPDFObject.WriteString(CRLF+'endobj'+CRLF+CRLF, AStream);
-end;
-
-procedure TPDFDocument.CreateRefTable;
-
-begin
-  FGlobalXRefs:=TFPObjectList.Create;
-  FGlobalXRefs.Add(CreateXRef);
-end;
-
-
-procedure TPDFDocument.CreateTrailer;
-
-begin
-  FTrailer:=CreateDictionary;
-  Trailer.AddInteger('Size',GlobalXRefCount);
-end;
-
-function TPDFDocument.CreateCatalogEntry: integer;
-var
-  CDict: TPDFDictionary;
-begin
-  CDict:=CreateGlobalXRef.Dict;
-  Trailer.AddReference('Root',GlobalXRefCount-1);
-  CDict.AddName('Type','Catalog');
-  CDict.AddName('PageLayout', PageLayoutNames[FPageLayout]);
-  CDict.AddElement('OpenAction', CreateArray);
-  Result:=GlobalXRefCount-1;
-end;
-
-procedure TPDFDocument.CreateInfoEntry(UseUTF16 : Boolean);
-
-var
-  IDict: TPDFDictionary;
-
-  Procedure DoEntry(aName, aValue : String; NoUnicode: boolean = false);
-  
-  begin
-    if aValue='' then exit;
-    if UseUTF16 and not NoUnicode then
-      IDict.AddString(aName,utf8decode(aValue))
-    else
-      IDict.AddString(aName,aValue);  
-  end;
-
-begin
-  IDict:=CreateGlobalXRef.Dict;
-  Trailer.AddReference('Info', GLobalXRefCount-1);
-  (Trailer.ValueByName('Size') as TPDFInteger).Value:=GLobalXRefCount;
-  DoEntry('Title',Infos.Title);
-  DoEntry('Author',Infos.Author);
-  DoEntry('Creator',Infos.ApplicationName);
-  DoEntry('Producer',Infos.Producer);
-  DoEntry('CreationDate',DateToPdfDate(Infos.CreationDate),True);
-  DoEntry('Keywords',Infos.Keywords);
-end;
-
-procedure TPDFDocument.CreateMetadataEntry;
-var
-  lXRef: TPDFXRef;
-begin
-  lXRef := CreateGlobalXRef;
-  lXRef.Dict.AddName('Type','Metadata');
-  lXRef.Dict.AddName('Subtype', 'XML');
-  lXRef.FStream := CreateStream(True);
-  lXRef.FStream.AddItem(TXMPStream.Create(self));
-  lXRef.FStream.CompressionProhibited := True;
-
-  GlobalXRefs[Catalogue].Dict.AddReference('Metadata', GLobalXRefCount-1)
-end;
-
-procedure TPDFDocument.AddOutputIntent(const Subtype, OutputConditionIdentifier, Info: string; ICCProfile: TStream);
-var
-  OutputIntents: TPDFObject;
-  OIDict: TPDFDictionary;
-  OIRef: Integer;
-  Profile: TPDFXRef;
-begin
-  OIRef := GLobalXRefCount;
-  OIDict := CreateGlobalXRef.Dict;
-  OIDict.AddName('Type', 'OutputIntent');
-  OIDict.AddName('S', Subtype);
-  OIDict.AddString('OutputConditionIdentifier', OutputConditionIdentifier);
-  if Info <> '' then
-    OIDict.AddString('Info', Info);
-  if Assigned(ICCProfile) then begin
-    Profile := CreateGlobalXRef;
-    Profile.Dict.AddInteger('N', 3);
-    Profile.FStream := CreateStream(True);
-    Profile.FStream.AddItem(TPDFMemoryStream.Create(self, ICCProfile));
-    OIDict.AddReference('DestOutputProfile', GLobalXRefCount-1);
-  end;
-
-  OutputIntents := GlobalXRefs[Catalogue].Dict.FindValue('OutputIntents');
-  if not Assigned(OutputIntents) then begin
-    OutputIntents := CreateArray;
-    GlobalXRefs[Catalogue].Dict.AddElement('OutputIntents', OutputIntents);
-  end;
-  (OutputIntents as TPDFArray).AddItem(CreateReference(OIRef));
-end;
-
 {ICC v2 sRGB profile http://www.color.org/srgbprofiles.xalter
 This profile is made available by the International Color Consortium, and may be copied, distributed, embedded, made,
 used, and sold without restriction. Altered versions of this profile shall have the original identification and copyright
@@ -5164,134 +4942,58 @@ $74,$65,$72,$6E,$61,$74,$69,$6F,$6E,$61,$6C,$20,$43,$6F,$6C,$6F,$72,$20,$43,$6F,
 $31,$35,$00,$00,$73,$66,$33,$32,$00,$00,$00,$00,$00,$01,$0C,$44,$00,$00,$05,$DF,$FF,$FF,$F3,$26,$00,$00,$07,$94,$00,$00,$FD,$8F,
 $FF,$FF,$FB,$A1,$FF,$FF,$FD,$A2,$00,$00,$03,$DB,$00,$00,$C0,$75);
 
-procedure TPDFDocument.AddPDFA1sRGBOutputIntent;
-var
-  st: TMemoryStream;
+constructor TPDFDocument.Create(AOwner : TComponent);
 begin
-  st := TMemoryStream.Create;
-  try
-    st.SetSize(High(ICC_sRGB2014));
-    st.Write(ICC_sRGB2014[1], High(ICC_sRGB2014));
-    AddOutputIntent('GTS_PDFA1', 'Custom', 'sRGB', st); //GTS_PDFA1 required for PDF/A
-  finally
-    st.Free;
-  end;
+  inherited Create(AOwner);
+  FFontFiles:=TStringList.Create;
+  FLineStyleDefs:=CreateLineStyles;
+  FSections:=CreateSectionList;
+  FFonts:=CreateFontDefs;
+  FInfos:=CreatePDFInfos;
+  FImages:=CreatePDFImages;
+  FPages:=CreatePDFPages;
+  FPreferences:=True;
+  FPageLayout:=lSingle;
+  FDefaultPaperType:=ptA4;
+  FDefaultOrientation:=ppoPortrait;
+  FZoomValue:='100';
+  FOptions := [poCompressFonts, poCompressImages];
+  FUnitOfMeasure:=uomMillimeters;
+  FLineCapStyle := plcsRoundCap;
 end;
 
-procedure TPDFDocument.CreateTrailerID;
+function TPDFDocument.AddFont(AName: String): Integer;
 var
-  s: string;
-  ID: TPDFArray;
+  F: TPDFFont;
 begin
-  s := DateToPdfDate(Now) + IntToStr(GLobalXRefCount) +
-    Infos.Title + Infos.Author + Infos.ApplicationName + Infos.Producer + DateToPdfDate(Infos.CreationDate);
-  s := MD5Print(MD5String(s));
-  ID := CreateArray;
-  ID.AddItem(TPDFRawHexString.Create(Self, s));
-  ID.AddItem(TPDFRawHexString.Create(Self, s));
-  Trailer.AddElement('ID', ID);
+  { reuse existing font definition if it exists }
+  Result:=Fonts.FindFont(AName);
+  if Result>=0 then exit;
+  F := Fonts.AddFontDef;
+  F.Name := AName;
+  F.IsStdFont := True;
+  Result := Fonts.Count-1;
 end;
 
-procedure TPDFDocument.CreatePreferencesEntry;
-
+function TPDFDocument.AddFont(AFontFile: String; AName: String): Integer;
 var
-  VDict: TPDFDictionary;
-
+  F: TPDFFont;
+  lFName: string;
 begin
-  VDict:=CreateGlobalXRef.Dict;
-  VDict.AddName('Type', 'ViewerPreferences');
-  VDict.AddElement('FitWindow', CreateBoolean(True));
-  VDict:=GlobalXRefByName('Catalog').Dict;
-  VDict.AddReference('ViewerPreferences',GLobalXRefCount-1);
-end;
-
-function TPDFDocument.CreatePagesEntry(Parent: integer): integer;
-
-var
-  EDict,ADict: TPDFDictionary;
-
-begin
-  EDict:=CreateGlobalXRef.Dict;
-  Result:=GLobalXRefCount-1;
-  EDict.AddName('Type','Pages');
-  EDict.AddElement('Kids',CreateArray);
-  EDict.AddInteger('Count',0);
-  if Parent=0 then
-    GlobalXRefByName('Catalog').Dict.AddReference('Pages',Result)
+  { reuse existing font definition if it exists }
+  Result:=Fonts.FindFont(AName);
+  if Result>=0 then exit;
+  F := Fonts.AddFontDef;
+  if ExtractFilePath(AFontFile) <> '' then
+    // assume AFontFile is the full path to the TTF file
+    lFName := AFontFile
   else
-    begin
-    EDict.AddReference('Parent',Parent);
-    ADict:=GlobalXRefs[Parent].Dict;
-    (ADict.ValueByName('Count') as TPDFInteger).Inc;
-    (ADict.ValueByName('Kids') as TPDFArray).AddItem(CreateReference(Result));
-    end;
-end;
-
-function TPDFDocument.CreatePageEntry(Parent, PageNum: integer): integer;
-var
-  PDict,ADict: TPDFDictionary;
-  Arr : TPDFArray;
-  PP : TPDFPage;
-begin
-  // add xref entry
-  PP:=Pages[PageNum];
-  PDict:=CreateGlobalXRef.Dict;
-
-  PDict.AddName('Type','Page');
-  PDict.AddReference('Parent',Parent);
-  ADict:=GlobalXRefs[Parent].Dict;
-  (ADict.ValueByName('Count') as TPDFInteger).Inc;
-  (ADict.ValueByName('Kids') as TPDFArray).AddItem(CreateReference(GlobalXRefCount-1));
-  Arr:=CreateArray;
-  Arr.AddItem(CreateInteger(0));
-  Arr.AddItem(CreateInteger(0));
-  Arr.AddItem(CreateInteger(PP.Paper.W));
-  Arr.AddItem(CreateInteger(PP.Paper.H));
-  PDict.AddElement('MediaBox',Arr);
-  CreateAnnotEntries(PageNum, PDict);
-  ADict:=CreateDictionary;
-  PDict.AddElement('Resources',ADict);
-  Arr:=CreateArray; // procset
-  ADict.AddElement('ProcSet',Arr);
-  Arr.AddItem(CreateName('PDF'));
-  Arr.AddItem(CreateName('Text'));
-  Arr.AddItem(CreateName('ImageC'));
-  if (Fonts.Count>0) then
-    ADict.AddElement('Font',CreateDictionary);
-  if PP.HasImages then
-    ADict.AddElement('XObject', CreateDictionary);
-
-  Result:=GlobalXRefCount-1;
-end;
-
-function TPDFDocument.CreateOutlines: integer;
-var
-  ODict: TPDFDictionary;
-
-begin
-  ODict:=CreateGlobalXRef.Dict;
-  ODict.AddName('Type','Outlines');
-  ODict.AddInteger('Count',0);
-  Result:=GLobalXRefCount-1;
-end;
-
-function TPDFDocument.CreateOutlineEntry(Parent, SectNo, PageNo: integer; ATitle: string): integer;
-var
-  ODict: TPDFDictionary;
-  S: String;
-
-begin
-  ODict:=CreateGlobalXRef.Dict;
-  S:=ATitle;
-  if (S='') then
-    S:='Section '+IntToStr(SectNo);
-  if (PageNo>-1) then
-    S:=S+' Page '+IntToStr(PageNo);
-  ODict.AddString('Title',S);
-  ODict.AddReference('Parent',Parent);
-  ODict.AddInteger('Count',0);
-  ODict.AddElement('Dest', CreateArray);
-  Result:=GLobalXRefCount-1;
+    // assume it's just the TTF filename
+    lFName := IncludeTrailingPathDelimiter(FontDirectory)+AFontFile;
+  F.FontFile := lFName;
+  F.Name := AName;
+  F.IsStdFont := False;
+  Result := Fonts.Count-1;
 end;
 
 procedure TPDFDocument.AddFontNameToPages(const AName: String; ANum: Integer);
@@ -5314,139 +5016,226 @@ begin
     end;
 end;
 
-procedure TPDFDocument.CreateStdFont(EmbeddedFontName: string; EmbeddedFontNum: integer);
-var
-  FDict: TPDFDictionary;
-  N: TPDFName;
-  lFontXRef: integer;
+function TPDFDocument.AddGlobalXRef(AXRef: TPDFXRef): Integer;
 begin
-  lFontXRef := GlobalXRefCount; // will be used a few lines down in AddFontNameToPages()
-  // add xref entry
-  FDict := CreateGlobalXRef.Dict;
-  FDict.AddName('Type', 'Font');
-  FDict.AddName('Subtype', 'Type1');
-  FDict.AddName('Encoding', 'WinAnsiEncoding');
-  FDict.AddInteger('FirstChar', 32);
-  FDict.AddInteger('LastChar', 255);
-  FDict.AddName('BaseFont', EmbeddedFontName);
-  N := CreateName('F'+IntToStr(EmbeddedFontNum));
-  FDict.AddElement('Name',N);
-  // add font reference to global page dictionary
-  AddFontNameToPages(N.Name, lFontXRef);
-
-  FontFiles.Add('');
+  Result:=FGlobalXRefs.Add(AXRef);
 end;
 
-function TPDFDocument.LoadFont(AFont: TPDFFont): boolean;
+function TPDFDocument.AddLineStyleDef(ALineWidth: TPDFFloat; AColor: TARGBColor;
+  APenStyle: TPDFPenStyle): Integer;
+
+Var
+  F : TPDFLineStyleDef;
+
+begin
+  F:=FLineStyleDefs.AddLineStyleDef;
+  F.LineWidth:=ALineWidth;
+  F.Color:=AColor;
+  F.PenStyle:=APenStyle;
+  Result:=FLineStyleDefs.Count-1;
+end;
+
+procedure TPDFDocument.AddOutputIntent(const Subtype, OutputConditionIdentifier, Info: string; ICCProfile: TStream);
 var
-  lFName: string;
+  OutputIntents: TPDFObject;
+  OIDict: TPDFDictionary;
+  OIRef: Integer;
+  Profile: TPDFXRef;
+begin
+  OIRef := GLobalXRefCount;
+  OIDict := CreateGlobalXRef.Dict;
+  OIDict.AddName('Type', 'OutputIntent');
+  OIDict.AddName('S', Subtype);
+  OIDict.AddString('OutputConditionIdentifier', OutputConditionIdentifier);
+  if Info <> '' then
+    OIDict.AddString('Info', Info);
+  if Assigned(ICCProfile) then begin
+    Profile := CreateGlobalXRef;
+    Profile.Dict.AddInteger('N', 3);
+    Profile.FStream := CreateStream(True);
+    Profile.FStream.AddItem(TPDFMemoryStream.Create(self, ICCProfile));
+    OIDict.AddReference('DestOutputProfile', GLobalXRefCount-1);
+  end;
+
+  OutputIntents := GlobalXRefs[Catalogue].Dict.FindValue('OutputIntents');
+  if not Assigned(OutputIntents) then begin
+    OutputIntents := CreateArray;
+    GlobalXRefs[Catalogue].Dict.AddElement('OutputIntents', OutputIntents);
+  end;
+  (OutputIntents as TPDFArray).AddItem(CreateReference(OIRef));
+end;
+
+procedure TPDFDocument.AddPDFA1sRGBOutputIntent;
+var
+  st: TMemoryStream;
+begin
+  st := TMemoryStream.Create;
+  try
+    st.SetSize(High(ICC_sRGB2014));
+    st.Write(ICC_sRGB2014[1], High(ICC_sRGB2014));
+    AddOutputIntent('GTS_PDFA1', 'Custom', 'sRGB', st); //GTS_PDFA1 required for PDF/A
+  finally
+    st.Free;
+  end;
+end;
+
+procedure TPDFDocument.CreateAnnotEntries(const APageNum: integer; const APageDict: TPDFDictionary);
+var
+  i: integer;
+  refnum: integer;
+  ar: TPDFArray;
+begin
+  if GetTotalAnnotsCount = 0 then
+    Exit;
+  ar := CreateArray;
+  APageDict.AddElement('Annots', ar);
+  for i := 0 to Pages[APageNum].Annots.Count-1 do
+  begin
+    refnum := CreateAnnotEntry(APageNum, i);
+    ar.AddItem(CreateReference(refnum));
+  end;
+end;
+
+function TPDFDocument.CreateAnnotEntry(const APageNum, AnnotNum: integer): integer;
+var
+  lDict, ADict: TPDFDictionary;
+  an: TPDFAnnot;
+  ar: TPDFArray;
+  lXRef: TPDFXRef;
   s: string;
 begin
-  Result := False;
-  if ExtractFilePath(AFont.FontFile) <> '' then
-    // assume AFont.FontFile is the full path to the TTF file
-    lFName := AFont.FontFile
-  else
-    // assume it's just a TTF filename
-    lFName := IncludeTrailingPathDelimiter(FontDirectory)+AFont.FontFile;
+  an := Pages[APageNum].Annots[AnnotNum];
+  lXRef := CreateGlobalXRef;
+  lDict := lXRef.Dict;
+  lDict.AddName('Type', 'Annot');
+  lDict.AddName('Subtype', 'Link');
+  { Invert link on click - PDF 1.3 spec pg.410. It is the default value, but
+    some PDF viewers don't apply that if not explicity specified. }
+  lDict.AddName('H', 'I');
 
-  if FileExists(lFName) then
-  begin
-    s := LowerCase(ExtractFileExt(lFName));
-    Result := (s = '.ttf') or (s = '.otf');
-  end
+  { Border array consists of 3 or 4 values. The first three elements describe
+    the horizontal corner radius, the vertical corner radius and the border
+    width. A 0 border width means no border is drawn. The optional 4th element
+    is an array defining a dash pattern. For example:  /Border [16 16 2 [2 1]] }
+  ar := CreateArray;
+  lDict.AddElement('Border', ar);
+  if an.FBorder then
+    s := '1'
   else
-    Raise EPDF.CreateFmt(rsErrReportFontFileMissing, [lFName]);
+    s := '0';
+  ar.AddFreeFormArrayValues('0 0 ' + s);
+
+  ar := CreateArray;
+  lDict.AddElement('Rect', ar);
+  s := ar.FloatStr(an.FLeft);
+  s := s + ' ' + ar.FloatStr(an.FBottom);
+  s := s + ' ' + ar.FloatStr(an.FLeft + an.FWidth);
+  s := s + ' ' + ar.FloatStr(an.FBottom + an.FHeight);
+  ar.AddFreeFormArrayValues(s);
+
+  ADict := CreateDictionary;
+  lDict.AddElement('A', ADict);
+  ADict.AddName('Type', 'Action');
+  ADict.AddName('S', 'URI');
+  ADict.AddString('URI', an.FURI);
+
+  result := GlobalXRefCount-1;
 end;
 
-procedure TPDFDocument.CreateTTFFont(const EmbeddedFontNum: integer);
-var
-  FDict: TPDFDictionary;
-  N: TPDFName;
-  Arr: TPDFArray;
-  lFontXRef: integer;
+function TPDFDocument.CreateArray: TPDFArray;
 begin
-  lFontXRef := GlobalXRefCount; // will be used a few lines down in AddFontNameToPages()
+  Result:=TPDFArray.Create(Self);
+end;
 
-  // add xref entry
-  FDict := CreateGlobalXRef.Dict;
-  FDict.AddName('Type', 'Font');
-  FDict.AddName('Subtype', 'Type0');
+function TPDFDocument.CreateBoolean(AValue: Boolean): TPDFBoolean;
+begin
+  Result:=TPDFBoolean.Create(Self,AValue);
+end;
 
-  if poSubsetFont in Options then
-    FDict.AddName('BaseFont', GetFontNamePrefix(EmbeddedFontNum) + Fonts[EmbeddedFontNum].Name)
-  else
-    FDict.AddName('BaseFont', Fonts[EmbeddedFontNum].Name);
+function TPDFDocument.CreateCatalogEntry: integer;
+var
+  CDict: TPDFDictionary;
+begin
+  CDict:=CreateGlobalXRef.Dict;
+  Trailer.AddReference('Root',GlobalXRefCount-1);
+  CDict.AddName('Type','Catalog');
+  CDict.AddName('PageLayout', PageLayoutNames[FPageLayout]);
+  CDict.AddElement('OpenAction', CreateArray);
+  Result:=GlobalXRefCount-1;
+end;
 
-  FDict.AddName('Encoding', 'Identity-H');
+procedure TPDFDocument.CreateCIDSet(const AFontNum: integer);
+var
+  lXRef: TPDFXRef;
+begin
+  lXRef := CreateGlobalXRef;
+  lXRef.FStream := CreateStream(True);
+  lXRef.FStream.AddItem(TPDFCIDSet.Create(self, AFontNum));
+end;
 
-  // add name element to font dictionary
-  N:=CreateName('F'+IntToStr(EmbeddedFontNum));
-  FDict.AddElement('Name',N);
-  AddFontNameToPages(N.Name, lFontXRef);
+function TPDFDocument.CreateCIDToGIDMap(const AFontNum: integer): integer;
+var
+  lXRef: TPDFXRef;
+begin
+  lXRef := CreateGlobalXRef;
+  result := GlobalXRefCount-1;
 
-  Arr := CreateArray;
-  Arr.AddItem(TPDFReference.Create(self, GlobalXRefCount));
-  FDict.AddElement('DescendantFonts', Arr);
-  CreateTTFDescendantFont(EmbeddedFontNum);
+  lXRef.FStream := CreateStream(True);
+  lXRef.FStream.AddItem(TCIDToGIDMap.Create(self, AFontNum));
+end;
 
-  if not (poNoEmbeddedFonts in Options) then
+function TPDFDocument.CreateColor(AColor: TARGBColor; AStroke: Boolean): TPDFColor;
+begin
+  Result:=TPDFColor.Create(Self,AStroke,AColor);
+end;
+
+function TPDFDocument.CreateContentsEntry(const APageNum: integer): integer;
+var
+  Contents: TPDFXRef;
+  i: integer;
+begin
+  Contents:=CreateGlobalXRef;
+  Contents.FStream:=CreateStream(False);
+  Result:=GlobalXRefCount-1;
+  { TODO: This is terrible code. See if we can make a better plan getting hold
+          of the reference to the Page dictionary. }
+  i := 2 + Pages[APageNum].Annots.Count; // + GetTotalAnnotsCount;
+  GlobalXrefs[GlobalXRefCount-i].Dict.AddReference('Contents',Result);
+end;
+
+function TPDFDocument.CreateDictionary: TPDFDictionary;
+begin
+  Result:=TPDFDictionary.Create(Self);
+end;
+
+function TPDFDocument.CreateEmbeddedFont(const APage: TPDFPage; AFontIndex, AFontSize: Integer): TPDFEmbeddedFont;
+begin
+  Result:=TPDFEmbeddedFont.Create(Self, APage, AFontIndex, IntToStr(AFontSize))
+end;
+
+function TPDFDocument.CreateEmbeddedFontSized(const APage: TPDFPage; AFontIndex: Integer;
+  ASize: Double): TPDFEmbeddedFont;
+var
+  FS: TFormatSettings;
+  T: string;
+begin
+  FS := DefaultFormatSettings;
+  FS.DecimalSeparator := '.';
+  { Hundredths of a point, without trailing zeros: "10.5", "10.25", "12". }
+  T := FloatToStrF(ASize, ffFixed, 15, 2, FS);
+  if Pos('.', T) > 0 then
   begin
-    FDict.AddReference('ToUnicode', GlobalXRefCount);
-    CreateToUnicode(EmbeddedFontNum);
+    while T[Length(T)] = '0' do
+      Delete(T, Length(T), 1);
+    if T[Length(T)] = '.' then
+      Delete(T, Length(T), 1);
   end;
-  FontFiles.Add(Fonts[EmbeddedFontNum].FTrueTypeFile.Filename);
+  Result:=TPDFEmbeddedFont.Create(Self, APage, AFontIndex, T);
 end;
 
-procedure TPDFDocument.CreateTTFDescendantFont(const EmbeddedFontNum: integer);
-var
-  FDict: TPDFDictionary;
-  Arr: TPDFArray;
+function TPDFDocument.CreateFontDefs: TPDFFontDefs;
 begin
-  // add xref entry
-  FDict := CreateGlobalXRef.Dict;
-  FDict.AddName('Type', 'Font');
-  FDict.AddName('Subtype', 'CIDFontType2');
-  if poSubsetFont in Options then
-    FDict.AddName('BaseFont', GetFontNamePrefix(EmbeddedFontNum) + Fonts[EmbeddedFontNum].Name)
-  else
-    FDict.AddName('BaseFont', Fonts[EmbeddedFontNum].Name);
-
-  FDict.AddReference('CIDSystemInfo', GlobalXRefCount);
-  CreateTTFCIDSystemInfo;
-
-  // add fontdescriptor reference to font dictionary
-  FDict.AddReference('FontDescriptor',GlobalXRefCount);
-  CreateFontDescriptor(EmbeddedFontNum);
-
-  Arr := CreateArray;
-  FDict.AddElement('W',Arr);
-  Arr.AddItem(TPDFTrueTypeCharWidths.Create(self, EmbeddedFontNum));
-
-  // TODO: Implement CIDToGIDMap here
-  { It's an array of 256*256*2, loop through the CID values (from <xxx> Tj) and if
-    CID matches the loop variable, then populate the 2-byte data, otherwise write
-    $0 to the two bytes. Then stream the array as a PDF Reference Object and
-    use compression (if defined in PDFDocument.Options. }
-  if (poSubsetFont in Options) then
-  begin
-    FDict.AddReference('CIDToGIDMap', CreateCIDToGIDMap(EmbeddedFontNum));
-  end;
-end;
-
-procedure TPDFDocument.CreateTTFCIDSystemInfo;
-var
-  FDict: TPDFDictionary;
-begin
-  FDict := CreateGlobalXRef.Dict;
-  FDict.AddString('Registry', 'Adobe');
-  FDict.AddString('Ordering', 'Identity');
-  FDict.AddInteger('Supplement', 0);
-end;
-
-procedure TPDFDocument.CreateTp1Font(const EmbeddedFontNum: integer);
-begin
-  Assert(EmbeddedFontNum<>-1);
+  Result := TPDFFontDefs.Create(TPDFFont);
 end;
 
 procedure TPDFDocument.CreateFontDescriptor(const EmbeddedFontNum: integer);
@@ -5492,13 +5281,31 @@ begin
   end;
 end;
 
-procedure TPDFDocument.CreateToUnicode(const AFontNum: integer);
+procedure TPDFDocument.CreateFontEntries;
 var
-  lXRef: TPDFXRef;
+  i: integer;
+  NumFont: integer;
+  FontName: string;
 begin
-  lXRef := CreateGlobalXRef;
-  lXRef.FStream := CreateStream(True);
-  lXRef.FStream.AddItem(TPDFToUnicode.Create(self, AFontNum));
+  // select the font type
+  NumFont:=0;
+  for i:=0 to Fonts.Count-1 do
+  begin
+    FontName := Fonts[i].Name;
+
+    if IsStandardPDFFont(FontName) then
+      CreateStdFont(FontName, NumFont)
+    else if LoadFont(Fonts[i]) then
+    begin
+      if poSubsetFont in Options then
+        Fonts[i].GenerateSubsetFont;
+      CreateTtfFont(NumFont);
+    end
+    else
+      CreateTp1Font(NumFont);  // not implemented yet
+
+    Inc(NumFont);
+  end;
 end;
 
 procedure TPDFDocument.CreateFontFileEntry(const AFontNum: integer);
@@ -5516,13 +5323,29 @@ begin
   FDict.AddInteger('Length1 '+IntToStr(AFontNum), Len);
 end;
 
-procedure TPDFDocument.CreateCIDSet(const AFontNum: integer);
-var
-  lXRef: TPDFXRef;
+function TPDFDocument.CreateGlobalXRef: TPDFXRef;
 begin
-  lXRef := CreateGlobalXRef;
-  lXRef.FStream := CreateStream(True);
-  lXRef.FStream.AddItem(TPDFCIDSet.Create(self, AFontNum));
+  Result:=Self.CreateXRef;
+  AddGlobalXRef(Result);
+end;
+
+function TPDFDocument.CreateImage(const ALeft, ABottom, AWidth,
+  AHeight: TPDFFloat; ANumber: integer): TPDFImage;
+begin
+  Result:=TPDFImage.Create(Self,ALeft,ABottom,AWidth,AHeight,ANumber);
+end;
+
+procedure TPDFDocument.CreateImageEntries;
+Var
+  I : Integer;
+  IDict : TPDFDictionary;
+begin
+  for i:=0 to Images.Count-1 do
+    begin
+    CreateImageEntry(Images[i].Width,Images[i].Height,i,IDict);
+    if Images[i].HasMask then
+      CreateImageMaskEntry(Images[i].Width,Images[i].Height,i,IDict);
+    end;
 end;
 
 procedure TPDFDocument.CreateImageEntry(ImgWidth, ImgHeight, NumImg: integer;
@@ -5585,75 +5408,154 @@ begin
   ImageDict.AddReference('SMask', lXRef);
 end;
 
-function TPDFDocument.CreateAnnotEntry(const APageNum, AnnotNum: integer): integer;
+procedure TPDFDocument.CreateInfoEntry(UseUTF16 : Boolean);
+
 var
-  lDict, ADict: TPDFDictionary;
-  an: TPDFAnnot;
-  ar: TPDFArray;
-  lXRef: TPDFXRef;
-  s: string;
+  IDict: TPDFDictionary;
+
+  Procedure DoEntry(aName, aValue : String; NoUnicode: boolean = false);
+  
+  begin
+    if aValue='' then exit;
+    if UseUTF16 and not NoUnicode then
+      IDict.AddString(aName,utf8decode(aValue))
+    else
+      IDict.AddString(aName,aValue);  
+  end;
+
 begin
-  an := Pages[APageNum].Annots[AnnotNum];
-  lXRef := CreateGlobalXRef;
-  lDict := lXRef.Dict;
-  lDict.AddName('Type', 'Annot');
-  lDict.AddName('Subtype', 'Link');
-  { Invert link on click - PDF 1.3 spec pg.410. It is the default value, but
-    some PDF viewers don't apply that if not explicity specified. }
-  lDict.AddName('H', 'I');
-
-  { Border array consists of 3 or 4 values. The first three elements describe
-    the horizontal corner radius, the vertical corner radius and the border
-    width. A 0 border width means no border is drawn. The optional 4th element
-    is an array defining a dash pattern. For example:  /Border [16 16 2 [2 1]] }
-  ar := CreateArray;
-  lDict.AddElement('Border', ar);
-  if an.FBorder then
-    s := '1'
-  else
-    s := '0';
-  ar.AddFreeFormArrayValues('0 0 ' + s);
-
-  ar := CreateArray;
-  lDict.AddElement('Rect', ar);
-  s := ar.FloatStr(an.FLeft);
-  s := s + ' ' + ar.FloatStr(an.FBottom);
-  s := s + ' ' + ar.FloatStr(an.FLeft + an.FWidth);
-  s := s + ' ' + ar.FloatStr(an.FBottom + an.FHeight);
-  ar.AddFreeFormArrayValues(s);
-
-  ADict := CreateDictionary;
-  lDict.AddElement('A', ADict);
-  ADict.AddName('Type', 'Action');
-  ADict.AddName('S', 'URI');
-  ADict.AddString('URI', an.FURI);
-
-  result := GlobalXRefCount-1;
+  IDict:=CreateGlobalXRef.Dict;
+  Trailer.AddReference('Info', GLobalXRefCount-1);
+  (Trailer.ValueByName('Size') as TPDFInteger).Value:=GLobalXRefCount;
+  DoEntry('Title',Infos.Title);
+  DoEntry('Author',Infos.Author);
+  DoEntry('Creator',Infos.ApplicationName);
+  DoEntry('Producer',Infos.Producer);
+  DoEntry('CreationDate',DateToPdfDate(Infos.CreationDate),True);
+  DoEntry('Keywords',Infos.Keywords);
 end;
 
-function TPDFDocument.CreateCIDToGIDMap(const AFontNum: integer): integer;
+function TPDFDocument.CreateInteger(AValue: Integer): TPDFInteger;
+begin
+  Result:=TPDFInteger.Create(Self,AValue);
+end;
+
+function TPDFDocument.CreateLineStyle(APenStyle: TPDFPenStyle; const ALineWidth: TPDFFloat): TPDFLineStyle;
+begin
+  Result := TPDFLineStyle.Create(Self, APenStyle, 0, ALineWidth);
+end;
+
+function TPDFDocument.CreateLineStyles: TPDFLineStyleDefs;
+begin
+  Result:=TPDFLineStyleDefs.Create(TPDFLineStyleDef);
+end;
+
+procedure TPDFDocument.CreateMetadataEntry;
 var
   lXRef: TPDFXRef;
 begin
   lXRef := CreateGlobalXRef;
-  result := GlobalXRefCount-1;
-
+  lXRef.Dict.AddName('Type','Metadata');
+  lXRef.Dict.AddName('Subtype', 'XML');
   lXRef.FStream := CreateStream(True);
-  lXRef.FStream.AddItem(TCIDToGIDMap.Create(self, AFontNum));
+  lXRef.FStream.AddItem(TXMPStream.Create(self));
+  lXRef.FStream.CompressionProhibited := True;
+
+  GlobalXRefs[Catalogue].Dict.AddReference('Metadata', GLobalXRefCount-1)
 end;
 
-function TPDFDocument.CreateContentsEntry(const APageNum: integer): integer;
-var
-  Contents: TPDFXRef;
-  i: integer;
+function TPDFDocument.CreateName(AValue: String; const AMustEscape: boolean = True): TPDFName;
 begin
-  Contents:=CreateGlobalXRef;
-  Contents.FStream:=CreateStream(False);
+  Result:=TPDFName.Create(Self,AValue,AMustEscape);
+end;
+
+function TPDFDocument.CreateOutlineEntry(Parent, SectNo, PageNo: integer; ATitle: string): integer;
+var
+  ODict: TPDFDictionary;
+  S: String;
+
+begin
+  ODict:=CreateGlobalXRef.Dict;
+  S:=ATitle;
+  if (S='') then
+    S:='Section '+IntToStr(SectNo);
+  if (PageNo>-1) then
+    S:=S+' Page '+IntToStr(PageNo);
+  ODict.AddString('Title',S);
+  ODict.AddReference('Parent',Parent);
+  ODict.AddInteger('Count',0);
+  ODict.AddElement('Dest', CreateArray);
+  Result:=GLobalXRefCount-1;
+end;
+
+function TPDFDocument.CreateOutlines: integer;
+var
+  ODict: TPDFDictionary;
+
+begin
+  ODict:=CreateGlobalXRef.Dict;
+  ODict.AddName('Type','Outlines');
+  ODict.AddInteger('Count',0);
+  Result:=GLobalXRefCount-1;
+end;
+
+function TPDFDocument.CreatePageEntry(Parent, PageNum: integer): integer;
+var
+  PDict,ADict: TPDFDictionary;
+  Arr : TPDFArray;
+  PP : TPDFPage;
+begin
+  // add xref entry
+  PP:=Pages[PageNum];
+  PDict:=CreateGlobalXRef.Dict;
+
+  PDict.AddName('Type','Page');
+  PDict.AddReference('Parent',Parent);
+  ADict:=GlobalXRefs[Parent].Dict;
+  (ADict.ValueByName('Count') as TPDFInteger).Inc;
+  (ADict.ValueByName('Kids') as TPDFArray).AddItem(CreateReference(GlobalXRefCount-1));
+  Arr:=CreateArray;
+  Arr.AddItem(CreateInteger(0));
+  Arr.AddItem(CreateInteger(0));
+  Arr.AddItem(CreateInteger(PP.Paper.W));
+  Arr.AddItem(CreateInteger(PP.Paper.H));
+  PDict.AddElement('MediaBox',Arr);
+  CreateAnnotEntries(PageNum, PDict);
+  ADict:=CreateDictionary;
+  PDict.AddElement('Resources',ADict);
+  Arr:=CreateArray; // procset
+  ADict.AddElement('ProcSet',Arr);
+  Arr.AddItem(CreateName('PDF'));
+  Arr.AddItem(CreateName('Text'));
+  Arr.AddItem(CreateName('ImageC'));
+  if (Fonts.Count>0) then
+    ADict.AddElement('Font',CreateDictionary);
+  if PP.HasImages then
+    ADict.AddElement('XObject', CreateDictionary);
+
   Result:=GlobalXRefCount-1;
-  { TODO: This is terrible code. See if we can make a better plan getting hold
-          of the reference to the Page dictionary. }
-  i := 2 + Pages[APageNum].Annots.Count; // + GetTotalAnnotsCount;
-  GlobalXrefs[GlobalXRefCount-i].Dict.AddReference('Contents',Result);
+end;
+
+function TPDFDocument.CreatePagesEntry(Parent: integer): integer;
+
+var
+  EDict,ADict: TPDFDictionary;
+
+begin
+  EDict:=CreateGlobalXRef.Dict;
+  Result:=GLobalXRefCount-1;
+  EDict.AddName('Type','Pages');
+  EDict.AddElement('Kids',CreateArray);
+  EDict.AddInteger('Count',0);
+  if Parent=0 then
+    GlobalXRefByName('Catalog').Dict.AddReference('Pages',Result)
+  else
+    begin
+    EDict.AddReference('Parent',Parent);
+    ADict:=GlobalXRefs[Parent].Dict;
+    (ADict.ValueByName('Count') as TPDFInteger).Inc;
+    (ADict.ValueByName('Kids') as TPDFArray).AddItem(CreateReference(Result));
+    end;
 end;
 
 procedure TPDFDocument.CreatePageStream(APage : TPDFPage; PageNum: integer);
@@ -5670,46 +5572,9 @@ begin
     end;
 end;
 
-function TPDFDocument.CreateGlobalXRef: TPDFXRef;
+function TPDFDocument.CreatePDFImages: TPDFImages;
 begin
-  Result:=Self.CreateXRef;
-  AddGlobalXRef(Result);
-end;
-
-function TPDFDocument.AddGlobalXRef(AXRef: TPDFXRef): Integer;
-begin
-  Result:=FGlobalXRefs.Add(AXRef);
-end;
-
-function TPDFDocument.GlobalXRefByName(const AName: String): TPDFXRef;
-begin
-  Result:=FindGlobalXRef(AName);
-  if Result=Nil then
-    Raise EPDF.CreateFmt(rsErrNoGlobalDict,[AName]);
-end;
-
-function TPDFDocument.ImageStreamOptions: TPDFImageStreamOptions;
-begin
-  Result:=[];
-  if (poCompressImages in Options) then
-    Include(Result,isoCompressed);
-  if (poUseImageTransparency in Options) then
-    Include(Result,isoTransparent);
-end;
-
-function TPDFDocument.CreateLineStyles: TPDFLineStyleDefs;
-begin
-  Result:=TPDFLineStyleDefs.Create(TPDFLineStyleDef);
-end;
-
-function TPDFDocument.CreateSectionList: TPDFSectionList;
-begin
-  Result:=TPDFSectionList.Create(TPDFSection)
-end;
-
-function TPDFDocument.CreateFontDefs: TPDFFontDefs;
-begin
-  Result := TPDFFontDefs.Create(TPDFFont);
+  Result:=TPDFImages.Create(Self,TPDFImageItem);
 end;
 
 function TPDFDocument.CreatePDFInfos: TPDFInfos;
@@ -5717,78 +5582,76 @@ begin
   Result:=TPDFInfos.Create;
 end;
 
-function TPDFDocument.CreatePDFImages: TPDFImages;
-begin
-  Result:=TPDFImages.Create(Self,TPDFImageItem);
-end;
-
 function TPDFDocument.CreatePDFPages: TPDFPages;
 begin
   Result:=TPDFPages.Create(Self);
 end;
 
-constructor TPDFDocument.Create(AOwner : TComponent);
+procedure TPDFDocument.CreatePreferencesEntry;
+
+var
+  VDict: TPDFDictionary;
+
 begin
-  inherited Create(AOwner);
-  FFontFiles:=TStringList.Create;
-  FLineStyleDefs:=CreateLineStyles;
-  FSections:=CreateSectionList;
-  FFonts:=CreateFontDefs;
-  FInfos:=CreatePDFInfos;
-  FImages:=CreatePDFImages;
-  FPages:=CreatePDFPages;
-  FPreferences:=True;
-  FPageLayout:=lSingle;
-  FDefaultPaperType:=ptA4;
-  FDefaultOrientation:=ppoPortrait;
-  FZoomValue:='100';
-  FOptions := [poCompressFonts, poCompressImages];
-  FUnitOfMeasure:=uomMillimeters;
-  FLineCapStyle := plcsRoundCap;
+  VDict:=CreateGlobalXRef.Dict;
+  VDict.AddName('Type', 'ViewerPreferences');
+  VDict.AddElement('FitWindow', CreateBoolean(True));
+  VDict:=GlobalXRefByName('Catalog').Dict;
+  VDict.AddReference('ViewerPreferences',GLobalXRefCount-1);
 end;
 
-procedure TPDFDocument.StartDocument;
-
+function TPDFDocument.CreateRectangle(const X,Y,W,H, ALineWidth: TPDFFloat; const AFill, AStroke: Boolean): TPDFRectangle;
 begin
-  Reset;
-  CreateRefTable;
-  CreateTrailer;
-  FCatalogue:=CreateCatalogEntry;
-  CreateInfoEntry(poUTF16Info in Options);
-  if poMetadataEntry in Options then
-    CreateMetadataEntry;
-  if not (poNoTrailerID in Options) then
-    CreateTrailerID;
-  CreatePreferencesEntry;
-  if (FontDirectory = '') then
-    FontDirectory:=ExtractFilePath(ParamStr(0));
+  Result:=TPDFRectangle.Create(Self,X,Y,W,H,ALineWidth,AFill, AStroke);
 end;
 
-procedure TPDFDocument.Reset;
+function TPDFDocument.CreateReference(AValue: Integer): TPDFReference;
 begin
-  FLineStyleDefs.Clear;
-  FFonts.Clear;
-  FImages.Clear;
-  FFontFiles.Clear;
-  FreeAndNil(FPages);
-  FPages:=CreatePDFPages;
-  FreeAndNil(FSections);
-  FSections:=CreateSectionList;
+  Result:=TPDFReference.Create(Self,AValue);
 end;
 
-destructor TPDFDocument.Destroy;
+procedure TPDFDocument.CreateRefTable;
 
 begin
-  FreeAndNil(FLineStyleDefs);
-  FreeAndNil(FInfos);
-  FreeAndNil(FFonts);
-  FreeAndNil(FImages);
-  FreeAndNil(FFontFiles);
-  FreeAndNil(FPages);
-  FreeAndNil(FSections);
-  Trailer.Free;
-  FGlobalXRefs.Free;
-  inherited;
+  FGlobalXRefs:=TFPObjectList.Create;
+  FGlobalXRefs.Add(CreateXRef);
+end;
+
+function TPDFDocument.CreateRoundedRectangle(const X, Y, W, H, ARadius, ALineWidth: TPDFFloat;
+    const AFill, AStroke: Boolean): TPDFRoundedRectangle;
+begin
+  Result := TPDFRoundedRectangle.Create(Self, X, Y, W, H, ARadius, ALineWidth, AFill, AStroke);
+end;
+
+function TPDFDocument.CreateSectionList: TPDFSectionList;
+begin
+  Result:=TPDFSectionList.Create(TPDFSection)
+end;
+
+function TPDFDocument.CreateSectionOutLine(const SectionIndex, OutLineRoot,
+  ParentOutLine, NextSect, PrevSect: Integer): Integer; // Previous section
+
+Var
+  ADict: TPDFDictionary;
+
+begin
+  Result:=PrevSect;
+  ADict:=GlobalXRefs[OutlineRoot].Dict;
+  (ADict.ValueByName('Count') as TPDFInteger).Inc;
+  if (SectionIndex=0) then
+    begin
+    GlobalXRefs[OutlineRoot].Dict.AddReference('First',GLobalXRefCount-1);
+    Result:=GLobalXRefCount-1;
+    end
+  else
+    begin
+    GlobalXRefs[NextSect].Dict.AddReference('Next',GLobalXRefCount-1);
+    GlobalXRefs[ParentOutline].Dict.AddReference('Prev', PrevSect);
+    if (SectionIndex<Sections.Count-1) then
+      Result:=GLobalXRefCount-1;
+    end;
+  if SectionIndex=Sections.Count-1 then
+    GlobalXRefs[OutlineRoot].Dict.AddReference('Last',GLobalXRefCount-1);
 end;
 
 function TPDFDocument.CreateSectionPageOutLine(const S: TPDFSection;
@@ -5827,32 +5690,6 @@ begin
     end;
   if PageIndex=S.PageCount-1 then
     GlobalXRefs[ParentOutline].Dict.AddReference('Last',GLobalXRefCount-1);
-end;
-
-function TPDFDocument.CreateSectionOutLine(const SectionIndex, OutLineRoot,
-  ParentOutLine, NextSect, PrevSect: Integer): Integer; // Previous section
-
-Var
-  ADict: TPDFDictionary;
-
-begin
-  Result:=PrevSect;
-  ADict:=GlobalXRefs[OutlineRoot].Dict;
-  (ADict.ValueByName('Count') as TPDFInteger).Inc;
-  if (SectionIndex=0) then
-    begin
-    GlobalXRefs[OutlineRoot].Dict.AddReference('First',GLobalXRefCount-1);
-    Result:=GLobalXRefCount-1;
-    end
-  else
-    begin
-    GlobalXRefs[NextSect].Dict.AddReference('Next',GLobalXRefCount-1);
-    GlobalXRefs[ParentOutline].Dict.AddReference('Prev', PrevSect);
-    if (SectionIndex<Sections.Count-1) then
-      Result:=GLobalXRefCount-1;
-    end;
-  if SectionIndex=Sections.Count-1 then
-    GlobalXRefs[OutlineRoot].Dict.AddReference('Last',GLobalXRefCount-1);
 end;
 
 function TPDFDocument.CreateSectionsOutLine: Integer; // Parent page ID
@@ -5933,60 +5770,342 @@ begin
   (ADict.ValueByName('Count') as TPDFInteger).Value:=PC;
 end;
 
-procedure TPDFDocument.CreateFontEntries;
+procedure TPDFDocument.CreateStdFont(EmbeddedFontName: string; EmbeddedFontNum: integer);
 var
-  i: integer;
-  NumFont: integer;
-  FontName: string;
+  FDict: TPDFDictionary;
+  N: TPDFName;
+  lFontXRef: integer;
 begin
-  // select the font type
-  NumFont:=0;
-  for i:=0 to Fonts.Count-1 do
+  lFontXRef := GlobalXRefCount; // will be used a few lines down in AddFontNameToPages()
+  // add xref entry
+  FDict := CreateGlobalXRef.Dict;
+  FDict.AddName('Type', 'Font');
+  FDict.AddName('Subtype', 'Type1');
+  FDict.AddName('Encoding', 'WinAnsiEncoding');
+  FDict.AddInteger('FirstChar', 32);
+  FDict.AddInteger('LastChar', 255);
+  FDict.AddName('BaseFont', EmbeddedFontName);
+  N := CreateName('F'+IntToStr(EmbeddedFontNum));
+  FDict.AddElement('Name',N);
+  // add font reference to global page dictionary
+  AddFontNameToPages(N.Name, lFontXRef);
+
+  FontFiles.Add('');
+end;
+
+function TPDFDocument.CreateStream(OwnsObjects : Boolean = True): TPDFStream;
+begin
+  Result:=TPDFStream.Create(Self,OwnsObjects);
+end;
+
+function TPDFDocument.CreateString(const AValue: String): TPDFString;
+begin
+  Result:=TPDFString.Create(Self,AValue);
+end;
+
+function TPDFDocument.CreateText(X, Y: TPDFFloat; AText: AnsiString; const AFont: TPDFEmbeddedFont;
+  const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean): TPDFText;
+begin
+  Result:=TPDFText.Create(Self, X, Y, AText, AFont, ADegrees, AUnderline, AStrikeThrough);
+end;
+
+function TPDFDocument.CreateText(X, Y: TPDFFloat; AText: UTF8String; const AFont: TPDFEmbeddedFont;
+  const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean): TPDFUTF8Text;
+begin
+  Result := TPDFUTF8Text.Create(Self, X, Y, AText, AFont, ADegrees, AUnderline, AStrikeThrough);
+end;
+
+function TPDFDocument.CreateText(X, Y: TPDFFloat; AText: UnicodeString; const AFont: TPDFEmbeddedFont;
+  const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean): TPDFUTF16Text;
+begin
+  Result := TPDFUTF16Text.Create(Self, X, Y, AText, AFont, ADegrees, AUnderline, AStrikeThrough);
+end;
+
+procedure TPDFDocument.CreateToUnicode(const AFontNum: integer);
+var
+  lXRef: TPDFXRef;
+begin
+  lXRef := CreateGlobalXRef;
+  lXRef.FStream := CreateStream(True);
+  lXRef.FStream.AddItem(TPDFToUnicode.Create(self, AFontNum));
+end;
+
+procedure TPDFDocument.CreateTp1Font(const EmbeddedFontNum: integer);
+begin
+  Assert(EmbeddedFontNum<>-1);
+end;
+
+procedure TPDFDocument.CreateTrailer;
+
+begin
+  FTrailer:=CreateDictionary;
+  Trailer.AddInteger('Size',GlobalXRefCount);
+end;
+
+procedure TPDFDocument.CreateTrailerID;
+var
+  s: string;
+  ID: TPDFArray;
+begin
+  s := DateToPdfDate(Now) + IntToStr(GLobalXRefCount) +
+    Infos.Title + Infos.Author + Infos.ApplicationName + Infos.Producer + DateToPdfDate(Infos.CreationDate);
+  s := MD5Print(MD5String(s));
+  ID := CreateArray;
+  ID.AddItem(TPDFRawHexString.Create(Self, s));
+  ID.AddItem(TPDFRawHexString.Create(Self, s));
+  Trailer.AddElement('ID', ID);
+end;
+
+procedure TPDFDocument.CreateTTFCIDSystemInfo;
+var
+  FDict: TPDFDictionary;
+begin
+  FDict := CreateGlobalXRef.Dict;
+  FDict.AddString('Registry', 'Adobe');
+  FDict.AddString('Ordering', 'Identity');
+  FDict.AddInteger('Supplement', 0);
+end;
+
+procedure TPDFDocument.CreateTTFDescendantFont(const EmbeddedFontNum: integer);
+var
+  FDict: TPDFDictionary;
+  Arr: TPDFArray;
+begin
+  // add xref entry
+  FDict := CreateGlobalXRef.Dict;
+  FDict.AddName('Type', 'Font');
+  FDict.AddName('Subtype', 'CIDFontType2');
+  if poSubsetFont in Options then
+    FDict.AddName('BaseFont', GetFontNamePrefix(EmbeddedFontNum) + Fonts[EmbeddedFontNum].Name)
+  else
+    FDict.AddName('BaseFont', Fonts[EmbeddedFontNum].Name);
+
+  FDict.AddReference('CIDSystemInfo', GlobalXRefCount);
+  CreateTTFCIDSystemInfo;
+
+  // add fontdescriptor reference to font dictionary
+  FDict.AddReference('FontDescriptor',GlobalXRefCount);
+  CreateFontDescriptor(EmbeddedFontNum);
+
+  Arr := CreateArray;
+  FDict.AddElement('W',Arr);
+  Arr.AddItem(TPDFTrueTypeCharWidths.Create(self, EmbeddedFontNum));
+
+  // TODO: Implement CIDToGIDMap here
+  { It's an array of 256*256*2, loop through the CID values (from <xxx> Tj) and if
+    CID matches the loop variable, then populate the 2-byte data, otherwise write
+    $0 to the two bytes. Then stream the array as a PDF Reference Object and
+    use compression (if defined in PDFDocument.Options. }
+  if (poSubsetFont in Options) then
   begin
-    FontName := Fonts[i].Name;
-
-    if IsStandardPDFFont(FontName) then
-      CreateStdFont(FontName, NumFont)
-    else if LoadFont(Fonts[i]) then
-    begin
-      if poSubsetFont in Options then
-        Fonts[i].GenerateSubsetFont;
-      CreateTtfFont(NumFont);
-    end
-    else
-      CreateTp1Font(NumFont);  // not implemented yet
-
-    Inc(NumFont);
+    FDict.AddReference('CIDToGIDMap', CreateCIDToGIDMap(EmbeddedFontNum));
   end;
 end;
 
-procedure TPDFDocument.CreateImageEntries;
+procedure TPDFDocument.CreateTTFFont(const EmbeddedFontNum: integer);
+var
+  FDict: TPDFDictionary;
+  N: TPDFName;
+  Arr: TPDFArray;
+  lFontXRef: integer;
+begin
+  lFontXRef := GlobalXRefCount; // will be used a few lines down in AddFontNameToPages()
+
+  // add xref entry
+  FDict := CreateGlobalXRef.Dict;
+  FDict.AddName('Type', 'Font');
+  FDict.AddName('Subtype', 'Type0');
+
+  if poSubsetFont in Options then
+    FDict.AddName('BaseFont', GetFontNamePrefix(EmbeddedFontNum) + Fonts[EmbeddedFontNum].Name)
+  else
+    FDict.AddName('BaseFont', Fonts[EmbeddedFontNum].Name);
+
+  FDict.AddName('Encoding', 'Identity-H');
+
+  // add name element to font dictionary
+  N:=CreateName('F'+IntToStr(EmbeddedFontNum));
+  FDict.AddElement('Name',N);
+  AddFontNameToPages(N.Name, lFontXRef);
+
+  Arr := CreateArray;
+  Arr.AddItem(TPDFReference.Create(self, GlobalXRefCount));
+  FDict.AddElement('DescendantFonts', Arr);
+  CreateTTFDescendantFont(EmbeddedFontNum);
+
+  if not (poNoEmbeddedFonts in Options) then
+  begin
+    FDict.AddReference('ToUnicode', GlobalXRefCount);
+    CreateToUnicode(EmbeddedFontNum);
+  end;
+  FontFiles.Add(Fonts[EmbeddedFontNum].FTrueTypeFile.Filename);
+end;
+
+function TPDFDocument.CreateUTF16String(const AValue: UnicodeString; const AFontIndex: integer): TPDFUTF16String;
+begin
+  Result:=TPDFUTF16String.Create(Self,AValue,aFontIndex);
+end;
+
+function TPDFDocument.CreateUTF8String(const AValue: UTF8String; const AFontIndex: integer): TPDFUTF8String;
+begin
+  Result := TPDFUTF8String.Create(self, AValue, AFontIndex);
+end;
+
+function TPDFDocument.CreateXRef: TPDFXRef;
+begin
+  Result:=TPDFXRef.Create(Self);
+end;
+
+function TPDFDocument.FindGlobalXRef(const AName: String): TPDFXRef;
+
 Var
   I : Integer;
-  IDict : TPDFDictionary;
+
 begin
-  for i:=0 to Images.Count-1 do
+  I:=IndexOfGlobalXRef(AName);
+  if I=-1 then
+    Result:=Nil
+  else
+    Result:=GlobalXRefs[i];
+end;
+
+function TPDFDocument.GetFontNamePrefix(const AFontNum: Integer): string;
+begin
+  // TODO: it must be 6 uppercase characters - no numbers!
+  Result := 'GRAEA' + Char(65+AFontNum) + '+';
+end;
+
+function TPDFDocument.GetStdFontCharWidthsArray(const AFontName: string): TPDFFontWidthArray;
+begin
+  case AFontName of
+    'Courier':                 result := FONT_COURIER_FULL;
+    'Courier-Bold':            result := FONT_COURIER_FULL;
+    'Courier-Oblique':         result := FONT_COURIER_FULL;
+    'Courier-BoldOblique':     result := FONT_COURIER_FULL;
+    'Helvetica':               result := FONT_HELVETICA_ARIAL;
+    'Helvetica-Bold':          result := FONT_HELVETICA_ARIAL_BOLD;
+    'Helvetica-Oblique':       result := FONT_HELVETICA_ARIAL_ITALIC;
+    'Helvetica-BoldOblique':   result := FONT_HELVETICA_ARIAL_BOLD_ITALIC;
+    'Times-Roman':             result := FONT_TIMES;
+    'Times-Bold':              result := FONT_TIMES_BOLD;
+    'Times-Italic':            result := FONT_TIMES_ITALIC;
+    'Times-BoldItalic':        result := FONT_TIMES_BOLD_ITALIC;
+    'Symbol':                  result := FONT_SYMBOL;
+    'ZapfDingbats':            result := FONT_ZAPFDINGBATS;
+    else
+      raise EPDF.CreateFmt(rsErrUnknownStdFont, [AFontName]);
+  end;
+end;
+
+function TPDFDocument.GetTotalAnnotsCount: integer;
+var
+  i: integer;
+begin
+  Result := 0;
+  for i := 0 to Pages.Count-1 do
+    Result := Result + Pages[i].Annots.Count;
+end;
+
+function TPDFDocument.GetX(AIndex : Integer): TPDFXRef;
+begin
+  Result:=FGlobalXRefs[Aindex] as TPDFXRef;
+end;
+
+function TPDFDocument.GetXC: Integer;
+begin
+  Result:=FGlobalXRefs.Count;
+end;
+
+function TPDFDocument.GlobalXRefByName(const AName: String): TPDFXRef;
+begin
+  Result:=FindGlobalXRef(AName);
+  if Result=Nil then
+    Raise EPDF.CreateFmt(rsErrNoGlobalDict,[AName]);
+end;
+
+function TPDFDocument.ImageStreamOptions: TPDFImageStreamOptions;
+begin
+  Result:=[];
+  if (poCompressImages in Options) then
+    Include(Result,isoCompressed);
+  if (poUseImageTransparency in Options) then
+    Include(Result,isoTransparent);
+end;
+
+function TPDFDocument.IndexOfGlobalXRef(const AValue: string): integer;
+var
+  i: integer;
+  p : TPDFObject;
+begin
+  Result:=-1;
+  I:=1;
+  While (Result=-1) and (I<FGlobalXRefs.Count) do
     begin
-    CreateImageEntry(Images[i].Width,Images[i].Height,i,IDict);
-    if Images[i].HasMask then
-      CreateImageMaskEntry(Images[i].Width,Images[i].Height,i,IDict);
+    p:=GetX(i).Dict.Elements[0].Value;
+    if (p is TPDFName) and (TPDFName(p).Name=AValue) then
+      Result:=i;
+    Inc(I);
     end;
 end;
 
-procedure TPDFDocument.CreateAnnotEntries(const APageNum: integer; const APageDict: TPDFDictionary);
-var
-  i: integer;
-  refnum: integer;
-  ar: TPDFArray;
+function TPDFDocument.IsStandardPDFFont(AFontName: string): boolean;
 begin
-  if GetTotalAnnotsCount = 0 then
-    Exit;
-  ar := CreateArray;
-  APageDict.AddElement('Annots', ar);
-  for i := 0 to Pages[APageNum].Annots.Count-1 do
+  { Acrobat Reader expects us to be case sensitive. Other PDF viewers are case-insensitive. }
+  if (AFontName='Courier') or (AFontName='Courier-Bold') or (AFontName='Courier-Oblique') or (AFontName='Courier-BoldOblique')
+      or (AFontName='Helvetica') or (AFontName='Helvetica-Bold') or (AFontName='Helvetica-Oblique') or (AFontName='Helvetica-BoldOblique')
+      or (AFontName='Times-Roman') or (AFontName='Times-Bold') or (AFontName='Times-Italic') or (AFontName='Times-BoldItalic')
+      or (AFontName='Symbol')
+      or (AFontName='ZapfDingbats') then
+    Result := True
+  else
+    Result := False;
+end;
+
+function TPDFDocument.LoadFont(AFont: TPDFFont): boolean;
+var
+  lFName: string;
+  s: string;
+begin
+  Result := False;
+  if ExtractFilePath(AFont.FontFile) <> '' then
+    // assume AFont.FontFile is the full path to the TTF file
+    lFName := AFont.FontFile
+  else
+    // assume it's just a TTF filename
+    lFName := IncludeTrailingPathDelimiter(FontDirectory)+AFont.FontFile;
+
+  if FileExists(lFName) then
   begin
-    refnum := CreateAnnotEntry(APageNum, i);
-    ar.AddItem(CreateReference(refnum));
+    s := LowerCase(ExtractFileExt(lFName));
+    Result := (s = '.ttf') or (s = '.otf');
+  end
+  else
+    Raise EPDF.CreateFmt(rsErrReportFontFileMissing, [lFName]);
+end;
+
+procedure TPDFDocument.Reset;
+begin
+  FLineStyleDefs.Clear;
+  FFonts.Clear;
+  FImages.Clear;
+  FFontFiles.Clear;
+  FreeAndNil(FPages);
+  FPages:=CreatePDFPages;
+  FreeAndNil(FSections);
+  FSections:=CreateSectionList;
+end;
+
+procedure TPDFDocument.SaveToFile(const AFileName: String);
+
+Var
+  F : TFileStream;
+
+begin
+  F:=TFileStream.Create(AFileName,fmCreate);
+  try
+    SaveToStream(F);
+  finally
+    F.Free;
   end;
 end;
 
@@ -6022,204 +6141,134 @@ begin
   TPDFObject.WriteString(PDF_FILE_END, AStream);
 end;
 
-procedure TPDFDocument.SaveToFile(const AFileName: String);
-
-Var
-  F : TFileStream;
-
+procedure TPDFDocument.SetFontFiles(AValue: TStrings);
 begin
-  F:=TFileStream.Create(AFileName,fmCreate);
-  try
-    SaveToStream(F);
-  finally
-    F.Free;
-  end;
+  if FFontFiles=AValue then Exit;
+  FFontFiles.Assign(AValue);
 end;
 
-function TPDFDocument.IsStandardPDFFont(AFontName: string): boolean;
+procedure TPDFDocument.SetFonts(AValue: TPDFFontDefs);
 begin
-  { Acrobat Reader expects us to be case sensitive. Other PDF viewers are case-insensitive. }
-  if (AFontName='Courier') or (AFontName='Courier-Bold') or (AFontName='Courier-Oblique') or (AFontName='Courier-BoldOblique')
-      or (AFontName='Helvetica') or (AFontName='Helvetica-Bold') or (AFontName='Helvetica-Oblique') or (AFontName='Helvetica-BoldOblique')
-      or (AFontName='Times-Roman') or (AFontName='Times-Bold') or (AFontName='Times-Italic') or (AFontName='Times-BoldItalic')
-      or (AFontName='Symbol')
-      or (AFontName='ZapfDingbats') then
-    Result := True
-  else
-    Result := False;
+  if FFonts=AValue then Exit;
+  FFonts:=AValue;
 end;
 
-function TPDFDocument.CreateEmbeddedFont(const APage: TPDFPage; AFontIndex, AFontSize: Integer): TPDFEmbeddedFont;
+procedure TPDFDocument.SetInfos(AValue: TPDFInfos);
 begin
-  Result:=TPDFEmbeddedFont.Create(Self, APage, AFontIndex, IntToStr(AFontSize))
+  if FInfos=AValue then Exit;
+  FInfos.Assign(AValue);
 end;
 
-function TPDFDocument.CreateEmbeddedFontSized(const APage: TPDFPage; AFontIndex: Integer;
-  ASize: Double): TPDFEmbeddedFont;
+procedure TPDFDocument.SetLineStyles(AValue: TPDFLineStyleDefs);
+begin
+  if FLineStyleDefs=AValue then Exit;
+  FLineStyleDefs.Assign(AValue);
+end;
+
+procedure TPDFDocument.SetOptions(aValue: TPDFOptions);
+begin
+  if FOptions=AValue then Exit;
+  if (poNoEmbeddedFonts in  aValue) then
+    Exclude(aValue,poSubsetFont);
+  FOptions:=aValue;
+end;
+
+procedure TPDFDocument.StartDocument;
+
+begin
+  Reset;
+  CreateRefTable;
+  CreateTrailer;
+  FCatalogue:=CreateCatalogEntry;
+  CreateInfoEntry(poUTF16Info in Options);
+  if poMetadataEntry in Options then
+    CreateMetadataEntry;
+  if not (poNoTrailerID in Options) then
+    CreateTrailerID;
+  CreatePreferencesEntry;
+  if (FontDirectory = '') then
+    FontDirectory:=ExtractFilePath(ParamStr(0));
+end;
+
+procedure TPDFDocument.WriteObject(const AObject: integer; const AStream: TStream);
 var
-  FS: TFormatSettings;
-  T: string;
+  M : TMemoryStream;
+  MCompressed: TMemoryStream;
+  X : TPDFXRef;
+  d: integer;
 begin
-  FS := DefaultFormatSettings;
-  FS.DecimalSeparator := '.';
-  { Hundredths of a point, without trailing zeros: "10.5", "10.25", "12". }
-  T := FloatToStrF(ASize, ffFixed, 15, 2, FS);
-  if Pos('.', T) > 0 then
+  MCompressed:=nil;
+  TPDFObject.WriteString(IntToStr(AObject)+' 0 obj'+CRLF, AStream);
+  X:=GlobalXRefs[AObject];
+  if X.FStream = nil then
+    X.Dict.WriteDictionary(AObject, AStream)
+  else
   begin
-    while T[Length(T)] = '0' do
-      Delete(T, Length(T), 1);
-    if T[Length(T)] = '.' then
-      Delete(T, Length(T), 1);
+    CurrentColor := '';
+    CurrentWidth := '';
+
+    M := TMemoryStream.Create;
+    X.FStream.Write(M);
+    d := M.Size;
+
+    if (poCompressText in Options) and not X.FStream.CompressionProhibited then
+    begin
+      MCompressed := TMemoryStream.Create;
+      CompressStream(M, MCompressed);
+      X.Dict.AddName('Filter', 'FlateDecode');
+      //X.Dict.AddInteger('Length1', MCompressed.Size); //Missing 'endstream' or incorrect stream length|stream Length incorrect
+      d :=  MCompressed.Size;
+    end;
+    X.Dict.AddInteger('Length', d);
+
+    X.Dict.Write(AStream);
+
+    // write stream in contents dictionary
+    CurrentColor:='';
+    CurrentWidth:='';
+    TPDFObject.WriteString(CRLF+'stream'+CRLF, AStream);
+    if (poCompressText in Options) and not X.FStream.CompressionProhibited  then
+    begin
+      MCompressed.Position := 0;
+      MCompressed.SaveToStream(AStream);
+      MCompressed.Free;
+    end
+    else
+    begin
+      M.Position := 0;
+      m.SaveToStream(AStream);
+//      X.FStream.Write(AStream);
+    end;
+
+    M.Free;
+    TPDFObject.WriteString(CRLF, AStream);
+    TPDFObject.WriteString('endstream', AStream);
   end;
-  Result:=TPDFEmbeddedFont.Create(Self, APage, AFontIndex, T);
+  TPDFObject.WriteString(CRLF+'endobj'+CRLF+CRLF, AStream);
 end;
 
-function TPDFDocument.CreateText(X, Y: TPDFFloat; AText: AnsiString; const AFont: TPDFEmbeddedFont;
-  const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean): TPDFText;
-begin
-  Result:=TPDFText.Create(Self, X, Y, AText, AFont, ADegrees, AUnderline, AStrikeThrough);
-end;
-
-function TPDFDocument.CreateText(X, Y: TPDFFloat; AText: UTF8String; const AFont: TPDFEmbeddedFont;
-  const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean): TPDFUTF8Text;
-begin
-  Result := TPDFUTF8Text.Create(Self, X, Y, AText, AFont, ADegrees, AUnderline, AStrikeThrough);
-end;
-
-function TPDFDocument.CreateText(X, Y: TPDFFloat; AText: UnicodeString; const AFont: TPDFEmbeddedFont;
-  const ADegrees: single; const AUnderline: boolean; const AStrikethrough: boolean): TPDFUTF16Text;
-begin
-  Result := TPDFUTF16Text.Create(Self, X, Y, AText, AFont, ADegrees, AUnderline, AStrikeThrough);
-end;
-
-function TPDFDocument.CreateRectangle(const X,Y,W,H, ALineWidth: TPDFFloat; const AFill, AStroke: Boolean): TPDFRectangle;
-begin
-  Result:=TPDFRectangle.Create(Self,X,Y,W,H,ALineWidth,AFill, AStroke);
-end;
-
-function TPDFDocument.CreateRoundedRectangle(const X, Y, W, H, ARadius, ALineWidth: TPDFFloat;
-    const AFill, AStroke: Boolean): TPDFRoundedRectangle;
-begin
-  Result := TPDFRoundedRectangle.Create(Self, X, Y, W, H, ARadius, ALineWidth, AFill, AStroke);
-end;
-
-function TPDFDocument.CreateColor(AColor: TARGBColor; AStroke: Boolean): TPDFColor;
-begin
-  Result:=TPDFColor.Create(Self,AStroke,AColor);
-end;
-
-function TPDFDocument.CreateBoolean(AValue: Boolean): TPDFBoolean;
-begin
-  Result:=TPDFBoolean.Create(Self,AValue);
-end;
-
-function TPDFDocument.CreateInteger(AValue: Integer): TPDFInteger;
-begin
-  Result:=TPDFInteger.Create(Self,AValue);
-end;
-
-function TPDFDocument.CreateReference(AValue: Integer): TPDFReference;
-begin
-  Result:=TPDFReference.Create(Self,AValue);
-end;
-
-function TPDFDocument.CreateString(const AValue: String): TPDFString;
-begin
-  Result:=TPDFString.Create(Self,AValue);
-end;
-
-function TPDFDocument.CreateUTF16String(const AValue: UnicodeString; const AFontIndex: integer): TPDFUTF16String;
-begin
-  Result:=TPDFUTF16String.Create(Self,AValue,aFontIndex);
-end;
-
-function TPDFDocument.CreateUTF8String(const AValue: UTF8String; const AFontIndex: integer): TPDFUTF8String;
-begin
-  Result := TPDFUTF8String.Create(self, AValue, AFontIndex);
-end;
-
-function TPDFDocument.CreateLineStyle(APenStyle: TPDFPenStyle; const ALineWidth: TPDFFloat): TPDFLineStyle;
-begin
-  Result := TPDFLineStyle.Create(Self, APenStyle, 0, ALineWidth);
-end;
-
-function TPDFDocument.CreateName(AValue: String; const AMustEscape: boolean = True): TPDFName;
-begin
-  Result:=TPDFName.Create(Self,AValue,AMustEscape);
-end;
-
-function TPDFDocument.CreateStream(OwnsObjects : Boolean = True): TPDFStream;
-begin
-  Result:=TPDFStream.Create(Self,OwnsObjects);
-end;
-
-function TPDFDocument.CreateDictionary: TPDFDictionary;
-begin
-  Result:=TPDFDictionary.Create(Self);
-end;
-
-function TPDFDocument.CreateXRef: TPDFXRef;
-begin
-  Result:=TPDFXRef.Create(Self);
-end;
-
-function TPDFDocument.CreateArray: TPDFArray;
-begin
-  Result:=TPDFArray.Create(Self);
-end;
-
-function TPDFDocument.CreateImage(const ALeft, ABottom, AWidth,
-  AHeight: TPDFFloat; ANumber: integer): TPDFImage;
-begin
-  Result:=TPDFImage.Create(Self,ALeft,ABottom,AWidth,AHeight,ANumber);
-end;
-
-function TPDFDocument.AddFont(AName: String): Integer;
+procedure TPDFDocument.WriteXRefTable(const AStream: TStream);
 var
-  F: TPDFFont;
+  i: integer;
 begin
-  { reuse existing font definition if it exists }
-  Result:=Fonts.FindFont(AName);
-  if Result>=0 then exit;
-  F := Fonts.AddFontDef;
-  F.Name := AName;
-  F.IsStdFont := True;
-  Result := Fonts.Count-1;
+  if FGlobalXRefs.Count > 1 then
+    for i:=1 to FGlobalXRefs.Count-1 do
+      GetX(i).Write(AStream);
 end;
 
-function TPDFDocument.AddFont(AFontFile: String; AName: String): Integer;
-var
-  F: TPDFFont;
-  lFName: string;
-begin
-  { reuse existing font definition if it exists }
-  Result:=Fonts.FindFont(AName);
-  if Result>=0 then exit;
-  F := Fonts.AddFontDef;
-  if ExtractFilePath(AFontFile) <> '' then
-    // assume AFontFile is the full path to the TTF file
-    lFName := AFontFile
-  else
-    // assume it's just the TTF filename
-    lFName := IncludeTrailingPathDelimiter(FontDirectory)+AFontFile;
-  F.FontFile := lFName;
-  F.Name := AName;
-  F.IsStdFont := False;
-  Result := Fonts.Count-1;
-end;
-
-function TPDFDocument.AddLineStyleDef(ALineWidth: TPDFFloat; AColor: TARGBColor;
-  APenStyle: TPDFPenStyle): Integer;
-
-Var
-  F : TPDFLineStyleDef;
+destructor TPDFDocument.Destroy;
 
 begin
-  F:=FLineStyleDefs.AddLineStyleDef;
-  F.LineWidth:=ALineWidth;
-  F.Color:=AColor;
-  F.PenStyle:=APenStyle;
-  Result:=FLineStyleDefs.Count-1;
+  FreeAndNil(FLineStyleDefs);
+  FreeAndNil(FInfos);
+  FreeAndNil(FFonts);
+  FreeAndNil(FImages);
+  FreeAndNil(FFontFiles);
+  FreeAndNil(FPages);
+  FreeAndNil(FSections);
+  Trailer.Free;
+  FGlobalXRefs.Free;
+  inherited;
 end;
 
 

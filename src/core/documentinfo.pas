@@ -67,6 +67,66 @@ begin
   C.Paragraphs := 0;
 end;
 
+procedure CountInto(D: TDocument; var C: TTextCounts; var ANotes: TTextCounts;
+  var ANoteCount: Integer; AIsNote: Boolean);
+var
+  PI, EI: Integer;
+  P: TParagraph;
+begin
+  for PI := 0 to D.ParagraphCount - 1 do
+  begin
+    P := D.Paragraphs[PI];
+    CountParagraphText(P.PlainText, C);
+    for EI := 0 to P.Count - 1 do
+      if P[EI].Kind = ikFootnote then
+      begin
+        Inc(ANoteCount);
+        CountInto(TFootnoteElement(P[EI]).Content, ANotes, ANotes, ANoteCount, True);
+      end;
+  end;
+end;
+
+function CountDocument(Doc: TDocument): TDocumentCounts;
+begin
+  ClearCounts(Result.Body);
+  ClearCounts(Result.Notes);
+  Result.NoteCount := 0;
+  CountInto(Doc, Result.Body, Result.Notes, Result.NoteCount, False);
+end;
+
+function CountText(const AText: UnicodeString): TTextCounts;
+var
+  Start, I: Integer;
+begin
+  ClearCounts(Result);
+  Start := 1;
+  for I := 1 to Length(AText) + 1 do
+    if (I > Length(AText)) or (AText[I] = #10) then
+    begin
+      CountParagraphText(Copy(AText, Start, I - Start), Result);
+      Start := I + 1;
+    end;
+end;
+
+function DateText(ADate: TDateTime; const AFormat: string;
+  ACapitals: Boolean): UnicodeString;
+begin
+  Result := DateText(ADate, AFormat, ACapitals, DefaultFormatSettings);
+end;
+
+function DateText(ADate: TDateTime; const AFormat: string; ACapitals: Boolean;
+  const AFormatSettings: TFormatSettings): UnicodeString;
+var
+  F: string;
+begin
+  F := AFormat;
+  if Trim(F) = '' then
+    F := DefaultDateFormat;
+  Result := UTF8Decode(FormatDateTime(F, ADate, AFormatSettings));
+  if ACapitals then
+    Result := WideUpperCase(Result);
+end;
+
 function IsGap(CP: Cardinal): Boolean;
 begin
   Result := (CP = 32) or (CP = 9) or (CP = $A0) or (CP = 10) or (CP = 13) or
@@ -108,66 +168,6 @@ begin
     Inc(C.Words);
   if Any then
     Inc(C.Paragraphs);
-end;
-
-function CountText(const AText: UnicodeString): TTextCounts;
-var
-  Start, I: Integer;
-begin
-  ClearCounts(Result);
-  Start := 1;
-  for I := 1 to Length(AText) + 1 do
-    if (I > Length(AText)) or (AText[I] = #10) then
-    begin
-      CountParagraphText(Copy(AText, Start, I - Start), Result);
-      Start := I + 1;
-    end;
-end;
-
-procedure CountInto(D: TDocument; var C: TTextCounts; var ANotes: TTextCounts;
-  var ANoteCount: Integer; AIsNote: Boolean);
-var
-  PI, EI: Integer;
-  P: TParagraph;
-begin
-  for PI := 0 to D.ParagraphCount - 1 do
-  begin
-    P := D.Paragraphs[PI];
-    CountParagraphText(P.PlainText, C);
-    for EI := 0 to P.Count - 1 do
-      if P[EI].Kind = ikFootnote then
-      begin
-        Inc(ANoteCount);
-        CountInto(TFootnoteElement(P[EI]).Content, ANotes, ANotes, ANoteCount, True);
-      end;
-  end;
-end;
-
-function CountDocument(Doc: TDocument): TDocumentCounts;
-begin
-  ClearCounts(Result.Body);
-  ClearCounts(Result.Notes);
-  Result.NoteCount := 0;
-  CountInto(Doc, Result.Body, Result.Notes, Result.NoteCount, False);
-end;
-
-function DateText(ADate: TDateTime; const AFormat: string;
-  ACapitals: Boolean): UnicodeString;
-begin
-  Result := DateText(ADate, AFormat, ACapitals, DefaultFormatSettings);
-end;
-
-function DateText(ADate: TDateTime; const AFormat: string; ACapitals: Boolean;
-  const AFormatSettings: TFormatSettings): UnicodeString;
-var
-  F: string;
-begin
-  F := AFormat;
-  if Trim(F) = '' then
-    F := DefaultDateFormat;
-  Result := UTF8Decode(FormatDateTime(F, ADate, AFormatSettings));
-  if ACapitals then
-    Result := WideUpperCase(Result);
 end;
 
 end.

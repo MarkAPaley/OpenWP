@@ -27,9 +27,9 @@ uses
 type
   TGraphicForm = class(TForm)
   private
-    FPage, FFloat: TRadioButton;
     FHBox, FVBox, FSideBox: TComboBox;
     FHLabel, FVLabel, FSideLabel: TLabel;
+    FPage, FFloat: TRadioButton;
     procedure AnchorChanged(Sender: TObject);
   end;
 

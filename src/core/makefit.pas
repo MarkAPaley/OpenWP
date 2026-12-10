@@ -127,28 +127,40 @@ type
 
   TFitState = class
   private
-    FDoc: TDocument;
-    FOptions: TFitOptions;
-    FDefaults: TDocumentDefaults;
-    FItems: array of TFitItem;
     FCount: Integer;
+    FDefaults: TDocumentDefaults;
+    FDoc: TDocument;
+    FItems: array of TFitItem;
+    FOptions: TFitOptions;
     procedure Add(const AItem: TFitItem);
     procedure Collect;
+
   public
     constructor Create(ADoc: TDocument; const AOptions: TFitOptions);
     { Writes the values for amount T straight into the document (no undo, for
       measuring only). }
     procedure Apply(T: Double);
-    { Puts every original value back. }
-    procedure Restore;
-    function NewDefaults(T: Double): TDocumentDefaults;
-    function NewSize(const AItem: TFitItem; T: Double): TFontSize;
-    function NewLine(const AItem: TFitItem; T: Double): Double;
-    function NewSetup(const ASetup: TPageSetup; T: Double): TPageSetup;
     function Changes: Boolean;
     { What amount T changes, one line per chosen kind (see TFitReport). }
     function Describe(T: Double): string;
+    function NewDefaults(T: Double): TDocumentDefaults;
+    function NewLine(const AItem: TFitItem; T: Double): Double;
+    function NewSetup(const ASetup: TPageSetup; T: Double): TPageSetup;
+    function NewSize(const AItem: TFitItem; T: Double): TFontSize;
+    { Puts every original value back. }
+    procedure Restore;
   end;
+
+function CheckFitMinimums(const AOptions: TFitOptions): string;
+begin
+  Result := '';
+  if (AOptions.MinFontSize < MinFontPoints) or (AOptions.MinFontSize > 200) then
+    Result := rsFitBadFontSize
+  else if (AOptions.MinLineSpacing <= 0) or (AOptions.MinLineSpacing > 10) then
+    Result := rsFitBadLineSpacing
+  else if (AOptions.MinMargin < 0) or (AOptions.MinMargin > 6 * 72) then
+    Result := rsFitBadMargin;
+end;
 
 function DefaultFitOptions(APages: Integer): TFitOptions;
 begin
@@ -161,17 +173,6 @@ begin
   Result.MinFontSize := DefaultMinFontSize;
   Result.MinLineSpacing := DefaultMinLineSpacing;
   Result.MinMargin := DefaultMinMargin;
-end;
-
-function CheckFitMinimums(const AOptions: TFitOptions): string;
-begin
-  Result := '';
-  if (AOptions.MinFontSize < MinFontPoints) or (AOptions.MinFontSize > 200) then
-    Result := rsFitBadFontSize
-  else if (AOptions.MinLineSpacing <= 0) or (AOptions.MinLineSpacing > 10) then
-    Result := rsFitBadLineSpacing
-  else if (AOptions.MinMargin < 0) or (AOptions.MinMargin > 6 * 72) then
-    Result := rsFitBadMargin;
 end;
 
 { The floor for a value when shrinking: the minimum, or the value itself when
@@ -192,24 +193,9 @@ begin
   Result := 1 - MaxShrinkFont * T;
 end;
 
-function SpacingFactor(T: Double): Double;
-begin
-  Result := 1 - MaxShrinkSpacing * T;
-end;
-
 function MarginFactor(T: Double): Double;
 begin
   Result := 1 - MaxShrinkMargin * T;
-end;
-
-function Round1(V: Double): Double;
-begin
-  Result := Round(V * 10) / 10;
-end;
-
-function Round2(V: Double): Double;
-begin
-  Result := Round(V * 100) / 100;
 end;
 
 function PageCountOf(ADoc: TDocument; AMeasurer: TTextMeasurer): Integer;
@@ -229,6 +215,42 @@ begin
   end;
 end;
 
+function Round1(V: Double): Double;
+begin
+  Result := Round(V * 10) / 10;
+end;
+
+function Round2(V: Double): Double;
+begin
+  Result := Round(V * 100) / 100;
+end;
+
+function ScaleFont(V, T, AMinimum: Double): Double;
+begin
+  Result := Round1(V * FontFactor(T));
+  if T > 0 then
+    Result := Floored(Result, V, AMinimum);
+end;
+
+function ScaleLine(V, T, AMinimum: Double): Double;
+begin
+  Result := Round2(V * SpacingFactor(T));
+  if T > 0 then
+    Result := Floored(Result, V, AMinimum);
+end;
+
+function ScaleMargin(M, T, AMinimum: Double): Double;
+begin
+  Result := Round(M * MarginFactor(T) / 72 * 100) / 100 * 72;   { hundredths of an inch }
+  if T > 0 then
+    Result := Floored(Result, M, AMinimum);
+end;
+
+function SpacingFactor(T: Double): Double;
+begin
+  Result := 1 - MaxShrinkSpacing * T;
+end;
+
 { ---- TFitState ---- }
 
 constructor TFitState.Create(ADoc: TDocument; const AOptions: TFitOptions);
@@ -246,6 +268,29 @@ begin
     SetLength(FItems, FCount * 2 + 16);
   FItems[FCount] := AItem;
   Inc(FCount);
+end;
+
+procedure TFitState.Apply(T: Double);
+var
+  I: Integer;
+  E: TInlineElement;
+begin
+  FDoc.Defaults := NewDefaults(T);
+  for I := 0 to FCount - 1 do
+  begin
+    E := FDoc.Paragraphs[FItems[I].Paragraph][FItems[I].Index];
+    case FItems[I].Kind of
+      fkSize: TFontSizeElement(E).Size := NewSize(FItems[I], T);
+      fkLine: TSpacingElement(E).Line := NewLine(FItems[I], T);
+      fkPaper: TPageSetupElement(E).Setup := NewSetup(FItems[I].Setup, T);
+    end;
+  end;
+end;
+
+function TFitState.Changes: Boolean;
+begin
+  Result := FOptions.FontSize or FOptions.LineSpacing or FOptions.SideMargins or
+    FOptions.TopBottomMargins;
 end;
 
 procedure TFitState.Collect;
@@ -292,31 +337,15 @@ begin
   end;
 end;
 
-function ScaleFont(V, T, AMinimum: Double): Double;
+function TFitState.NewDefaults(T: Double): TDocumentDefaults;
 begin
-  Result := Round1(V * FontFactor(T));
-  if T > 0 then
-    Result := Floored(Result, V, AMinimum);
-end;
-
-function ScaleLine(V, T, AMinimum: Double): Double;
-begin
-  Result := Round2(V * SpacingFactor(T));
-  if T > 0 then
-    Result := Floored(Result, V, AMinimum);
-end;
-
-function ScaleMargin(M, T, AMinimum: Double): Double;
-begin
-  Result := Round(M * MarginFactor(T) / 72 * 100) / 100 * 72;   { hundredths of an inch }
-  if T > 0 then
-    Result := Floored(Result, M, AMinimum);
-end;
-
-function TFitState.NewSize(const AItem: TFitItem; T: Double): TFontSize;
-begin
-  Result := AItem.Size;
-  Result.Value := ScaleFont(AItem.Size.Value, T, FOptions.MinFontSize);
+  Result := FDefaults;
+  if FOptions.FontSize then
+    Result.BaseFontSize := ScaleFont(FDefaults.BaseFontSize, T, FOptions.MinFontSize);
+  if FOptions.LineSpacing then
+    Result.LineSpacing := ScaleLine(FDefaults.LineSpacing, T, FOptions.MinLineSpacing);
+  if FOptions.SideMargins or FOptions.TopBottomMargins then
+    Result.PageSetup := NewSetup(FDefaults.PageSetup, T);
 end;
 
 function TFitState.NewLine(const AItem: TFitItem; T: Double): Double;
@@ -342,32 +371,10 @@ begin
     Result := ASetup;
 end;
 
-function TFitState.NewDefaults(T: Double): TDocumentDefaults;
+function TFitState.NewSize(const AItem: TFitItem; T: Double): TFontSize;
 begin
-  Result := FDefaults;
-  if FOptions.FontSize then
-    Result.BaseFontSize := ScaleFont(FDefaults.BaseFontSize, T, FOptions.MinFontSize);
-  if FOptions.LineSpacing then
-    Result.LineSpacing := ScaleLine(FDefaults.LineSpacing, T, FOptions.MinLineSpacing);
-  if FOptions.SideMargins or FOptions.TopBottomMargins then
-    Result.PageSetup := NewSetup(FDefaults.PageSetup, T);
-end;
-
-procedure TFitState.Apply(T: Double);
-var
-  I: Integer;
-  E: TInlineElement;
-begin
-  FDoc.Defaults := NewDefaults(T);
-  for I := 0 to FCount - 1 do
-  begin
-    E := FDoc.Paragraphs[FItems[I].Paragraph][FItems[I].Index];
-    case FItems[I].Kind of
-      fkSize: TFontSizeElement(E).Size := NewSize(FItems[I], T);
-      fkLine: TSpacingElement(E).Line := NewLine(FItems[I], T);
-      fkPaper: TPageSetupElement(E).Setup := NewSetup(FItems[I].Setup, T);
-    end;
-  end;
+  Result := AItem.Size;
+  Result.Value := ScaleFont(AItem.Size.Value, T, FOptions.MinFontSize);
 end;
 
 procedure TFitState.Restore;
@@ -385,12 +392,6 @@ begin
       fkPaper: TPageSetupElement(E).Setup := FItems[I].Setup;
     end;
   end;
-end;
-
-function TFitState.Changes: Boolean;
-begin
-  Result := FOptions.FontSize or FOptions.LineSpacing or FOptions.SideMargins or
-    FOptions.TopBottomMargins;
 end;
 
 { ---- the report ---- }
@@ -426,19 +427,14 @@ const
 type
   TValueText = function(V: Double): string;
 
-function PointsText(V: Double): string;
+function InchesText(V: Double): string;
 begin
-  Result := string(FormatNumber(Round1(V))) + ' pt';
+  Result := string(FormatNumber(Round2(V / 72))) + '"';
 end;
 
 function LinesText(V: Double): string;
 begin
   Result := string(FormatNumber(Round2(V)));
-end;
-
-function InchesText(V: Double): string;
-begin
-  Result := string(FormatNumber(Round2(V / 72))) + '"';
 end;
 
 { "Font size: 12 pt → 11.2 pt, 18 pt → 16.8 pt"; values that stay the same
@@ -475,6 +471,11 @@ begin
   if not Any then
     Result := Result + rsFitUnchanged;
   Result := Result + LineEnding;
+end;
+
+function PointsText(V: Double): string;
+begin
+  Result := string(FormatNumber(Round1(V))) + ' pt';
 end;
 
 function TFitState.Describe(T: Double): string;
@@ -522,6 +523,16 @@ begin
   Result := TrimRight(Result);
 end;
 
+function FitRefusal(ADoc: TDocument): string;
+begin
+  if ADoc.LegalFiling then
+    Result := rsFitLegal + LineEnding + LineEnding + rsFitLegalHow
+  else if ADoc.Sheet.Active then
+    Result := rsFitLabels
+  else
+    Result := '';
+end;
+
 { ---- the search ---- }
 
 function PagesAt(AState: TFitState; ADoc: TDocument; AMeasurer: TTextMeasurer;
@@ -541,16 +552,6 @@ begin
     Result := rsFitOnePage
   else
     Result := Format(rsFitPages, [N]);
-end;
-
-function FitRefusal(ADoc: TDocument): string;
-begin
-  if ADoc.LegalFiling then
-    Result := rsFitLegal + LineEnding + LineEnding + rsFitLegalHow
-  else if ADoc.Sheet.Active then
-    Result := rsFitLabels
-  else
-    Result := '';
 end;
 
 function MakeItFit(AEditor: TEditor; AMeasurer: TTextMeasurer;

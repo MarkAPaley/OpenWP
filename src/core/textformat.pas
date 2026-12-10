@@ -51,108 +51,6 @@ const
     $0152, $008D, $017D, $008F, $0090, $2018, $2019, $201C, $201D, $2022, $2013, $2014,
     $02DC, $2122, $0161, $203A, $0153, $009D, $017E, $0178);
 
-function IsValidUtf8(const B: TBytes; AStart: Integer): Boolean;
-var
-  I, N, Need: Integer;
-  C: Byte;
-begin
-  Result := False;
-  I := AStart;
-  N := Length(B);
-  while I < N do
-  begin
-    C := B[I];
-    if C < $80 then
-      Need := 0
-    else if (C >= $C2) and (C <= $DF) then
-      Need := 1
-    else if (C >= $E0) and (C <= $EF) then
-      Need := 2
-    else if (C >= $F0) and (C <= $F4) then
-      Need := 3
-    else
-      Exit;
-    Inc(I);
-    while Need > 0 do
-    begin
-      if (I >= N) or ((B[I] and $C0) <> $80) then
-        Exit;
-      Inc(I);
-      Dec(Need);
-    end;
-  end;
-  Result := True;
-end;
-
-function Utf8From(const B: TBytes; AStart: Integer): UnicodeString;
-var
-  S: RawByteString;
-begin
-  S := '';
-  SetLength(S, Length(B) - AStart);
-  if Length(S) > 0 then
-    Move(B[AStart], S[1], Length(S));
-  SetCodePage(S, CP_UTF8, False);
-  Result := UTF8Decode(S);
-end;
-
-function Utf16From(const B: TBytes; AStart: Integer; ABigEndian: Boolean): UnicodeString;
-var
-  N, I: Integer;
-  U: Word;
-begin
-  N := (Length(B) - AStart) div 2;
-  Result := '';
-  SetLength(Result, N);
-  for I := 0 to N - 1 do
-  begin
-    if ABigEndian then
-      U := (Word(B[AStart + 2 * I]) shl 8) or B[AStart + 2 * I + 1]
-    else
-      U := (Word(B[AStart + 2 * I + 1]) shl 8) or B[AStart + 2 * I];
-    Result[I + 1] := WideChar(U);
-  end;
-end;
-
-function DecodeText(const ABytes: TBytes; out AEncoding: TTextEncoding): UnicodeString;
-var
-  I: Integer;
-  C: Byte;
-  N: Integer;
-begin
-  N := Length(ABytes);
-  if (N >= 3) and (ABytes[0] = $EF) and (ABytes[1] = $BB) and (ABytes[2] = $BF) then
-  begin
-    AEncoding := teUtf8Bom;
-    Exit(Utf8From(ABytes, 3));
-  end;
-  if (N >= 2) and (ABytes[0] = $FF) and (ABytes[1] = $FE) then
-  begin
-    AEncoding := teUtf16Le;
-    Exit(Utf16From(ABytes, 2, False));
-  end;
-  if (N >= 2) and (ABytes[0] = $FE) and (ABytes[1] = $FF) then
-  begin
-    AEncoding := teUtf16Be;
-    Exit(Utf16From(ABytes, 2, True));
-  end;
-  if IsValidUtf8(ABytes, 0) then
-  begin
-    AEncoding := teUtf8;
-    Exit(Utf8From(ABytes, 0));
-  end;
-  AEncoding := teWindows1252;
-  SetLength(Result, N);
-  for I := 0 to N - 1 do
-  begin
-    C := ABytes[I];
-    if (C >= $80) and (C <= $9F) then
-      Result[I + 1] := WideChar(Cp1252[C - $80])
-    else
-      Result[I + 1] := WideChar(C);
-  end;
-end;
-
 { Drops control characters (except the tab), replaces stray surrogates and the
   object character, and removes a byte order mark inside the text. }
 function CleanLine(const S: UnicodeString): UnicodeString;
@@ -183,72 +81,6 @@ begin
   finally
     SB.Free;
   end;
-end;
-
-procedure LoadDocumentFromTextString(ADoc: TDocument; const AText: UnicodeString);
-var
-  I, Start: Integer;
-  P: TParagraph;
-  First: Boolean;
-
-  procedure Emit(AFrom, ATill: Integer);
-  var
-    Line: UnicodeString;
-  begin
-    if First then
-      First := False
-    else
-      ADoc.AppendParagraph;
-    P := ADoc.Paragraphs[ADoc.ParagraphCount - 1];
-    Line := CleanLine(Copy(AText, AFrom, ATill - AFrom));
-    if Line <> '' then
-      ADoc.AppendText(P, Line);
-  end;
-
-begin
-  ADoc.Reset;
-  First := True;
-  Start := 1;
-  I := 1;
-  while I <= Length(AText) do
-  begin
-    if (AText[I] = #13) or (AText[I] = #10) then
-    begin
-      Emit(Start, I);
-      if (AText[I] = #13) and (I < Length(AText)) and (AText[I + 1] = #10) then
-        Inc(I);
-      Start := I + 1;
-    end;
-    Inc(I);
-  end;
-  { A last line without a line end; a file that ends with one has no extra
-    empty paragraph. }
-  if Start <= Length(AText) then
-    Emit(Start, Length(AText) + 1);
-end;
-
-function LoadDocumentFromText(ADoc: TDocument; const AFileName: string): TTextEncoding;
-var
-  F: TFileStream;
-  B: TBytes;
-begin
-  try
-    F := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite);
-    try
-      B := nil;
-      SetLength(B, F.Size);
-      if F.Size > 0 then
-        F.ReadBuffer(B[0], F.Size);
-    finally
-      F.Free;
-    end;
-  except
-    on E: EStreamError do
-      raise ETextError.Create(E.Message);
-    on E: EFOpenError do
-      raise ETextError.Create(E.Message);
-  end;
-  LoadDocumentFromTextString(ADoc, DecodeText(B, Result));
 end;
 
 function DocumentToText(ADoc: TDocument; const AEol: string): UnicodeString;
@@ -306,6 +138,105 @@ begin
   end;
 end;
 
+function IsValidUtf8(const B: TBytes; AStart: Integer): Boolean;
+var
+  I, N, Need: Integer;
+  C: Byte;
+begin
+  Result := False;
+  I := AStart;
+  N := Length(B);
+  while I < N do
+  begin
+    C := B[I];
+    if C < $80 then
+      Need := 0
+    else if (C >= $C2) and (C <= $DF) then
+      Need := 1
+    else if (C >= $E0) and (C <= $EF) then
+      Need := 2
+    else if (C >= $F0) and (C <= $F4) then
+      Need := 3
+    else
+      Exit;
+    Inc(I);
+    while Need > 0 do
+    begin
+      if (I >= N) or ((B[I] and $C0) <> $80) then
+        Exit;
+      Inc(I);
+      Dec(Need);
+    end;
+  end;
+  Result := True;
+end;
+
+function LoadDocumentFromText(ADoc: TDocument; const AFileName: string): TTextEncoding;
+var
+  F: TFileStream;
+  B: TBytes;
+begin
+  try
+    F := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite);
+    try
+      B := nil;
+      SetLength(B, F.Size);
+      if F.Size > 0 then
+        F.ReadBuffer(B[0], F.Size);
+    finally
+      F.Free;
+    end;
+  except
+    on E: EStreamError do
+      raise ETextError.Create(E.Message);
+    on E: EFOpenError do
+      raise ETextError.Create(E.Message);
+  end;
+  LoadDocumentFromTextString(ADoc, DecodeText(B, Result));
+end;
+
+procedure LoadDocumentFromTextString(ADoc: TDocument; const AText: UnicodeString);
+var
+  I, Start: Integer;
+  P: TParagraph;
+  First: Boolean;
+
+  procedure Emit(AFrom, ATill: Integer);
+  var
+    Line: UnicodeString;
+  begin
+    if First then
+      First := False
+    else
+      ADoc.AppendParagraph;
+    P := ADoc.Paragraphs[ADoc.ParagraphCount - 1];
+    Line := CleanLine(Copy(AText, AFrom, ATill - AFrom));
+    if Line <> '' then
+      ADoc.AppendText(P, Line);
+  end;
+
+begin
+  ADoc.Reset;
+  First := True;
+  Start := 1;
+  I := 1;
+  while I <= Length(AText) do
+  begin
+    if (AText[I] = #13) or (AText[I] = #10) then
+    begin
+      Emit(Start, I);
+      if (AText[I] = #13) and (I < Length(AText)) and (AText[I + 1] = #10) then
+        Inc(I);
+      Start := I + 1;
+    end;
+    Inc(I);
+  end;
+  { A last line without a line end; a file that ends with one has no extra
+    empty paragraph. }
+  if Start <= Length(AText) then
+    Emit(Start, Length(AText) + 1);
+end;
+
 procedure SaveDocumentAsText(ADoc: TDocument; const AFileName: string);
 var
   S: RawByteString;
@@ -318,6 +249,75 @@ begin
       F.WriteBuffer(S[1], Length(S));
   finally
     F.Free;
+  end;
+end;
+
+function Utf16From(const B: TBytes; AStart: Integer; ABigEndian: Boolean): UnicodeString;
+var
+  N, I: Integer;
+  U: Word;
+begin
+  N := (Length(B) - AStart) div 2;
+  Result := '';
+  SetLength(Result, N);
+  for I := 0 to N - 1 do
+  begin
+    if ABigEndian then
+      U := (Word(B[AStart + 2 * I]) shl 8) or B[AStart + 2 * I + 1]
+    else
+      U := (Word(B[AStart + 2 * I + 1]) shl 8) or B[AStart + 2 * I];
+    Result[I + 1] := WideChar(U);
+  end;
+end;
+
+function Utf8From(const B: TBytes; AStart: Integer): UnicodeString;
+var
+  S: RawByteString;
+begin
+  S := '';
+  SetLength(S, Length(B) - AStart);
+  if Length(S) > 0 then
+    Move(B[AStart], S[1], Length(S));
+  SetCodePage(S, CP_UTF8, False);
+  Result := UTF8Decode(S);
+end;
+
+function DecodeText(const ABytes: TBytes; out AEncoding: TTextEncoding): UnicodeString;
+var
+  I: Integer;
+  C: Byte;
+  N: Integer;
+begin
+  N := Length(ABytes);
+  if (N >= 3) and (ABytes[0] = $EF) and (ABytes[1] = $BB) and (ABytes[2] = $BF) then
+  begin
+    AEncoding := teUtf8Bom;
+    Exit(Utf8From(ABytes, 3));
+  end;
+  if (N >= 2) and (ABytes[0] = $FF) and (ABytes[1] = $FE) then
+  begin
+    AEncoding := teUtf16Le;
+    Exit(Utf16From(ABytes, 2, False));
+  end;
+  if (N >= 2) and (ABytes[0] = $FE) and (ABytes[1] = $FF) then
+  begin
+    AEncoding := teUtf16Be;
+    Exit(Utf16From(ABytes, 2, True));
+  end;
+  if IsValidUtf8(ABytes, 0) then
+  begin
+    AEncoding := teUtf8;
+    Exit(Utf8From(ABytes, 0));
+  end;
+  AEncoding := teWindows1252;
+  SetLength(Result, N);
+  for I := 0 to N - 1 do
+  begin
+    C := ABytes[I];
+    if (C >= $80) and (C <= $9F) then
+      Result[I + 1] := WideChar(Cp1252[C - $80])
+    else
+      Result[I + 1] := WideChar(C);
   end;
 end;
 

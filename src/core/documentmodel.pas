@@ -53,184 +53,161 @@ type
   TDocumentFragment = class
   private
     FParagraphs: TObjectList;     { of TObjectList of TInlineElement }
-    function GetParagraphCount: Integer;
-    function GetElementCount(AParagraph: Integer): Integer;
     function GetElement(AParagraph, AIndex: Integer): TInlineElement;
+    function GetElementCount(AParagraph: Integer): Integer;
+    function GetParagraphCount: Integer;
+
   public
     constructor Create;
-    destructor Destroy; override;
-    function AddParagraph: Integer;
     { Takes ownership. }
     procedure AddElement(AParagraph: Integer; E: TInlineElement);
-    property ParagraphCount: Integer read GetParagraphCount;
-    property ElementCount[AParagraph: Integer]: Integer read GetElementCount;
-    property Elements[AParagraph, AIndex: Integer]: TInlineElement read GetElement;
+    function AddParagraph: Integer;
+    function IsEmpty: Boolean;
     { Text only, paragraphs separated by LF. }
     function PlainText: UnicodeString;
-    function IsEmpty: Boolean;
+    destructor Destroy; override;
+    property ElementCount[AParagraph: Integer]: Integer read GetElementCount;
+    property Elements[AParagraph, AIndex: Integer]: TInlineElement read GetElement;
+    property ParagraphCount: Integer read GetParagraphCount;
   end;
 
   TParagraph = class
   private
-    FOwner: TDocument;
     FElements: TObjectList;
     FID: QWord;
+    FOwner: TDocument;
     FRevision: Integer;
     function GetCount: Integer;
     function GetItem(AIndex: Integer): TInlineElement;
+
   public
     { Paragraphs are created and owned by TDocument; do not create them
       directly. }
     constructor Create(AOwner: TDocument);
-    destructor Destroy; override;
-    property Count: Integer read GetCount;
-    property Items[AIndex: Integer]: TInlineElement read GetItem; default;
-    { Unique within the document and never reused: layout keys its cache on
-      it.  Splitting a paragraph gives the new part a new ID. }
-    property ID: QWord read FID;
-    { Increases on every change to the paragraph's content. }
-    property Revision: Integer read FRevision;
     { All text of the paragraph, codes excluded. }
     function PlainText: UnicodeString;
     { Number of code points of text in the paragraph. }
     function TextLength: Integer;
+    destructor Destroy; override;
+    property Count: Integer read GetCount;
+    { Unique within the document and never reused: layout keys its cache on
+      it.  Splitting a paragraph gives the new part a new ID. }
+    property ID: QWord read FID;
+    property Items[AIndex: Integer]: TInlineElement read GetItem; default;
+    { Increases on every change to the paragraph's content. }
+    property Revision: Integer read FRevision;
   end;
 
   TDocument = class
   private
-    FParagraphs: TObjectList;
     FDefaults: TDocumentDefaults;
-    FTitle: UnicodeString;
-    FLegalFiling: Boolean;
+    FDefaultsRevision: Integer;
     FFootnoteStyle, FEndnoteStyle: TPageNumStyle;
+    FLegalFiling: Boolean;
     FNextID: QWord;
     FNextParagraphID: QWord;
-    FDefaultsRevision: Integer;
+    FParagraphs: TObjectList;
+    FSheet: TSheetForm;
     FStyles: TParagraphStyleArray;
     FStylesRevision: Integer;
-    FSheet: TSheetForm;
-    procedure SetSheet(const AValue: TSheetForm);
-    procedure SetDefaults(const AValue: TDocumentDefaults);
-    function GetDefaults: TDocumentDefaults;
-    function GetParagraphCount: Integer;
-    function GetParagraph(AIndex: Integer): TParagraph;
-    function GetStyleCount: Integer;
-    function GetStyle(AIndex: Integer): IParagraphStyle;
-    function NewParagraphObject: TParagraph;
+    FTitle: UnicodeString;
     procedure Adopt(E: TInlineElement);
-    function ElementTextLength(E: TInlineElement): Integer;
-    procedure CheckParagraphIndex(AIndex: Integer);
     function BoundaryIndex(P: TParagraph; const Pos: TDocumentPosition;
       out Split: Boolean): Integer;
+    procedure CheckParagraphIndex(AIndex: Integer);
+    function ElementTextLength(E: TInlineElement): Integer;
+    function GetDefaults: TDocumentDefaults;
+    function GetParagraph(AIndex: Integer): TParagraph;
+    function GetParagraphCount: Integer;
+    function GetStyle(AIndex: Integer): IParagraphStyle;
+    function GetStyleCount: Integer;
     function JoinAt(P: TParagraph; AIndex: Integer): TDocumentPosition;
     procedure MergeAdjacentText(P: TParagraph);
+    function NewParagraphObject: TParagraph;
+    procedure SetDefaults(const AValue: TDocumentDefaults);
+    procedure SetSheet(const AValue: TSheetForm);
+
   public
+    { Building (used by loaders and tests) ------------------------------ }
+    { Positions ---------------------------------------------------------- }
+    { Editing operations (specification section 9.1) ---------------------- }
+    { Fragments (undo, clipboard) ----------------------------------------- }
+    { Formatting ---------------------------------------------------------- }
     constructor Create;
-    destructor Destroy; override;
-
-    { Back to a single empty paragraph, standard defaults, no title, not a
-      legal filing. }
-    procedure Reset;
-    { Removes all content but keeps defaults, title and the legal filing
-      setting: one empty paragraph. }
-    procedure ClearContent;
-
-    { With a label or envelope form active, the paper of the default page is
-      the form's cell, whatever was stored: a label document whose own page
-      code is missing or deleted still lays out inside its label. }
-    property Defaults: TDocumentDefaults read GetDefaults write SetDefaults;
-    { Increases whenever the defaults change. }
-    property DefaultsRevision: Integer read FDefaultsRevision;
-
-    { Paragraph styles ([STYLE] codes refer to them; see ParagraphStyles). }
-    property StyleCount: Integer read GetStyleCount;
-    property Styles[AIndex: Integer]: IParagraphStyle read GetStyle;
-    { The style with this Id, or nil. }
-    function FindStyle(const AId: UnicodeString): IParagraphStyle;
     { Adds a style, or replaces the one with the same Id in its place. }
     procedure AddStyle(const AStyle: IParagraphStyle);
-    { Removes the style with this Id (codes that use it keep it alive). }
-    procedure RemoveStyle(const AId: UnicodeString);
-    { The position of the style with this Id in the list, or -1. }
-    function IndexOfStyle(const AId: UnicodeString): Integer;
-    { Puts a style at a position in the list (undo of a removal). }
-    procedure InsertStyle(AIndex: Integer; const AStyle: IParagraphStyle);
-    { The style with this name, ignoring case, or nil. }
-    function FindStyleByName(const AName: UnicodeString): IParagraphStyle;
-    { An Id no style has yet, for a style the user makes: "User1", "User2"... }
-    function NewStyleId: UnicodeString;
-    { Replaces the whole list (loaders). }
-    procedure SetStyles(const AStyles: TParagraphStyleArray);
-    { Uses the same style objects as ASource (a header, footer or footnote
-      shares the styles of its document). }
-    procedure ShareStyles(ASource: TDocument);
-    { To be called after a style's name or codes changed: the layout of the
-      paragraphs that use it is out of date. }
-    procedure StylesChanged;
-    { Increases whenever the styles change. }
-    property StylesRevision: Integer read FStylesRevision;
-    property Title: UnicodeString read FTitle write FTitle;
-    { A filing for a court, whose rules may fix the font, sizes, spacing,
-      margins and word count: Make It Fit refuses to change it. }
-    property LegalFiling: Boolean read FLegalFiling write FLegalFiling;
-    { How footnotes and endnotes are numbered (1, i, I, a, A); by default
-      1, 2, 3 and i, ii, iii. }
-    property FootnoteStyle: TPageNumStyle read FFootnoteStyle write FFootnoteStyle;
-    property EndnoteStyle: TPageNumStyle read FEndnoteStyle write FEndnoteStyle;
-    { Label sheet or envelope form; Active is False for ordinary pages. }
-    property Sheet: TSheetForm read FSheet write SetSheet;
-    property ParagraphCount: Integer read GetParagraphCount;
-    property Paragraphs[AIndex: Integer]: TParagraph read GetParagraph;
-
-    { Building (used by loaders and tests) ------------------------------ }
-
-    { Adds an empty paragraph at the end. }
-    function AppendParagraph: TParagraph;
     { Appends a code, or text through AppendText, at the end of a
       paragraph.  The document takes ownership. }
     procedure AppendElement(P: TParagraph; E: TInlineElement);
+    { Adds an empty paragraph at the end. }
+    function AppendParagraph: TParagraph;
     procedure AppendText(P: TParagraph; const AText: UnicodeString);
-
-    { Positions ---------------------------------------------------------- }
-
-    function IsValidPosition(const Pos: TDocumentPosition): Boolean;
     procedure CheckPosition(const Pos: TDocumentPosition);
+    { Removes all content but keeps defaults, title and the legal filing
+      setting: one empty paragraph. }
+    procedure ClearContent;
     { -1, 0 or 1.  Equivalent spellings of the same point compare equal. }
     function ComparePositions(const A, B: TDocumentPosition): Integer;
-
-    { Editing operations (specification section 9.1) ---------------------- }
-
+    { Deletes everything between two positions, text and codes alike,
+      across paragraphs if needed.  Returns the position of the join. }
+    function DeleteRange(const A, B: TDocumentPosition): TDocumentPosition;
+    { Copies the range between two positions without changing the document. }
+    function ExtractFragment(const A, B: TDocumentPosition): TDocumentFragment;
+    { The style with this Id, or nil. }
+    function FindStyle(const AId: UnicodeString): IParagraphStyle;
+    { The style with this name, ignoring case, or nil. }
+    function FindStyleByName(const AName: UnicodeString): IParagraphStyle;
+    { Effective formatting at Pos: all codes before Pos applied in
+      document order over the document defaults. }
+    function GetFormattingAt(const Pos: TDocumentPosition): TFormattingState;
+    { The position of the style with this Id in the list, or -1. }
+    function IndexOfStyle(const AId: UnicodeString): Integer;
+    { Inserts a formatting code; takes ownership; returns the position just
+      after it. }
+    function InsertCode(const Pos: TDocumentPosition;
+      ACode: TInlineElement): TDocumentPosition;
+    { Inserts a fragment; returns the position just after it.  With KeepIDs
+      the codes keep their IDs (undo); otherwise they get new ones (paste). }
+    function InsertFragment(const Pos: TDocumentPosition;
+      AFragment: TDocumentFragment; KeepIDs: Boolean): TDocumentPosition;
+    { Puts a style at a position in the list (undo of a removal). }
+    procedure InsertStyle(AIndex: Integer; const AStyle: IParagraphStyle);
     { Inserts text; returns the position just after it.  Text must be
       storable (no line breaks or control characters: a paragraph break is
       SplitParagraph). }
     function InsertText(const Pos: TDocumentPosition;
       const AText: UnicodeString): TDocumentPosition;
-    { Inserts a formatting code; takes ownership; returns the position just
-      after it. }
-    function InsertCode(const Pos: TDocumentPosition;
-      ACode: TInlineElement): TDocumentPosition;
-    { Deletes everything between two positions, text and codes alike,
-      across paragraphs if needed.  Returns the position of the join. }
-    function DeleteRange(const A, B: TDocumentPosition): TDocumentPosition;
-    { Removes one inline element (usually a code). }
-    function RemoveElement(AParagraph, AElement: Integer): TDocumentPosition;
-    { Splits at Pos; returns the start of the new paragraph.  The new
-      paragraph needs no copied codes: formatting carries across
-      paragraph boundaries. }
-    function SplitParagraph(const Pos: TDocumentPosition): TDocumentPosition;
+    function IsValidPosition(const Pos: TDocumentPosition): Boolean;
+    { True for each item that is a code, False for each text code point. }
+    function ItemIsCode(AParagraph: Integer): TBooleanDynArray;
     { Joins paragraph AIndex + 1 onto AIndex; returns the position of the
       join. }
     function MergeWithNext(AIndex: Integer): TDocumentPosition;
-
-    { Fragments (undo, clipboard) ----------------------------------------- }
-
-    { Copies the range between two positions without changing the document. }
-    function ExtractFragment(const A, B: TDocumentPosition): TDocumentFragment;
-    { Inserts a fragment; returns the position just after it.  With KeepIDs
-      the codes keep their IDs (undo); otherwise they get new ones (paste). }
-    function InsertFragment(const Pos: TDocumentPosition;
-      AFragment: TDocumentFragment; KeepIDs: Boolean): TDocumentPosition;
-
+    { An Id no style has yet, for a style the user makes: "User1", "User2"... }
+    function NewStyleId: UnicodeString;
+    { Removes codes that change nothing, empty text, and merges adjacent
+      text.  Returns the number of codes removed.  Never changes how the
+      document looks. }
+    function Normalize: Integer;
+    { The slot of a position: the number of items before it in its paragraph. }
+    function PositionToSlot(const Pos: TDocumentPosition): Integer;
+    { The codes Normalize removes, in document order: those that change
+      nothing where they are.  A [STYLE] code is never one, and a code that
+      sets a property its paragraph's style set is kept too (it must still
+      hold if the style changes). }
+    function RedundantCodes: TElementRefArray;
+    { Removes one inline element (usually a code). }
+    function RemoveElement(AParagraph, AElement: Integer): TDocumentPosition;
+    { Removes the style with this Id (codes that use it keep it alive). }
+    procedure RemoveStyle(const AId: UnicodeString);
+    { Back to a single empty paragraph, standard defaults, no title, not a
+      legal filing. }
+    procedure Reset;
+    { Replaces the whole list (loaders). }
+    procedure SetStyles(const AStyles: TParagraphStyleArray);
+    { Uses the same style objects as ASource (a header, footer or footnote
+      shares the styles of its document). }
+    procedure ShareStyles(ASource: TDocument);
     { Slots ----------------------------------------------------------------
       A paragraph is a sequence of items: every text code point is one item
       and every code is one item.  A slot is the gap between items: slot 0
@@ -239,26 +216,37 @@ type
       what Reveal Codes needs. }
     function SlotCount(AParagraph: Integer): Integer;
     function SlotToPosition(AParagraph, ASlot: Integer): TDocumentPosition;
-    { The slot of a position: the number of items before it in its paragraph. }
-    function PositionToSlot(const Pos: TDocumentPosition): Integer;
-    { True for each item that is a code, False for each text code point. }
-    function ItemIsCode(AParagraph: Integer): TBooleanDynArray;
-
-    { Formatting ---------------------------------------------------------- }
-
-    { Effective formatting at Pos: all codes before Pos applied in
-      document order over the document defaults. }
-    function GetFormattingAt(const Pos: TDocumentPosition): TFormattingState;
-
-    { Removes codes that change nothing, empty text, and merges adjacent
-      text.  Returns the number of codes removed.  Never changes how the
-      document looks. }
-    function Normalize: Integer;
-    { The codes Normalize removes, in document order: those that change
-      nothing where they are.  A [STYLE] code is never one, and a code that
-      sets a property its paragraph's style set is kept too (it must still
-      hold if the style changes). }
-    function RedundantCodes: TElementRefArray;
+    { Splits at Pos; returns the start of the new paragraph.  The new
+      paragraph needs no copied codes: formatting carries across
+      paragraph boundaries. }
+    function SplitParagraph(const Pos: TDocumentPosition): TDocumentPosition;
+    { To be called after a style's name or codes changed: the layout of the
+      paragraphs that use it is out of date. }
+    procedure StylesChanged;
+    destructor Destroy; override;
+    { With a label or envelope form active, the paper of the default page is
+      the form's cell, whatever was stored: a label document whose own page
+      code is missing or deleted still lays out inside its label. }
+    property Defaults: TDocumentDefaults read GetDefaults write SetDefaults;
+    { Increases whenever the defaults change. }
+    property DefaultsRevision: Integer read FDefaultsRevision;
+    property EndnoteStyle: TPageNumStyle read FEndnoteStyle write FEndnoteStyle;
+    { How footnotes and endnotes are numbered (1, i, I, a, A); by default
+      1, 2, 3 and i, ii, iii. }
+    property FootnoteStyle: TPageNumStyle read FFootnoteStyle write FFootnoteStyle;
+    { A filing for a court, whose rules may fix the font, sizes, spacing,
+      margins and word count: Make It Fit refuses to change it. }
+    property LegalFiling: Boolean read FLegalFiling write FLegalFiling;
+    property ParagraphCount: Integer read GetParagraphCount;
+    property Paragraphs[AIndex: Integer]: TParagraph read GetParagraph;
+    { Label sheet or envelope form; Active is False for ordinary pages. }
+    property Sheet: TSheetForm read FSheet write SetSheet;
+    { Paragraph styles ([STYLE] codes refer to them; see ParagraphStyles). }
+    property StyleCount: Integer read GetStyleCount;
+    property Styles[AIndex: Integer]: IParagraphStyle read GetStyle;
+    { Increases whenever the styles change. }
+    property StylesRevision: Integer read FStylesRevision;
+    property Title: UnicodeString read FTitle write FTitle;
   end;
 
   { Headers, footers and footnotes (WordPerfect style): a code in the text
@@ -273,21 +261,22 @@ type
     and ends it. }
   THeaderFooterElement = class(TInlineElement)
   private
-    FWhich: THeaderFooterKind;
-    FOccurrence: THFOccurrence;
     FContent: TDocument;
+    FOccurrence: THFOccurrence;
+    FWhich: THeaderFooterKind;
+
   public
     { Takes ownership of AContent (nil gives an empty one). }
     constructor Create(AWhich: THeaderFooterKind; AOccurrence: THFOccurrence;
       AContent: TDocument);
-    destructor Destroy; override;
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
     function IsHeader: Boolean;
-    property Which: THeaderFooterKind read FWhich;
-    property Occurrence: THFOccurrence read FOccurrence;
+    function Kind: TInlineKind; override;
+    destructor Destroy; override;
     property Content: TDocument read FContent;
+    property Occurrence: THFOccurrence read FOccurrence;
+    property Which: THeaderFooterKind read FWhich;
   end;
 
   { [Footnote]: the note's text; its number is drawn at the object character
@@ -299,12 +288,13 @@ type
   private
     FContent: TDocument;
     FEndnote: Boolean;
+
   public
     constructor Create(AContent: TDocument; AEndnote: Boolean = False);
-    destructor Destroy; override;
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
+    destructor Destroy; override;
     property Content: TDocument read FContent;
     property Endnote: Boolean read FEndnote;
   end;
@@ -344,25 +334,9 @@ begin
   FParagraphs := TObjectList.Create(True);
 end;
 
-destructor TDocumentFragment.Destroy;
+procedure TDocumentFragment.AddElement(AParagraph: Integer; E: TInlineElement);
 begin
-  FParagraphs.Free;
-  inherited Destroy;
-end;
-
-function TDocumentFragment.GetParagraphCount: Integer;
-begin
-  Result := FParagraphs.Count;
-end;
-
-function TDocumentFragment.GetElementCount(AParagraph: Integer): Integer;
-begin
-  Result := TObjectList(FParagraphs[AParagraph]).Count;
-end;
-
-function TDocumentFragment.GetElement(AParagraph, AIndex: Integer): TInlineElement;
-begin
-  Result := TInlineElement(TObjectList(FParagraphs[AParagraph])[AIndex]);
+  TObjectList(FParagraphs[AParagraph]).Add(E);
 end;
 
 function TDocumentFragment.AddParagraph: Integer;
@@ -370,9 +344,24 @@ begin
   Result := FParagraphs.Add(TObjectList.Create(True));
 end;
 
-procedure TDocumentFragment.AddElement(AParagraph: Integer; E: TInlineElement);
+function TDocumentFragment.GetElement(AParagraph, AIndex: Integer): TInlineElement;
 begin
-  TObjectList(FParagraphs[AParagraph]).Add(E);
+  Result := TInlineElement(TObjectList(FParagraphs[AParagraph])[AIndex]);
+end;
+
+function TDocumentFragment.GetElementCount(AParagraph: Integer): Integer;
+begin
+  Result := TObjectList(FParagraphs[AParagraph]).Count;
+end;
+
+function TDocumentFragment.GetParagraphCount: Integer;
+begin
+  Result := FParagraphs.Count;
+end;
+
+function TDocumentFragment.IsEmpty: Boolean;
+begin
+  Result := (ParagraphCount <= 1) and ((ParagraphCount = 0) or (ElementCount[0] = 0));
 end;
 
 function TDocumentFragment.PlainText: UnicodeString;
@@ -390,9 +379,10 @@ begin
   end;
 end;
 
-function TDocumentFragment.IsEmpty: Boolean;
+destructor TDocumentFragment.Destroy;
 begin
-  Result := (ParagraphCount <= 1) and ((ParagraphCount = 0) or (ElementCount[0] = 0));
+  FParagraphs.Free;
+  inherited Destroy;
 end;
 
 { TParagraph }
@@ -402,12 +392,6 @@ begin
   inherited Create;
   FOwner := AOwner;
   FElements := TObjectList.Create(True);
-end;
-
-destructor TParagraph.Destroy;
-begin
-  FElements.Free;
-  inherited Destroy;
 end;
 
 function TParagraph.GetCount: Integer;
@@ -440,79 +424,24 @@ begin
       Inc(Result, CodePointLength(TTextElement(Items[I]).Text));
 end;
 
+destructor TParagraph.Destroy;
+begin
+  FElements.Free;
+  inherited Destroy;
+end;
+
 { TDocument }
+
+procedure Touch(P: TParagraph);
+begin
+  Inc(P.FRevision);
+end;
 
 constructor TDocument.Create;
 begin
   inherited Create;
   FParagraphs := TObjectList.Create(True);
   Reset;
-end;
-
-destructor TDocument.Destroy;
-begin
-  FParagraphs.Free;
-  inherited Destroy;
-end;
-
-procedure TDocument.Reset;
-begin
-  FSheet := NoSheet;
-  FDefaults := StandardDefaults;
-  Inc(FDefaultsRevision);
-  FStyles := NewBuiltinStyles;
-  Inc(FStylesRevision);
-  FTitle := '';
-  FLegalFiling := False;
-  FFootnoteStyle := psArabic;
-  FEndnoteStyle := psLowerRoman;
-  FNextID := 1;
-  ClearContent;
-end;
-
-procedure TDocument.ClearContent;
-begin
-  FParagraphs.Clear;
-  FParagraphs.Add(NewParagraphObject);
-end;
-
-procedure TDocument.SetSheet(const AValue: TSheetForm);
-begin
-  FSheet := CopySheetForm(AValue);
-  Inc(FDefaultsRevision);
-end;
-
-function TDocument.GetDefaults: TDocumentDefaults;
-begin
-  Result := FDefaults;
-  if FSheet.Active and SheetFormValid(FSheet) then
-    Result.PageSetup := SheetPageSetup(FSheet);
-end;
-
-procedure TDocument.SetDefaults(const AValue: TDocumentDefaults);
-begin
-  FDefaults := AValue;
-  Inc(FDefaultsRevision);
-end;
-
-function TDocument.GetStyleCount: Integer;
-begin
-  Result := Length(FStyles);
-end;
-
-function TDocument.GetStyle(AIndex: Integer): IParagraphStyle;
-begin
-  Result := FStyles[AIndex];
-end;
-
-function TDocument.FindStyle(const AId: UnicodeString): IParagraphStyle;
-var
-  I: Integer;
-begin
-  for I := 0 to High(FStyles) do
-    if FStyles[I].Id = AId then
-      Exit(FStyles[I]);
-  Result := nil;
 end;
 
 procedure TDocument.AddStyle(const AStyle: IParagraphStyle);
@@ -531,105 +460,6 @@ begin
   StylesChanged;
 end;
 
-procedure TDocument.RemoveStyle(const AId: UnicodeString);
-var
-  I, J: Integer;
-begin
-  for I := 0 to High(FStyles) do
-    if FStyles[I].Id = AId then
-    begin
-      for J := I to High(FStyles) - 1 do
-        FStyles[J] := FStyles[J + 1];
-      SetLength(FStyles, Length(FStyles) - 1);
-      StylesChanged;
-      Exit;
-    end;
-end;
-
-function TDocument.IndexOfStyle(const AId: UnicodeString): Integer;
-begin
-  for Result := 0 to High(FStyles) do
-    if FStyles[Result].Id = AId then
-      Exit;
-  Result := -1;
-end;
-
-procedure TDocument.InsertStyle(AIndex: Integer; const AStyle: IParagraphStyle);
-var
-  J: Integer;
-begin
-  if AIndex < 0 then
-    AIndex := 0;
-  if AIndex > Length(FStyles) then
-    AIndex := Length(FStyles);
-  SetLength(FStyles, Length(FStyles) + 1);
-  for J := High(FStyles) downto AIndex + 1 do
-    FStyles[J] := FStyles[J - 1];
-  FStyles[AIndex] := AStyle;
-  StylesChanged;
-end;
-
-function TDocument.FindStyleByName(const AName: UnicodeString): IParagraphStyle;
-var
-  I: Integer;
-  N: UnicodeString;
-begin
-  N := WideLowerCase(Trim(AName));
-  for I := 0 to High(FStyles) do
-    if WideLowerCase(FStyles[I].Name) = N then
-      Exit(FStyles[I]);
-  Result := nil;
-end;
-
-function TDocument.NewStyleId: UnicodeString;
-var
-  N: Integer;
-begin
-  N := 1;
-  while FindStyle('User' + UnicodeString(IntToStr(N))) <> nil do
-    Inc(N);
-  Result := 'User' + UnicodeString(IntToStr(N));
-end;
-
-procedure TDocument.SetStyles(const AStyles: TParagraphStyleArray);
-begin
-  FStyles := Copy(AStyles);
-  StylesChanged;
-end;
-
-procedure TDocument.ShareStyles(ASource: TDocument);
-begin
-  SetStyles(ASource.FStyles);
-end;
-
-procedure TDocument.StylesChanged;
-begin
-  Inc(FStylesRevision);
-end;
-
-function TDocument.GetParagraphCount: Integer;
-begin
-  Result := FParagraphs.Count;
-end;
-
-function TDocument.GetParagraph(AIndex: Integer): TParagraph;
-begin
-  CheckParagraphIndex(AIndex);
-  Result := TParagraph(FParagraphs[AIndex]);
-end;
-
-function TDocument.NewParagraphObject: TParagraph;
-begin
-  Inc(FNextParagraphID);
-  Result := TParagraph.Create(Self);
-  Result.FID := FNextParagraphID;
-end;
-
-procedure Touch(P: TParagraph);
-begin
-  Inc(P.FRevision);
-end;
-
 procedure TDocument.Adopt(E: TInlineElement);
 begin
   if E.ID = 0 then
@@ -639,27 +469,6 @@ begin
   end
   else if E.ID >= FNextID then
     FNextID := E.ID + 1;
-end;
-
-function TDocument.ElementTextLength(E: TInlineElement): Integer;
-begin
-  if E.Kind = ikText then
-    Result := CodePointLength(TTextElement(E).Text)
-  else
-    Result := 0;
-end;
-
-procedure TDocument.CheckParagraphIndex(AIndex: Integer);
-begin
-  if (AIndex < 0) or (AIndex >= FParagraphs.Count) then
-    raise EDocumentError.CreateFmt('Paragraph index %d is out of range (0..%d)',
-      [AIndex, FParagraphs.Count - 1]);
-end;
-
-function TDocument.AppendParagraph: TParagraph;
-begin
-  Result := NewParagraphObject;
-  FParagraphs.Add(Result);
 end;
 
 procedure TDocument.AppendElement(P: TParagraph; E: TInlineElement);
@@ -672,6 +481,12 @@ begin
   Adopt(E);
   P.FElements.Add(E);
   Touch(P);
+end;
+
+function TDocument.AppendParagraph: TParagraph;
+begin
+  Result := NewParagraphObject;
+  FParagraphs.Add(Result);
 end;
 
 procedure TDocument.AppendText(P: TParagraph; const AText: UnicodeString);
@@ -698,22 +513,212 @@ begin
   Touch(P);
 end;
 
+procedure TDocument.CheckParagraphIndex(AIndex: Integer);
+begin
+  if (AIndex < 0) or (AIndex >= FParagraphs.Count) then
+    raise EDocumentError.CreateFmt('Paragraph index %d is out of range (0..%d)',
+      [AIndex, FParagraphs.Count - 1]);
+end;
+
+procedure TDocument.ClearContent;
+begin
+  FParagraphs.Clear;
+  FParagraphs.Add(NewParagraphObject);
+end;
+
+function TDocument.ElementTextLength(E: TInlineElement): Integer;
+begin
+  if E.Kind = ikText then
+    Result := CodePointLength(TTextElement(E).Text)
+  else
+    Result := 0;
+end;
+
+function TDocument.FindStyle(const AId: UnicodeString): IParagraphStyle;
+var
+  I: Integer;
+begin
+  for I := 0 to High(FStyles) do
+    if FStyles[I].Id = AId then
+      Exit(FStyles[I]);
+  Result := nil;
+end;
+
+function TDocument.FindStyleByName(const AName: UnicodeString): IParagraphStyle;
+var
+  I: Integer;
+  N: UnicodeString;
+begin
+  N := WideLowerCase(Trim(AName));
+  for I := 0 to High(FStyles) do
+    if WideLowerCase(FStyles[I].Name) = N then
+      Exit(FStyles[I]);
+  Result := nil;
+end;
+
+function TDocument.GetDefaults: TDocumentDefaults;
+begin
+  Result := FDefaults;
+  if FSheet.Active and SheetFormValid(FSheet) then
+    Result.PageSetup := SheetPageSetup(FSheet);
+end;
+
+function TDocument.GetParagraph(AIndex: Integer): TParagraph;
+begin
+  CheckParagraphIndex(AIndex);
+  Result := TParagraph(FParagraphs[AIndex]);
+end;
+
+function TDocument.GetParagraphCount: Integer;
+begin
+  Result := FParagraphs.Count;
+end;
+
+function TDocument.GetStyle(AIndex: Integer): IParagraphStyle;
+begin
+  Result := FStyles[AIndex];
+end;
+
+function TDocument.GetStyleCount: Integer;
+begin
+  Result := Length(FStyles);
+end;
+
+function TDocument.IndexOfStyle(const AId: UnicodeString): Integer;
+begin
+  for Result := 0 to High(FStyles) do
+    if FStyles[Result].Id = AId then
+      Exit;
+  Result := -1;
+end;
+
+procedure TDocument.InsertStyle(AIndex: Integer; const AStyle: IParagraphStyle);
+var
+  J: Integer;
+begin
+  if AIndex < 0 then
+    AIndex := 0;
+  if AIndex > Length(FStyles) then
+    AIndex := Length(FStyles);
+  SetLength(FStyles, Length(FStyles) + 1);
+  for J := High(FStyles) downto AIndex + 1 do
+    FStyles[J] := FStyles[J - 1];
+  FStyles[AIndex] := AStyle;
+  StylesChanged;
+end;
+
+function TDocument.NewParagraphObject: TParagraph;
+begin
+  Inc(FNextParagraphID);
+  Result := TParagraph.Create(Self);
+  Result.FID := FNextParagraphID;
+end;
+
+function TDocument.NewStyleId: UnicodeString;
+var
+  N: Integer;
+begin
+  N := 1;
+  while FindStyle('User' + UnicodeString(IntToStr(N))) <> nil do
+    Inc(N);
+  Result := 'User' + UnicodeString(IntToStr(N));
+end;
+
+procedure TDocument.RemoveStyle(const AId: UnicodeString);
+var
+  I, J: Integer;
+begin
+  for I := 0 to High(FStyles) do
+    if FStyles[I].Id = AId then
+    begin
+      for J := I to High(FStyles) - 1 do
+        FStyles[J] := FStyles[J + 1];
+      SetLength(FStyles, Length(FStyles) - 1);
+      StylesChanged;
+      Exit;
+    end;
+end;
+
+procedure TDocument.Reset;
+begin
+  FSheet := NoSheet;
+  FDefaults := StandardDefaults;
+  Inc(FDefaultsRevision);
+  FStyles := NewBuiltinStyles;
+  Inc(FStylesRevision);
+  FTitle := '';
+  FLegalFiling := False;
+  FFootnoteStyle := psArabic;
+  FEndnoteStyle := psLowerRoman;
+  FNextID := 1;
+  ClearContent;
+end;
+
+procedure TDocument.SetDefaults(const AValue: TDocumentDefaults);
+begin
+  FDefaults := AValue;
+  Inc(FDefaultsRevision);
+end;
+
+procedure TDocument.SetSheet(const AValue: TSheetForm);
+begin
+  FSheet := CopySheetForm(AValue);
+  Inc(FDefaultsRevision);
+end;
+
+procedure TDocument.SetStyles(const AStyles: TParagraphStyleArray);
+begin
+  FStyles := Copy(AStyles);
+  StylesChanged;
+end;
+
+procedure TDocument.ShareStyles(ASource: TDocument);
+begin
+  SetStyles(ASource.FStyles);
+end;
+
+procedure TDocument.StylesChanged;
+begin
+  Inc(FStylesRevision);
+end;
+
+destructor TDocument.Destroy;
+begin
+  FParagraphs.Free;
+  inherited Destroy;
+end;
+
 { Positions }
 
-function TDocument.IsValidPosition(const Pos: TDocumentPosition): Boolean;
+{ Returns the index of the element boundary at Pos, splitting a text element
+  if Pos is inside one. }
+function TDocument.BoundaryIndex(P: TParagraph; const Pos: TDocumentPosition;
+  out Split: Boolean): Integer;
 var
-  P: TParagraph;
+  E: TInlineElement;
+  T, Tail: TTextElement;
+  L, CutIdx: Integer;
 begin
-  Result := False;
-  if (Pos.Paragraph < 0) or (Pos.Paragraph >= FParagraphs.Count) then
-    Exit;
-  P := TParagraph(FParagraphs[Pos.Paragraph]);
-  if (Pos.Element < 0) or (Pos.Element > P.Count) then
-    Exit;
-  if Pos.Element = P.Count then
-    Result := Pos.Offset = 0
-  else
-    Result := (Pos.Offset >= 0) and (Pos.Offset <= ElementTextLength(P[Pos.Element]));
+  Split := False;
+  if Pos.Element >= P.Count then
+    Exit(P.Count);
+  E := P[Pos.Element];
+  if E.Kind <> ikText then
+    Exit(Pos.Element);
+  L := ElementTextLength(E);
+  if Pos.Offset = 0 then
+    Exit(Pos.Element);
+  if Pos.Offset >= L then
+    Exit(Pos.Element + 1);
+  T := TTextElement(E);
+  CutIdx := CodePointToIndex(T.Text, Pos.Offset);
+  Tail := TTextElement.Create(Copy(T.Text, CutIdx, MaxInt));
+  Adopt(Tail);
+  T.Text := Copy(T.Text, 1, CutIdx - 1);
+  P.FElements.Insert(Pos.Element + 1, Tail);
+  Touch(P);
+  Split := True;
+  Result := Pos.Element + 1;
 end;
 
 procedure TDocument.CheckPosition(const Pos: TDocumentPosition);
@@ -773,35 +778,20 @@ begin
   else Result := 0;
 end;
 
-{ Returns the index of the element boundary at Pos, splitting a text element
-  if Pos is inside one. }
-function TDocument.BoundaryIndex(P: TParagraph; const Pos: TDocumentPosition;
-  out Split: Boolean): Integer;
+function TDocument.IsValidPosition(const Pos: TDocumentPosition): Boolean;
 var
-  E: TInlineElement;
-  T, Tail: TTextElement;
-  L, CutIdx: Integer;
+  P: TParagraph;
 begin
-  Split := False;
-  if Pos.Element >= P.Count then
-    Exit(P.Count);
-  E := P[Pos.Element];
-  if E.Kind <> ikText then
-    Exit(Pos.Element);
-  L := ElementTextLength(E);
-  if Pos.Offset = 0 then
-    Exit(Pos.Element);
-  if Pos.Offset >= L then
-    Exit(Pos.Element + 1);
-  T := TTextElement(E);
-  CutIdx := CodePointToIndex(T.Text, Pos.Offset);
-  Tail := TTextElement.Create(Copy(T.Text, CutIdx, MaxInt));
-  Adopt(Tail);
-  T.Text := Copy(T.Text, 1, CutIdx - 1);
-  P.FElements.Insert(Pos.Element + 1, Tail);
-  Touch(P);
-  Split := True;
-  Result := Pos.Element + 1;
+  Result := False;
+  if (Pos.Paragraph < 0) or (Pos.Paragraph >= FParagraphs.Count) then
+    Exit;
+  P := TParagraph(FParagraphs[Pos.Paragraph]);
+  if (Pos.Element < 0) or (Pos.Element > P.Count) then
+    Exit;
+  if Pos.Element = P.Count then
+    Result := Pos.Offset = 0
+  else
+    Result := (Pos.Offset >= 0) and (Pos.Offset <= ElementTextLength(P[Pos.Element]));
 end;
 
 { Restores the "no adjacent text, no empty text" invariant around the
@@ -851,75 +841,6 @@ begin
 end;
 
 { Editing }
-
-function TDocument.InsertText(const Pos: TDocumentPosition;
-  const AText: UnicodeString): TDocumentPosition;
-var
-  P: TParagraph;
-  T: TTextElement;
-  CutIdx, OldLen: Integer;
-  PrevElem: TInlineElement;
-begin
-  CheckPosition(Pos);
-  if not IsStorableText(AText) then
-    raise EDocumentError.Create('Text contains line breaks, control characters ' +
-      'or malformed UTF-16; use SplitParagraph for paragraph breaks');
-  if AText = '' then
-    Exit(Pos);
-  P := TParagraph(FParagraphs[Pos.Paragraph]);
-  Touch(P);
-
-  if (Pos.Element < P.Count) and (P[Pos.Element].Kind = ikText) then
-  begin
-    T := TTextElement(P[Pos.Element]);
-    CutIdx := CodePointToIndex(T.Text, Pos.Offset);
-    T.Text := Copy(T.Text, 1, CutIdx - 1) + AText + Copy(T.Text, CutIdx, MaxInt);
-    Exit(DocPos(Pos.Paragraph, Pos.Element, Pos.Offset + CodePointLength(AText)));
-  end;
-
-  { Before a code, or at the end of the paragraph. }
-  if Pos.Element > 0 then
-    PrevElem := P[Pos.Element - 1]
-  else
-    PrevElem := nil;
-  if (PrevElem <> nil) and (PrevElem.Kind = ikText) then
-  begin
-    T := TTextElement(PrevElem);
-    OldLen := CodePointLength(T.Text);
-    T.Text := T.Text + AText;
-    Exit(DocPos(Pos.Paragraph, Pos.Element - 1, OldLen + CodePointLength(AText)));
-  end;
-  T := TTextElement.Create(AText);
-  Adopt(T);
-  P.FElements.Insert(Pos.Element, T);
-  Result := DocPos(Pos.Paragraph, Pos.Element, CodePointLength(AText));
-end;
-
-function TDocument.InsertCode(const Pos: TDocumentPosition;
-  ACode: TInlineElement): TDocumentPosition;
-var
-  P: TParagraph;
-  Idx: Integer;
-  Split: Boolean;
-begin
-  if ACode.IsCode = False then
-  begin
-    ACode.Free;
-    raise EDocumentError.Create('InsertCode needs a formatting code; use InsertText for text');
-  end;
-  try
-    CheckPosition(Pos);
-  except
-    ACode.Free;
-    raise;
-  end;
-  P := TParagraph(FParagraphs[Pos.Paragraph]);
-  Idx := BoundaryIndex(P, Pos, Split);
-  Touch(P);
-  Adopt(ACode);
-  P.FElements.Insert(Idx, ACode);
-  Result := DocPos(Pos.Paragraph, Idx + 1, 0);
-end;
 
 function TDocument.DeleteRange(const A, B: TDocumentPosition): TDocumentPosition;
 var
@@ -975,6 +896,93 @@ begin
   Result := JoinAt(P1, B1);
 end;
 
+function TDocument.InsertCode(const Pos: TDocumentPosition;
+  ACode: TInlineElement): TDocumentPosition;
+var
+  P: TParagraph;
+  Idx: Integer;
+  Split: Boolean;
+begin
+  if ACode.IsCode = False then
+  begin
+    ACode.Free;
+    raise EDocumentError.Create('InsertCode needs a formatting code; use InsertText for text');
+  end;
+  try
+    CheckPosition(Pos);
+  except
+    ACode.Free;
+    raise;
+  end;
+  P := TParagraph(FParagraphs[Pos.Paragraph]);
+  Idx := BoundaryIndex(P, Pos, Split);
+  Touch(P);
+  Adopt(ACode);
+  P.FElements.Insert(Idx, ACode);
+  Result := DocPos(Pos.Paragraph, Idx + 1, 0);
+end;
+
+function TDocument.InsertText(const Pos: TDocumentPosition;
+  const AText: UnicodeString): TDocumentPosition;
+var
+  P: TParagraph;
+  T: TTextElement;
+  CutIdx, OldLen: Integer;
+  PrevElem: TInlineElement;
+begin
+  CheckPosition(Pos);
+  if not IsStorableText(AText) then
+    raise EDocumentError.Create('Text contains line breaks, control characters ' +
+      'or malformed UTF-16; use SplitParagraph for paragraph breaks');
+  if AText = '' then
+    Exit(Pos);
+  P := TParagraph(FParagraphs[Pos.Paragraph]);
+  Touch(P);
+
+  if (Pos.Element < P.Count) and (P[Pos.Element].Kind = ikText) then
+  begin
+    T := TTextElement(P[Pos.Element]);
+    CutIdx := CodePointToIndex(T.Text, Pos.Offset);
+    T.Text := Copy(T.Text, 1, CutIdx - 1) + AText + Copy(T.Text, CutIdx, MaxInt);
+    Exit(DocPos(Pos.Paragraph, Pos.Element, Pos.Offset + CodePointLength(AText)));
+  end;
+
+  { Before a code, or at the end of the paragraph. }
+  if Pos.Element > 0 then
+    PrevElem := P[Pos.Element - 1]
+  else
+    PrevElem := nil;
+  if (PrevElem <> nil) and (PrevElem.Kind = ikText) then
+  begin
+    T := TTextElement(PrevElem);
+    OldLen := CodePointLength(T.Text);
+    T.Text := T.Text + AText;
+    Exit(DocPos(Pos.Paragraph, Pos.Element - 1, OldLen + CodePointLength(AText)));
+  end;
+  T := TTextElement.Create(AText);
+  Adopt(T);
+  P.FElements.Insert(Pos.Element, T);
+  Result := DocPos(Pos.Paragraph, Pos.Element, CodePointLength(AText));
+end;
+
+function TDocument.MergeWithNext(AIndex: Integer): TDocumentPosition;
+var
+  P, NP: TParagraph;
+  JoinIdx: Integer;
+begin
+  CheckParagraphIndex(AIndex);
+  if AIndex + 1 >= FParagraphs.Count then
+    raise EDocumentError.Create('There is no next paragraph to merge');
+  P := TParagraph(FParagraphs[AIndex]);
+  NP := TParagraph(FParagraphs[AIndex + 1]);
+  JoinIdx := P.Count;
+  Touch(P);
+  while NP.Count > 0 do
+    P.FElements.Add(NP.FElements.Extract(NP.FElements[0]));
+  FParagraphs.Delete(AIndex + 1);
+  Result := JoinAt(P, JoinIdx);
+end;
+
 function TDocument.RemoveElement(AParagraph, AElement: Integer): TDocumentPosition;
 var
   P: TParagraph;
@@ -1003,24 +1011,6 @@ begin
   while P.Count > Idx do
     NP.FElements.Add(P.FElements.Extract(P.FElements[Idx]));
   Result := DocPos(Pos.Paragraph + 1, 0, 0);
-end;
-
-function TDocument.MergeWithNext(AIndex: Integer): TDocumentPosition;
-var
-  P, NP: TParagraph;
-  JoinIdx: Integer;
-begin
-  CheckParagraphIndex(AIndex);
-  if AIndex + 1 >= FParagraphs.Count then
-    raise EDocumentError.Create('There is no next paragraph to merge');
-  P := TParagraph(FParagraphs[AIndex]);
-  NP := TParagraph(FParagraphs[AIndex + 1]);
-  JoinIdx := P.Count;
-  Touch(P);
-  while NP.Count > 0 do
-    P.FElements.Add(NP.FElements.Extract(NP.FElements[0]));
-  FParagraphs.Delete(AIndex + 1);
-  Result := JoinAt(P, JoinIdx);
 end;
 
 { Fragments }
@@ -1121,6 +1111,50 @@ end;
 
 { Slots }
 
+function TDocument.ItemIsCode(AParagraph: Integer): TBooleanDynArray;
+var
+  P: TParagraph;
+  I, J, K, N: Integer;
+begin
+  CheckParagraphIndex(AParagraph);
+  P := TParagraph(FParagraphs[AParagraph]);
+  Result := nil;
+  SetLength(Result, SlotCount(AParagraph));
+  K := 0;
+  for I := 0 to P.Count - 1 do
+    if P[I].Kind = ikText then
+    begin
+      N := CodePointLength(TTextElement(P[I]).Text);
+      for J := 1 to N do
+      begin
+        Result[K] := False;
+        Inc(K);
+      end;
+    end
+    else
+    begin
+      Result[K] := True;
+      Inc(K);
+    end;
+end;
+
+function TDocument.PositionToSlot(const Pos: TDocumentPosition): Integer;
+var
+  P: TParagraph;
+  I: Integer;
+begin
+  CheckPosition(Pos);
+  P := TParagraph(FParagraphs[Pos.Paragraph]);
+  Result := 0;
+  for I := 0 to Pos.Element - 1 do
+    if P[I].Kind = ikText then
+      Inc(Result, CodePointLength(TTextElement(P[I]).Text))
+    else
+      Inc(Result);
+  if (Pos.Element < P.Count) and (P[Pos.Element].Kind = ikText) then
+    Inc(Result, Pos.Offset);
+end;
+
 function TDocument.SlotCount(AParagraph: Integer): Integer;
 var
   P: TParagraph;
@@ -1162,50 +1196,6 @@ begin
   Result := DocPos(AParagraph, P.Count, 0);
 end;
 
-function TDocument.PositionToSlot(const Pos: TDocumentPosition): Integer;
-var
-  P: TParagraph;
-  I: Integer;
-begin
-  CheckPosition(Pos);
-  P := TParagraph(FParagraphs[Pos.Paragraph]);
-  Result := 0;
-  for I := 0 to Pos.Element - 1 do
-    if P[I].Kind = ikText then
-      Inc(Result, CodePointLength(TTextElement(P[I]).Text))
-    else
-      Inc(Result);
-  if (Pos.Element < P.Count) and (P[Pos.Element].Kind = ikText) then
-    Inc(Result, Pos.Offset);
-end;
-
-function TDocument.ItemIsCode(AParagraph: Integer): TBooleanDynArray;
-var
-  P: TParagraph;
-  I, J, K, N: Integer;
-begin
-  CheckParagraphIndex(AParagraph);
-  P := TParagraph(FParagraphs[AParagraph]);
-  Result := nil;
-  SetLength(Result, SlotCount(AParagraph));
-  K := 0;
-  for I := 0 to P.Count - 1 do
-    if P[I].Kind = ikText then
-    begin
-      N := CodePointLength(TTextElement(P[I]).Text);
-      for J := 1 to N do
-      begin
-        Result[K] := False;
-        Inc(K);
-      end;
-    end
-    else
-    begin
-      Result[K] := True;
-      Inc(K);
-    end;
-end;
-
 { Formatting }
 
 function TDocument.GetFormattingAt(const Pos: TDocumentPosition): TFormattingState;
@@ -1227,6 +1217,25 @@ begin
     if PI < Pos.Paragraph then
       EndParagraph(Result);
   end;
+end;
+
+function TDocument.Normalize: Integer;
+var
+  Refs: TElementRefArray;
+  I, PI: Integer;
+  P: TParagraph;
+begin
+  Refs := RedundantCodes;
+  { Backwards, so earlier indexes stay valid. }
+  for I := High(Refs) downto 0 do
+  begin
+    P := TParagraph(FParagraphs[Refs[I].Paragraph]);
+    P.FElements.Delete(Refs[I].Element);
+    Touch(P);
+  end;
+  Result := Length(Refs);
+  for PI := 0 to FParagraphs.Count - 1 do
+    MergeAdjacentText(TParagraph(FParagraphs[PI]));
 end;
 
 function TDocument.RedundantCodes: TElementRefArray;
@@ -1276,26 +1285,71 @@ begin
   end;
 end;
 
-function TDocument.Normalize: Integer;
+{ Equality }
+
+{ The first words of a content document, for Reveal Codes. }
+function ContentPreview(ADoc: TDocument): UnicodeString;
+const
+  MaxLen = 40;
 var
-  Refs: TElementRefArray;
-  I, PI: Integer;
-  P: TParagraph;
+  PI: Integer;
+  T: UnicodeString;
 begin
-  Refs := RedundantCodes;
-  { Backwards, so earlier indexes stay valid. }
-  for I := High(Refs) downto 0 do
+  Result := '';
+  if ADoc = nil then
+    Exit;
+  for PI := 0 to ADoc.ParagraphCount - 1 do
   begin
-    P := TParagraph(FParagraphs[Refs[I].Paragraph]);
-    P.FElements.Delete(Refs[I].Element);
-    Touch(P);
+    T := Trim(ADoc.Paragraphs[PI].PlainText);
+    T := UnicodeStringReplace(T, WideChar($FFFC), '', [rfReplaceAll]);
+    if T = '' then
+      Continue;
+    if Result <> '' then
+      Result := Result + ' ';
+    Result := Result + T;
+    if Length(Result) > MaxLen then
+      Break;
   end;
-  Result := Length(Refs);
-  for PI := 0 to FParagraphs.Count - 1 do
-    MergeAdjacentText(TParagraph(FParagraphs[PI]));
+  if Length(Result) > MaxLen then
+    Result := Copy(Result, 1, MaxLen - 3) + '...';
 end;
 
-{ Equality }
+function CopyDocument(ASource: TDocument): TDocument;
+var
+  PI, EI: Integer;
+  P: TParagraph;
+  E: TInlineElement;
+begin
+  Result := TDocument.Create;
+  try
+    Result.Defaults := ASource.Defaults;
+    Result.Title := ASource.Title;
+    Result.LegalFiling := ASource.LegalFiling;
+    Result.FootnoteStyle := ASource.FootnoteStyle;
+    Result.EndnoteStyle := ASource.EndnoteStyle;
+    Result.Sheet := ASource.Sheet;
+    { The same style objects: the copied [STYLE] codes refer to them. }
+    Result.ShareStyles(ASource);
+    for PI := 0 to ASource.ParagraphCount - 1 do
+    begin
+      if PI = 0 then
+        P := Result.Paragraphs[0]
+      else
+        P := Result.AppendParagraph;
+      for EI := 0 to ASource.Paragraphs[PI].Count - 1 do
+      begin
+        E := ASource.Paragraphs[PI][EI];
+        if E.Kind = ikText then
+          Result.AppendText(P, TTextElement(E).Text)
+        else
+          Result.AppendElement(P, E.Clone);
+      end;
+    end;
+  except
+    Result.Free;
+    raise;
+  end;
+end;
 
 function ElementsEqual(A, B: TInlineElement): Boolean;
 begin
@@ -1374,49 +1428,6 @@ begin
   Result := True;
 end;
 
-function CopyDocument(ASource: TDocument): TDocument;
-var
-  PI, EI: Integer;
-  P: TParagraph;
-  E: TInlineElement;
-begin
-  Result := TDocument.Create;
-  try
-    Result.Defaults := ASource.Defaults;
-    Result.Title := ASource.Title;
-    Result.LegalFiling := ASource.LegalFiling;
-    Result.FootnoteStyle := ASource.FootnoteStyle;
-    Result.EndnoteStyle := ASource.EndnoteStyle;
-    Result.Sheet := ASource.Sheet;
-    { The same style objects: the copied [STYLE] codes refer to them. }
-    Result.ShareStyles(ASource);
-    for PI := 0 to ASource.ParagraphCount - 1 do
-    begin
-      if PI = 0 then
-        P := Result.Paragraphs[0]
-      else
-        P := Result.AppendParagraph;
-      for EI := 0 to ASource.Paragraphs[PI].Count - 1 do
-      begin
-        E := ASource.Paragraphs[PI][EI];
-        if E.Kind = ikText then
-          Result.AppendText(P, TTextElement(E).Text)
-        else
-          Result.AppendElement(P, E.Clone);
-      end;
-    end;
-  except
-    Result.Free;
-    raise;
-  end;
-end;
-
-function NewContentDocument(const ADefaults: TDocumentDefaults): TDocument;
-begin
-  Result := TDocument.Create;
-  Result.Defaults := ADefaults;
-end;
-
 function IsStructuralCode(AKind: TInlineKind): Boolean;
 begin
   { A style code is kept even where it changes nothing: it says what the
@@ -1426,31 +1437,10 @@ begin
     ikHorzLine];
 end;
 
-{ The first words of a content document, for Reveal Codes. }
-function ContentPreview(ADoc: TDocument): UnicodeString;
-const
-  MaxLen = 40;
-var
-  PI: Integer;
-  T: UnicodeString;
+function NewContentDocument(const ADefaults: TDocumentDefaults): TDocument;
 begin
-  Result := '';
-  if ADoc = nil then
-    Exit;
-  for PI := 0 to ADoc.ParagraphCount - 1 do
-  begin
-    T := Trim(ADoc.Paragraphs[PI].PlainText);
-    T := UnicodeStringReplace(T, WideChar($FFFC), '', [rfReplaceAll]);
-    if T = '' then
-      Continue;
-    if Result <> '' then
-      Result := Result + ' ';
-    Result := Result + T;
-    if Length(Result) > MaxLen then
-      Break;
-  end;
-  if Length(Result) > MaxLen then
-    Result := Copy(Result, 1, MaxLen - 3) + '...';
+  Result := TDocument.Create;
+  Result.Defaults := ADefaults;
 end;
 
 { THeaderFooterElement }
@@ -1466,26 +1456,10 @@ begin
     FContent := TDocument.Create;
 end;
 
-destructor THeaderFooterElement.Destroy;
-begin
-  FContent.Free;
-  inherited Destroy;
-end;
-
-function THeaderFooterElement.Kind: TInlineKind;
-begin
-  Result := ikHeaderFooter;
-end;
-
 function THeaderFooterElement.Clone: TInlineElement;
 begin
   Result := THeaderFooterElement.Create(FWhich, FOccurrence, CopyDocument(FContent));
   Result.ID := ID;
-end;
-
-function THeaderFooterElement.IsHeader: Boolean;
-begin
-  Result := FWhich in [hfHeaderA, hfHeaderB];
 end;
 
 function THeaderFooterElement.CodeLabel: UnicodeString;
@@ -1506,6 +1480,22 @@ begin
   end;
 end;
 
+function THeaderFooterElement.IsHeader: Boolean;
+begin
+  Result := FWhich in [hfHeaderA, hfHeaderB];
+end;
+
+function THeaderFooterElement.Kind: TInlineKind;
+begin
+  Result := ikHeaderFooter;
+end;
+
+destructor THeaderFooterElement.Destroy;
+begin
+  FContent.Free;
+  inherited Destroy;
+end;
+
 { TFootnoteElement }
 
 constructor TFootnoteElement.Create(AContent: TDocument; AEndnote: Boolean);
@@ -1515,17 +1505,6 @@ begin
   FContent := AContent;
   if FContent = nil then
     FContent := TDocument.Create;
-end;
-
-destructor TFootnoteElement.Destroy;
-begin
-  FContent.Free;
-  inherited Destroy;
-end;
-
-function TFootnoteElement.Kind: TInlineKind;
-begin
-  Result := ikFootnote;
 end;
 
 function TFootnoteElement.Clone: TInlineElement;
@@ -1545,6 +1524,17 @@ begin
   Pre := ContentPreview(FContent);
   if Pre <> '' then
     Result := Result + ': "' + Pre + '"';
+end;
+
+function TFootnoteElement.Kind: TInlineKind;
+begin
+  Result := ikFootnote;
+end;
+
+destructor TFootnoteElement.Destroy;
+begin
+  FContent.Free;
+  inherited Destroy;
 end;
 
 function DocumentsEqual(A, B: TDocument): Boolean;

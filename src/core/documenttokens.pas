@@ -101,8 +101,8 @@ type
   TInlineElement = class
   private
     FID: QWord;
+
   public
-    function Kind: TInlineKind; virtual; abstract;
     { Independent copy with the same ID (used by undo).  Assign a new ID
       before inserting a copy into a document as new content. }
     function Clone: TInlineElement; virtual; abstract;
@@ -110,6 +110,7 @@ type
     function CodeLabel: UnicodeString; virtual; abstract;
     { True for formatting instructions, False for text. }
     function IsCode: Boolean; virtual;
+    function Kind: TInlineKind; virtual; abstract;
     property ID: QWord read FID write FID;
   end;
 
@@ -118,47 +119,51 @@ type
   TTextElement = class(TInlineElement)
   private
     FText: UnicodeString;
+
   public
     constructor Create(const AText: UnicodeString);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
     function IsCode: Boolean; override;
+    function Kind: TInlineKind; override;
     property Text: UnicodeString read FText write FText;
   end;
 
   TToggleElement = class(TInlineElement)
   private
-    FToggle: TToggleKind;
     FOn: Boolean;
+    FToggle: TToggleKind;
+
   public
     constructor Create(AToggle: TToggleKind; AOn: Boolean);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
-    property Toggle: TToggleKind read FToggle;
+    function Kind: TInlineKind; override;
     property IsOn: Boolean read FOn write FOn;
+    property Toggle: TToggleKind read FToggle;
   end;
 
   TFontFamilyElement = class(TInlineElement)
   private
     FFamily: UnicodeString;
+
   public
     constructor Create(const AFamily: UnicodeString);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
     property Family: UnicodeString read FFamily write FFamily;
   end;
 
   TFontSizeElement = class(TInlineElement)
   private
     FSize: TFontSize;
+
   public
     constructor Create(const ASize: TFontSize);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
     property Size: TFontSize read FSize write FSize;
   end;
 
@@ -167,22 +172,24 @@ type
   TLanguageElement = class(TInlineElement)
   private
     FTag: UnicodeString;
+
   public
     constructor Create(const ATag: UnicodeString);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
     property Tag: UnicodeString read FTag write FTag;
   end;
 
   TDirectionElement = class(TInlineElement)
   private
     FDirection: TTextDirection;
+
   public
     constructor Create(ADirection: TTextDirection);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
     property Direction: TTextDirection read FDirection write FDirection;
   end;
 
@@ -192,11 +199,12 @@ type
   TAlignmentElement = class(TInlineElement)
   private
     FAlign: TParagraphAlign;
+
   public
     constructor Create(AAlign: TParagraphAlign);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
     property Align: TParagraphAlign read FAlign write FAlign;
   end;
 
@@ -205,14 +213,15 @@ type
   TIndentElement = class(TInlineElement)
   private
     FLeft, FRight, FFirst: Double;
+
   public
     constructor Create(ALeft, ARight, AFirst: Double);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
+    property First: Double read FFirst write FFirst;
     property Left: Double read FLeft write FLeft;
     property Right: Double read FRight write FRight;
-    property First: Double read FFirst write FFirst;
   end;
 
   { Space before and after a paragraph in points, and the line spacing as a
@@ -220,13 +229,14 @@ type
   TSpacingElement = class(TInlineElement)
   private
     FBefore, FAfter, FLine: Double;
+
   public
     constructor Create(ABefore, AAfter, ALine: Double);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
-    property Before: Double read FBefore write FBefore;
+    function Kind: TInlineKind; override;
     property After: Double read FAfter write FAfter;
+    property Before: Double read FBefore write FBefore;
     property Line: Double read FLine write FLine;
   end;
 
@@ -238,11 +248,12 @@ type
   TTabSetElement = class(TInlineElement)
   private
     FTabs: TTabSet;
+
   public
     constructor Create(const ATabs: TTabSet);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
     property Tabs: TTabSet read FTabs write FTabs;
   end;
 
@@ -257,20 +268,21 @@ type
     code is in and does not carry on. }
   TListElement = class(TInlineElement)
   private
-    FStyle: TListStyle;
     FLevel: Integer;
-    FStart: Integer;
     FScheme: TNumberScheme;
+    FStart: Integer;
+    FStyle: TListStyle;
+
   public
     constructor Create(AStyle: TListStyle; ALevel: Integer; AStart: Integer = 0;
       AScheme: TNumberScheme = nsParagraph);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
-    property Style: TListStyle read FStyle write FStyle;
+    function Kind: TInlineKind; override;
     property Level: Integer read FLevel write FLevel;
-    property Start: Integer read FStart write FStart;
     property Scheme: TNumberScheme read FScheme write FScheme;
+    property Start: Integer read FStart write FStart;
+    property Style: TListStyle read FStyle write FStyle;
   end;
 
   { Paper size and margins from the paragraph on.  A change starts a new
@@ -278,11 +290,12 @@ type
   TPageSetupElement = class(TInlineElement)
   private
     FSetup: TPageSetup;
+
   public
     constructor Create(const ASetup: TPageSetup);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
     property Setup: TPageSetup read FSetup write FSetup;
   end;
 
@@ -290,9 +303,9 @@ type
     formatting state. }
   TPageBreakElement = class(TInlineElement)
   public
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
   end;
 
   { Where a horizontal line goes across, after WordPerfect: the whole width
@@ -330,12 +343,13 @@ type
   THorzLineElement = class(TInlineElement)
   private
     FOptions: THorzLineOptions;
+
   public
     constructor Create; overload;
     constructor Create(const AOptions: THorzLineOptions); overload;
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
     property Options: THorzLineOptions read FOptions write FOptions;
   end;
 
@@ -346,11 +360,12 @@ type
   TColumnsElement = class(TInlineElement)
   private
     FDef: TColumnDef;
+
   public
     constructor Create(const ADef: TColumnDef);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
     property Def: TColumnDef read FDef write FDef;
   end;
 
@@ -359,9 +374,9 @@ type
     acts as a page break. }
   TColumnBreakElement = class(TInlineElement)
   public
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
   end;
 
   { [Endnote Placement], after WordPerfect: the endnotes referenced before
@@ -371,11 +386,12 @@ type
   TEndnotePlaceElement = class(TInlineElement)
   private
     FRestart: Boolean;
+
   public
     constructor Create(ARestart: Boolean);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
     property Restart: Boolean read FRestart;
   end;
 
@@ -394,11 +410,12 @@ type
   TTableDefElement = class(TInlineElement)
   private
     FDef: TTableDef;
+
   public
     constructor Create(const ADef: TTableDef);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
     { For importers, before the document is in use (no undo record). }
     procedure SetLines(ALines: TCellSides);
     property Def: TTableDef read FDef;
@@ -406,35 +423,36 @@ type
 
   TTableRowElement = class(TInlineElement)
   public
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
   end;
 
   TTableCellElement = class(TInlineElement)
   private
-    FOwnLines: Boolean;
     FLines: TCellSides;
+    FOwnLines: Boolean;
     FSpan: Integer;
+
   public
     { AOwnLines False: the cell has the table's lines.  ASpan: how many
       columns the cell takes (1 or more). }
     constructor Create(AOwnLines: Boolean; ALines: TCellSides; ASpan: Integer = 1);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
     { For importers, before the document is in use (no undo record). }
     procedure SetLines(AOwnLines: Boolean; ALines: TCellSides);
-    property OwnLines: Boolean read FOwnLines;
     property Lines: TCellSides read FLines;
+    property OwnLines: Boolean read FOwnLines;
     property Span: Integer read FSpan;
   end;
 
   TTableOffElement = class(TInlineElement)
   public
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
   end;
 
   { The current page number, drawn at the object character (U+FFFC) that
@@ -442,9 +460,9 @@ type
     shows "#". }
   TPageNumberElement = class(TInlineElement)
   public
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
   end;
 
   { Page numbering, after WordPerfect's codes.  Each takes effect on the page
@@ -467,22 +485,23 @@ type
   TPageNumberingElement = class(TInlineElement)
   private
     FAction: TPageNumAction;
+    FNumber: Integer;
     FPosition: TPageNumPosition;
     FStyle: TPageNumStyle;
-    FNumber: Integer;
     FSuppress: TSuppressSet;
+
   public
     constructor CreateFormat(APosition: TPageNumPosition; AStyle: TPageNumStyle);
     constructor CreateRestart(ANumber: Integer);
     { An empty set suppresses the page number. }
     constructor CreateSuppress(AParts: TSuppressSet = [spPageNumber]);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
     property Action: TPageNumAction read FAction;
+    property Number: Integer read FNumber;
     property Position: TPageNumPosition read FPosition;
     property Style: TPageNumStyle read FStyle;
-    property Number: Integer read FNumber;
     property Suppress: TSuppressSet read FSuppress;
   end;
 
@@ -521,20 +540,21 @@ type
   TImageElement = class(TInlineElement)
   private
     FImage: IWpImage;
-    FWidth: Double;
     FName: UnicodeString;
     FPlacement: TImagePlacement;
+    FWidth: Double;
+
   public
     constructor Create(const AImage: IWpImage; AWidth: Double; const AName: UnicodeString);
     constructor CreatePlaced(const AImage: IWpImage; AWidth: Double;
       const AName: UnicodeString; const APlacement: TImagePlacement);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
     property Image: IWpImage read FImage;
-    property Width: Double read FWidth write FWidth;
     property Name: UnicodeString read FName write FName;
     property Placement: TImagePlacement read FPlacement write FPlacement;
+    property Width: Double read FWidth write FWidth;
   end;
 
   { A named paragraph style: codes applied together by one [STYLE] code, for
@@ -567,20 +587,21 @@ type
 
   TParagraphStyle = class(TInterfacedObject, IParagraphStyle)
   private
-    FId, FName: UnicodeString;
     FBuiltin: Boolean;
     FCodes: array of TInlineElement;
+    FId, FName: UnicodeString;
     procedure ClearCodes;
+
   public
     constructor Create(const AId, AName: UnicodeString; ABuiltin: Boolean = False);
-    destructor Destroy; override;
+    function GetBuiltin: Boolean;
+    function GetCode(AIndex: Integer): TInlineElement;
+    function GetCodeCount: Integer;
     function GetId: UnicodeString;
     function GetName: UnicodeString;
-    procedure SetName(const AName: UnicodeString);
-    function GetBuiltin: Boolean;
-    function GetCodeCount: Integer;
-    function GetCode(AIndex: Integer): TInlineElement;
     procedure SetCodes(const ACodes: array of TInlineElement);
+    procedure SetName(const AName: UnicodeString);
+    destructor Destroy; override;
   end;
 
   { [STYLE:Heading 1]: applies a paragraph style from here to the end of the
@@ -588,11 +609,12 @@ type
   TStyleElement = class(TInlineElement)
   private
     FStyle: IParagraphStyle;
+
   public
     constructor Create(const AStyle: IParagraphStyle);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
     property Style: IParagraphStyle read FStyle write FStyle;
   end;
 
@@ -603,11 +625,12 @@ type
   private
     FName: UnicodeString;
     FRawXml: UnicodeString;
+
   public
     constructor Create(const AName, ARawXml: UnicodeString);
-    function Kind: TInlineKind; override;
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
     property Name: UnicodeString read FName;
     property RawXml: UnicodeString read FRawXml;
   end;
@@ -775,6 +798,52 @@ implementation
 
 uses
   CoreStrings;
+function A4Page: TPageSetup;
+begin
+  Result := LetterPage;
+  Result.Width := 595.28;
+  Result.Height := 841.89;
+end;
+
+function AbsoluteSize(Points: Double): TFontSize;
+begin
+  Result.Mode := fsmAbsolute;
+  Result.Value := Points;
+end;
+
+function AlignmentName(A: TParagraphAlign): UnicodeString;
+begin
+  case A of
+    paStart: Result := 'start';
+    paLeft: Result := 'left';
+    paCenter: Result := 'center';
+    paRight: Result := 'right';
+    paJustify: Result := 'justify';
+  end;
+end;
+
+function CopyTabSet(const ATabs: TTabSet): TTabSet;
+begin
+  Result.Stops := Copy(ATabs.Stops);
+  Result.RepeatEvery := ATabs.RepeatEvery;
+end;
+
+function DirectionName(D: TTextDirection): UnicodeString;
+begin
+  if D = tdRTL then Result := 'rtl' else Result := 'ltr';
+end;
+
+function EmptyTabSet: TTabSet;
+begin
+  Result.Stops := nil;
+  Result.RepeatEvery := 0;
+end;
+
+function FontSizeEquals(const A, B: TFontSize): Boolean;
+begin
+  Result := (A.Mode = B.Mode) and (Abs(A.Value - B.Value) < 1e-9);
+end;
+
 function FormatNumber(V: Double): UnicodeString;
 var
   FS: TFormatSettings;
@@ -785,18 +854,313 @@ begin
   Result := UnicodeString(FloatToStrF(V, ffGeneral, 15, 0, FS));
 end;
 
+function IsParagraphCode(AKind: TInlineKind): Boolean;
+begin
+  Result := AKind in [ikAlignment, ikIndent, ikSpacing, ikTabSet, ikPageSetup, ikList, ikColumns,
+    ikStyle];
+end;
+
+function IsStyleCode(E: TInlineElement): Boolean;
+begin
+  case E.Kind of
+    ikToggle: Result := TToggleElement(E).Toggle <> tgBlockProtect;
+    ikFontFamily, ikFontSize, ikLanguage, ikDirection, ikAlignment, ikIndent,
+    ikSpacing, ikTabSet, ikList: Result := True;
+  else
+    Result := False;
+  end;
+end;
+
+function LegalPage: TPageSetup;
+begin
+  Result := LetterPage;
+  Result.Height := 1008;
+end;
+
+function LetterPage: TPageSetup;
+begin
+  Result.Width := 612;
+  Result.Height := 792;
+  Result.MarginLeft := 72;
+  Result.MarginRight := 72;
+  Result.MarginTop := 72;
+  Result.MarginBottom := 72;
+end;
+
+function ListCodeText(AStyle: TListStyle; ALevel, AStart: Integer;
+  AScheme: TNumberScheme): UnicodeString;
+begin
+  Result := ListStyleName(AStyle);
+  if AStyle = lsNone then
+    Exit;
+  Result := Result + ' ' + UnicodeString(IntToStr(ALevel));
+  if AStyle <> lsNumber then
+    Exit;
+  if AScheme <> nsParagraph then
+    Result := Result + ' ' + NumberSchemeName(AScheme);
+  if AStart > 0 then
+    Result := Result + ' start ' + UnicodeString(IntToStr(AStart));
+end;
+
+function ListStyleName(S: TListStyle): UnicodeString;
+begin
+  case S of
+    lsBullet: Result := 'bullet';
+    lsNumber: Result := 'number';
+    lsBody: Result := 'body';
+  else
+    Result := 'none';
+  end;
+end;
+
+function NumberSchemeName(S: TNumberScheme): UnicodeString;
+begin
+  case S of
+    nsOutline: Result := 'outline';
+    nsLegal: Result := 'legal';
+  else
+    Result := 'paragraph';
+  end;
+end;
+
 function NumberToStr(V: Double): UnicodeString;
 begin
   Result := FormatNumber(V);
 end;
 
-function TryParseNumber(const AText: UnicodeString; out V: Double): Boolean;
-var
-  FS: TFormatSettings;
+function FontSizeToStr(const S: TFontSize): UnicodeString;
 begin
+  if S.Mode = fsmAbsolute then
+    Result := NumberToStr(S.Value) + 'pt'
+  else
+    Result := NumberToStr(S.Value) + '%';
+end;
+
+function PageSetupEquals(const A, B: TPageSetup): Boolean;
+begin
+  Result := (Abs(A.Width - B.Width) < 1e-6) and (Abs(A.Height - B.Height) < 1e-6) and
+    (Abs(A.MarginLeft - B.MarginLeft) < 1e-6) and (Abs(A.MarginRight - B.MarginRight) < 1e-6) and
+    (Abs(A.MarginTop - B.MarginTop) < 1e-6) and (Abs(A.MarginBottom - B.MarginBottom) < 1e-6);
+end;
+
+function PageSetupValid(const S: TPageSetup): Boolean;
+begin
+  Result := (S.Width > 0) and (S.Height > 0) and (S.MarginLeft >= 0) and
+    (S.MarginRight >= 0) and (S.MarginTop >= 0) and (S.MarginBottom >= 0) and
+    (S.MarginLeft + S.MarginRight < S.Width) and (S.MarginTop + S.MarginBottom < S.Height);
+end;
+
+function PaperPage(const AName: string; out ASetup: TPageSetup): Boolean;
+var
+  N: string;
+begin
+  N := LowerCase(Trim(AName));
+  Result := True;
+  if N = 'letter' then ASetup := LetterPage
+  else if N = 'a4' then ASetup := A4Page
+  else if N = 'legal' then ASetup := LegalPage
+  else
+  begin
+    ASetup := LetterPage;
+    Result := False;
+  end;
+end;
+
+function RelativeSize(Percent: Double): TFontSize;
+begin
+  Result.Mode := fsmRelative;
+  Result.Value := Percent;
+end;
+
+function ResolveFontSize(const S: TFontSize; BasePoints: Double): Double;
+begin
+  if S.Mode = fsmAbsolute then
+    Result := S.Value
+  else
+    Result := BasePoints * S.Value / 100.0;
+end;
+
+function SameSize(AW, AH, BW, BH: Double): Boolean;
+begin
+  Result := (Abs(AW - BW) < 0.5) and (Abs(AH - BH) < 0.5);
+end;
+
+function PageSetupLabel(const S: TPageSetup): UnicodeString;
+var
+  W, H: Double;
+  Orient: UnicodeString;
+begin
+  W := S.Width;
+  H := S.Height;
+  if W > H then
+  begin
+    Orient := 'landscape';
+    W := S.Height;
+    H := S.Width;
+  end
+  else
+    Orient := 'portrait';
+  if SameSize(W, H, 612, 792) then Result := 'Letter ' + Orient
+  else if SameSize(W, H, 595.28, 841.89) then Result := 'A4 ' + Orient
+  else if SameSize(W, H, 612, 1008) then Result := 'Legal ' + Orient
+  else
+    Result := FormatNumber(S.Width) + 'x' + FormatNumber(S.Height) + 'pt';
+end;
+
+function TabNumberText(APoints: Double; AInches: Boolean): UnicodeString;
+begin
+  if AInches then
+    Result := FormatNumber(Round(APoints / 72 * 10000) / 10000) + '"'
+  else
+    Result := FormatNumber(APoints);
+end;
+
+function TabSetEqual(const A, B: TTabSet): Boolean;
+var
+  I: Integer;
+begin
+  Result := (Length(A.Stops) = Length(B.Stops)) and
+    (Abs(A.RepeatEvery - B.RepeatEvery) <= 1e-6);
+  if Result then
+    for I := 0 to High(A.Stops) do
+      if (Abs(A.Stops[I].Pos - B.Stops[I].Pos) > 1e-6) or
+        (A.Stops[I].Kind <> B.Stops[I].Kind) or (A.Stops[I].Leader <> B.Stops[I].Leader) then
+        Exit(False);
+end;
+
+function TabSetIsEmpty(const ATabs: TTabSet): Boolean;
+begin
+  Result := (Length(ATabs.Stops) = 0) and (ATabs.RepeatEvery <= 0);
+end;
+
+function TabSetToText(const ATabs: TTabSet; AInches: Boolean): UnicodeString;
+const
+  Letters: array[TTabKind] of UnicodeString = ('', 'C', 'R', 'D');
+var
+  I: Integer;
+  SB: TUnicodeStringBuilder;
+begin
+  if TabSetIsEmpty(ATabs) then
+    Exit('default');
+  SB := TUnicodeStringBuilder.Create;
+  try
+    for I := 0 to High(ATabs.Stops) do
+    begin
+      if I > 0 then
+        SB.Append(UnicodeString(' '));
+      SB.Append(TabNumberText(ATabs.Stops[I].Pos, AInches));
+      SB.Append(Letters[ATabs.Stops[I].Kind]);
+      if ATabs.Stops[I].Leader then
+      begin
+        if ATabs.Stops[I].Kind = tkLeft then
+          SB.Append(UnicodeString('L'));
+        SB.Append(UnicodeString('.'));
+      end;
+    end;
+    if ATabs.RepeatEvery > 0 then
+    begin
+      if Length(ATabs.Stops) > 0 then
+        SB.Append(UnicodeString(' '));
+      SB.Append(UnicodeString('every ')).Append(TabNumberText(ATabs.RepeatEvery, AInches));
+    end;
+    Result := SB.ToString;
+  finally
+    SB.Free;
+  end;
+end;
+
+function ToggleName(T: TToggleKind): UnicodeString;
+begin
+  case T of
+    tgBold: Result := 'bold';
+    tgItalic: Result := 'italic';
+    tgUnderline: Result := 'underline';
+    tgSuperscript: Result := 'superscript';
+    tgBlockProtect: Result := 'blockprotect';
+  end;
+end;
+
+function TryAlignmentFromName(const AName: UnicodeString; out A: TParagraphAlign): Boolean;
+begin
+  Result := True;
+  if AName = 'start' then A := paStart
+  else if AName = 'left' then A := paLeft
+  else if AName = 'center' then A := paCenter
+  else if AName = 'right' then A := paRight
+  else if AName = 'justify' then A := paJustify
+  else
+  begin
+    A := paStart;
+    Result := False;
+  end;
+end;
+
+function TryDirectionFromName(const AName: UnicodeString; out D: TTextDirection): Boolean;
+begin
+  Result := True;
+  if AName = 'ltr' then D := tdLTR
+  else if AName = 'rtl' then D := tdRTL
+  else
+  begin
+    D := tdLTR;
+    Result := False;
+  end;
+end;
+
+function TryListStyleFromName(const AName: UnicodeString; out S: TListStyle): Boolean;
+begin
+  Result := True;
+  if AName = 'bullet' then S := lsBullet
+  else if AName = 'number' then S := lsNumber
+  else if AName = 'body' then S := lsBody
+  else if (AName = 'none') or (AName = 'off') then S := lsNone
+  else
+  begin
+    S := lsNone;
+    Result := False;
+  end;
+end;
+
+function TryNumberSchemeFromName(const AName: UnicodeString; out S: TNumberScheme): Boolean;
+begin
+  Result := True;
+  if AName = 'paragraph' then S := nsParagraph
+  else if AName = 'outline' then S := nsOutline
+  else if AName = 'legal' then S := nsLegal
+  else
+  begin
+    S := nsParagraph;
+    Result := False;
+  end;
+end;
+
+function TryParseFontSize(const AText: UnicodeString; out S: TFontSize): Boolean;
+var
+  T: AnsiString;
+  FS: TFormatSettings;
+  V: Double;
+  Mode: TFontSizeMode;
+begin
+  Result := False;
+  S := AbsoluteSize(12);
+  T := Trim(AnsiString(AText));
+  Mode := fsmAbsolute;
+  if (Length(T) > 0) and (T[Length(T)] = '%') then
+  begin
+    Mode := fsmRelative;
+    T := Trim(Copy(T, 1, Length(T) - 1));
+  end
+  else if (Length(T) > 1) and (LowerCase(Copy(T, Length(T) - 1, 2)) = 'pt') then
+    T := Trim(Copy(T, 1, Length(T) - 2));
   FS := DefaultFormatSettings;
   FS.DecimalSeparator := '.';
-  Result := TryStrToFloat(Trim(AnsiString(AText)), V, FS);
+  if not TryStrToFloat(T, V, FS) then
+    Exit;
+  if (V <= 0) or (V > 10000) then
+    Exit;
+  S.Mode := Mode;
+  S.Value := V;
+  Result := True;
 end;
 
 function TryParseLength(const AText: UnicodeString; out APoints: Double): Boolean;
@@ -832,175 +1196,6 @@ begin
   else
     Exit;
   Result := True;
-end;
-
-function LetterPage: TPageSetup;
-begin
-  Result.Width := 612;
-  Result.Height := 792;
-  Result.MarginLeft := 72;
-  Result.MarginRight := 72;
-  Result.MarginTop := 72;
-  Result.MarginBottom := 72;
-end;
-
-function A4Page: TPageSetup;
-begin
-  Result := LetterPage;
-  Result.Width := 595.28;
-  Result.Height := 841.89;
-end;
-
-function LegalPage: TPageSetup;
-begin
-  Result := LetterPage;
-  Result.Height := 1008;
-end;
-
-function PaperPage(const AName: string; out ASetup: TPageSetup): Boolean;
-var
-  N: string;
-begin
-  N := LowerCase(Trim(AName));
-  Result := True;
-  if N = 'letter' then ASetup := LetterPage
-  else if N = 'a4' then ASetup := A4Page
-  else if N = 'legal' then ASetup := LegalPage
-  else
-  begin
-    ASetup := LetterPage;
-    Result := False;
-  end;
-end;
-
-function PageSetupEquals(const A, B: TPageSetup): Boolean;
-begin
-  Result := (Abs(A.Width - B.Width) < 1e-6) and (Abs(A.Height - B.Height) < 1e-6) and
-    (Abs(A.MarginLeft - B.MarginLeft) < 1e-6) and (Abs(A.MarginRight - B.MarginRight) < 1e-6) and
-    (Abs(A.MarginTop - B.MarginTop) < 1e-6) and (Abs(A.MarginBottom - B.MarginBottom) < 1e-6);
-end;
-
-function PageSetupValid(const S: TPageSetup): Boolean;
-begin
-  Result := (S.Width > 0) and (S.Height > 0) and (S.MarginLeft >= 0) and
-    (S.MarginRight >= 0) and (S.MarginTop >= 0) and (S.MarginBottom >= 0) and
-    (S.MarginLeft + S.MarginRight < S.Width) and (S.MarginTop + S.MarginBottom < S.Height);
-end;
-
-function SameSize(AW, AH, BW, BH: Double): Boolean;
-begin
-  Result := (Abs(AW - BW) < 0.5) and (Abs(AH - BH) < 0.5);
-end;
-
-function PageSetupLabel(const S: TPageSetup): UnicodeString;
-var
-  W, H: Double;
-  Orient: UnicodeString;
-begin
-  W := S.Width;
-  H := S.Height;
-  if W > H then
-  begin
-    Orient := 'landscape';
-    W := S.Height;
-    H := S.Width;
-  end
-  else
-    Orient := 'portrait';
-  if SameSize(W, H, 612, 792) then Result := 'Letter ' + Orient
-  else if SameSize(W, H, 595.28, 841.89) then Result := 'A4 ' + Orient
-  else if SameSize(W, H, 612, 1008) then Result := 'Legal ' + Orient
-  else
-    Result := FormatNumber(S.Width) + 'x' + FormatNumber(S.Height) + 'pt';
-end;
-
-function AlignmentName(A: TParagraphAlign): UnicodeString;
-begin
-  case A of
-    paStart: Result := 'start';
-    paLeft: Result := 'left';
-    paCenter: Result := 'center';
-    paRight: Result := 'right';
-    paJustify: Result := 'justify';
-  end;
-end;
-
-function TryAlignmentFromName(const AName: UnicodeString; out A: TParagraphAlign): Boolean;
-begin
-  Result := True;
-  if AName = 'start' then A := paStart
-  else if AName = 'left' then A := paLeft
-  else if AName = 'center' then A := paCenter
-  else if AName = 'right' then A := paRight
-  else if AName = 'justify' then A := paJustify
-  else
-  begin
-    A := paStart;
-    Result := False;
-  end;
-end;
-
-function ListStyleName(S: TListStyle): UnicodeString;
-begin
-  case S of
-    lsBullet: Result := 'bullet';
-    lsNumber: Result := 'number';
-    lsBody: Result := 'body';
-  else
-    Result := 'none';
-  end;
-end;
-
-function NumberSchemeName(S: TNumberScheme): UnicodeString;
-begin
-  case S of
-    nsOutline: Result := 'outline';
-    nsLegal: Result := 'legal';
-  else
-    Result := 'paragraph';
-  end;
-end;
-
-function TryNumberSchemeFromName(const AName: UnicodeString; out S: TNumberScheme): Boolean;
-begin
-  Result := True;
-  if AName = 'paragraph' then S := nsParagraph
-  else if AName = 'outline' then S := nsOutline
-  else if AName = 'legal' then S := nsLegal
-  else
-  begin
-    S := nsParagraph;
-    Result := False;
-  end;
-end;
-
-function TryListStyleFromName(const AName: UnicodeString; out S: TListStyle): Boolean;
-begin
-  Result := True;
-  if AName = 'bullet' then S := lsBullet
-  else if AName = 'number' then S := lsNumber
-  else if AName = 'body' then S := lsBody
-  else if (AName = 'none') or (AName = 'off') then S := lsNone
-  else
-  begin
-    S := lsNone;
-    Result := False;
-  end;
-end;
-
-function ListCodeText(AStyle: TListStyle; ALevel, AStart: Integer;
-  AScheme: TNumberScheme): UnicodeString;
-begin
-  Result := ListStyleName(AStyle);
-  if AStyle = lsNone then
-    Exit;
-  Result := Result + ' ' + UnicodeString(IntToStr(ALevel));
-  if AStyle <> lsNumber then
-    Exit;
-  if AScheme <> nsParagraph then
-    Result := Result + ' ' + NumberSchemeName(AScheme);
-  if AStart > 0 then
-    Result := Result + ' start ' + UnicodeString(IntToStr(AStart));
 end;
 
 function TryParseListCode(const AText: UnicodeString; out AStyle: TListStyle;
@@ -1059,95 +1254,13 @@ begin
   Result := N = Length(Parts);
 end;
 
-function IsParagraphCode(AKind: TInlineKind): Boolean;
-begin
-  Result := AKind in [ikAlignment, ikIndent, ikSpacing, ikTabSet, ikPageSetup, ikList, ikColumns,
-    ikStyle];
-end;
-
-function IsStyleCode(E: TInlineElement): Boolean;
-begin
-  case E.Kind of
-    ikToggle: Result := TToggleElement(E).Toggle <> tgBlockProtect;
-    ikFontFamily, ikFontSize, ikLanguage, ikDirection, ikAlignment, ikIndent,
-    ikSpacing, ikTabSet, ikList: Result := True;
-  else
-    Result := False;
-  end;
-end;
-
-function EmptyTabSet: TTabSet;
-begin
-  Result.Stops := nil;
-  Result.RepeatEvery := 0;
-end;
-
-function CopyTabSet(const ATabs: TTabSet): TTabSet;
-begin
-  Result.Stops := Copy(ATabs.Stops);
-  Result.RepeatEvery := ATabs.RepeatEvery;
-end;
-
-function TabSetIsEmpty(const ATabs: TTabSet): Boolean;
-begin
-  Result := (Length(ATabs.Stops) = 0) and (ATabs.RepeatEvery <= 0);
-end;
-
-function TabSetEqual(const A, B: TTabSet): Boolean;
+function TryParseNumber(const AText: UnicodeString; out V: Double): Boolean;
 var
-  I: Integer;
+  FS: TFormatSettings;
 begin
-  Result := (Length(A.Stops) = Length(B.Stops)) and
-    (Abs(A.RepeatEvery - B.RepeatEvery) <= 1e-6);
-  if Result then
-    for I := 0 to High(A.Stops) do
-      if (Abs(A.Stops[I].Pos - B.Stops[I].Pos) > 1e-6) or
-        (A.Stops[I].Kind <> B.Stops[I].Kind) or (A.Stops[I].Leader <> B.Stops[I].Leader) then
-        Exit(False);
-end;
-
-function TabNumberText(APoints: Double; AInches: Boolean): UnicodeString;
-begin
-  if AInches then
-    Result := FormatNumber(Round(APoints / 72 * 10000) / 10000) + '"'
-  else
-    Result := FormatNumber(APoints);
-end;
-
-function TabSetToText(const ATabs: TTabSet; AInches: Boolean): UnicodeString;
-const
-  Letters: array[TTabKind] of UnicodeString = ('', 'C', 'R', 'D');
-var
-  I: Integer;
-  SB: TUnicodeStringBuilder;
-begin
-  if TabSetIsEmpty(ATabs) then
-    Exit('default');
-  SB := TUnicodeStringBuilder.Create;
-  try
-    for I := 0 to High(ATabs.Stops) do
-    begin
-      if I > 0 then
-        SB.Append(UnicodeString(' '));
-      SB.Append(TabNumberText(ATabs.Stops[I].Pos, AInches));
-      SB.Append(Letters[ATabs.Stops[I].Kind]);
-      if ATabs.Stops[I].Leader then
-      begin
-        if ATabs.Stops[I].Kind = tkLeft then
-          SB.Append(UnicodeString('L'));
-        SB.Append(UnicodeString('.'));
-      end;
-    end;
-    if ATabs.RepeatEvery > 0 then
-    begin
-      if Length(ATabs.Stops) > 0 then
-        SB.Append(UnicodeString(' '));
-      SB.Append(UnicodeString('every ')).Append(TabNumberText(ATabs.RepeatEvery, AInches));
-    end;
-    Result := SB.ToString;
-  finally
-    SB.Free;
-  end;
+  FS := DefaultFormatSettings;
+  FS.DecimalSeparator := '.';
+  Result := TryStrToFloat(Trim(AnsiString(AText)), V, FS);
 end;
 
 function TryParseTabSet(const AText: UnicodeString; AInches: Boolean;
@@ -1279,17 +1392,6 @@ begin
   Result := True;
 end;
 
-function ToggleName(T: TToggleKind): UnicodeString;
-begin
-  case T of
-    tgBold: Result := 'bold';
-    tgItalic: Result := 'italic';
-    tgUnderline: Result := 'underline';
-    tgSuperscript: Result := 'superscript';
-    tgBlockProtect: Result := 'blockprotect';
-  end;
-end;
-
 function TryToggleFromName(const AName: UnicodeString; out T: TToggleKind): Boolean;
 begin
   Result := True;
@@ -1305,85 +1407,6 @@ begin
   end;
 end;
 
-function DirectionName(D: TTextDirection): UnicodeString;
-begin
-  if D = tdRTL then Result := 'rtl' else Result := 'ltr';
-end;
-
-function TryDirectionFromName(const AName: UnicodeString; out D: TTextDirection): Boolean;
-begin
-  Result := True;
-  if AName = 'ltr' then D := tdLTR
-  else if AName = 'rtl' then D := tdRTL
-  else
-  begin
-    D := tdLTR;
-    Result := False;
-  end;
-end;
-
-function AbsoluteSize(Points: Double): TFontSize;
-begin
-  Result.Mode := fsmAbsolute;
-  Result.Value := Points;
-end;
-
-function RelativeSize(Percent: Double): TFontSize;
-begin
-  Result.Mode := fsmRelative;
-  Result.Value := Percent;
-end;
-
-function ResolveFontSize(const S: TFontSize; BasePoints: Double): Double;
-begin
-  if S.Mode = fsmAbsolute then
-    Result := S.Value
-  else
-    Result := BasePoints * S.Value / 100.0;
-end;
-
-function FontSizeEquals(const A, B: TFontSize): Boolean;
-begin
-  Result := (A.Mode = B.Mode) and (Abs(A.Value - B.Value) < 1e-9);
-end;
-
-function FontSizeToStr(const S: TFontSize): UnicodeString;
-begin
-  if S.Mode = fsmAbsolute then
-    Result := NumberToStr(S.Value) + 'pt'
-  else
-    Result := NumberToStr(S.Value) + '%';
-end;
-
-function TryParseFontSize(const AText: UnicodeString; out S: TFontSize): Boolean;
-var
-  T: AnsiString;
-  FS: TFormatSettings;
-  V: Double;
-  Mode: TFontSizeMode;
-begin
-  Result := False;
-  S := AbsoluteSize(12);
-  T := Trim(AnsiString(AText));
-  Mode := fsmAbsolute;
-  if (Length(T) > 0) and (T[Length(T)] = '%') then
-  begin
-    Mode := fsmRelative;
-    T := Trim(Copy(T, 1, Length(T) - 1));
-  end
-  else if (Length(T) > 1) and (LowerCase(Copy(T, Length(T) - 1, 2)) = 'pt') then
-    T := Trim(Copy(T, 1, Length(T) - 2));
-  FS := DefaultFormatSettings;
-  FS.DecimalSeparator := '.';
-  if not TryStrToFloat(T, V, FS) then
-    Exit;
-  if (V <= 0) or (V > 10000) then
-    Exit;
-  S.Mode := Mode;
-  S.Value := V;
-  Result := True;
-end;
-
 { TInlineElement }
 
 function TInlineElement.IsCode: Boolean;
@@ -1397,11 +1420,6 @@ constructor TTextElement.Create(const AText: UnicodeString);
 begin
   inherited Create;
   FText := AText;
-end;
-
-function TTextElement.Kind: TInlineKind;
-begin
-  Result := ikText;
 end;
 
 function TTextElement.Clone: TInlineElement;
@@ -1420,6 +1438,11 @@ begin
   Result := False;
 end;
 
+function TTextElement.Kind: TInlineKind;
+begin
+  Result := ikText;
+end;
+
 { TToggleElement }
 
 constructor TToggleElement.Create(AToggle: TToggleKind; AOn: Boolean);
@@ -1427,11 +1450,6 @@ begin
   inherited Create;
   FToggle := AToggle;
   FOn := AOn;
-end;
-
-function TToggleElement.Kind: TInlineKind;
-begin
-  Result := ikToggle;
 end;
 
 function TToggleElement.Clone: TInlineElement;
@@ -1452,17 +1470,17 @@ begin
     Result := Result + ' OFF';
 end;
 
+function TToggleElement.Kind: TInlineKind;
+begin
+  Result := ikToggle;
+end;
+
 { TFontFamilyElement }
 
 constructor TFontFamilyElement.Create(const AFamily: UnicodeString);
 begin
   inherited Create;
   FFamily := AFamily;
-end;
-
-function TFontFamilyElement.Kind: TInlineKind;
-begin
-  Result := ikFontFamily;
 end;
 
 function TFontFamilyElement.Clone: TInlineElement;
@@ -1476,17 +1494,17 @@ begin
   Result := 'FONT:' + FFamily;
 end;
 
+function TFontFamilyElement.Kind: TInlineKind;
+begin
+  Result := ikFontFamily;
+end;
+
 { TFontSizeElement }
 
 constructor TFontSizeElement.Create(const ASize: TFontSize);
 begin
   inherited Create;
   FSize := ASize;
-end;
-
-function TFontSizeElement.Kind: TInlineKind;
-begin
-  Result := ikFontSize;
 end;
 
 function TFontSizeElement.Clone: TInlineElement;
@@ -1500,17 +1518,17 @@ begin
   Result := 'SIZE:' + FontSizeToStr(FSize);
 end;
 
+function TFontSizeElement.Kind: TInlineKind;
+begin
+  Result := ikFontSize;
+end;
+
 { TLanguageElement }
 
 constructor TLanguageElement.Create(const ATag: UnicodeString);
 begin
   inherited Create;
   FTag := ATag;
-end;
-
-function TLanguageElement.Kind: TInlineKind;
-begin
-  Result := ikLanguage;
 end;
 
 function TLanguageElement.Clone: TInlineElement;
@@ -1524,17 +1542,17 @@ begin
   Result := 'LANG:' + FTag;
 end;
 
+function TLanguageElement.Kind: TInlineKind;
+begin
+  Result := ikLanguage;
+end;
+
 { TDirectionElement }
 
 constructor TDirectionElement.Create(ADirection: TTextDirection);
 begin
   inherited Create;
   FDirection := ADirection;
-end;
-
-function TDirectionElement.Kind: TInlineKind;
-begin
-  Result := ikDirection;
 end;
 
 function TDirectionElement.Clone: TInlineElement;
@@ -1548,17 +1566,17 @@ begin
   Result := 'DIR:' + UpperCase(DirectionName(FDirection));
 end;
 
+function TDirectionElement.Kind: TInlineKind;
+begin
+  Result := ikDirection;
+end;
+
 { TAlignmentElement }
 
 constructor TAlignmentElement.Create(AAlign: TParagraphAlign);
 begin
   inherited Create;
   FAlign := AAlign;
-end;
-
-function TAlignmentElement.Kind: TInlineKind;
-begin
-  Result := ikAlignment;
 end;
 
 function TAlignmentElement.Clone: TInlineElement;
@@ -1572,6 +1590,11 @@ begin
   Result := 'ALIGN:' + UpperCase(AlignmentName(FAlign));
 end;
 
+function TAlignmentElement.Kind: TInlineKind;
+begin
+  Result := ikAlignment;
+end;
+
 { TIndentElement }
 
 constructor TIndentElement.Create(ALeft, ARight, AFirst: Double);
@@ -1580,11 +1603,6 @@ begin
   FLeft := ALeft;
   FRight := ARight;
   FFirst := AFirst;
-end;
-
-function TIndentElement.Kind: TInlineKind;
-begin
-  Result := ikIndent;
 end;
 
 function TIndentElement.Clone: TInlineElement;
@@ -1599,6 +1617,11 @@ begin
     ' F' + FormatNumber(FFirst);
 end;
 
+function TIndentElement.Kind: TInlineKind;
+begin
+  Result := ikIndent;
+end;
+
 { TSpacingElement }
 
 constructor TSpacingElement.Create(ABefore, AAfter, ALine: Double);
@@ -1607,11 +1630,6 @@ begin
   FBefore := ABefore;
   FAfter := AAfter;
   FLine := ALine;
-end;
-
-function TSpacingElement.Kind: TInlineKind;
-begin
-  Result := ikSpacing;
 end;
 
 function TSpacingElement.Clone: TInlineElement;
@@ -1626,17 +1644,17 @@ begin
     ' L' + FormatNumber(FLine);
 end;
 
+function TSpacingElement.Kind: TInlineKind;
+begin
+  Result := ikSpacing;
+end;
+
 { TTabSetElement }
 
 constructor TTabSetElement.Create(const ATabs: TTabSet);
 begin
   inherited Create;
   FTabs := CopyTabSet(ATabs);
-end;
-
-function TTabSetElement.Kind: TInlineKind;
-begin
-  Result := ikTabSet;
 end;
 
 function TTabSetElement.Clone: TInlineElement;
@@ -1650,17 +1668,17 @@ begin
   Result := 'TAB SET:' + TabSetToText(FTabs, True);
 end;
 
+function TTabSetElement.Kind: TInlineKind;
+begin
+  Result := ikTabSet;
+end;
+
 { TPageSetupElement }
 
 constructor TPageSetupElement.Create(const ASetup: TPageSetup);
 begin
   inherited Create;
   FSetup := ASetup;
-end;
-
-function TPageSetupElement.Kind: TInlineKind;
-begin
-  Result := ikPageSetup;
 end;
 
 function TPageSetupElement.Clone: TInlineElement;
@@ -1674,12 +1692,12 @@ begin
   Result := 'PAGE:' + PageSetupLabel(FSetup);
 end;
 
-{ TPageBreakElement }
-
-function TPageBreakElement.Kind: TInlineKind;
+function TPageSetupElement.Kind: TInlineKind;
 begin
-  Result := ikPageBreak;
+  Result := ikPageSetup;
 end;
+
+{ TPageBreakElement }
 
 function TPageBreakElement.Clone: TInlineElement;
 begin
@@ -1690,6 +1708,11 @@ end;
 function TPageBreakElement.CodeLabel: UnicodeString;
 begin
   Result := 'PAGE BREAK';
+end;
+
+function TPageBreakElement.Kind: TInlineKind;
+begin
+  Result := ikPageBreak;
 end;
 
 { THorzLineElement }
@@ -1738,11 +1761,6 @@ begin
   FOptions := AOptions;
 end;
 
-function THorzLineElement.Kind: TInlineKind;
-begin
-  Result := ikHorzLine;
-end;
-
 function THorzLineElement.Clone: TInlineElement;
 begin
   Result := THorzLineElement.Create(FOptions);
@@ -1789,34 +1807,18 @@ begin
       Result := Result + ', ' + Parts[I];
 end;
 
+function THorzLineElement.Kind: TInlineKind;
+begin
+  Result := ikHorzLine;
+end;
+
 { Columns }
-
-function NoColumns: TColumnDef;
-begin
-  Result.Count := 1;
-  Result.Gap := 0;
-  Result.Balanced := False;
-end;
-
-function MakeColumnDef(ACount: Integer; AGap: Double; ABalanced: Boolean): TColumnDef;
-begin
-  Result.Count := ACount;
-  Result.Gap := AGap;
-  Result.Balanced := ABalanced;
-  if ACount <= 1 then
-    Result := NoColumns;
-end;
 
 function ColumnDefEquals(const A, B: TColumnDef): Boolean;
 begin
   if (A.Count <= 1) and (B.Count <= 1) then
     Exit(True);
   Result := (A.Count = B.Count) and (Abs(A.Gap - B.Gap) < 1e-9) and (A.Balanced = B.Balanced);
-end;
-
-function ColumnDefValid(const D: TColumnDef): Boolean;
-begin
-  Result := (D.Count >= 1) and (D.Count <= MaxColumns) and (D.Gap >= 0) and (D.Gap < 1e5);
 end;
 
 function ColumnDefLabel(const D: TColumnDef): UnicodeString;
@@ -1828,17 +1830,33 @@ begin
     Result := Result + ', BALANCED';
 end;
 
+function ColumnDefValid(const D: TColumnDef): Boolean;
+begin
+  Result := (D.Count >= 1) and (D.Count <= MaxColumns) and (D.Gap >= 0) and (D.Gap < 1e5);
+end;
+
+function MakeColumnDef(ACount: Integer; AGap: Double; ABalanced: Boolean): TColumnDef;
+begin
+  Result.Count := ACount;
+  Result.Gap := AGap;
+  Result.Balanced := ABalanced;
+  if ACount <= 1 then
+    Result := NoColumns;
+end;
+
+function NoColumns: TColumnDef;
+begin
+  Result.Count := 1;
+  Result.Gap := 0;
+  Result.Balanced := False;
+end;
+
 { TColumnsElement }
 
 constructor TColumnsElement.Create(const ADef: TColumnDef);
 begin
   inherited Create;
   FDef := MakeColumnDef(ADef.Count, ADef.Gap, ADef.Balanced);   { 1 or less: none }
-end;
-
-function TColumnsElement.Kind: TInlineKind;
-begin
-  Result := ikColumns;
 end;
 
 function TColumnsElement.Clone: TInlineElement;
@@ -1852,12 +1870,12 @@ begin
   Result := 'COL DEF:' + ColumnDefLabel(FDef);
 end;
 
-{ TColumnBreakElement }
-
-function TColumnBreakElement.Kind: TInlineKind;
+function TColumnsElement.Kind: TInlineKind;
 begin
-  Result := ikColumnBreak;
+  Result := ikColumns;
 end;
+
+{ TColumnBreakElement }
 
 function TColumnBreakElement.Clone: TInlineElement;
 begin
@@ -1870,17 +1888,17 @@ begin
   Result := 'COLUMN BREAK';
 end;
 
+function TColumnBreakElement.Kind: TInlineKind;
+begin
+  Result := ikColumnBreak;
+end;
+
 { TEndnotePlaceElement }
 
 constructor TEndnotePlaceElement.Create(ARestart: Boolean);
 begin
   inherited Create;
   FRestart := ARestart;
-end;
-
-function TEndnotePlaceElement.Kind: TInlineKind;
-begin
-  Result := ikEndnotePlace;
 end;
 
 function TEndnotePlaceElement.Clone: TInlineElement;
@@ -1897,23 +1915,16 @@ begin
     Result := 'ENDNOTE PLACEMENT';
 end;
 
-{ Tables }
-
-function NoTable: TTableDef;
+function TEndnotePlaceElement.Kind: TInlineKind;
 begin
-  Result.Widths := nil;
-  Result.Lines := AllCellSides;
+  Result := ikEndnotePlace;
 end;
 
-function MakeTableDef(const AWidths: array of Double; ALines: TCellSides): TTableDef;
-var
-  I: Integer;
+{ Tables }
+
+function CopyTableDef(const D: TTableDef): TTableDef;
 begin
-  Result.Widths := nil;
-  SetLength(Result.Widths, Length(AWidths));
-  for I := 0 to High(AWidths) do
-    Result.Widths[I] := AWidths[I];
-  Result.Lines := ALines;
+  Result := MakeTableDef(D.Widths, D.Lines);
 end;
 
 function EvenTableDef(ACount: Integer; ATotal: Double; ALines: TCellSides): TTableDef;
@@ -1927,6 +1938,28 @@ begin
   for I := 0 to ACount - 1 do
     Result.Widths[I] := Round(ATotal / ACount * 100) / 100;
   Result.Lines := ALines;
+end;
+
+function InTable(const D: TTableDef): Boolean;
+begin
+  Result := Length(D.Widths) > 0;
+end;
+
+function MakeTableDef(const AWidths: array of Double; ALines: TCellSides): TTableDef;
+var
+  I: Integer;
+begin
+  Result.Widths := nil;
+  SetLength(Result.Widths, Length(AWidths));
+  for I := 0 to High(AWidths) do
+    Result.Widths[I] := AWidths[I];
+  Result.Lines := ALines;
+end;
+
+function NoTable: TTableDef;
+begin
+  Result.Widths := nil;
+  Result.Lines := AllCellSides;
 end;
 
 function TableDefEquals(const A, B: TTableDef): Boolean;
@@ -1956,18 +1989,18 @@ begin
         Exit(False);
 end;
 
-function InTable(const D: TTableDef): Boolean;
-begin
-  Result := Length(D.Widths) > 0;
-end;
-
-function CopyTableDef(const D: TTableDef): TTableDef;
-begin
-  Result := MakeTableDef(D.Widths, D.Lines);
-end;
-
 const
   SideLetters: array[TCellSide] of WideChar = ('L', 'T', 'R', 'B');
+
+function CellSidesKey(S: TCellSides): UnicodeString;
+var
+  C: TCellSide;
+begin
+  Result := '';
+  for C := Low(TCellSide) to High(TCellSide) do
+    if C in S then
+      Result := Result + SideLetters[C];
+end;
 
 function CellSidesLabel(S: TCellSides): UnicodeString;
 var
@@ -1987,14 +2020,9 @@ begin
     end;
 end;
 
-function CellSidesKey(S: TCellSides): UnicodeString;
-var
-  C: TCellSide;
+function IsTableCode(AKind: TInlineKind): Boolean;
 begin
-  Result := '';
-  for C := Low(TCellSide) to High(TCellSide) do
-    if C in S then
-      Result := Result + SideLetters[C];
+  Result := AKind in [ikTableDef, ikTableRow, ikTableCell, ikTableOff];
 end;
 
 function TryCellSidesFromKey(const AKey: UnicodeString; out S: TCellSides): Boolean;
@@ -2019,22 +2047,12 @@ begin
   Result := True;
 end;
 
-function IsTableCode(AKind: TInlineKind): Boolean;
-begin
-  Result := AKind in [ikTableDef, ikTableRow, ikTableCell, ikTableOff];
-end;
-
 { TTableDefElement }
 
 constructor TTableDefElement.Create(const ADef: TTableDef);
 begin
   inherited Create;
   FDef := CopyTableDef(ADef);
-end;
-
-function TTableDefElement.Kind: TInlineKind;
-begin
-  Result := ikTableDef;
 end;
 
 function TTableDefElement.Clone: TInlineElement;
@@ -2058,17 +2076,17 @@ begin
     Result := Result + ', LINES ' + CellSidesLabel(FDef.Lines);
 end;
 
+function TTableDefElement.Kind: TInlineKind;
+begin
+  Result := ikTableDef;
+end;
+
 procedure TTableDefElement.SetLines(ALines: TCellSides);
 begin
   FDef.Lines := ALines;
 end;
 
 { TTableRowElement }
-
-function TTableRowElement.Kind: TInlineKind;
-begin
-  Result := ikTableRow;
-end;
 
 function TTableRowElement.Clone: TInlineElement;
 begin
@@ -2079,6 +2097,11 @@ end;
 function TTableRowElement.CodeLabel: UnicodeString;
 begin
   Result := 'ROW';
+end;
+
+function TTableRowElement.Kind: TInlineKind;
+begin
+  Result := ikTableRow;
 end;
 
 { TTableCellElement }
@@ -2096,11 +2119,6 @@ begin
     FLines := ALines
   else
     FLines := [];
-end;
-
-function TTableCellElement.Kind: TInlineKind;
-begin
-  Result := ikTableCell;
 end;
 
 function TTableCellElement.Clone: TInlineElement;
@@ -2126,6 +2144,11 @@ begin
     Result := 'CELL:' + Result;
 end;
 
+function TTableCellElement.Kind: TInlineKind;
+begin
+  Result := ikTableCell;
+end;
+
 procedure TTableCellElement.SetLines(AOwnLines: Boolean; ALines: TCellSides);
 begin
   FOwnLines := AOwnLines;
@@ -2137,11 +2160,6 @@ end;
 
 { TTableOffElement }
 
-function TTableOffElement.Kind: TInlineKind;
-begin
-  Result := ikTableOff;
-end;
-
 function TTableOffElement.Clone: TInlineElement;
 begin
   Result := TTableOffElement.Create;
@@ -2151,6 +2169,11 @@ end;
 function TTableOffElement.CodeLabel: UnicodeString;
 begin
   Result := 'TBL OFF';
+end;
+
+function TTableOffElement.Kind: TInlineKind;
+begin
+  Result := ikTableOff;
 end;
 
 { TImageElement }
@@ -2172,11 +2195,6 @@ begin
   FPlacement := APlacement;
 end;
 
-function TImageElement.Kind: TInlineKind;
-begin
-  Result := ikImage;
-end;
-
 function TImageElement.Clone: TInlineElement;
 begin
   Result := TImageElement.CreatePlaced(FImage, FWidth, FName, FPlacement);
@@ -2196,20 +2214,9 @@ begin
     Result := Result + ' float ' + UnicodeString(ImageHPosName(FPlacement.HPos));
 end;
 
-{ ---- picture placement ---- }
-
-function InlinePlacement: TImagePlacement;
+function TImageElement.Kind: TInlineKind;
 begin
-  Result.Anchor := iaParagraph;
-  Result.HPos := ihCenter;
-  Result.VPos := ivMiddle;
-end;
-
-function PagePlacement(AH: TImageHPos; AV: TImageVPos): TImagePlacement;
-begin
-  Result.Anchor := iaPage;
-  Result.HPos := AH;
-  Result.VPos := AV;
+  Result := ikImage;
 end;
 
 function FloatPlacement(AH: TImageHPos): TImagePlacement;
@@ -2220,19 +2227,6 @@ begin
   else
     Result.HPos := ihLeft;
   Result.VPos := ivTop;
-end;
-
-function PlacementEquals(const A, B: TImagePlacement): Boolean;
-begin
-  if A.Anchor <> B.Anchor then
-    Exit(False);
-  { Position only matters for a page anchor, the side for a float. }
-  case A.Anchor of
-    iaPage: Result := (A.HPos = B.HPos) and (A.VPos = B.VPos);
-    iaFloat: Result := A.HPos = B.HPos;
-  else
-    Result := True;
-  end;
 end;
 
 function ImageHPosName(A: TImageHPos): string;
@@ -2252,6 +2246,35 @@ begin
     ivBottom: Result := 'bottom';
   else
     Result := 'middle';
+  end;
+end;
+
+{ ---- picture placement ---- }
+
+function InlinePlacement: TImagePlacement;
+begin
+  Result.Anchor := iaParagraph;
+  Result.HPos := ihCenter;
+  Result.VPos := ivMiddle;
+end;
+
+function PagePlacement(AH: TImageHPos; AV: TImageVPos): TImagePlacement;
+begin
+  Result.Anchor := iaPage;
+  Result.HPos := AH;
+  Result.VPos := AV;
+end;
+
+function PlacementEquals(const A, B: TImagePlacement): Boolean;
+begin
+  if A.Anchor <> B.Anchor then
+    Exit(False);
+  { Position only matters for a page anchor, the side for a float. }
+  case A.Anchor of
+    iaPage: Result := (A.HPos = B.HPos) and (A.VPos = B.VPos);
+    iaFloat: Result := A.HPos = B.HPos;
+  else
+    Result := True;
   end;
 end;
 
@@ -2293,11 +2316,6 @@ begin
   FScheme := AScheme;
 end;
 
-function TListElement.Kind: TInlineKind;
-begin
-  Result := ikList;
-end;
-
 function TListElement.Clone: TInlineElement;
 begin
   Result := TListElement.Create(FStyle, FLevel, FStart, FScheme);
@@ -2307,6 +2325,11 @@ end;
 function TListElement.CodeLabel: UnicodeString;
 begin
   Result := 'LIST:' + UpperCase(ListCodeText(FStyle, FLevel, FStart, FScheme));
+end;
+
+function TListElement.Kind: TInlineKind;
+begin
+  Result := ikList;
 end;
 
 { TParagraphStyle }
@@ -2319,12 +2342,6 @@ begin
   FBuiltin := ABuiltin;
 end;
 
-destructor TParagraphStyle.Destroy;
-begin
-  ClearCodes;
-  inherited Destroy;
-end;
-
 procedure TParagraphStyle.ClearCodes;
 var
   I: Integer;
@@ -2332,6 +2349,21 @@ begin
   for I := 0 to High(FCodes) do
     FCodes[I].Free;
   FCodes := nil;
+end;
+
+function TParagraphStyle.GetBuiltin: Boolean;
+begin
+  Result := FBuiltin;
+end;
+
+function TParagraphStyle.GetCode(AIndex: Integer): TInlineElement;
+begin
+  Result := FCodes[AIndex];
+end;
+
+function TParagraphStyle.GetCodeCount: Integer;
+begin
+  Result := Length(FCodes);
 end;
 
 function TParagraphStyle.GetId: UnicodeString;
@@ -2342,26 +2374,6 @@ end;
 function TParagraphStyle.GetName: UnicodeString;
 begin
   Result := FName;
-end;
-
-procedure TParagraphStyle.SetName(const AName: UnicodeString);
-begin
-  FName := AName;
-end;
-
-function TParagraphStyle.GetBuiltin: Boolean;
-begin
-  Result := FBuiltin;
-end;
-
-function TParagraphStyle.GetCodeCount: Integer;
-begin
-  Result := Length(FCodes);
-end;
-
-function TParagraphStyle.GetCode(AIndex: Integer): TInlineElement;
-begin
-  Result := FCodes[AIndex];
 end;
 
 procedure TParagraphStyle.SetCodes(const ACodes: array of TInlineElement);
@@ -2382,17 +2394,23 @@ begin
   FCodes := Copies;
 end;
 
+procedure TParagraphStyle.SetName(const AName: UnicodeString);
+begin
+  FName := AName;
+end;
+
+destructor TParagraphStyle.Destroy;
+begin
+  ClearCodes;
+  inherited Destroy;
+end;
+
 { TStyleElement }
 
 constructor TStyleElement.Create(const AStyle: IParagraphStyle);
 begin
   inherited Create;
   FStyle := AStyle;
-end;
-
-function TStyleElement.Kind: TInlineKind;
-begin
-  Result := ikStyle;
 end;
 
 function TStyleElement.Clone: TInlineElement;
@@ -2407,6 +2425,11 @@ begin
     Result := 'STYLE:?'
   else
     Result := 'STYLE:' + FStyle.Name;
+end;
+
+function TStyleElement.Kind: TInlineKind;
+begin
+  Result := ikStyle;
 end;
 
 { TUnknownElement }
@@ -2437,11 +2460,6 @@ begin
   if AParts = [] then
     AParts := [spPageNumber];
   FSuppress := AParts;
-end;
-
-function TPageNumberingElement.Kind: TInlineKind;
-begin
-  Result := ikPageNumbering;
 end;
 
 function TPageNumberingElement.Clone: TInlineElement;
@@ -2498,6 +2516,11 @@ begin
   end;
 end;
 
+function TPageNumberingElement.Kind: TInlineKind;
+begin
+  Result := ikPageNumbering;
+end;
+
 const
   PositionNames: array[TPageNumPosition] of UnicodeString = ('none', 'top-left',
     'top-center', 'top-right', 'top-outside', 'bottom-left', 'bottom-center',
@@ -2506,25 +2529,6 @@ const
     'upper-roman', 'lower-letter', 'upper-letter');
   StyleCaptions: array[TPageNumStyle] of UnicodeString = ('1, 2, 3', 'i, ii, iii',
     'I, II, III', 'a, b, c', 'A, B, C');
-
-function PageNumPositionName(P: TPageNumPosition): UnicodeString;
-begin
-  Result := PositionNames[P];
-end;
-
-function TryPageNumPositionFromName(const AName: UnicodeString; out P: TPageNumPosition): Boolean;
-var
-  Q: TPageNumPosition;
-begin
-  for Q := Low(Q) to High(Q) do
-    if PositionNames[Q] = AName then
-    begin
-      P := Q;
-      Exit(True);
-    end;
-  P := ppNone;
-  Result := False;
-end;
 
 function PageNumPositionCaption(P: TPageNumPosition): UnicodeString;
 begin
@@ -2542,9 +2546,44 @@ begin
   end;
 end;
 
+function PageNumPositionName(P: TPageNumPosition): UnicodeString;
+begin
+  Result := PositionNames[P];
+end;
+
+function PageNumStyleCaption(S: TPageNumStyle): UnicodeString;
+begin
+  case S of
+    psArabic: Result := 'Arabic';
+    psLowerRoman: Result := 'roman';
+    psUpperRoman: Result := 'Roman';
+    psLowerLetter: Result := 'letters';
+    psUpperLetter: Result := 'Letters';
+  end;
+end;
+
 function PageNumStyleName(S: TPageNumStyle): UnicodeString;
 begin
   Result := StyleNames[S];
+end;
+
+function PageNumStyleSample(S: TPageNumStyle): UnicodeString;
+begin
+  Result := StyleCaptions[S];
+end;
+
+function TryPageNumPositionFromName(const AName: UnicodeString; out P: TPageNumPosition): Boolean;
+var
+  Q: TPageNumPosition;
+begin
+  for Q := Low(Q) to High(Q) do
+    if PositionNames[Q] = AName then
+    begin
+      P := Q;
+      Exit(True);
+    end;
+  P := ppNone;
+  Result := False;
 end;
 
 function TryPageNumStyleFromName(const AName: UnicodeString; out S: TPageNumStyle): Boolean;
@@ -2561,63 +2600,9 @@ begin
   Result := False;
 end;
 
-function PageNumStyleCaption(S: TPageNumStyle): UnicodeString;
-begin
-  case S of
-    psArabic: Result := 'Arabic';
-    psLowerRoman: Result := 'roman';
-    psUpperRoman: Result := 'Roman';
-    psLowerLetter: Result := 'letters';
-    psUpperLetter: Result := 'Letters';
-  end;
-end;
-
-function PageNumStyleSample(S: TPageNumStyle): UnicodeString;
-begin
-  Result := StyleCaptions[S];
-end;
-
 const
   SuppressPartNames: array[TSuppressPart] of UnicodeString = ('header-a', 'header-b',
     'footer-a', 'footer-b', 'page-number');
-
-function SuppressNames(AParts: TSuppressSet): UnicodeString;
-var
-  Sp: TSuppressPart;
-begin
-  Result := '';
-  for Sp := Low(Sp) to High(Sp) do
-    if Sp in AParts then
-    begin
-      if Result <> '' then
-        Result := Result + ' ';
-      Result := Result + SuppressPartNames[Sp];
-    end;
-end;
-
-function TrySuppressFromNames(const ANames: UnicodeString; out AParts: TSuppressSet): Boolean;
-var
-  Words: TStringArray;
-  W: string;
-  Sp: TSuppressPart;
-  Found: Boolean;
-begin
-  AParts := [];
-  Words := string(UTF8Encode(ANames)).Split([' '], TStringSplitOptions.ExcludeEmpty);
-  for W in Words do
-  begin
-    Found := False;
-    for Sp := Low(Sp) to High(Sp) do
-      if UTF8Decode(W) = SuppressPartNames[Sp] then
-      begin
-        Include(AParts, Sp);
-        Found := True;
-      end;
-    if not Found then
-      Exit(False);
-  end;
-  Result := AParts <> [];
-end;
 
 function FormatPageNumber(N: Integer; S: TPageNumStyle): UnicodeString;
 const
@@ -2657,12 +2642,45 @@ begin
   end;
 end;
 
-{ TPageNumberElement }
-
-function TPageNumberElement.Kind: TInlineKind;
+function SuppressNames(AParts: TSuppressSet): UnicodeString;
+var
+  Sp: TSuppressPart;
 begin
-  Result := ikPageNumber;
+  Result := '';
+  for Sp := Low(Sp) to High(Sp) do
+    if Sp in AParts then
+    begin
+      if Result <> '' then
+        Result := Result + ' ';
+      Result := Result + SuppressPartNames[Sp];
+    end;
 end;
+
+function TrySuppressFromNames(const ANames: UnicodeString; out AParts: TSuppressSet): Boolean;
+var
+  Words: TStringArray;
+  W: string;
+  Sp: TSuppressPart;
+  Found: Boolean;
+begin
+  AParts := [];
+  Words := string(UTF8Encode(ANames)).Split([' '], TStringSplitOptions.ExcludeEmpty);
+  for W in Words do
+  begin
+    Found := False;
+    for Sp := Low(Sp) to High(Sp) do
+      if UTF8Decode(W) = SuppressPartNames[Sp] then
+      begin
+        Include(AParts, Sp);
+        Found := True;
+      end;
+    if not Found then
+      Exit(False);
+  end;
+  Result := AParts <> [];
+end;
+
+{ TPageNumberElement }
 
 function TPageNumberElement.Clone: TInlineElement;
 begin
@@ -2675,16 +2693,16 @@ begin
   Result := 'PAGE NUMBER';
 end;
 
+function TPageNumberElement.Kind: TInlineKind;
+begin
+  Result := ikPageNumber;
+end;
+
 constructor TUnknownElement.Create(const AName, ARawXml: UnicodeString);
 begin
   inherited Create;
   FName := AName;
   FRawXml := ARawXml;
-end;
-
-function TUnknownElement.Kind: TInlineKind;
-begin
-  Result := ikUnknown;
 end;
 
 function TUnknownElement.Clone: TInlineElement;
@@ -2696,6 +2714,11 @@ end;
 function TUnknownElement.CodeLabel: UnicodeString;
 begin
   Result := 'UNKNOWN:' + FName;
+end;
+
+function TUnknownElement.Kind: TInlineKind;
+begin
+  Result := ikUnknown;
 end;
 
 end.

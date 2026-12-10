@@ -96,9 +96,9 @@ type
   { Measurement services supplied by the host. }
   TTextMeasurer = class
   public
-    function TextWidth(const AFont: TFontSpec; const AText: UnicodeString): Double;
-      virtual; abstract;
     procedure FontMetrics(const AFont: TFontSpec; out AAscent, ADescent: Double);
+      virtual; abstract;
+    function TextWidth(const AFont: TFontSpec; const AText: UnicodeString): Double;
       virtual; abstract;
   end;
 
@@ -377,29 +377,29 @@ type
     cache can be typed. }
   TLayoutEntry = class
   public
-    ID: QWord;
-    Revision: Integer;
     DefaultsRevision: Integer;
-    StylesRevision: Integer;
+    FootStyle, EndStyle: TPageNumStyle;   { how the notes were numbered }
+    ID: QWord;
     LayoutWidth: Double;
-    UsePageSetup: Boolean;
-    UnitsPerPoint: Double;
-    StartState, EndState: TFormattingState;
+    PageStarts: array of TPageStart;
     Para: TLayoutParagraph;
-    Stamp: Integer;
     Placed: Boolean;
-    PlacedPageHeight, PlacedGap: Double;
     PlacedNextKeep: Double;        { the next paragraph's protected start it was placed with }
+    PlacedPageHeight, PlacedGap: Double;
     PlacedReach: Double;           { the floats' reach it was placed with }
-    StartPS, EndPS: TPageState;
-    StartNote, EndNote: Integer;   { footnote numbers before and after }
+    Revision: Integer;
+    Stamp: Integer;
     StartEnd, EndEnd: Integer;     { endnote numbers before and after }
     StartFloat, EndFloat: TFloatCarry;   { floating pictures' room before and after }
-    FootStyle, EndStyle: TPageNumStyle;   { how the notes were numbered }
     StartList, EndList: TListCounters;   { list numbers before and after }
-    PageStarts: array of TPageStart;
-    destructor Destroy; override;
+    StartNote, EndNote: Integer;   { footnote numbers before and after }
+    StartPS, EndPS: TPageState;
+    StartState, EndState: TFormattingState;
+    StylesRevision: Integer;
+    UnitsPerPoint: Double;
+    UsePageSetup: Boolean;
     procedure ClearNotes;
+    destructor Destroy; override;
   end;
   TLayoutEntryArray = array of TLayoutEntry;
 
@@ -411,140 +411,140 @@ type
 
   TDocumentLayout = class
   private
-    FDoc: TDocument;
-    FMeasurer: TTextMeasurer;
-    FWidth: Double;
-    FPageHeight: Double;
-    FUsePageSetup: Boolean;
-    FUnitsPerPoint: Double;
-    FGeoms: array of TPageGeometry;
-    FParaGap: Double;
-    FTotalHeight: Double;
-    FPageCount: Integer;
     FCache: TFPHashObjectList;
-    FOrder: TLayoutEntryArray;
-    FStamp: Integer;
-    FRelaid, FPlaced: Integer;
-    FNoteNo: Integer;
+    FDecorCache: TFPHashObjectList;
+    FDoc: TDocument;
     FEndNo: Integer;
-    FFloat: TFloatCarry;
     FEnds: array of record          { endnotes placed after the text }
       Page: Integer;
       Y: Double;
       Order, Index: Integer;       { FOrder[Order].Para.EndNotes[Index] }
     end;
-    FListNo: TListCounters;
-    FPageNumberText: UnicodeString;
-    FPages: array of TPageInfo;
-    FPageNums: array of TPageNumInfo;
-    FDecorCache: TFPHashObjectList;
+    FFloat: TFloatCarry;
+    FGeoms: array of TPageGeometry;
     FHFElems: array of TObject;
+    FListNo: TListCounters;
+    FMeasurer: TTextMeasurer;
+    FNoteNo: Integer;
+    FOrder: TLayoutEntryArray;
+    FPageCount: Integer;
+    FPageHeight: Double;
+    FPageNumberText: UnicodeString;
+    FPageNums: array of TPageNumInfo;
+    FPages: array of TPageInfo;
+    FParaGap: Double;
+    FRelaid, FPlaced: Integer;
     FRules: TRuleArray;
-    function GetParagraphCount: Integer;
-    function ContentLayout(ADoc: TDocument; AWidth: Double;
-      const APageText: UnicodeString): TDocumentLayout;
+    FStamp: Integer;
+    FTotalHeight: Double;
+    FUnitsPerPoint: Double;
+    FUsePageSetup: Boolean;
+    FWidth: Double;
     function ActiveOn(const ASlot: THFSlot; APage: Integer): Boolean;
-    function ShownOn(const ASlot: THFSlot; AKind: THeaderFooterKind; APage: Integer;
-      ASupp: TSuppressSet): Boolean;
-    function DecorLayout(AID: QWord; APage: Integer): TDocumentLayout;
-    procedure BuildPageInfo;
-    procedure PlaceEndnoteRun(const AOrder: TLayoutEntryArray; const ARefs: TEndRefArray;
-      var S: TPageState; AAppend: Boolean);
-    procedure PageNumberDecor(APage: Integer; const AGeo: TPageGeometry; var ADecor: TPageDecor);
-    function GetParagraph(AIndex: Integer): TLayoutParagraph;
-    procedure BuildParagraph(P: TParagraph; var AState: TFormattingState;
-      out Lay: TLayoutParagraph);
-    procedure PlaceParagraph(E: TLayoutEntry; var S: TPageState; ANextKeep, ANextBefore: Double;
-      AFloatReach: Double = 0; AFloatNotes: Double = 0);
+    procedure AddRule(APage: Integer; AX1, AY1, AX2, AY2: Double);
     procedure BalanceColumns(const AOrder: TLayoutEntryArray; AFrom, ATo: Integer;
       var S: TPageState);
-    procedure PlaceRow(const AOrder: TLayoutEntryArray; AFrom, ATo: Integer;
-      var S: TPageState; ATableEnds: Boolean);
-    procedure AddRule(APage: Integer; AX1, AY1, AX2, AY2: Double);
-    procedure StateTopBottom(var S: TPageState; APaged: Boolean);
-    procedure StateNewPage(var S: TPageState; APaged: Boolean);
-    procedure StateNextColumn(var S: TPageState; APaged: Boolean);
-    function RunHeight(const APara: TLayoutParagraph; AFrom: Integer;
-      ANextKeep, ANextBefore: Double): Double;
-    function LeadingKeep(const APara: TLayoutParagraph; ANextKeep, ANextBefore: Double): Double;
-    function Measure(const AFont: TFontSpec; const AText: UnicodeString): Double;
-    function PrefixWidth(const AFrag: TLayoutFragment; AChars: Integer): Double;
-    function LineIndexForColumn(const P: TLayoutParagraph; ACol: Integer): Integer;
+    procedure BuildPageInfo;
+    procedure BuildParagraph(P: TParagraph; var AState: TFormattingState;
+      out Lay: TLayoutParagraph);
+    function ContentLayout(ADoc: TDocument; AWidth: Double;
+      const APageText: UnicodeString): TDocumentLayout;
+    function DecorLayout(AID: QWord; APage: Integer): TDocumentLayout;
     function FontFor(const AState: TFormattingState): TFontSpec;
     function GeometryFor(const ASetup: TPageSetup): TPageGeometry;
+    function GetParagraph(AIndex: Integer): TLayoutParagraph;
+    function GetParagraphCount: Integer;
+    function LeadingKeep(const APara: TLayoutParagraph; ANextKeep, ANextBefore: Double): Double;
+    function LineIndexForColumn(const P: TLayoutParagraph; ACol: Integer): Integer;
+    function Measure(const AFont: TFontSpec; const AText: UnicodeString): Double;
+    procedure PageNumberDecor(APage: Integer; const AGeo: TPageGeometry; var ADecor: TPageDecor);
+    procedure PlaceEndnoteRun(const AOrder: TLayoutEntryArray; const ARefs: TEndRefArray;
+      var S: TPageState; AAppend: Boolean);
+    procedure PlaceParagraph(E: TLayoutEntry; var S: TPageState; ANextKeep, ANextBefore: Double;
+      AFloatReach: Double = 0; AFloatNotes: Double = 0);
+    procedure PlaceRow(const AOrder: TLayoutEntryArray; AFrom, ATo: Integer;
+      var S: TPageState; ATableEnds: Boolean);
+    function PrefixWidth(const AFrag: TLayoutFragment; AChars: Integer): Double;
+    function RunHeight(const APara: TLayoutParagraph; AFrom: Integer;
+      ANextKeep, ANextBefore: Double): Double;
+    function ShownOn(const ASlot: THFSlot; AKind: THeaderFooterKind; APage: Integer;
+      ASupp: TSuppressSet): Boolean;
+    procedure StateNewPage(var S: TPageState; APaged: Boolean);
+    procedure StateNextColumn(var S: TPageState; APaged: Boolean);
+    procedure StateTopBottom(var S: TPageState; APaged: Boolean);
+
   public
     constructor Create(ADocument: TDocument; AMeasurer: TTextMeasurer;
       AWidth: Double; AParagraphGap: Double);
-    destructor Destroy; override;
-    { Brings the layout up to date with the document, measuring only what
-      changed. }
-    procedure Update;
     { Discards the cache and lays the whole document out again. }
     procedure Build;
-    { Forgets all cached paragraphs (after a font or measurer change). }
-    procedure InvalidateAll;
-    { Text width when UsePageSetup is off. }
-    property Width: Double read FWidth write FWidth;
-    { Take text width and page height from the document's page setup codes
-      (True), or use Width and PageHeight (False). }
-    property UsePageSetup: Boolean read FUsePageSetup write FUsePageSetup;
-    { Layout units per point of length in the document (1 for points, 96/72
-      for pixels at 96 dpi). }
-    property UnitsPerPoint: Double read FUnitsPerPoint write FUnitsPerPoint;
-    { Geometry of a page; the text area of the first page without page setup. }
-    function PageGeometry(APage: Integer): TPageGeometry;
-    { The page-anchored pictures of a page, in the order of the text. }
-    function PageObjects(APage: Integer): TPageObjectArray;
+    { Caret position for a text column: X, and the line it is on. }
+    function CaretPoint(AParagraph, ACol: Integer; out ALine: Integer): Double;
+    { Nearest text column to X on a line. }
+    function ColumnAt(AParagraph, ALine: Integer; AX: Double): Integer;
     { The floating pictures of a page (in draft view, page 0), measured like
       PageObjects. }
     function FloatObjects(APage: Integer): TPageObjectArray;
+    { Forgets all cached paragraphs (after a font or measurer change). }
+    procedure InvalidateAll;
+    { Bidi level of the character at a column (the one before it for the
+      end of a paragraph). }
+    function LevelAt(AParagraph, ACol: Integer): Integer;
+    { The line at a point of a page (clamped to the nearest line).  AX picks
+      the column. }
+    procedure LineAtPoint(APage: Integer; AX, AY: Double; out AParagraph, ALine: Integer);
+    { Headers, footers and footnotes of a page (empty without pages). }
+    function PageDecor(APage: Integer): TPageDecor;
+    { Geometry of a page; the text area of the first page without page setup. }
+    function PageGeometry(APage: Integer): TPageGeometry;
+    { The headers (or with AFooters the footers) printed on a page, A before
+      B: the codes' elements, which belong to the document. }
+    function PageHeaderFooters(APage: Integer; AFooters: Boolean;
+      AWithSuppressed: Boolean = False): THeaderFooterArray;
+    { The page number of a page (index 0 is the first) as page numbering
+      codes make it: what a [PAGE NUMBER] code in a header or footer shows. }
+    function PageNumberLabel(APage: Integer): UnicodeString;
+    function PageNumInfo(APage: Integer): TPageNumInfo;
+    { The page-anchored pictures of a page, in the order of the text. }
+    function PageObjects(APage: Integer): TPageObjectArray;
     { The ruled lines of the tables on a page. }
     function PageRules(APage: Integer): TRuleArray;
+    { What a suppress code hides on the page. }
+    function PageSuppress(APage: Integer): TSuppressSet;
+    { Rectangles covering columns [ACol1, ACol2) of a paragraph. }
+    function SelectionRects(AParagraph, ACol1, ACol2: Integer): TRectDArray;
     { Up and Down in a table: the line above or below (ADelta -1 or 1) the
       line ALine of paragraph AParagraph when that is in another row of the
       table, in the cell of the same column (or the nearest one before it).
       False when the ordinary next or previous line is the right one. }
     function TableVertical(AParagraph, ALine, ADelta: Integer;
       out ATargetPara, ATargetLine: Integer): Boolean;
-    { Headers, footers and footnotes of a page (empty without pages). }
-    function PageDecor(APage: Integer): TPageDecor;
-    { The page number of a page (index 0 is the first) as page numbering
-      codes make it: what a [PAGE NUMBER] code in a header or footer shows. }
-    function PageNumberLabel(APage: Integer): UnicodeString;
-    function PageNumInfo(APage: Integer): TPageNumInfo;
-    { The headers (or with AFooters the footers) printed on a page, A before
-      B: the codes' elements, which belong to the document. }
-    function PageHeaderFooters(APage: Integer; AFooters: Boolean;
-      AWithSuppressed: Boolean = False): THeaderFooterArray;
-    { What a suppress code hides on the page. }
-    function PageSuppress(APage: Integer): TSuppressSet;
+    { Brings the layout up to date with the document, measuring only what
+      changed. }
+    procedure Update;
+    destructor Destroy; override;
+    property PageCount: Integer read FPageCount;
+    { Height of the text area of a page; 0 means no pages. }
+    property PageHeight: Double read FPageHeight write FPageHeight;
     { What a page number code shows; empty shows "#".  Set on the layouts of
       headers and footers. }
     property PageNumberText: UnicodeString read FPageNumberText write FPageNumberText;
-    { Height of the text area of a page; 0 means no pages. }
-    property PageHeight: Double read FPageHeight write FPageHeight;
-    property ParagraphGap: Double read FParaGap write FParaGap;
-    property TotalHeight: Double read FTotalHeight;
-    property PageCount: Integer read FPageCount;
     property ParagraphCount: Integer read GetParagraphCount;
+    property ParagraphGap: Double read FParaGap write FParaGap;
     property Paragraphs[AIndex: Integer]: TLayoutParagraph read GetParagraph;
+    property PlacedCount: Integer read FPlaced;
     { Paragraphs measured again, and paragraphs placed on pages again, by the
       last Update. }
     property RelaidCount: Integer read FRelaid;
-    property PlacedCount: Integer read FPlaced;
-
-    { Caret position for a text column: X, and the line it is on. }
-    function CaretPoint(AParagraph, ACol: Integer; out ALine: Integer): Double;
-    { Nearest text column to X on a line. }
-    function ColumnAt(AParagraph, ALine: Integer; AX: Double): Integer;
-    { The line at a point of a page (clamped to the nearest line).  AX picks
-      the column. }
-    procedure LineAtPoint(APage: Integer; AX, AY: Double; out AParagraph, ALine: Integer);
-    { Rectangles covering columns [ACol1, ACol2) of a paragraph. }
-    function SelectionRects(AParagraph, ACol1, ACol2: Integer): TRectDArray;
-    { Bidi level of the character at a column (the one before it for the
-      end of a paragraph). }
-    function LevelAt(AParagraph, ACol: Integer): Integer;
+    property TotalHeight: Double read FTotalHeight;
+    { Layout units per point of length in the document (1 for points, 96/72
+      for pixels at 96 dpi). }
+    property UnitsPerPoint: Double read FUnitsPerPoint write FUnitsPerPoint;
+    { Take text width and page height from the document's page setup codes
+      (True), or use Width and PageHeight (False). }
+    property UsePageSetup: Boolean read FUsePageSetup write FUsePageSetup;
+    { Text width when UsePageSetup is off. }
+    property Width: Double read FWidth write FWidth;
   end;
 
 { Tabs are laid out as four spaces. }
@@ -581,59 +581,6 @@ function LayoutsEqual(A, B: TDocumentLayout): Boolean;
 function RuleStrokes(const ARule: TRule): TRuleStrokeArray;
 
 implementation
-
-function RuleStrokes(const ARule: TRule): TRuleStrokeArray;
-var
-  T: Double;
-
-  procedure Add(ADY, AWidth: Double; ADash: TRuleDash);
-  begin
-    SetLength(Result, Length(Result) + 1);
-    Result[High(Result)].DY := ADY;
-    Result[High(Result)].Width := AWidth;
-    Result[High(Result)].Dash := ADash;
-  end;
-
-begin
-  Result := nil;
-  T := ARule.Width;
-  case ARule.Style of
-    lnDouble:
-      begin
-        Add(-T * 0.35, T * 0.3, rdSolid);
-        Add(T * 0.35, T * 0.3, rdSolid);
-      end;
-    lnThickThin:
-      begin
-        Add(-T * 0.2, T * 0.6, rdSolid);
-        Add(T * 0.41, T * 0.18, rdSolid);
-      end;
-    lnThinThick:
-      begin
-        Add(-T * 0.41, T * 0.18, rdSolid);
-        Add(T * 0.2, T * 0.6, rdSolid);
-      end;
-    lnDashed: Add(0, T, rdDash);
-    lnDotted: Add(0, T, rdDot);
-  else
-    Add(0, T, rdSolid);
-  end;
-end;
-
-function LeaderText(AMeasurer: TTextMeasurer; const AFont: TFontSpec;
-  AWidth: Double): UnicodeString;
-var
-  Unit1: Double;
-  N, I: Integer;
-begin
-  Result := '';
-  Unit1 := AMeasurer.TextWidth(AFont, ' .');
-  if Unit1 <= 0 then
-    Exit;
-  N := Trunc(AWidth / Unit1);
-  for I := 1 to N do
-    Result := Result + ' .';
-end;
 
 function DisplayText(const S: UnicodeString): UnicodeString;
 var
@@ -676,9 +623,24 @@ begin
       Result := Result + S[I];
 end;
 
-function IsSpaceCP(C: Cardinal): Boolean;
+function FloatCarryActive(const C: TFloatCarry): Boolean;
 begin
-  Result := C = $20;
+  Result := (C.L.Bottom > 0) or (C.R.Bottom > 0);
+end;
+
+function FloatCarryEquals(const A, B: TFloatCarry): Boolean;
+begin
+  Result := (Abs(A.L.Bottom - B.L.Bottom) < 0.001) and (Abs(A.L.Width - B.L.Width) < 0.001) and
+    (Abs(A.R.Bottom - B.R.Bottom) < 0.001) and (Abs(A.R.Width - B.R.Width) < 0.001);
+  if Result and FloatCarryActive(A) then
+    Result := PageSetupEquals(A.Setup, B.Setup) and ColumnDefEquals(A.Cols, B.Cols);
+end;
+
+function FontsEqual(const A, B: TFontSpec): Boolean;
+begin
+  Result := (A.Family = B.Family) and (Abs(A.Size - B.Size) < 1e-9) and
+    (A.Bold = B.Bold) and (A.Italic = B.Italic) and (A.Underline = B.Underline) and
+    (A.Superscript = B.Superscript);
 end;
 
 function IsLetterCP(C: Cardinal): Boolean;
@@ -702,6 +664,11 @@ begin
   if ACPs[AIndex] = Ord('-') then
     Result := (AIndex > 0) and (AIndex < High(ACPs)) and IsLetterCP(ACPs[AIndex - 1]) and
       IsLetterCP(ACPs[AIndex + 1]);
+end;
+
+function IsSpaceCP(C: Cardinal): Boolean;
+begin
+  Result := C = $20;
 end;
 
 function IsTabCP(C: Cardinal): Boolean;
@@ -729,22 +696,19 @@ begin
     PlacementEquals(A.ImagePlace, B.ImagePlace);
 end;
 
-function SlotEquals(const A, B: THFSlot): Boolean;
+function LeaderText(AMeasurer: TTextMeasurer; const AFont: TFontSpec;
+  AWidth: Double): UnicodeString;
+var
+  Unit1: Double;
+  N, I: Integer;
 begin
-  Result := (A.ID = B.ID) and (A.Occ = B.Occ) and (Abs(A.Height - B.Height) < 0.001);
-end;
-
-function FloatCarryActive(const C: TFloatCarry): Boolean;
-begin
-  Result := (C.L.Bottom > 0) or (C.R.Bottom > 0);
-end;
-
-function FloatCarryEquals(const A, B: TFloatCarry): Boolean;
-begin
-  Result := (Abs(A.L.Bottom - B.L.Bottom) < 0.001) and (Abs(A.L.Width - B.L.Width) < 0.001) and
-    (Abs(A.R.Bottom - B.R.Bottom) < 0.001) and (Abs(A.R.Width - B.R.Width) < 0.001);
-  if Result and FloatCarryActive(A) then
-    Result := PageSetupEquals(A.Setup, B.Setup) and ColumnDefEquals(A.Cols, B.Cols);
+  Result := '';
+  Unit1 := AMeasurer.TextWidth(AFont, ' .');
+  if Unit1 <= 0 then
+    Exit;
+  N := Trunc(AWidth / Unit1);
+  for I := 1 to N do
+    Result := Result + ' .';
 end;
 
 { The text goes AHeight further down: the floats' room shrinks by it. }
@@ -763,6 +727,49 @@ procedure LowerFloats(var C: TFloatCarry; AHeight: Double);
 begin
   Side(C.L);
   Side(C.R);
+end;
+
+function RuleStrokes(const ARule: TRule): TRuleStrokeArray;
+var
+  T: Double;
+
+  procedure Add(ADY, AWidth: Double; ADash: TRuleDash);
+  begin
+    SetLength(Result, Length(Result) + 1);
+    Result[High(Result)].DY := ADY;
+    Result[High(Result)].Width := AWidth;
+    Result[High(Result)].Dash := ADash;
+  end;
+
+begin
+  Result := nil;
+  T := ARule.Width;
+  case ARule.Style of
+    lnDouble:
+      begin
+        Add(-T * 0.35, T * 0.3, rdSolid);
+        Add(T * 0.35, T * 0.3, rdSolid);
+      end;
+    lnThickThin:
+      begin
+        Add(-T * 0.2, T * 0.6, rdSolid);
+        Add(T * 0.41, T * 0.18, rdSolid);
+      end;
+    lnThinThick:
+      begin
+        Add(-T * 0.41, T * 0.18, rdSolid);
+        Add(T * 0.2, T * 0.6, rdSolid);
+      end;
+    lnDashed: Add(0, T, rdDash);
+    lnDotted: Add(0, T, rdDot);
+  else
+    Add(0, T, rdSolid);
+  end;
+end;
+
+function SlotEquals(const A, B: THFSlot): Boolean;
+begin
+  Result := (A.ID = B.ID) and (A.Occ = B.Occ) and (Abs(A.Height - B.Height) < 0.001);
 end;
 
 function PageStateEquals(const A, B: TPageState): Boolean;
@@ -797,13 +804,6 @@ begin
     Result := (A.Y > 0.001) = (B.Y > 0.001)
   else
     Result := Abs(A.Y - B.Y) < 0.001;
-end;
-
-function FontsEqual(const A, B: TFontSpec): Boolean;
-begin
-  Result := (A.Family = B.Family) and (Abs(A.Size - B.Size) < 1e-9) and
-    (A.Bold = B.Bold) and (A.Italic = B.Italic) and (A.Underline = B.Underline) and
-    (A.Superscript = B.Superscript);
 end;
 
 { ---- internal building blocks ---- }
@@ -867,6 +867,25 @@ const
   NoteIndentPt = 14;     { a note's text starts after its number }
   EndnoteGapPt = 12;     { between the text and the first endnote: a blank line }
 
+procedure TLayoutEntry.ClearNotes;
+var
+  I: Integer;
+begin
+  for I := 0 to High(Para.Notes) do
+    Para.Notes[I].Body.Free;
+  Para.Notes := nil;
+  for I := 0 to High(Para.EndNotes) do
+    Para.EndNotes[I].Body.Free;
+  Para.EndNotes := nil;
+  Para.HFCodes := nil;
+end;
+
+destructor TLayoutEntry.Destroy;
+begin
+  ClearNotes;
+  inherited Destroy;
+end;
+
 { ---- construction ---- }
 
 constructor TDocumentLayout.Create(ADocument: TDocument; AMeasurer: TTextMeasurer;
@@ -882,51 +901,6 @@ begin
   FDecorCache := TFPHashObjectList.Create(True);
 end;
 
-destructor TDocumentLayout.Destroy;
-begin
-  InvalidateAll;
-  FCache.Free;
-  FDecorCache.Free;
-  inherited Destroy;
-end;
-
-destructor TLayoutEntry.Destroy;
-begin
-  ClearNotes;
-  inherited Destroy;
-end;
-
-procedure TLayoutEntry.ClearNotes;
-var
-  I: Integer;
-begin
-  for I := 0 to High(Para.Notes) do
-    Para.Notes[I].Body.Free;
-  Para.Notes := nil;
-  for I := 0 to High(Para.EndNotes) do
-    Para.EndNotes[I].Body.Free;
-  Para.EndNotes := nil;
-  Para.HFCodes := nil;
-end;
-
-{ A layout of a header's, footer's or note's own document, at a width and
-  without pages.  Its defaults follow the document's. }
-function TDocumentLayout.ContentLayout(ADoc: TDocument; AWidth: Double;
-  const APageText: UnicodeString): TDocumentLayout;
-var
-  D: TDocumentDefaults;
-begin
-  D := FDoc.Defaults;
-  if not DefaultsEqual(ADoc.Defaults, D) then
-    ADoc.Defaults := D;
-  Result := TDocumentLayout.Create(ADoc, FMeasurer, Max(1, AWidth), FParaGap);
-  Result.UnitsPerPoint := FUnitsPerPoint;
-  Result.UsePageSetup := False;
-  Result.PageHeight := 0;
-  Result.PageNumberText := APageText;
-  Result.Build;
-end;
-
 { Page index 0 is page 1, an odd page. }
 function TDocumentLayout.ActiveOn(const ASlot: THFSlot; APage: Integer): Boolean;
 begin
@@ -935,32 +909,27 @@ begin
     ((ASlot.Occ = hoEvenPages) and Odd(APage)));
 end;
 
-{ Active and not suppressed on the page. }
-function TDocumentLayout.ShownOn(const ASlot: THFSlot; AKind: THeaderFooterKind; APage: Integer;
-  ASupp: TSuppressSet): Boolean;
+procedure TDocumentLayout.AddRule(APage: Integer; AX1, AY1, AX2, AY2: Double);
+var
+  N: Integer;
 begin
-  Result := ActiveOn(ASlot, APage) and not (TSuppressPart(Ord(AKind)) in ASupp);
+  N := Length(FRules);
+  SetLength(FRules, N + 1);
+  FRules[N].Page := APage;
+  FRules[N].X1 := AX1;
+  FRules[N].Y1 := AY1;
+  FRules[N].X2 := AX2;
+  FRules[N].Y2 := AY2;
+  FRules[N].Width := 0;
+  FRules[N].Style := lnSingle;
 end;
 
-{ The layout of a header or footer on one page, with that page's number. }
-function TDocumentLayout.DecorLayout(AID: QWord; APage: Integer): TDocumentLayout;
-var
-  Key: string;
-  I: Integer;
-  H: THeaderFooterElement;
+{ ---- incremental update ---- }
+
+procedure TDocumentLayout.Build;
 begin
-  Key := IntToStr(AID) + ':' + IntToStr(APage);
-  Result := TDocumentLayout(FDecorCache.Find(Key));
-  if Result <> nil then
-    Exit;
-  H := nil;
-  for I := 0 to High(FHFElems) do
-    if THeaderFooterElement(FHFElems[I]).ID = AID then
-      H := THeaderFooterElement(FHFElems[I]);
-  if H = nil then
-    Exit;
-  Result := ContentLayout(H.Content, PageGeometry(APage).TextWidth, PageNumberLabel(APage));
-  FDecorCache.Add(Key, Result);
+  InvalidateAll;
+  Update;
 end;
 
 { Per page: the header and footer state at its first line (carried over to
@@ -1077,1770 +1046,6 @@ begin
     FPageNums[Pg].Style := Cur.Style;
     FPageNums[Pg].Suppressed := spPageNumber in FPages[Pg].Supp;
   end;
-end;
-
-function TDocumentLayout.PageNumInfo(APage: Integer): TPageNumInfo;
-begin
-  if (APage >= 0) and (APage < Length(FPageNums)) then
-    Result := FPageNums[APage]
-  else
-  begin
-    Result.Number := APage + 1;
-    Result.Position := ppNone;
-    Result.Style := psArabic;
-    Result.Suppressed := False;
-  end;
-end;
-
-function TDocumentLayout.PageSuppress(APage: Integer): TSuppressSet;
-begin
-  if (APage >= 0) and (APage < Length(FPages)) then
-    Result := FPages[APage].Supp
-  else
-    Result := [];
-end;
-
-function TDocumentLayout.PageHeaderFooters(APage: Integer; AFooters: Boolean;
-  AWithSuppressed: Boolean): THeaderFooterArray;
-var
-  K, First, Last: THeaderFooterKind;
-  I: Integer;
-  Supp: TSuppressSet;
-begin
-  Result := nil;
-  if (APage < 0) or (APage >= Length(FPages)) then
-    Exit;
-  if AFooters then
-  begin
-    First := hfFooterA;
-    Last := hfFooterB;
-  end
-  else
-  begin
-    First := hfHeaderA;
-    Last := hfHeaderB;
-  end;
-  if AWithSuppressed then
-    Supp := []
-  else
-    Supp := FPages[APage].Supp;
-  for K := First to Last do
-    if ShownOn(FPages[APage].HF[K], K, APage, Supp) then
-      for I := 0 to High(FHFElems) do
-        if THeaderFooterElement(FHFElems[I]).ID = FPages[APage].HF[K].ID then
-        begin
-          SetLength(Result, Length(Result) + 1);
-          Result[High(Result)] := THeaderFooterElement(FHFElems[I]);
-          Break;
-        end;
-end;
-
-function TDocumentLayout.PageNumberLabel(APage: Integer): UnicodeString;
-var
-  Info: TPageNumInfo;
-begin
-  Info := PageNumInfo(APage);
-  Result := FormatPageNumber(Info.Number, Info.Style);
-end;
-
-function TDocumentLayout.PageDecor(APage: Integer): TPageDecor;
-var
-  Geo: TPageGeometry;
-  Info: TPageInfo;
-  K: THeaderFooterKind;
-  Y, Total, A, D, U: Double;
-  I: Integer;
-  L: TDocumentLayout;
-  NL: TNoteLayout;
-  B: TDecorBlock;
-  MF: TFontSpec;
-
-  procedure Add(const ABlock: TDecorBlock);
-  begin
-    SetLength(Result.Blocks, Length(Result.Blocks) + 1);
-    Result.Blocks[High(Result.Blocks)] := ABlock;
-  end;
-
-  { A note's block at AY, its number left of its first line. }
-  function NoteBlock(const ANote: TNoteLayout; AY: Double; const AMark: UnicodeString): TDecorBlock;
-  begin
-    Result := Default(TDecorBlock);
-    Result.Layout := ANote.Body;
-    Result.X := NoteIndentPt * U;
-    Result.Y := AY;
-    Result.Mark := AMark;
-    Result.MarkFont := MF;
-    Result.MarkFont.Size := Max(1, MF.Size * 0.6);
-    if (ANote.Body.ParagraphCount > 0) and (Length(ANote.Body.Paragraphs[0].Lines) > 0) then
-      Result.MarkBaseline := AY + ANote.Body.Paragraphs[0].Lines[0].PageY +
-        ANote.Body.Paragraphs[0].Lines[0].Ascent - A * 0.4
-    else
-      Result.MarkBaseline := AY + A * 0.6;
-  end;
-
-begin
-  Result := Default(TPageDecor);
-  if (APage < 0) or (APage >= Length(FPages)) then
-    Exit;
-  U := FUnitsPerPoint;
-  Geo := PageGeometry(APage);
-  Info := FPages[APage];
-  PageNumberDecor(APage, Geo, Result);
-  B := Default(TDecorBlock);
-  Y := 0;
-  for K := hfHeaderA to hfHeaderB do
-    if ShownOn(Info.HF[K], K, APage, Info.Supp) then
-    begin
-      L := DecorLayout(Info.HF[K].ID, APage);
-      if L = nil then
-        Continue;
-      B.Layout := L;
-      B.X := 0;
-      B.Y := Y;
-      Add(B);
-      Y := Y + Info.HF[K].Height;
-    end;
-  Total := 0;
-  for K := hfFooterA to hfFooterB do
-    if ShownOn(Info.HF[K], K, APage, Info.Supp) then
-      Total := Total + Info.HF[K].Height;
-  Y := Geo.TextHeight - Total;
-  for K := hfFooterA to hfFooterB do
-    if ShownOn(Info.HF[K], K, APage, Info.Supp) then
-    begin
-      L := DecorLayout(Info.HF[K].ID, APage);
-      if L = nil then
-        Continue;
-      Result.HasFooter := True;
-      B.Layout := L;
-      B.X := 0;
-      B.Y := Y;
-      Add(B);
-      Y := Y + Info.HF[K].Height;
-    end;
-  MF := FontFor(DefaultFormattingState(FDoc.Defaults));
-  FMeasurer.FontMetrics(MF, A, D);
-  for I := 0 to High(FEnds) do
-    if FEnds[I].Page = APage then
-    begin
-      NL := FOrder[FEnds[I].Order].Para.EndNotes[FEnds[I].Index];
-      Add(NoteBlock(NL, FEnds[I].Y, FormatPageNumber(NL.Number, FDoc.EndnoteStyle)));
-    end;
-  if Length(Info.NotePara) = 0 then
-    Exit;
-  Total := NoteSepPt * U;
-  for I := 0 to High(Info.NotePara) do
-    Total := Total + FOrder[Info.NotePara[I]].Para.Notes[Info.NoteIndex[I]].Height + NoteGapPt * U;
-  Y := Geo.TextHeight - Info.Bottom - Total;
-  Result.HasSeparator := True;
-  Result.SepY := Y + NoteSepPt * U / 2;
-  Result.SepW := Min(NoteSepLenPt * U, Geo.TextWidth);
-  Y := Y + NoteSepPt * U;
-  for I := 0 to High(Info.NotePara) do
-  begin
-    NL := FOrder[Info.NotePara[I]].Para.Notes[Info.NoteIndex[I]];
-    Add(NoteBlock(NL, Y, FormatPageNumber(NL.Number, FDoc.FootnoteStyle)));
-    Y := Y + NL.Height + NoteGapPt * U;
-  end;
-end;
-
-{ The page number printed by page numbering codes, in the middle of the top
-  or bottom margin, in the document's default font. }
-procedure TDocumentLayout.PageNumberDecor(APage: Integer; const AGeo: TPageGeometry;
-  var ADecor: TPageDecor);
-var
-  N: TPageNumInfo;
-  W, A, D: Double;
-  Pos: TPageNumPosition;
-begin
-  N := PageNumInfo(APage);
-  if (N.Position = ppNone) or N.Suppressed then
-    Exit;
-  Pos := N.Position;
-  { Outside corner: right on odd pages (the first page is page 1), left on
-    even ones. }
-  if Pos = ppTopOutside then
-    if Odd(APage) then Pos := ppTopLeft else Pos := ppTopRight;
-  if Pos = ppBottomOutside then
-    if Odd(APage) then Pos := ppBottomLeft else Pos := ppBottomRight;
-  ADecor.HasNumber := True;
-  ADecor.NumberText := FormatPageNumber(N.Number, N.Style);
-  ADecor.NumberFont := FontFor(DefaultFormattingState(FDoc.Defaults));
-  W := Measure(ADecor.NumberFont, ADecor.NumberText);
-  FMeasurer.FontMetrics(ADecor.NumberFont, A, D);
-  case Pos of
-    ppTopLeft, ppBottomLeft: ADecor.NumberX := 0;
-    ppTopRight, ppBottomRight: ADecor.NumberX := AGeo.TextWidth - W;
-  else
-    ADecor.NumberX := (AGeo.TextWidth - W) / 2;
-  end;
-  if Pos in [ppTopLeft, ppTopCenter, ppTopRight] then
-    ADecor.NumberBaseline := -AGeo.MarginTop / 2 + (A - D) / 2
-  else
-    ADecor.NumberBaseline := AGeo.TextHeight + AGeo.MarginBottom / 2 + (A - D) / 2;
-end;
-
-procedure TDocumentLayout.InvalidateAll;
-var
-  I: Integer;
-begin
-  for I := 0 to High(FOrder) do
-    FOrder[I].Free;
-  FOrder := nil;
-  FCache.Clear;
-  FDecorCache.Clear;
-  FPages := nil;
-  FHFElems := nil;
-  FTotalHeight := 0;
-  FPageCount := 0;
-end;
-
-function TDocumentLayout.GetParagraphCount: Integer;
-begin
-  Result := Length(FOrder);
-end;
-
-function TDocumentLayout.GetParagraph(AIndex: Integer): TLayoutParagraph;
-begin
-  Result := FOrder[AIndex].Para;
-end;
-
-function TDocumentLayout.Measure(const AFont: TFontSpec; const AText: UnicodeString): Double;
-begin
-  if AText = '' then
-    Result := 0
-  else
-    Result := FMeasurer.TextWidth(AFont, DisplayText(AText));
-end;
-
-function TDocumentLayout.FontFor(const AState: TFormattingState): TFontSpec;
-begin
-  Result.Family := AState.FontFamily;
-  Result.Size := EffectiveFontPoints(AState, FDoc.Defaults);
-  if Result.Size < 1 then
-    Result.Size := 1;
-  Result.Bold := AState.Bold;
-  Result.Italic := AState.Italic;
-  Result.Underline := AState.Underline;
-  Result.Superscript := AState.Superscript;
-  if AState.Superscript then
-    Result.Size := Max(1.0, Result.Size * SuperscriptScale);
-end;
-
-function TDocumentLayout.PrefixWidth(const AFrag: TLayoutFragment; AChars: Integer): Double;
-begin
-  if AChars <= 0 then
-    Exit(0);
-  if AChars >= AFrag.Len then
-    Exit(AFrag.Width);
-  Result := Measure(AFrag.Font, CopyCodePoints(AFrag.Text, 0, AChars));
-end;
-
-{ ---- incremental update ---- }
-
-procedure TDocumentLayout.Build;
-begin
-  InvalidateAll;
-  Update;
-end;
-
-function TDocumentLayout.GeometryFor(const ASetup: TPageSetup): TPageGeometry;
-var
-  U: Double;
-begin
-  U := FUnitsPerPoint;
-  Result.PageWidth := ASetup.Width * U;
-  Result.PageHeight := ASetup.Height * U;
-  Result.MarginLeft := ASetup.MarginLeft * U;
-  Result.MarginRight := ASetup.MarginRight * U;
-  Result.MarginTop := ASetup.MarginTop * U;
-  Result.MarginBottom := ASetup.MarginBottom * U;
-  Result.TextWidth := (ASetup.Width - ASetup.MarginLeft - ASetup.MarginRight) * U;
-  Result.TextHeight := (ASetup.Height - ASetup.MarginTop - ASetup.MarginBottom) * U;
-end;
-
-function TDocumentLayout.PageGeometry(APage: Integer): TPageGeometry;
-begin
-  if (APage >= 0) and (APage < Length(FGeoms)) then
-    Exit(FGeoms[APage]);
-  if Length(FGeoms) > 0 then
-    Exit(FGeoms[High(FGeoms)]);
-  Result := GeometryFor(FDoc.Defaults.PageSetup);
-end;
-
-{ Size and place of page-anchored pictures: with no width given the picture
-  is fitted inside the page's text area, otherwise it has the given width,
-  but never more than the text area in either direction. }
-function TDocumentLayout.PageObjects(APage: Integer): TPageObjectArray;
-var
-  I, J, K, N: Integer;
-  Geo: TPageGeometry;
-  Para: TLayoutParagraph;
-  Frag: TLayoutFragment;
-  Aspect, Wd, Ht: Double;
-  O: TPageObject;
-begin
-  Result := nil;
-  N := 0;
-  Geo := PageGeometry(APage);
-  for I := 0 to High(FOrder) do
-  begin
-    Para := FOrder[I].Para;
-    if (Para.LastPage < APage) or (Para.FirstPage > APage) then
-      Continue;
-    for J := 0 to High(Para.Lines) do
-    begin
-      if Para.Lines[J].Page <> APage then
-        Continue;
-      for K := 0 to High(Para.Lines[J].Fragments) do
-      begin
-        Frag := Para.Lines[J].Fragments[K];
-        if Frag.PageImage = nil then
-          Continue;
-        Aspect := Frag.PageImage.PixelHeight / Frag.PageImage.PixelWidth;
-        if Frag.PageWidth <= 0 then
-          Wd := Geo.TextWidth
-        else
-          Wd := Frag.PageWidth;
-        if Wd > Geo.TextWidth then
-          Wd := Geo.TextWidth;
-        Ht := Wd * Aspect;
-        if Ht > Geo.TextHeight then
-        begin
-          Ht := Geo.TextHeight;
-          Wd := Ht / Aspect;
-        end;
-        O.Page := APage;
-        O.W := Wd;
-        O.H := Ht;
-        O.Image := Frag.PageImage;
-        case Frag.PagePlace.HPos of
-          ihLeft: O.X := 0;
-          ihRight: O.X := Geo.TextWidth - Wd;
-        else
-          O.X := (Geo.TextWidth - Wd) / 2;
-        end;
-        case Frag.PagePlace.VPos of
-          ivTop: O.Y := 0;
-          ivBottom: O.Y := Geo.TextHeight - Ht;
-        else
-          O.Y := (Geo.TextHeight - Ht) / 2;
-        end;
-        SetLength(Result, N + 1);
-        Result[N] := O;
-        Inc(N);
-      end;
-    end;
-  end;
-end;
-
-function TDocumentLayout.FloatObjects(APage: Integer): TPageObjectArray;
-var
-  I, K, N: Integer;
-  O: TPageObject;
-begin
-  Result := nil;
-  N := 0;
-  for I := 0 to High(FOrder) do
-    with FOrder[I].Para do
-    begin
-      if (Length(Floats) = 0) or (Length(Lines) = 0) or (Lines[0].Page <> APage) then
-        Continue;
-      for K := 0 to High(Floats) do
-      begin
-        O.Page := APage;
-        O.W := Floats[K].W;
-        O.H := Floats[K].H;
-        O.Image := Floats[K].Image;
-        if Floats[K].Right then
-          O.X := Lines[0].ColX + ColW - O.W
-        else
-          O.X := Lines[0].ColX;
-        O.Y := Lines[0].PageY + Floats[K].Top;
-        SetLength(Result, N + 1);
-        Result[N] := O;
-        Inc(N);
-      end;
-    end;
-end;
-
-{ The space before paragraph I + 1 of AOrder, or 0 after the last. }
-function NextBefore(const AOrder: array of TLayoutEntry; I: Integer): Double;
-begin
-  if I < High(AOrder) then
-    Result := AOrder[I + 1].Para.SpaceBefore
-  else
-    Result := 0;
-end;
-
-{ The height of AParagraph's lines in a run of protected lines starting at
-  line AFrom (which is protected), and, when the run reaches the paragraph's
-  end and the next paragraph starts protected too (ANextKeep > 0), on into
-  it: the space between and ANextKeep. }
-function TDocumentLayout.RunHeight(const APara: TLayoutParagraph; AFrom: Integer;
-  ANextKeep, ANextBefore: Double): Double;
-var
-  J: Integer;
-begin
-  Result := 0;
-  J := AFrom;
-  while (J <= High(APara.Lines)) and APara.Lines[J].Protected do
-  begin
-    Result := Result + APara.Lines[J].Height;
-    Inc(J);
-  end;
-  if (J > High(APara.Lines)) and (ANextKeep > 0) then
-    Result := Result + APara.SpaceAfter + FParaGap + ANextBefore + ANextKeep;
-end;
-
-function TDocumentLayout.LeadingKeep(const APara: TLayoutParagraph;
-  ANextKeep, ANextBefore: Double): Double;
-begin
-  if (Length(APara.Lines) = 0) or not APara.Lines[0].Protected then
-    Result := 0
-  else
-    Result := RunHeight(APara, 0, ANextKeep, ANextBefore);
-end;
-
-procedure TDocumentLayout.Update;
-var
-  State: TFormattingState;
-  PS: TPageState;
-  NewOrder: TLayoutEntryArray;
-  I, Pg: Integer;
-  P: TParagraph;
-  E: TLayoutEntry;
-  Top: Double;
-  Reuse, Paged: Boolean;
-  Key: string;
-  Idx, BlockStart, J, RowNo: Integer;
-  Keep: array of Double;
-  Reach, ReachNotes: array of Double;
-  Head, LP: ^TLayoutParagraph;
-  Off: Double;
-  Cols, PrevCols: TColumnDef;
-  Pending: TEndRefArray;          { endnotes not printed yet }
-  Covered: array of Boolean;
-
-  { Endnotes of a paragraph from note AFrom on that come before column
-    ABefore join the pending ones; returns where it stopped. }
-  function Gather(AOrder, AFrom, ABefore: Integer): Integer;
-  var
-    N: Integer;
-  begin
-    Result := AFrom;
-    while (Result <= High(NewOrder[AOrder].Para.EndNotes)) and
-      (NewOrder[AOrder].Para.EndNotes[Result].Col < ABefore) do
-    begin
-      N := Length(Pending);
-      SetLength(Pending, N + 1);
-      Pending[N].Order := AOrder;
-      Pending[N].Index := Result;
-      Inc(Result);
-    end;
-  end;
-
-  { After a paragraph is placed: each placement code in it prints the
-    endnotes gathered before it, after the paragraph. }
-  procedure PrintPlaced(AOrder: Integer);
-  var
-    K, From: Integer;
-  begin
-    From := 0;
-    for K := 0 to High(NewOrder[AOrder].Para.EndPlaces) do
-    begin
-      From := Gather(AOrder, From, NewOrder[AOrder].Para.EndPlaces[K].Col);
-      PlaceEndnoteRun(NewOrder, Pending, PS, False);
-      Pending := nil;
-    end;
-    Gather(AOrder, From, MaxInt);
-  end;
-
-begin
-  Inc(FStamp);
-  FRelaid := 0;
-  FPlaced := 0;
-  FNoteNo := 0;
-  FEndNo := 0;
-  FFloat := Default(TFloatCarry);
-  FEnds := nil;
-  Pending := nil;
-  ResetListCounters(FListNo);
-  FHFElems := nil;
-  FDecorCache.Clear;
-  State := DefaultFormattingState(FDoc.Defaults);
-  PS := Default(TPageState);
-  PS.Page := 0;
-  PS.Y := 0;
-  PS.Force := False;
-  PS.HasSetup := False;
-  PS.Setup := FDoc.Defaults.PageSetup;
-  Top := 0;
-  NewOrder := nil;
-  SetLength(NewOrder, FDoc.ParagraphCount);
-
-  for I := 0 to FDoc.ParagraphCount - 1 do
-  begin
-    P := FDoc.Paragraphs[I];
-    Key := IntToStr(P.ID);
-    E := TLayoutEntry(FCache.Find(Key));
-    Reuse := (E <> nil) and (E.Revision = P.Revision) and
-      (E.DefaultsRevision = FDoc.DefaultsRevision) and
-      (E.StylesRevision = FDoc.StylesRevision) and
-      (Abs(E.LayoutWidth - FWidth) < 1e-9) and (E.UsePageSetup = FUsePageSetup) and
-      (Abs(E.UnitsPerPoint - FUnitsPerPoint) < 1e-9) and
-      LayoutStateEquals(E.StartState, State) and (E.StartNote = FNoteNo) and
-      (E.StartEnd = FEndNo) and FloatCarryEquals(E.StartFloat, FFloat) and
-      (E.FootStyle = FDoc.FootnoteStyle) and
-      (E.EndStyle = FDoc.EndnoteStyle) and
-      ListCountersEqual(E.StartList, FListNo);
-    if Reuse then
-    begin
-      State := E.EndState;
-      FNoteNo := E.EndNote;
-      FEndNo := E.EndEnd;
-      FFloat := E.EndFloat;
-      FListNo := E.EndList;
-    end
-    else
-    begin
-      if E = nil then
-      begin
-        E := TLayoutEntry.Create;
-        E.ID := P.ID;
-        FCache.Add(Key, E);
-      end;
-      E.StartState := State;
-      E.ClearNotes;
-      E.StartNote := FNoteNo;
-      E.StartEnd := FEndNo;
-      E.StartFloat := FFloat;
-      E.StartList := FListNo;
-      BuildParagraph(P, State, E.Para);
-      EndParagraph(State);
-      E.EndNote := FNoteNo;
-      E.EndEnd := FEndNo;
-      E.EndFloat := FFloat;
-      E.FootStyle := FDoc.FootnoteStyle;
-      E.EndStyle := FDoc.EndnoteStyle;
-      E.EndList := FListNo;
-      E.EndState := State;
-      E.Revision := P.Revision;
-      E.DefaultsRevision := FDoc.DefaultsRevision;
-      E.StylesRevision := FDoc.StylesRevision;
-      E.LayoutWidth := FWidth;
-      E.UsePageSetup := FUsePageSetup;
-      E.UnitsPerPoint := FUnitsPerPoint;
-      E.Placed := False;
-      Inc(FRelaid);
-    end;
-    E.Stamp := FStamp;
-    for Idx := 0 to High(E.Para.HFCodes) do
-      if not E.Para.HFCodes[Idx].IsSupp then
-      begin
-        SetLength(FHFElems, Length(FHFElems) + 1);
-        FHFElems[High(FHFElems)] := E.Para.HFCodes[Idx].Element;
-      end;
-    if I > 0 then
-      Top := Top + E.Para.SpaceBefore;
-    E.Para.Top := Top;
-    Top := Top + E.Para.Height + E.Para.SpaceAfter + FParaGap;
-    NewOrder[I] := E;
-  end;
-
-  { How tall the protected run is that each paragraph starts with, counting
-    on into the paragraphs after it while it lasts (block protect). }
-  Keep := nil;
-  SetLength(Keep, Length(NewOrder) + 1);
-  Keep[Length(NewOrder)] := 0;
-  for I := High(NewOrder) downto 0 do
-    Keep[I] := LeadingKeep(NewOrder[I].Para, Keep[I + 1], NextBefore(NewOrder, I));
-
-  { How far down from a paragraph's first line its floating pictures and
-    every line tied to them reach, counting on into the paragraphs after it
-    while their lines are tied (the region that is kept in one column), and
-    the room the footnotes of those lines need. }
-  Reach := nil;
-  ReachNotes := nil;
-  SetLength(Reach, Length(NewOrder));
-  SetLength(ReachNotes, Length(NewOrder));
-  for I := 0 to High(NewOrder) do
-  begin
-    Reach[I] := 0;
-    ReachNotes[I] := 0;
-    Head := @NewOrder[I].Para;
-    if (Length(Head^.Floats) = 0) or Head^.InTable or
-      ((Length(Head^.Lines) > 0) and Head^.Lines[0].Tied) then
-      Continue;
-    J := I;
-    repeat
-      LP := @NewOrder[J].Para;
-      Off := LP^.Top - Head^.Top;
-      for Idx := 0 to High(LP^.Floats) do
-        Reach[I] := Max(Reach[I], Off + LP^.Floats[Idx].Top + LP^.Floats[Idx].H);
-      for Idx := 0 to High(LP^.Lines) do
-        if LP^.Lines[Idx].Tied or ((J = I) and (Idx = 0)) then
-        begin
-          Reach[I] := Max(Reach[I], Off + LP^.Lines[Idx].Top + LP^.Lines[Idx].Height);
-          ReachNotes[I] := ReachNotes[I] + LP^.Lines[Idx].NoteH;
-        end;
-      Inc(J);
-    until (J > High(NewOrder)) or NewOrder[J].Para.InTable or
-      (Length(NewOrder[J].Para.Lines) = 0) or not NewOrder[J].Para.Lines[0].Tied;
-  end;
-
-  Paged := FUsePageSetup or (FPageHeight > 0.5);
-  BlockStart := -1;
-  PrevCols := NoColumns;
-  FRules := nil;
-  RowNo := 0;
-  I := 0;
-  while I <= High(NewOrder) do
-  begin
-    E := NewOrder[I];
-    { Where columns end, balanced ones are evened out first. }
-    if Paged then
-      Cols := E.Para.Columns
-    else
-      Cols := NoColumns;
-    if not ColumnDefEquals(Cols, PrevCols) then
-    begin
-      if (BlockStart >= 0) and PrevCols.Balanced then
-        BalanceColumns(NewOrder, BlockStart, I - 1, PS);
-      if Cols.Count > 1 then
-        BlockStart := I
-      else
-        BlockStart := -1;
-      PrevCols := Cols;
-    end;
-    { A table row: its cells are placed side by side, every time (a change
-      in one cell moves the others' row). }
-    if E.Para.InTable then
-    begin
-      J := I + 1;
-      while (J <= High(NewOrder)) and NewOrder[J].Para.InTable and
-        not NewOrder[J].Para.TblRowStart do
-        Inc(J);
-      for Idx := I to J - 1 do
-        NewOrder[Idx].Para.TblRow := RowNo;
-      Inc(RowNo);
-      PlaceRow(NewOrder, I, J - 1, PS, (J > High(NewOrder)) or not NewOrder[J].Para.InTable or
-        NewOrder[J].Para.TblNew);
-      for Idx := I to J - 1 do
-      begin
-        NewOrder[Idx].Placed := False;
-        Gather(Idx, 0, MaxInt);       { placement codes in tables are not kept }
-      end;
-      Inc(FPlaced, J - I);
-      I := J;
-      Continue;
-    end;
-    { Place on pages: again only if this paragraph is new or changed, it now
-      starts at a different page position, or a protected run it ends with
-      now goes on differently into the next paragraph. }
-    if (not E.Placed) or (not PageStateEquals(E.StartPS, PS)) or
-      (Abs(E.PlacedPageHeight - FPageHeight) > 0.001) or (Abs(E.PlacedGap - FParaGap) > 0.001) or
-      (Abs(E.PlacedNextKeep - Keep[I + 1]) > 0.001) or
-      (Abs(E.PlacedReach - (Reach[I] + ReachNotes[I])) > 0.001) then
-    begin
-      E.StartPS := PS;
-      PlaceParagraph(E, PS, Keep[I + 1], NextBefore(NewOrder, I), Reach[I], ReachNotes[I]);
-      if Paged then
-        PrintPlaced(I)
-      else
-        Gather(I, 0, MaxInt);
-      E.EndPS := PS;
-      E.Placed := True;
-      E.PlacedPageHeight := FPageHeight;
-      E.PlacedGap := FParaGap;
-      E.PlacedNextKeep := Keep[I + 1];
-      E.PlacedReach := Reach[I] + ReachNotes[I];
-      Inc(FPlaced);
-    end
-    else
-    begin
-      PS := E.EndPS;
-      Gather(I, 0, MaxInt);           { (it has no placement code) }
-    end;
-    { Balancing moves lines after the paragraph was placed, depending on
-      what follows: place balanced columns afresh every time.  So is a
-      paragraph that prints endnotes: they come from the paragraphs before. }
-    if ((Cols.Count > 1) and Cols.Balanced) or (Length(E.Para.EndPlaces) > 0) then
-      E.Placed := False;
-    Inc(I);
-  end;
-  if (BlockStart >= 0) and PrevCols.Balanced then
-    BalanceColumns(NewOrder, BlockStart, High(NewOrder), PS);
-
-  { Drop entries of paragraphs that no longer exist. }
-  for I := 0 to High(FOrder) do
-    if FOrder[I].Stamp <> FStamp then
-    begin
-      Idx := FCache.FindIndexOf(IntToStr(FOrder[I].ID));
-      if Idx >= 0 then
-        FCache.Delete(Idx);
-      FOrder[I].Free;
-    end;
-  FOrder := NewOrder;
-  FTotalHeight := Top;
-  { Without pages the lines lie one after another, except where table cells
-    stand side by side: take the positions from the placement. }
-  if not Paged then
-  begin
-    for I := 0 to High(FOrder) do
-      if Length(FOrder[I].Para.Lines) > 0 then
-        FOrder[I].Para.Top := FOrder[I].Para.Lines[0].PageY - FOrder[I].Para.Lines[0].Top;
-    FTotalHeight := PS.Y;
-  end;
-  if Length(FOrder) > 0 then
-    FPageCount := FOrder[High(FOrder)].EndPS.Page + 1
-  else
-    FPageCount := 1;
-
-  { Geometry of every page, from the paper of the paragraphs on it. }
-  FGeoms := nil;
-  SetLength(FGeoms, FPageCount);
-  for I := 0 to FPageCount - 1 do
-    if FUsePageSetup then
-      FGeoms[I] := GeometryFor(FDoc.Defaults.PageSetup)
-    else
-    begin
-      FGeoms[I] := GeometryFor(FDoc.Defaults.PageSetup);
-      FGeoms[I].TextWidth := FWidth;
-      FGeoms[I].TextHeight := FPageHeight;
-    end;
-  if FUsePageSetup then
-  begin
-    Covered := nil;
-    SetLength(Covered, FPageCount);
-    for I := 0 to High(FOrder) do
-      for Pg := FOrder[I].Para.FirstPage to FOrder[I].Para.LastPage do
-        if (Pg >= 0) and (Pg < FPageCount) then
-        begin
-          FGeoms[Pg] := GeometryFor(FOrder[I].Para.Setup);
-          Covered[Pg] := True;
-        end;
-    { A page of endnotes alone has the paper of the page before. }
-    for Pg := 1 to FPageCount - 1 do
-      if not Covered[Pg] then
-        FGeoms[Pg] := FGeoms[Pg - 1];
-  end;
-  BuildPageInfo;
-  { The endnotes no placement code printed go after the text. }
-  if Paged then
-    PlaceEndnoteRun(FOrder, Pending, PS, True);
-end;
-
-{ A run of endnotes (ARefs, into AOrder) printed from the page state S on:
-  below the last line (columns: the longest), above the page's footnotes and
-  footer, a blank line first; one that does not fit starts a new page, which
-  StateNewPage makes like any other (pending header and suppress codes
-  apply).  A note is never split; one taller than a page runs past the foot.
-  AAppend: the run comes after the body, whose pages are already counted, so
-  new pages are added to FGeoms, FPages and FPageNums here, numbered on. }
-procedure TDocumentLayout.PlaceEndnoteRun(const AOrder: TLayoutEntryArray;
-  const ARefs: TEndRefArray; var S: TPageState; AAppend: Boolean);
-var
-  R, N: Integer;
-  NL: TNoteLayout;
-  Gap, Limit: Double;
-  First: Boolean;
-
-  procedure AddPage;
-  var
-    K: Integer;
-  begin
-    StateNewPage(S, True);
-    if not AAppend then
-      Exit;
-    K := FPageCount;
-    Inc(FPageCount);
-    SetLength(FGeoms, FPageCount);
-    FGeoms[K] := FGeoms[K - 1];
-    SetLength(FPages, FPageCount);
-    FPages[K] := Default(TPageInfo);
-    FPages[K].HF := S.HF;
-    FPages[K].Supp := S.Supp;
-    FPages[K].Top := S.Top;
-    FPages[K].Bottom := S.Bottom;
-    FPages[K].Valid := True;
-    SetLength(FPageNums, FPageCount);
-    FPageNums[K] := FPageNums[K - 1];
-    Inc(FPageNums[K].Number);
-    FPageNums[K].Suppressed := spPageNumber in S.Supp;
-  end;
-
-  function TextHeight: Double;
-  begin
-    if AAppend then
-      Result := FGeoms[S.Page].TextHeight
-    else if FUsePageSetup then
-      Result := GeometryFor(S.Setup).TextHeight
-    else
-      Result := FPageHeight;
-  end;
-
-begin
-  if Length(ARefs) = 0 then
-    Exit;
-  if S.Cols.Count > 1 then
-    S.Y := Max(S.Y, S.ColMaxY);
-  S.Y := Max(S.Y, S.FloatBottom);
-  S.Cols := NoColumns;
-  S.Col := 0;
-  if AAppend then
-    S.Page := Min(Max(S.Page, 0), FPageCount - 1);
-  First := True;
-  for R := 0 to High(ARefs) do
-  begin
-    NL := AOrder[ARefs[R].Order].Para.EndNotes[ARefs[R].Index];
-    if S.Y <= S.Top + 0.001 then
-      Gap := 0
-    else if First then
-      Gap := EndnoteGapPt * FUnitsPerPoint
-    else
-      Gap := NoteGapPt * FUnitsPerPoint;
-    Limit := TextHeight - S.Bottom - S.NoteH;
-    if (S.Y + Gap + NL.Height > Limit) and (S.Y > S.Top + 0.001) then
-    begin
-      AddPage;
-      Gap := 0;
-    end;
-    S.Y := S.Y + Gap;
-    N := Length(FEnds);
-    SetLength(FEnds, N + 1);
-    FEnds[N].Page := S.Page;
-    FEnds[N].Y := S.Y;
-    FEnds[N].Order := ARefs[R].Order;
-    FEnds[N].Index := ARefs[R].Index;
-    S.Y := S.Y + NL.Height;
-    First := False;
-  end;
-  { In the middle of the text, a blank line before the text goes on. }
-  if not AAppend then
-    S.Y := S.Y + EndnoteGapPt * FUnitsPerPoint;
-  S.ColTop := S.Y;
-  S.ColMaxY := S.Y;
-end;
-
-{ ---- pagination ---- }
-
-{ Puts a placed line into column ACol (left edge AColX): its X and its
-  marker move with it. }
-procedure SetLineColumn(var L: TLayoutLine; ACol: Integer; AColX: Double);
-begin
-  L.X := L.X - L.ColX + AColX;
-  if L.Marker <> '' then
-    L.MarkerX := L.MarkerX - L.ColX + AColX;
-  L.ColX := AColX;
-  L.Col := ACol;
-end;
-
-{ Room for the headers and footers of the page being filled. }
-procedure TDocumentLayout.StateTopBottom(var S: TPageState; APaged: Boolean);
-var
-  Hk: THeaderFooterKind;
-begin
-  S.Top := 0;
-  S.Bottom := 0;
-  if not APaged then
-    Exit;
-  for Hk := hfHeaderA to hfHeaderB do
-    if ShownOn(S.HF[Hk], Hk, S.Page, S.Supp) then
-      S.Top := S.Top + S.HF[Hk].Height;
-  if S.Top > 0 then
-    S.Top := S.Top + HFGapPt * FUnitsPerPoint;
-  for Hk := hfFooterA to hfFooterB do
-    if ShownOn(S.HF[Hk], Hk, S.Page, S.Supp) then
-      S.Bottom := S.Bottom + S.HF[Hk].Height;
-  if S.Bottom > 0 then
-    S.Bottom := S.Bottom + HFGapPt * FUnitsPerPoint;
-end;
-
-procedure TDocumentLayout.StateNewPage(var S: TPageState; APaged: Boolean);
-var
-  Hk: THeaderFooterKind;
-begin
-  Inc(S.Page);
-  for Hk := Low(THeaderFooterKind) to High(THeaderFooterKind) do
-    if S.HasPend[Hk] then
-    begin
-      S.HF[Hk] := S.Pend[Hk];
-      S.HasPend[Hk] := False;
-    end;
-  S.Supp := S.PendSupp;
-  S.PendSupp := [];
-  StateTopBottom(S, APaged);
-  S.Y := S.Top;
-  S.Col := 0;
-  S.ColTop := S.Top;
-  S.ColMaxY := S.Top;
-  S.NoteH := 0;
-  S.FloatBottom := 0;
-end;
-
-{ The top of the next column, or of the next page after the last one. }
-procedure TDocumentLayout.StateNextColumn(var S: TPageState; APaged: Boolean);
-begin
-  if APaged and (S.Cols.Count > 1) and (S.Col < S.Cols.Count - 1) then
-  begin
-    S.ColMaxY := Max(S.ColMaxY, S.Y);
-    Inc(S.Col);
-    S.Y := S.ColTop;
-    S.FloatBottom := 0;
-  end
-  else
-    StateNewPage(S, APaged);
-end;
-
-procedure TDocumentLayout.PlaceParagraph(E: TLayoutEntry; var S: TPageState;
-  ANextKeep, ANextBefore: Double; AFloatReach: Double; AFloatNotes: Double);
-const
-  Eps = 0.001;
-var
-  Paged: Boolean;
-  PH, Used, NotesUsed, LN, Block, U: Double;
-  N, I, J, K, Rem, R: Integer;
-  ForcedStop, StopCol: Boolean;
-  NewCols: TColumnDef;
-  CellOff: Double;
-  FloatNeed, NotesNeed: Double;
-
-  { The protected run starting at line A: its height, when it fits on a page
-    at all (a run taller than a page is laid out as if not protected). }
-  function RunFits(A: Integer; out AHeight: Double): Boolean;
-  begin
-    AHeight := RunHeight(E.Para, A, ANextKeep, ANextBefore);
-    Result := AHeight <= PH - S.Top - S.Bottom + Eps;
-  end;
-
-  { Something already stands in the column being filled (headers do not
-    count). }
-  function HasContent: Boolean;
-  begin
-    Result := S.Y > S.ColTop + Eps;
-  end;
-
-  { Something already stands on the page. }
-  function PageHasContent: Boolean;
-  begin
-    Result := HasContent or (S.Col > 0) or (S.ColTop > S.Top + Eps);
-  end;
-
-  procedure PageTopBottom;
-  begin
-    StateTopBottom(S, Paged);
-  end;
-
-  { Text and columns start at the top of the (empty) page. }
-  procedure AtPageTop;
-  begin
-    S.Y := S.Top;
-    S.Col := 0;
-    S.ColTop := S.Top;
-    S.ColMaxY := S.Top;
-  end;
-
-  procedure NewPage;
-  begin
-    StateNewPage(S, Paged);
-  end;
-
-  procedure NextColumn;
-  begin
-    StateNextColumn(S, Paged);
-  end;
-
-  { Header and footer codes on a line: for this page when nothing stands on
-    it yet, otherwise from the next page. }
-  procedure ApplyCodes(ALine: Integer; ANow: Boolean);
-  var
-    C: Integer;
-    Any: Boolean;
-  begin
-    Any := False;
-    for C := 0 to High(E.Para.HFCodes) do
-      if E.Para.HFCodes[C].Line = ALine then
-      begin
-        Any := True;
-        if E.Para.HFCodes[C].IsSupp then
-        begin
-          if ANow then
-            S.Supp := S.Supp + E.Para.HFCodes[C].Supp
-          else
-            S.PendSupp := S.PendSupp + E.Para.HFCodes[C].Supp;
-        end
-        else if ANow then
-          S.HF[E.Para.HFCodes[C].Which] := E.Para.HFCodes[C].Slot
-        else
-        begin
-          S.Pend[E.Para.HFCodes[C].Which] := E.Para.HFCodes[C].Slot;
-          S.HasPend[E.Para.HFCodes[C].Which] := True;
-        end;
-      end;
-    if Any and ANow then
-    begin
-      PageTopBottom;
-      AtPageTop;
-    end;
-  end;
-
-  procedure NotePageStart;
-  var
-    Q: Integer;
-  begin
-    Q := Length(E.PageStarts);
-    if (Q = 0) or (E.PageStarts[Q - 1].Page <> S.Page) then
-    begin
-      SetLength(E.PageStarts, Q + 1);
-      Inc(Q);
-    end;
-    E.PageStarts[Q - 1].Page := S.Page;
-    E.PageStarts[Q - 1].HF := S.HF;
-    E.PageStarts[Q - 1].Supp := S.Supp;
-    E.PageStarts[Q - 1].Top := S.Top;
-    E.PageStarts[Q - 1].Bottom := S.Bottom;
-  end;
-
-  procedure PlaceLines(AFirst, ACount: Integer);
-  var
-    Q: Integer;
-  begin
-    for Q := AFirst to AFirst + ACount - 1 do
-    begin
-      if (Q <> AFirst) or PageHasContent then
-        ApplyCodes(Q, False);
-      if not PageHasContent then
-        NotePageStart;
-      E.Para.Lines[Q].Page := S.Page;
-      E.Para.Lines[Q].PageY := S.Y;
-      if S.Cols.Count > 1 then
-        SetLineColumn(E.Para.Lines[Q], S.Col,
-          S.Col * (E.Para.ColW + E.Para.Columns.Gap * U) + CellOff)
-      else
-        SetLineColumn(E.Para.Lines[Q], 0, CellOff);
-      S.Y := S.Y + E.Para.Lines[Q].Height;
-      if Paged and (E.Para.Lines[Q].NoteH > 0) then
-      begin
-        if S.NoteH <= 0 then
-          S.NoteH := NoteSepPt * U;
-        S.NoteH := S.NoteH + E.Para.Lines[Q].NoteH;
-      end;
-    end;
-  end;
-
-begin
-  U := FUnitsPerPoint;
-  E.PageStarts := nil;
-  if E.Para.InTable then
-    CellOff := E.Para.CellX + E.Para.CellPad
-  else
-    CellOff := 0;
-  if FUsePageSetup then
-  begin
-    Paged := True;
-    PH := GeometryFor(E.Para.Setup).TextHeight;
-    { A different paper starts a new page (a new section). }
-    if S.HasSetup and not PageSetupEquals(S.Setup, E.Para.Setup) and PageHasContent then
-      NewPage;
-    S.Setup := E.Para.Setup;
-    S.HasSetup := True;
-  end
-  else
-  begin
-    Paged := FPageHeight > 0.5;
-    if Paged then PH := FPageHeight else PH := 1e15;
-  end;
-  if Paged and S.Force and PageHasContent then
-    NewPage;
-  S.Force := False;
-  { A change of columns: the text so far goes on below the longest column,
-    and the new columns start there. }
-  if Paged then
-    NewCols := E.Para.Columns
-  else
-    NewCols := NoColumns;
-  if not ColumnDefEquals(S.Cols, NewCols) then
-  begin
-    if S.Cols.Count > 1 then
-      S.Y := Max(S.Y, S.ColMaxY);
-    S.Cols := NewCols;
-    S.Col := 0;
-    S.ForceCol := False;
-    if NewCols.Count > 1 then
-      S.ColTop := S.Y
-    else
-      S.ColTop := S.Top;
-    S.ColMaxY := S.Y;
-  end;
-  if Paged and S.ForceCol and HasContent then
-    NextColumn;
-  S.ForceCol := False;
-  { Space before the paragraph; none at the top of a page or column. }
-  if HasContent then
-    S.Y := S.Y + E.Para.SpaceBefore;
-  N := Length(E.Para.Lines);
-  { How far down the paragraph's floating pictures reach. }
-  FloatNeed := 0;
-  for I := 0 to High(E.Para.Floats) do
-    FloatNeed := Max(FloatNeed, E.Para.Floats[I].Top + E.Para.Floats[I].H);
-  I := 0;
-  while I < N do
-  begin
-    if Paged and E.Para.Lines[I].PageBreakBefore and PageHasContent then
-      NewPage;
-    if Paged and E.Para.Lines[I].ColBreakBefore and HasContent then
-      NextColumn;
-    { Block protect: a protected run that starts here and fits on a page but
-      not in what is left of this column starts in the next one. }
-    if Paged and HasContent and E.Para.Lines[I].Protected and not E.Para.Lines[I].Tied and
-      ((I = 0) or not E.Para.Lines[I - 1].Protected) and RunFits(I, LN) and
-      (S.Y + LN > PH - S.Bottom - Max(0.0, S.NoteH) + Eps) then
-    begin
-      NextColumn;
-      Continue;
-    end;
-    { A floating picture is never cut, nor the lines beside it parted from
-      it: its paragraph starts in the next column when the pictures and the
-      lines tied to them (on into the paragraphs after, with their notes) do
-      not fit in what is left of this one, and fit on a page at all. }
-    NotesNeed := AFloatNotes;
-    if (NotesNeed > 0) and (S.NoteH <= 0) then
-      NotesNeed := NotesNeed + NoteSepPt * U;
-    if Paged and (I = 0) and HasContent and (AFloatReach > 0) and
-      (AFloatReach <= PH - S.Top - S.Bottom + Eps) and
-      (S.Y + AFloatReach > PH - S.Bottom - Max(0.0, S.NoteH) - NotesNeed + Eps) then
-    begin
-      NextColumn;
-      Continue;
-    end;
-    if not PageHasContent then
-      ApplyCodes(I, True);
-    { How many of the remaining lines fit in this column, with their notes? }
-    K := 0;
-    Used := 0;
-    NotesUsed := 0;
-    ForcedStop := False;
-    StopCol := False;
-    J := I;
-    while J < N do
-    begin
-      if (J > I) and Paged and (E.Para.Lines[J].PageBreakBefore or
-        E.Para.Lines[J].ColBreakBefore) then
-      begin
-        ForcedStop := True;
-        StopCol := E.Para.Lines[J].ColBreakBefore;
-        Break;
-      end;
-      if Paged then
-        LN := E.Para.Lines[J].NoteH
-      else
-        LN := 0;
-      Block := S.NoteH + NotesUsed + LN;
-      if (S.NoteH <= 0) and (NotesUsed + LN > 0) then
-        Block := Block + NoteSepPt * U;
-      if S.Y + Used + E.Para.Lines[J].Height > PH - S.Bottom - Block + Eps then
-        Break;
-      Used := Used + E.Para.Lines[J].Height;
-      NotesUsed := NotesUsed + LN;
-      Inc(K);
-      Inc(J);
-    end;
-    Rem := N - I;
-    if K >= Rem then
-    begin
-      PlaceLines(I, K);
-      I := N;
-    end
-    else if ForcedStop then
-    begin
-      PlaceLines(I, K);
-      Inc(I, K);
-      { The break itself is handled at the top of the loop. }
-      if not HasContent then
-      begin
-        if StopCol then NextColumn else NewPage;
-      end;
-    end
-    else
-    begin
-      { The paragraph does not fit.  A protected run is not divided: the
-        column ends before it (when it fits on a page at all). }
-      if (K > 0) and E.Para.Lines[I + K - 1].Protected and E.Para.Lines[I + K].Protected then
-      begin
-        R := I + K - 1;
-        while (R > I) and E.Para.Lines[R - 1].Protected do
-          Dec(R);
-        if (R > I) and RunFits(R, LN) and not E.Para.Lines[R].Tied then
-          K := R - I;
-      end;
-      { Decide how many lines stay here.  A line tied to a floating picture
-        is not moved away from it: a lone first or last line is let be. }
-      if HasContent then
-      begin
-        if (I = 0) and ((Rem <= 3) or (K < 2)) and ((K = 0) or not E.Para.Lines[0].Tied) then
-        begin
-          NextColumn;            { keep it together, or avoid a lone first line }
-          Continue;
-        end;
-        if (Rem - K < 2) and not ((Rem >= 2) and E.Para.Lines[I + Rem - 2].Tied) then
-        begin
-          K := Rem - 2;          { avoid a lone last line in the next column }
-          if (K < 1) or ((I = 0) and (K < 2)) then
-          begin
-            NextColumn;
-            Continue;
-          end;
-        end;
-      end
-      else
-      begin
-        if (K < 1) and PageHasContent then
-        begin
-          NextColumn;            { columns that start low on a page: try further on }
-          Continue;
-        end;
-        if K < 1 then
-          K := 1;                { a line taller than a page still goes somewhere }
-        if (Rem - K = 1) and (K >= 3) and not E.Para.Lines[I + K - 1].Tied then
-          Dec(K);
-      end;
-      PlaceLines(I, K);
-      Inc(I, K);
-      if I < N then
-        NextColumn;            { the rest continues in the next column }
-    end;
-  end;
-  if N > 0 then
-  begin
-    E.Para.FirstPage := E.Para.Lines[0].Page;
-    E.Para.LastPage := E.Para.Lines[N - 1].Page;
-    { Tables and endnotes below go under the paragraph's floating pictures
-      (when the column it started in is still the one being filled). }
-    if (FloatNeed > 0) and (E.Para.Lines[0].Page = S.Page) and (E.Para.Lines[0].Col = S.Col) then
-      S.FloatBottom := Max(S.FloatBottom, E.Para.Lines[0].PageY + FloatNeed + FloatGapPt * U);
-  end;
-  S.Y := S.Y + E.Para.SpaceAfter + FParaGap;
-  if Paged and E.Para.PageBreakAfter then
-    S.Force := True;
-  if Paged and E.Para.ColBreakAfter then
-  begin
-    if S.Cols.Count > 1 then
-      S.ForceCol := True
-    else
-      S.Force := True;           { outside columns a column break is a page break }
-  end;
-end;
-
-procedure TDocumentLayout.AddRule(APage: Integer; AX1, AY1, AX2, AY2: Double);
-var
-  N: Integer;
-begin
-  N := Length(FRules);
-  SetLength(FRules, N + 1);
-  FRules[N].Page := APage;
-  FRules[N].X1 := AX1;
-  FRules[N].Y1 := AY1;
-  FRules[N].X2 := AX2;
-  FRules[N].Y2 := AY2;
-  FRules[N].Width := 0;
-  FRules[N].Style := lnSingle;
-end;
-
-{ One table row, paragraphs AFrom..ATo: the cells side by side, each from
-  the row's top, the row as tall as its tallest cell.  A row is kept whole:
-  when it does not fit in what is left of the column it starts in the next
-  one (a row taller than a page still runs on over the pages, each cell on
-  its own).  The row's ruled lines go into FRules.  ATableEnds: the table
-  ends after this row, so the space after its last paragraph follows. }
-procedure TDocumentLayout.PlaceRow(const AOrder: TLayoutEntryArray; AFrom, ATo: Integer;
-  var S: TPageState; ATableEnds: Boolean);
-const
-  Eps = 0.001;
-var
-  Paged: Boolean;
-  PH, U, PadT, RowH, H, RowTop, EndY, BestBottom, CellBottom, NoteAdd, ColOff: Double;
-  SegTop, SegBottom, X1, X2: Double;
-  Start, Cell, Best: TPageState;
-  I, K, C, NCells, Pg, Span: Integer;
-  First, E: TLayoutEntry;
-  CellFrom, CellTo: array of Integer;
-  NewCols: TColumnDef;
-  Def: TTableDef;
-  Sides: TCellSides;
-  Found: Boolean;
-
-  function HasContent: Boolean;
-  begin
-    Result := S.Y > S.ColTop + Eps;
-  end;
-
-  function PageHasContent: Boolean;
-  begin
-    Result := HasContent or (S.Col > 0) or (S.ColTop > S.Top + Eps);
-  end;
-
-begin
-  U := FUnitsPerPoint;
-  First := AOrder[AFrom];
-  if FUsePageSetup then
-  begin
-    Paged := True;
-    PH := GeometryFor(First.Para.Setup).TextHeight;
-    if S.HasSetup and not PageSetupEquals(S.Setup, First.Para.Setup) and PageHasContent then
-      StateNewPage(S, Paged);
-    S.Setup := First.Para.Setup;
-    S.HasSetup := True;
-  end
-  else
-  begin
-    Paged := FPageHeight > 0.5;
-    if Paged then PH := FPageHeight else PH := 1e15;
-  end;
-  if Paged and S.Force and PageHasContent then
-    StateNewPage(S, Paged);
-  S.Force := False;
-  if Paged then
-    NewCols := First.Para.Columns
-  else
-    NewCols := NoColumns;
-  if not ColumnDefEquals(S.Cols, NewCols) then
-  begin
-    if S.Cols.Count > 1 then
-      S.Y := Max(S.Y, S.ColMaxY);
-    S.Cols := NewCols;
-    S.Col := 0;
-    if NewCols.Count > 1 then
-      S.ColTop := S.Y
-    else
-      S.ColTop := S.Top;
-    S.ColMaxY := S.Y;
-  end;
-  if Paged and S.ForceCol and HasContent then
-    StateNextColumn(S, Paged);
-  S.ForceCol := False;
-  { A table does not wrap: it starts below any floating picture. }
-  if S.Y < S.FloatBottom then
-    S.Y := S.FloatBottom;
-
-  { The cells: runs of paragraphs, each begun by a cell start. }
-  CellFrom := nil;
-  CellTo := nil;
-  for I := AFrom to ATo do
-    if (I = AFrom) or AOrder[I].Para.TblCellStart then
-    begin
-      NCells := Length(CellFrom);
-      SetLength(CellFrom, NCells + 1);
-      SetLength(CellTo, NCells + 1);
-      CellFrom[NCells] := I;
-      CellTo[NCells] := I;
-    end
-    else
-      CellTo[High(CellTo)] := I;
-  NCells := Length(CellFrom);
-
-  { The row's height, and room for it. }
-  PadT := CellPadTopPt * U;
-  RowH := 0;
-  for C := 0 to NCells - 1 do
-  begin
-    H := 0;
-    for I := CellFrom[C] to CellTo[C] do
-    begin
-      if I > CellFrom[C] then
-        H := H + AOrder[I - 1].Para.SpaceAfter + FParaGap + AOrder[I].Para.SpaceBefore;
-      H := H + AOrder[I].Para.Height;
-    end;
-    RowH := Max(RowH, H);
-  end;
-  RowH := RowH + 2 * PadT;
-  { A little room between a table and the text above it. }
-  if First.Para.TblNew and HasContent then
-    S.Y := S.Y + PadT;
-  if Paged and HasContent and (S.Y + RowH > PH - S.Bottom - Max(0.0, S.NoteH) + Eps) then
-    StateNextColumn(S, Paged);
-
-  { Each cell from the top of the row.  Its top counts as the top of a
-    column, so its first paragraph gets no space before it. }
-  RowTop := S.Y;
-  Start := S;
-  Best := S;
-  BestBottom := RowTop;
-  NoteAdd := 0;
-  for C := 0 to NCells - 1 do
-  begin
-    Cell := Start;
-    Cell.Y := RowTop + PadT;
-    Cell.ColTop := Cell.Y;
-    for I := CellFrom[C] to CellTo[C] do
-    begin
-      E := AOrder[I];
-      E.StartPS := Cell;
-      PlaceParagraph(E, Cell, 0, 0);
-      E.EndPS := Cell;
-    end;
-    CellBottom := Cell.Y - AOrder[CellTo[C]].Para.SpaceAfter - FParaGap;
-    if Cell.Page = Start.Page then
-      NoteAdd := NoteAdd + Max(0.0, Cell.NoteH - Start.NoteH);
-    if (Cell.Page > Best.Page) or ((Cell.Page = Best.Page) and (CellBottom > BestBottom)) then
-    begin
-      Best := Cell;
-      BestBottom := CellBottom;
-    end;
-  end;
-  if Best.Page = Start.Page then
-  begin
-    S := Start;
-    S.Y := Max(RowTop + RowH, BestBottom + PadT);
-    S.NoteH := Start.NoteH + NoteAdd;
-  end
-  else
-  begin
-    S := Best;
-    S.Y := BestBottom + PadT;
-  end;
-  EndY := S.Y;
-
-  { The ruled lines, for every column of the table (cells the row leaves
-    out have the table's lines), page by page when the row runs over. }
-  Def := First.Para.Table;
-  for Pg := Start.Page to S.Page do
-  begin
-    if Pg = Start.Page then
-    begin
-      SegTop := RowTop;
-      if Start.Cols.Count > 1 then
-        ColOff := Start.Col * (First.Para.ColW + Start.Cols.Gap * U)
-      else
-        ColOff := 0;
-    end
-    else
-    begin
-      SegTop := S.Top;
-      ColOff := 0;
-    end;
-    if Pg = S.Page then
-      SegBottom := EndY
-    else
-      SegBottom := PH - Start.Bottom;
-    X1 := ColOff;
-    K := 0;
-    while K <= High(Def.Widths) do
-    begin
-      { The cell starting in column K (a joined cell takes several), or an
-        empty one with the table's lines. }
-      Sides := Def.Lines;
-      Span := 1;
-      Found := False;
-      for C := 0 to NCells - 1 do
-        if not Found and (AOrder[CellFrom[C]].Para.TblCol = K) then
-        begin
-          Sides := AOrder[CellFrom[C]].Para.CellSides;
-          Span := AOrder[CellFrom[C]].Para.TblSpan;
-          Found := True;
-        end;
-      X2 := X1;
-      for C := K to Min(K + Span, Length(Def.Widths)) - 1 do
-        X2 := X2 + Def.Widths[C] * U;
-      if (csTop in Sides) and (Pg = Start.Page) then
-        AddRule(Pg, X1, SegTop, X2, SegTop);
-      if (csBottom in Sides) and (Pg = S.Page) then
-        AddRule(Pg, X1, SegBottom, X2, SegBottom);
-      if csLeft in Sides then
-        AddRule(Pg, X1, SegTop, X1, SegBottom);
-      if csRight in Sides then
-        AddRule(Pg, X2, SegTop, X2, SegBottom);
-      X1 := X2;
-      Inc(K, Span);
-    end;
-  end;
-
-  if ATableEnds then
-    S.Y := S.Y + PadT + AOrder[ATo].Para.SpaceAfter + FParaGap;
-  for I := AFrom to ATo do
-    AOrder[I].EndPS := S;
-end;
-
-function TDocumentLayout.PageRules(APage: Integer): TRuleArray;
-var
-  I, N, Q: Integer;
-  Y: Double;
-begin
-  Result := nil;
-  N := 0;
-  for I := 0 to High(FRules) do
-    if FRules[I].Page = APage then
-    begin
-      SetLength(Result, N + 1);
-      Result[N] := FRules[I];
-      Inc(N);
-    end;
-  { Horizontal line codes: under their paragraph's last line. }
-  for I := 0 to High(FOrder) do
-  begin
-    Q := High(FOrder[I].Para.Lines);
-    if (Q < 0) or not FOrder[I].Para.Lines[Q].HasRule or
-      (FOrder[I].Para.Lines[Q].Page <> APage) then
-      Continue;
-    with FOrder[I].Para.Lines[Q] do
-    begin
-      Y := PageY + RuleY;
-      SetLength(Result, N + 1);
-      Result[N].Page := APage;
-      if RuleAbs then
-      begin
-        Result[N].X1 := RuleX1;
-        Result[N].X2 := RuleX2;
-      end
-      else
-      begin
-        Result[N].X1 := ColX + RuleX1;
-        Result[N].X2 := ColX + RuleX2;
-      end;
-      Result[N].Y1 := Y;
-      Result[N].Y2 := Y;
-      Result[N].Width := RuleW;
-      Result[N].Style := RuleStyle;
-      Inc(N);
-    end;
-  end;
-end;
-
-function TDocumentLayout.TableVertical(AParagraph, ALine, ADelta: Integer;
-  out ATargetPara, ATargetLine: Integer): Boolean;
-var
-  P: TLayoutParagraph;
-  I, Row, Col, RowStart, Best: Integer;
-begin
-  Result := False;
-  ATargetPara := AParagraph;
-  ATargetLine := ALine;
-  if (AParagraph < 0) or (AParagraph > High(FOrder)) then
-    Exit;
-  P := FOrder[AParagraph].Para;
-  if not P.InTable then
-    Exit;
-  Row := P.TblRow;
-  Col := P.TblCol;
-  if ADelta > 0 then
-  begin
-    if ALine < High(P.Lines) then
-      Exit;
-    { The next paragraph in the same cell is simply the next line. }
-    if (AParagraph < High(FOrder)) and FOrder[AParagraph + 1].Para.InTable and
-      not FOrder[AParagraph + 1].Para.TblCellStart then
-      Exit;
-    I := AParagraph + 1;
-    while (I <= High(FOrder)) and FOrder[I].Para.InTable and (FOrder[I].Para.TblRow = Row) do
-      Inc(I);
-    if I > High(FOrder) then
-      Exit;
-    if not FOrder[I].Para.InTable or FOrder[I].Para.TblNew then
-    begin
-      ATargetPara := I;           { below the table }
-      ATargetLine := 0;
-      Exit(True);
-    end;
-    { Row below: the cell in the same column, or the last one before it. }
-    Row := FOrder[I].Para.TblRow;
-    Best := I;
-    while (I <= High(FOrder)) and FOrder[I].Para.InTable and (FOrder[I].Para.TblRow = Row) do
-    begin
-      if FOrder[I].Para.TblCellStart or (I = Best) then
-        if FOrder[I].Para.TblCol <= Col then
-          Best := I;
-      Inc(I);
-    end;
-    ATargetPara := Best;
-    ATargetLine := 0;
-    Result := True;
-  end
-  else
-  begin
-    if ALine > 0 then
-      Exit;
-    if not P.TblCellStart and not P.TblRowStart then
-      Exit;                       { the paragraph before is in the same cell }
-    { The start of this row, then the row above. }
-    RowStart := AParagraph;
-    while (RowStart > 0) and FOrder[RowStart - 1].Para.InTable and
-      (FOrder[RowStart - 1].Para.TblRow = Row) do
-      Dec(RowStart);
-    if FOrder[RowStart].Para.TblNew or (RowStart = 0) or
-      not FOrder[RowStart - 1].Para.InTable then
-    begin
-      if RowStart = 0 then
-        Exit;
-      ATargetPara := RowStart - 1;    { above the table }
-      ATargetLine := High(FOrder[RowStart - 1].Para.Lines);
-      Exit(True);
-    end;
-    Row := FOrder[RowStart - 1].Para.TblRow;
-    I := RowStart - 1;
-    while (I > 0) and FOrder[I - 1].Para.InTable and (FOrder[I - 1].Para.TblRow = Row) do
-      Dec(I);
-    { I is the row's first paragraph: find the cell, then its last paragraph. }
-    Best := I;
-    while (I < RowStart) do
-    begin
-      if FOrder[I].Para.TblCellStart and (FOrder[I].Para.TblCol <= Col) then
-        Best := I;
-      Inc(I);
-    end;
-    while (Best + 1 < RowStart) and not FOrder[Best + 1].Para.TblCellStart do
-      Inc(Best);
-    ATargetPara := Best;
-    ATargetLine := High(FOrder[Best].Para.Lines);
-    Result := True;
-  end;
-end;
-
-{ Balanced columns: the lines of paragraphs AFrom..ATo on the page S is on
-  (the last page of the columns) are spread over the columns as evenly as
-  they go, and S goes on below the tallest.  Not done when a column break or
-  a forced page stands there: the writer has placed the columns. }
-procedure TDocumentLayout.BalanceColumns(const AOrder: TLayoutEntryArray;
-  AFrom, ATo: Integer; var S: TPageState);
-const
-  Eps = 0.001;
-type
-  TBalItem = record
-    Para, Line: Integer;
-    H, Gap: Double;
-    Need: Double;            { H, or how far its floating pictures reach }
-    Tied: Boolean;           { no column may start here }
-  end;
-var
-  Items: array of TBalItem;
-  Cols: array of Integer;
-  Ys: array of Double;
-  PI, LI, K, N, C, Q: Integer;
-  Lim, Total, Avail, MaxH, Over, MinOver, Y, Bottom, ColX: Double;
-  En: TLayoutEntry;
-  Ok: Boolean;
-  Prev: TLayoutLine;
-begin
-  N := S.Cols.Count;
-  if (N <= 1) or S.Force or S.ForceCol then
-    Exit;
-  Items := nil;
-  for PI := AFrom to ATo do
-  begin
-    En := AOrder[PI];
-    for LI := 0 to High(En.Para.Lines) do
-      if En.Para.Lines[LI].Page = S.Page then
-      begin
-        if En.Para.Lines[LI].ColBreakBefore or En.Para.Lines[LI].PageBreakBefore then
-          Exit;
-        K := Length(Items);
-        SetLength(Items, K + 1);
-        Items[K].Para := PI;
-        Items[K].Line := LI;
-        Items[K].H := En.Para.Lines[LI].Height;
-        Items[K].Gap := 0;
-        Items[K].Tied := En.Para.Lines[LI].Tied;
-        Items[K].Need := Items[K].H;
-        if LI = 0 then
-          for Q := 0 to High(En.Para.Floats) do
-            Items[K].Need := Max(Items[K].Need, En.Para.Floats[Q].Top + En.Para.Floats[Q].H);
-        if K > 0 then
-        begin
-          Prev := AOrder[Items[K - 1].Para].Para.Lines[Items[K - 1].Line];
-          if Prev.Col = En.Para.Lines[LI].Col then
-            Items[K].Gap := Max(0.0, En.Para.Lines[LI].PageY - (Prev.PageY + Prev.Height))
-          else if Items[K - 1].Para <> PI then
-            Items[K].Gap := AOrder[Items[K - 1].Para].Para.SpaceAfter + FParaGap +
-              En.Para.SpaceBefore;
-        end;
-      end;
-  end;
-  if Length(Items) = 0 then
-    Exit;
-  Total := 0;
-  MaxH := 0;
-  for K := 0 to High(Items) do
-  begin
-    Total := Total + Items[K].H + Items[K].Gap;
-    MaxH := Max(MaxH, Items[K].Need);
-  end;
-  { The room the columns had: down to the footnotes and footer. }
-  Bottom := 0;
-  for K := 0 to High(Items) do
-  begin
-    Prev := AOrder[Items[K].Para].Para.Lines[Items[K].Line];
-    Bottom := Max(Bottom, Prev.PageY + Prev.Height);
-  end;
-  Avail := Max(Bottom, S.ColMaxY) - S.ColTop;
-  Lim := Max(Total / N, MaxH);
-  Cols := nil;
-  Ys := nil;
-  SetLength(Cols, Length(Items));
-  SetLength(Ys, Length(Items));
-  repeat
-    { Fill the columns to Lim; on failure raise Lim by the least overflow.
-      A line tied to a floating picture stays in its column, and the
-      picture must fit in the column it starts in. }
-    C := 0;
-    Y := 0;
-    Ok := True;
-    MinOver := 1e30;
-    for K := 0 to High(Items) do
-    begin
-      if Y <= Eps then
-        Ys[K] := 0
-      else if Y + Items[K].Gap + Items[K].Need > Lim + Eps then
-      begin
-        Over := Y + Items[K].Gap + Items[K].Need - Lim;
-        if Over < MinOver then
-          MinOver := Over;
-        if Items[K].Tied then
-        begin
-          Ok := False;
-          Break;
-        end;
-        Inc(C);
-        Ys[K] := 0;
-        if C >= N then
-        begin
-          Ok := False;
-          Break;
-        end;
-      end
-      else
-        Ys[K] := Y + Items[K].Gap;
-      if Ys[K] + Items[K].Need > Lim + Eps then
-      begin
-        Over := Ys[K] + Items[K].Need - Lim;
-        if Over < MinOver then
-          MinOver := Over;
-        Ok := False;
-        Break;
-      end;
-      Cols[K] := C;
-      Y := Ys[K] + Items[K].H;
-    end;
-    if not Ok then
-    begin
-      if (MinOver >= 1e29) or (Lim + MinOver > Avail + Eps) then
-        Exit;                    { cannot do better than as placed }
-      Lim := Lim + Max(MinOver, Eps);
-    end;
-  until Ok;
-  MaxH := 0;
-  for K := 0 to High(Items) do
-  begin
-    En := AOrder[Items[K].Para];
-    Q := Items[K].Line;
-    ColX := Cols[K] * (En.Para.ColW + En.Para.Columns.Gap * FUnitsPerPoint);
-    if En.Para.InTable then
-      ColX := ColX + En.Para.CellX + En.Para.CellPad;
-    En.Para.Lines[Q].PageY := S.ColTop + Ys[K];
-    SetLineColumn(En.Para.Lines[Q], Cols[K], ColX);
-    MaxH := Max(MaxH, Ys[K] + Items[K].Need);
-  end;
-  S.Y := S.ColTop + MaxH + AOrder[ATo].Para.SpaceAfter + FParaGap;
-  S.ColMaxY := S.Y;
-  S.Col := N - 1;
 end;
 
 { ---- line layout of one paragraph ---- }
@@ -4081,19 +2286,6 @@ begin
   end;
 end;
 
-{ ---- queries ---- }
-
-function TDocumentLayout.LineIndexForColumn(const P: TLayoutParagraph; ACol: Integer): Integer;
-var
-  I: Integer;
-begin
-  for I := 0 to High(P.Lines) do
-    if (ACol >= P.Lines[I].StartCol) and
-      ((ACol < P.Lines[I].EndCol) or (I = High(P.Lines))) then
-      Exit(I);
-  Result := High(P.Lines);
-end;
-
 function TDocumentLayout.CaretPoint(AParagraph, ACol: Integer; out ALine: Integer): Double;
 var
   P: TLayoutParagraph;
@@ -4205,6 +2397,154 @@ begin
   end;
 end;
 
+{ A layout of a header's, footer's or note's own document, at a width and
+  without pages.  Its defaults follow the document's. }
+function TDocumentLayout.ContentLayout(ADoc: TDocument; AWidth: Double;
+  const APageText: UnicodeString): TDocumentLayout;
+var
+  D: TDocumentDefaults;
+begin
+  D := FDoc.Defaults;
+  if not DefaultsEqual(ADoc.Defaults, D) then
+    ADoc.Defaults := D;
+  Result := TDocumentLayout.Create(ADoc, FMeasurer, Max(1, AWidth), FParaGap);
+  Result.UnitsPerPoint := FUnitsPerPoint;
+  Result.UsePageSetup := False;
+  Result.PageHeight := 0;
+  Result.PageNumberText := APageText;
+  Result.Build;
+end;
+
+{ The layout of a header or footer on one page, with that page's number. }
+function TDocumentLayout.DecorLayout(AID: QWord; APage: Integer): TDocumentLayout;
+var
+  Key: string;
+  I: Integer;
+  H: THeaderFooterElement;
+begin
+  Key := IntToStr(AID) + ':' + IntToStr(APage);
+  Result := TDocumentLayout(FDecorCache.Find(Key));
+  if Result <> nil then
+    Exit;
+  H := nil;
+  for I := 0 to High(FHFElems) do
+    if THeaderFooterElement(FHFElems[I]).ID = AID then
+      H := THeaderFooterElement(FHFElems[I]);
+  if H = nil then
+    Exit;
+  Result := ContentLayout(H.Content, PageGeometry(APage).TextWidth, PageNumberLabel(APage));
+  FDecorCache.Add(Key, Result);
+end;
+
+function TDocumentLayout.FloatObjects(APage: Integer): TPageObjectArray;
+var
+  I, K, N: Integer;
+  O: TPageObject;
+begin
+  Result := nil;
+  N := 0;
+  for I := 0 to High(FOrder) do
+    with FOrder[I].Para do
+    begin
+      if (Length(Floats) = 0) or (Length(Lines) = 0) or (Lines[0].Page <> APage) then
+        Continue;
+      for K := 0 to High(Floats) do
+      begin
+        O.Page := APage;
+        O.W := Floats[K].W;
+        O.H := Floats[K].H;
+        O.Image := Floats[K].Image;
+        if Floats[K].Right then
+          O.X := Lines[0].ColX + ColW - O.W
+        else
+          O.X := Lines[0].ColX;
+        O.Y := Lines[0].PageY + Floats[K].Top;
+        SetLength(Result, N + 1);
+        Result[N] := O;
+        Inc(N);
+      end;
+    end;
+end;
+
+function TDocumentLayout.FontFor(const AState: TFormattingState): TFontSpec;
+begin
+  Result.Family := AState.FontFamily;
+  Result.Size := EffectiveFontPoints(AState, FDoc.Defaults);
+  if Result.Size < 1 then
+    Result.Size := 1;
+  Result.Bold := AState.Bold;
+  Result.Italic := AState.Italic;
+  Result.Underline := AState.Underline;
+  Result.Superscript := AState.Superscript;
+  if AState.Superscript then
+    Result.Size := Max(1.0, Result.Size * SuperscriptScale);
+end;
+
+function TDocumentLayout.GeometryFor(const ASetup: TPageSetup): TPageGeometry;
+var
+  U: Double;
+begin
+  U := FUnitsPerPoint;
+  Result.PageWidth := ASetup.Width * U;
+  Result.PageHeight := ASetup.Height * U;
+  Result.MarginLeft := ASetup.MarginLeft * U;
+  Result.MarginRight := ASetup.MarginRight * U;
+  Result.MarginTop := ASetup.MarginTop * U;
+  Result.MarginBottom := ASetup.MarginBottom * U;
+  Result.TextWidth := (ASetup.Width - ASetup.MarginLeft - ASetup.MarginRight) * U;
+  Result.TextHeight := (ASetup.Height - ASetup.MarginTop - ASetup.MarginBottom) * U;
+end;
+
+function TDocumentLayout.GetParagraph(AIndex: Integer): TLayoutParagraph;
+begin
+  Result := FOrder[AIndex].Para;
+end;
+
+function TDocumentLayout.GetParagraphCount: Integer;
+begin
+  Result := Length(FOrder);
+end;
+
+procedure TDocumentLayout.InvalidateAll;
+var
+  I: Integer;
+begin
+  for I := 0 to High(FOrder) do
+    FOrder[I].Free;
+  FOrder := nil;
+  FCache.Clear;
+  FDecorCache.Clear;
+  FPages := nil;
+  FHFElems := nil;
+  FTotalHeight := 0;
+  FPageCount := 0;
+end;
+
+function TDocumentLayout.LeadingKeep(const APara: TLayoutParagraph;
+  ANextKeep, ANextBefore: Double): Double;
+begin
+  if (Length(APara.Lines) = 0) or not APara.Lines[0].Protected then
+    Result := 0
+  else
+    Result := RunHeight(APara, 0, ANextKeep, ANextBefore);
+end;
+
+function TDocumentLayout.LevelAt(AParagraph, ACol: Integer): Integer;
+var
+  P: TLayoutParagraph;
+begin
+  P := FOrder[AParagraph].Para;
+  if Length(P.Levels) = 0 then
+  begin
+    if P.RTL then Exit(1) else Exit(0);
+  end;
+  if ACol >= Length(P.Levels) then
+    ACol := Length(P.Levels) - 1;
+  if ACol < 0 then
+    ACol := 0;
+  Result := P.Levels[ACol];
+end;
+
 procedure TDocumentLayout.LineAtPoint(APage: Integer; AX, AY: Double;
   out AParagraph, ALine: Integer);
 var
@@ -4276,6 +2616,683 @@ begin
   ALine := LastL;
 end;
 
+{ ---- queries ---- }
+
+function TDocumentLayout.LineIndexForColumn(const P: TLayoutParagraph; ACol: Integer): Integer;
+var
+  I: Integer;
+begin
+  for I := 0 to High(P.Lines) do
+    if (ACol >= P.Lines[I].StartCol) and
+      ((ACol < P.Lines[I].EndCol) or (I = High(P.Lines))) then
+      Exit(I);
+  Result := High(P.Lines);
+end;
+
+function TDocumentLayout.Measure(const AFont: TFontSpec; const AText: UnicodeString): Double;
+begin
+  if AText = '' then
+    Result := 0
+  else
+    Result := FMeasurer.TextWidth(AFont, DisplayText(AText));
+end;
+
+function TDocumentLayout.PageDecor(APage: Integer): TPageDecor;
+var
+  Geo: TPageGeometry;
+  Info: TPageInfo;
+  K: THeaderFooterKind;
+  Y, Total, A, D, U: Double;
+  I: Integer;
+  L: TDocumentLayout;
+  NL: TNoteLayout;
+  B: TDecorBlock;
+  MF: TFontSpec;
+
+  procedure Add(const ABlock: TDecorBlock);
+  begin
+    SetLength(Result.Blocks, Length(Result.Blocks) + 1);
+    Result.Blocks[High(Result.Blocks)] := ABlock;
+  end;
+
+  { A note's block at AY, its number left of its first line. }
+  function NoteBlock(const ANote: TNoteLayout; AY: Double; const AMark: UnicodeString): TDecorBlock;
+  begin
+    Result := Default(TDecorBlock);
+    Result.Layout := ANote.Body;
+    Result.X := NoteIndentPt * U;
+    Result.Y := AY;
+    Result.Mark := AMark;
+    Result.MarkFont := MF;
+    Result.MarkFont.Size := Max(1, MF.Size * 0.6);
+    if (ANote.Body.ParagraphCount > 0) and (Length(ANote.Body.Paragraphs[0].Lines) > 0) then
+      Result.MarkBaseline := AY + ANote.Body.Paragraphs[0].Lines[0].PageY +
+        ANote.Body.Paragraphs[0].Lines[0].Ascent - A * 0.4
+    else
+      Result.MarkBaseline := AY + A * 0.6;
+  end;
+
+begin
+  Result := Default(TPageDecor);
+  if (APage < 0) or (APage >= Length(FPages)) then
+    Exit;
+  U := FUnitsPerPoint;
+  Geo := PageGeometry(APage);
+  Info := FPages[APage];
+  PageNumberDecor(APage, Geo, Result);
+  B := Default(TDecorBlock);
+  Y := 0;
+  for K := hfHeaderA to hfHeaderB do
+    if ShownOn(Info.HF[K], K, APage, Info.Supp) then
+    begin
+      L := DecorLayout(Info.HF[K].ID, APage);
+      if L = nil then
+        Continue;
+      B.Layout := L;
+      B.X := 0;
+      B.Y := Y;
+      Add(B);
+      Y := Y + Info.HF[K].Height;
+    end;
+  Total := 0;
+  for K := hfFooterA to hfFooterB do
+    if ShownOn(Info.HF[K], K, APage, Info.Supp) then
+      Total := Total + Info.HF[K].Height;
+  Y := Geo.TextHeight - Total;
+  for K := hfFooterA to hfFooterB do
+    if ShownOn(Info.HF[K], K, APage, Info.Supp) then
+    begin
+      L := DecorLayout(Info.HF[K].ID, APage);
+      if L = nil then
+        Continue;
+      Result.HasFooter := True;
+      B.Layout := L;
+      B.X := 0;
+      B.Y := Y;
+      Add(B);
+      Y := Y + Info.HF[K].Height;
+    end;
+  MF := FontFor(DefaultFormattingState(FDoc.Defaults));
+  FMeasurer.FontMetrics(MF, A, D);
+  for I := 0 to High(FEnds) do
+    if FEnds[I].Page = APage then
+    begin
+      NL := FOrder[FEnds[I].Order].Para.EndNotes[FEnds[I].Index];
+      Add(NoteBlock(NL, FEnds[I].Y, FormatPageNumber(NL.Number, FDoc.EndnoteStyle)));
+    end;
+  if Length(Info.NotePara) = 0 then
+    Exit;
+  Total := NoteSepPt * U;
+  for I := 0 to High(Info.NotePara) do
+    Total := Total + FOrder[Info.NotePara[I]].Para.Notes[Info.NoteIndex[I]].Height + NoteGapPt * U;
+  Y := Geo.TextHeight - Info.Bottom - Total;
+  Result.HasSeparator := True;
+  Result.SepY := Y + NoteSepPt * U / 2;
+  Result.SepW := Min(NoteSepLenPt * U, Geo.TextWidth);
+  Y := Y + NoteSepPt * U;
+  for I := 0 to High(Info.NotePara) do
+  begin
+    NL := FOrder[Info.NotePara[I]].Para.Notes[Info.NoteIndex[I]];
+    Add(NoteBlock(NL, Y, FormatPageNumber(NL.Number, FDoc.FootnoteStyle)));
+    Y := Y + NL.Height + NoteGapPt * U;
+  end;
+end;
+
+function TDocumentLayout.PageGeometry(APage: Integer): TPageGeometry;
+begin
+  if (APage >= 0) and (APage < Length(FGeoms)) then
+    Exit(FGeoms[APage]);
+  if Length(FGeoms) > 0 then
+    Exit(FGeoms[High(FGeoms)]);
+  Result := GeometryFor(FDoc.Defaults.PageSetup);
+end;
+
+function TDocumentLayout.PageHeaderFooters(APage: Integer; AFooters: Boolean;
+  AWithSuppressed: Boolean): THeaderFooterArray;
+var
+  K, First, Last: THeaderFooterKind;
+  I: Integer;
+  Supp: TSuppressSet;
+begin
+  Result := nil;
+  if (APage < 0) or (APage >= Length(FPages)) then
+    Exit;
+  if AFooters then
+  begin
+    First := hfFooterA;
+    Last := hfFooterB;
+  end
+  else
+  begin
+    First := hfHeaderA;
+    Last := hfHeaderB;
+  end;
+  if AWithSuppressed then
+    Supp := []
+  else
+    Supp := FPages[APage].Supp;
+  for K := First to Last do
+    if ShownOn(FPages[APage].HF[K], K, APage, Supp) then
+      for I := 0 to High(FHFElems) do
+        if THeaderFooterElement(FHFElems[I]).ID = FPages[APage].HF[K].ID then
+        begin
+          SetLength(Result, Length(Result) + 1);
+          Result[High(Result)] := THeaderFooterElement(FHFElems[I]);
+          Break;
+        end;
+end;
+
+{ The page number printed by page numbering codes, in the middle of the top
+  or bottom margin, in the document's default font. }
+procedure TDocumentLayout.PageNumberDecor(APage: Integer; const AGeo: TPageGeometry;
+  var ADecor: TPageDecor);
+var
+  N: TPageNumInfo;
+  W, A, D: Double;
+  Pos: TPageNumPosition;
+begin
+  N := PageNumInfo(APage);
+  if (N.Position = ppNone) or N.Suppressed then
+    Exit;
+  Pos := N.Position;
+  { Outside corner: right on odd pages (the first page is page 1), left on
+    even ones. }
+  if Pos = ppTopOutside then
+    if Odd(APage) then Pos := ppTopLeft else Pos := ppTopRight;
+  if Pos = ppBottomOutside then
+    if Odd(APage) then Pos := ppBottomLeft else Pos := ppBottomRight;
+  ADecor.HasNumber := True;
+  ADecor.NumberText := FormatPageNumber(N.Number, N.Style);
+  ADecor.NumberFont := FontFor(DefaultFormattingState(FDoc.Defaults));
+  W := Measure(ADecor.NumberFont, ADecor.NumberText);
+  FMeasurer.FontMetrics(ADecor.NumberFont, A, D);
+  case Pos of
+    ppTopLeft, ppBottomLeft: ADecor.NumberX := 0;
+    ppTopRight, ppBottomRight: ADecor.NumberX := AGeo.TextWidth - W;
+  else
+    ADecor.NumberX := (AGeo.TextWidth - W) / 2;
+  end;
+  if Pos in [ppTopLeft, ppTopCenter, ppTopRight] then
+    ADecor.NumberBaseline := -AGeo.MarginTop / 2 + (A - D) / 2
+  else
+    ADecor.NumberBaseline := AGeo.TextHeight + AGeo.MarginBottom / 2 + (A - D) / 2;
+end;
+
+function TDocumentLayout.PageNumberLabel(APage: Integer): UnicodeString;
+var
+  Info: TPageNumInfo;
+begin
+  Info := PageNumInfo(APage);
+  Result := FormatPageNumber(Info.Number, Info.Style);
+end;
+
+function TDocumentLayout.PageNumInfo(APage: Integer): TPageNumInfo;
+begin
+  if (APage >= 0) and (APage < Length(FPageNums)) then
+    Result := FPageNums[APage]
+  else
+  begin
+    Result.Number := APage + 1;
+    Result.Position := ppNone;
+    Result.Style := psArabic;
+    Result.Suppressed := False;
+  end;
+end;
+
+{ Size and place of page-anchored pictures: with no width given the picture
+  is fitted inside the page's text area, otherwise it has the given width,
+  but never more than the text area in either direction. }
+function TDocumentLayout.PageObjects(APage: Integer): TPageObjectArray;
+var
+  I, J, K, N: Integer;
+  Geo: TPageGeometry;
+  Para: TLayoutParagraph;
+  Frag: TLayoutFragment;
+  Aspect, Wd, Ht: Double;
+  O: TPageObject;
+begin
+  Result := nil;
+  N := 0;
+  Geo := PageGeometry(APage);
+  for I := 0 to High(FOrder) do
+  begin
+    Para := FOrder[I].Para;
+    if (Para.LastPage < APage) or (Para.FirstPage > APage) then
+      Continue;
+    for J := 0 to High(Para.Lines) do
+    begin
+      if Para.Lines[J].Page <> APage then
+        Continue;
+      for K := 0 to High(Para.Lines[J].Fragments) do
+      begin
+        Frag := Para.Lines[J].Fragments[K];
+        if Frag.PageImage = nil then
+          Continue;
+        Aspect := Frag.PageImage.PixelHeight / Frag.PageImage.PixelWidth;
+        if Frag.PageWidth <= 0 then
+          Wd := Geo.TextWidth
+        else
+          Wd := Frag.PageWidth;
+        if Wd > Geo.TextWidth then
+          Wd := Geo.TextWidth;
+        Ht := Wd * Aspect;
+        if Ht > Geo.TextHeight then
+        begin
+          Ht := Geo.TextHeight;
+          Wd := Ht / Aspect;
+        end;
+        O.Page := APage;
+        O.W := Wd;
+        O.H := Ht;
+        O.Image := Frag.PageImage;
+        case Frag.PagePlace.HPos of
+          ihLeft: O.X := 0;
+          ihRight: O.X := Geo.TextWidth - Wd;
+        else
+          O.X := (Geo.TextWidth - Wd) / 2;
+        end;
+        case Frag.PagePlace.VPos of
+          ivTop: O.Y := 0;
+          ivBottom: O.Y := Geo.TextHeight - Ht;
+        else
+          O.Y := (Geo.TextHeight - Ht) / 2;
+        end;
+        SetLength(Result, N + 1);
+        Result[N] := O;
+        Inc(N);
+      end;
+    end;
+  end;
+end;
+
+function TDocumentLayout.PageRules(APage: Integer): TRuleArray;
+var
+  I, N, Q: Integer;
+  Y: Double;
+begin
+  Result := nil;
+  N := 0;
+  for I := 0 to High(FRules) do
+    if FRules[I].Page = APage then
+    begin
+      SetLength(Result, N + 1);
+      Result[N] := FRules[I];
+      Inc(N);
+    end;
+  { Horizontal line codes: under their paragraph's last line. }
+  for I := 0 to High(FOrder) do
+  begin
+    Q := High(FOrder[I].Para.Lines);
+    if (Q < 0) or not FOrder[I].Para.Lines[Q].HasRule or
+      (FOrder[I].Para.Lines[Q].Page <> APage) then
+      Continue;
+    with FOrder[I].Para.Lines[Q] do
+    begin
+      Y := PageY + RuleY;
+      SetLength(Result, N + 1);
+      Result[N].Page := APage;
+      if RuleAbs then
+      begin
+        Result[N].X1 := RuleX1;
+        Result[N].X2 := RuleX2;
+      end
+      else
+      begin
+        Result[N].X1 := ColX + RuleX1;
+        Result[N].X2 := ColX + RuleX2;
+      end;
+      Result[N].Y1 := Y;
+      Result[N].Y2 := Y;
+      Result[N].Width := RuleW;
+      Result[N].Style := RuleStyle;
+      Inc(N);
+    end;
+  end;
+end;
+
+function TDocumentLayout.PageSuppress(APage: Integer): TSuppressSet;
+begin
+  if (APage >= 0) and (APage < Length(FPages)) then
+    Result := FPages[APage].Supp
+  else
+    Result := [];
+end;
+
+{ A run of endnotes (ARefs, into AOrder) printed from the page state S on:
+  below the last line (columns: the longest), above the page's footnotes and
+  footer, a blank line first; one that does not fit starts a new page, which
+  StateNewPage makes like any other (pending header and suppress codes
+  apply).  A note is never split; one taller than a page runs past the foot.
+  AAppend: the run comes after the body, whose pages are already counted, so
+  new pages are added to FGeoms, FPages and FPageNums here, numbered on. }
+procedure TDocumentLayout.PlaceEndnoteRun(const AOrder: TLayoutEntryArray;
+  const ARefs: TEndRefArray; var S: TPageState; AAppend: Boolean);
+var
+  R, N: Integer;
+  NL: TNoteLayout;
+  Gap, Limit: Double;
+  First: Boolean;
+
+  procedure AddPage;
+  var
+    K: Integer;
+  begin
+    StateNewPage(S, True);
+    if not AAppend then
+      Exit;
+    K := FPageCount;
+    Inc(FPageCount);
+    SetLength(FGeoms, FPageCount);
+    FGeoms[K] := FGeoms[K - 1];
+    SetLength(FPages, FPageCount);
+    FPages[K] := Default(TPageInfo);
+    FPages[K].HF := S.HF;
+    FPages[K].Supp := S.Supp;
+    FPages[K].Top := S.Top;
+    FPages[K].Bottom := S.Bottom;
+    FPages[K].Valid := True;
+    SetLength(FPageNums, FPageCount);
+    FPageNums[K] := FPageNums[K - 1];
+    Inc(FPageNums[K].Number);
+    FPageNums[K].Suppressed := spPageNumber in S.Supp;
+  end;
+
+  function TextHeight: Double;
+  begin
+    if AAppend then
+      Result := FGeoms[S.Page].TextHeight
+    else if FUsePageSetup then
+      Result := GeometryFor(S.Setup).TextHeight
+    else
+      Result := FPageHeight;
+  end;
+
+begin
+  if Length(ARefs) = 0 then
+    Exit;
+  if S.Cols.Count > 1 then
+    S.Y := Max(S.Y, S.ColMaxY);
+  S.Y := Max(S.Y, S.FloatBottom);
+  S.Cols := NoColumns;
+  S.Col := 0;
+  if AAppend then
+    S.Page := Min(Max(S.Page, 0), FPageCount - 1);
+  First := True;
+  for R := 0 to High(ARefs) do
+  begin
+    NL := AOrder[ARefs[R].Order].Para.EndNotes[ARefs[R].Index];
+    if S.Y <= S.Top + 0.001 then
+      Gap := 0
+    else if First then
+      Gap := EndnoteGapPt * FUnitsPerPoint
+    else
+      Gap := NoteGapPt * FUnitsPerPoint;
+    Limit := TextHeight - S.Bottom - S.NoteH;
+    if (S.Y + Gap + NL.Height > Limit) and (S.Y > S.Top + 0.001) then
+    begin
+      AddPage;
+      Gap := 0;
+    end;
+    S.Y := S.Y + Gap;
+    N := Length(FEnds);
+    SetLength(FEnds, N + 1);
+    FEnds[N].Page := S.Page;
+    FEnds[N].Y := S.Y;
+    FEnds[N].Order := ARefs[R].Order;
+    FEnds[N].Index := ARefs[R].Index;
+    S.Y := S.Y + NL.Height;
+    First := False;
+  end;
+  { In the middle of the text, a blank line before the text goes on. }
+  if not AAppend then
+    S.Y := S.Y + EndnoteGapPt * FUnitsPerPoint;
+  S.ColTop := S.Y;
+  S.ColMaxY := S.Y;
+end;
+
+{ One table row, paragraphs AFrom..ATo: the cells side by side, each from
+  the row's top, the row as tall as its tallest cell.  A row is kept whole:
+  when it does not fit in what is left of the column it starts in the next
+  one (a row taller than a page still runs on over the pages, each cell on
+  its own).  The row's ruled lines go into FRules.  ATableEnds: the table
+  ends after this row, so the space after its last paragraph follows. }
+procedure TDocumentLayout.PlaceRow(const AOrder: TLayoutEntryArray; AFrom, ATo: Integer;
+  var S: TPageState; ATableEnds: Boolean);
+const
+  Eps = 0.001;
+var
+  Paged: Boolean;
+  PH, U, PadT, RowH, H, RowTop, EndY, BestBottom, CellBottom, NoteAdd, ColOff: Double;
+  SegTop, SegBottom, X1, X2: Double;
+  Start, Cell, Best: TPageState;
+  I, K, C, NCells, Pg, Span: Integer;
+  First, E: TLayoutEntry;
+  CellFrom, CellTo: array of Integer;
+  NewCols: TColumnDef;
+  Def: TTableDef;
+  Sides: TCellSides;
+  Found: Boolean;
+
+  function HasContent: Boolean;
+  begin
+    Result := S.Y > S.ColTop + Eps;
+  end;
+
+  function PageHasContent: Boolean;
+  begin
+    Result := HasContent or (S.Col > 0) or (S.ColTop > S.Top + Eps);
+  end;
+
+begin
+  U := FUnitsPerPoint;
+  First := AOrder[AFrom];
+  if FUsePageSetup then
+  begin
+    Paged := True;
+    PH := GeometryFor(First.Para.Setup).TextHeight;
+    if S.HasSetup and not PageSetupEquals(S.Setup, First.Para.Setup) and PageHasContent then
+      StateNewPage(S, Paged);
+    S.Setup := First.Para.Setup;
+    S.HasSetup := True;
+  end
+  else
+  begin
+    Paged := FPageHeight > 0.5;
+    if Paged then PH := FPageHeight else PH := 1e15;
+  end;
+  if Paged and S.Force and PageHasContent then
+    StateNewPage(S, Paged);
+  S.Force := False;
+  if Paged then
+    NewCols := First.Para.Columns
+  else
+    NewCols := NoColumns;
+  if not ColumnDefEquals(S.Cols, NewCols) then
+  begin
+    if S.Cols.Count > 1 then
+      S.Y := Max(S.Y, S.ColMaxY);
+    S.Cols := NewCols;
+    S.Col := 0;
+    if NewCols.Count > 1 then
+      S.ColTop := S.Y
+    else
+      S.ColTop := S.Top;
+    S.ColMaxY := S.Y;
+  end;
+  if Paged and S.ForceCol and HasContent then
+    StateNextColumn(S, Paged);
+  S.ForceCol := False;
+  { A table does not wrap: it starts below any floating picture. }
+  if S.Y < S.FloatBottom then
+    S.Y := S.FloatBottom;
+
+  { The cells: runs of paragraphs, each begun by a cell start. }
+  CellFrom := nil;
+  CellTo := nil;
+  for I := AFrom to ATo do
+    if (I = AFrom) or AOrder[I].Para.TblCellStart then
+    begin
+      NCells := Length(CellFrom);
+      SetLength(CellFrom, NCells + 1);
+      SetLength(CellTo, NCells + 1);
+      CellFrom[NCells] := I;
+      CellTo[NCells] := I;
+    end
+    else
+      CellTo[High(CellTo)] := I;
+  NCells := Length(CellFrom);
+
+  { The row's height, and room for it. }
+  PadT := CellPadTopPt * U;
+  RowH := 0;
+  for C := 0 to NCells - 1 do
+  begin
+    H := 0;
+    for I := CellFrom[C] to CellTo[C] do
+    begin
+      if I > CellFrom[C] then
+        H := H + AOrder[I - 1].Para.SpaceAfter + FParaGap + AOrder[I].Para.SpaceBefore;
+      H := H + AOrder[I].Para.Height;
+    end;
+    RowH := Max(RowH, H);
+  end;
+  RowH := RowH + 2 * PadT;
+  { A little room between a table and the text above it. }
+  if First.Para.TblNew and HasContent then
+    S.Y := S.Y + PadT;
+  if Paged and HasContent and (S.Y + RowH > PH - S.Bottom - Max(0.0, S.NoteH) + Eps) then
+    StateNextColumn(S, Paged);
+
+  { Each cell from the top of the row.  Its top counts as the top of a
+    column, so its first paragraph gets no space before it. }
+  RowTop := S.Y;
+  Start := S;
+  Best := S;
+  BestBottom := RowTop;
+  NoteAdd := 0;
+  for C := 0 to NCells - 1 do
+  begin
+    Cell := Start;
+    Cell.Y := RowTop + PadT;
+    Cell.ColTop := Cell.Y;
+    for I := CellFrom[C] to CellTo[C] do
+    begin
+      E := AOrder[I];
+      E.StartPS := Cell;
+      PlaceParagraph(E, Cell, 0, 0);
+      E.EndPS := Cell;
+    end;
+    CellBottom := Cell.Y - AOrder[CellTo[C]].Para.SpaceAfter - FParaGap;
+    if Cell.Page = Start.Page then
+      NoteAdd := NoteAdd + Max(0.0, Cell.NoteH - Start.NoteH);
+    if (Cell.Page > Best.Page) or ((Cell.Page = Best.Page) and (CellBottom > BestBottom)) then
+    begin
+      Best := Cell;
+      BestBottom := CellBottom;
+    end;
+  end;
+  if Best.Page = Start.Page then
+  begin
+    S := Start;
+    S.Y := Max(RowTop + RowH, BestBottom + PadT);
+    S.NoteH := Start.NoteH + NoteAdd;
+  end
+  else
+  begin
+    S := Best;
+    S.Y := BestBottom + PadT;
+  end;
+  EndY := S.Y;
+
+  { The ruled lines, for every column of the table (cells the row leaves
+    out have the table's lines), page by page when the row runs over. }
+  Def := First.Para.Table;
+  for Pg := Start.Page to S.Page do
+  begin
+    if Pg = Start.Page then
+    begin
+      SegTop := RowTop;
+      if Start.Cols.Count > 1 then
+        ColOff := Start.Col * (First.Para.ColW + Start.Cols.Gap * U)
+      else
+        ColOff := 0;
+    end
+    else
+    begin
+      SegTop := S.Top;
+      ColOff := 0;
+    end;
+    if Pg = S.Page then
+      SegBottom := EndY
+    else
+      SegBottom := PH - Start.Bottom;
+    X1 := ColOff;
+    K := 0;
+    while K <= High(Def.Widths) do
+    begin
+      { The cell starting in column K (a joined cell takes several), or an
+        empty one with the table's lines. }
+      Sides := Def.Lines;
+      Span := 1;
+      Found := False;
+      for C := 0 to NCells - 1 do
+        if not Found and (AOrder[CellFrom[C]].Para.TblCol = K) then
+        begin
+          Sides := AOrder[CellFrom[C]].Para.CellSides;
+          Span := AOrder[CellFrom[C]].Para.TblSpan;
+          Found := True;
+        end;
+      X2 := X1;
+      for C := K to Min(K + Span, Length(Def.Widths)) - 1 do
+        X2 := X2 + Def.Widths[C] * U;
+      if (csTop in Sides) and (Pg = Start.Page) then
+        AddRule(Pg, X1, SegTop, X2, SegTop);
+      if (csBottom in Sides) and (Pg = S.Page) then
+        AddRule(Pg, X1, SegBottom, X2, SegBottom);
+      if csLeft in Sides then
+        AddRule(Pg, X1, SegTop, X1, SegBottom);
+      if csRight in Sides then
+        AddRule(Pg, X2, SegTop, X2, SegBottom);
+      X1 := X2;
+      Inc(K, Span);
+    end;
+  end;
+
+  if ATableEnds then
+    S.Y := S.Y + PadT + AOrder[ATo].Para.SpaceAfter + FParaGap;
+  for I := AFrom to ATo do
+    AOrder[I].EndPS := S;
+end;
+
+function TDocumentLayout.PrefixWidth(const AFrag: TLayoutFragment; AChars: Integer): Double;
+begin
+  if AChars <= 0 then
+    Exit(0);
+  if AChars >= AFrag.Len then
+    Exit(AFrag.Width);
+  Result := Measure(AFrag.Font, CopyCodePoints(AFrag.Text, 0, AChars));
+end;
+
+{ The height of AParagraph's lines in a run of protected lines starting at
+  line AFrom (which is protected), and, when the run reaches the paragraph's
+  end and the next paragraph starts protected too (ANextKeep > 0), on into
+  it: the space between and ANextKeep. }
+function TDocumentLayout.RunHeight(const APara: TLayoutParagraph; AFrom: Integer;
+  ANextKeep, ANextBefore: Double): Double;
+var
+  J: Integer;
+begin
+  Result := 0;
+  J := AFrom;
+  while (J <= High(APara.Lines)) and APara.Lines[J].Protected do
+  begin
+    Result := Result + APara.Lines[J].Height;
+    Inc(J);
+  end;
+  if (J > High(APara.Lines)) and (ANextKeep > 0) then
+    Result := Result + APara.SpaceAfter + FParaGap + ANextBefore + ANextKeep;
+end;
+
 function TDocumentLayout.SelectionRects(AParagraph, ACol1, ACol2: Integer): TRectDArray;
 var
   P: TLayoutParagraph;
@@ -4331,20 +3348,1003 @@ begin
   end;
 end;
 
-function TDocumentLayout.LevelAt(AParagraph, ACol: Integer): Integer;
+{ Active and not suppressed on the page. }
+function TDocumentLayout.ShownOn(const ASlot: THFSlot; AKind: THeaderFooterKind; APage: Integer;
+  ASupp: TSuppressSet): Boolean;
+begin
+  Result := ActiveOn(ASlot, APage) and not (TSuppressPart(Ord(AKind)) in ASupp);
+end;
+
+procedure TDocumentLayout.StateNewPage(var S: TPageState; APaged: Boolean);
+var
+  Hk: THeaderFooterKind;
+begin
+  Inc(S.Page);
+  for Hk := Low(THeaderFooterKind) to High(THeaderFooterKind) do
+    if S.HasPend[Hk] then
+    begin
+      S.HF[Hk] := S.Pend[Hk];
+      S.HasPend[Hk] := False;
+    end;
+  S.Supp := S.PendSupp;
+  S.PendSupp := [];
+  StateTopBottom(S, APaged);
+  S.Y := S.Top;
+  S.Col := 0;
+  S.ColTop := S.Top;
+  S.ColMaxY := S.Top;
+  S.NoteH := 0;
+  S.FloatBottom := 0;
+end;
+
+{ The top of the next column, or of the next page after the last one. }
+procedure TDocumentLayout.StateNextColumn(var S: TPageState; APaged: Boolean);
+begin
+  if APaged and (S.Cols.Count > 1) and (S.Col < S.Cols.Count - 1) then
+  begin
+    S.ColMaxY := Max(S.ColMaxY, S.Y);
+    Inc(S.Col);
+    S.Y := S.ColTop;
+    S.FloatBottom := 0;
+  end
+  else
+    StateNewPage(S, APaged);
+end;
+
+{ Room for the headers and footers of the page being filled. }
+procedure TDocumentLayout.StateTopBottom(var S: TPageState; APaged: Boolean);
+var
+  Hk: THeaderFooterKind;
+begin
+  S.Top := 0;
+  S.Bottom := 0;
+  if not APaged then
+    Exit;
+  for Hk := hfHeaderA to hfHeaderB do
+    if ShownOn(S.HF[Hk], Hk, S.Page, S.Supp) then
+      S.Top := S.Top + S.HF[Hk].Height;
+  if S.Top > 0 then
+    S.Top := S.Top + HFGapPt * FUnitsPerPoint;
+  for Hk := hfFooterA to hfFooterB do
+    if ShownOn(S.HF[Hk], Hk, S.Page, S.Supp) then
+      S.Bottom := S.Bottom + S.HF[Hk].Height;
+  if S.Bottom > 0 then
+    S.Bottom := S.Bottom + HFGapPt * FUnitsPerPoint;
+end;
+
+function TDocumentLayout.TableVertical(AParagraph, ALine, ADelta: Integer;
+  out ATargetPara, ATargetLine: Integer): Boolean;
 var
   P: TLayoutParagraph;
+  I, Row, Col, RowStart, Best: Integer;
 begin
+  Result := False;
+  ATargetPara := AParagraph;
+  ATargetLine := ALine;
+  if (AParagraph < 0) or (AParagraph > High(FOrder)) then
+    Exit;
   P := FOrder[AParagraph].Para;
-  if Length(P.Levels) = 0 then
+  if not P.InTable then
+    Exit;
+  Row := P.TblRow;
+  Col := P.TblCol;
+  if ADelta > 0 then
   begin
-    if P.RTL then Exit(1) else Exit(0);
+    if ALine < High(P.Lines) then
+      Exit;
+    { The next paragraph in the same cell is simply the next line. }
+    if (AParagraph < High(FOrder)) and FOrder[AParagraph + 1].Para.InTable and
+      not FOrder[AParagraph + 1].Para.TblCellStart then
+      Exit;
+    I := AParagraph + 1;
+    while (I <= High(FOrder)) and FOrder[I].Para.InTable and (FOrder[I].Para.TblRow = Row) do
+      Inc(I);
+    if I > High(FOrder) then
+      Exit;
+    if not FOrder[I].Para.InTable or FOrder[I].Para.TblNew then
+    begin
+      ATargetPara := I;           { below the table }
+      ATargetLine := 0;
+      Exit(True);
+    end;
+    { Row below: the cell in the same column, or the last one before it. }
+    Row := FOrder[I].Para.TblRow;
+    Best := I;
+    while (I <= High(FOrder)) and FOrder[I].Para.InTable and (FOrder[I].Para.TblRow = Row) do
+    begin
+      if FOrder[I].Para.TblCellStart or (I = Best) then
+        if FOrder[I].Para.TblCol <= Col then
+          Best := I;
+      Inc(I);
+    end;
+    ATargetPara := Best;
+    ATargetLine := 0;
+    Result := True;
+  end
+  else
+  begin
+    if ALine > 0 then
+      Exit;
+    if not P.TblCellStart and not P.TblRowStart then
+      Exit;                       { the paragraph before is in the same cell }
+    { The start of this row, then the row above. }
+    RowStart := AParagraph;
+    while (RowStart > 0) and FOrder[RowStart - 1].Para.InTable and
+      (FOrder[RowStart - 1].Para.TblRow = Row) do
+      Dec(RowStart);
+    if FOrder[RowStart].Para.TblNew or (RowStart = 0) or
+      not FOrder[RowStart - 1].Para.InTable then
+    begin
+      if RowStart = 0 then
+        Exit;
+      ATargetPara := RowStart - 1;    { above the table }
+      ATargetLine := High(FOrder[RowStart - 1].Para.Lines);
+      Exit(True);
+    end;
+    Row := FOrder[RowStart - 1].Para.TblRow;
+    I := RowStart - 1;
+    while (I > 0) and FOrder[I - 1].Para.InTable and (FOrder[I - 1].Para.TblRow = Row) do
+      Dec(I);
+    { I is the row's first paragraph: find the cell, then its last paragraph. }
+    Best := I;
+    while (I < RowStart) do
+    begin
+      if FOrder[I].Para.TblCellStart and (FOrder[I].Para.TblCol <= Col) then
+        Best := I;
+      Inc(I);
+    end;
+    while (Best + 1 < RowStart) and not FOrder[Best + 1].Para.TblCellStart do
+      Inc(Best);
+    ATargetPara := Best;
+    ATargetLine := High(FOrder[Best].Para.Lines);
+    Result := True;
   end;
-  if ACol >= Length(P.Levels) then
-    ACol := Length(P.Levels) - 1;
-  if ACol < 0 then
-    ACol := 0;
-  Result := P.Levels[ACol];
+end;
+
+destructor TDocumentLayout.Destroy;
+begin
+  InvalidateAll;
+  FCache.Free;
+  FDecorCache.Free;
+  inherited Destroy;
+end;
+
+{ The space before paragraph I + 1 of AOrder, or 0 after the last. }
+function NextBefore(const AOrder: array of TLayoutEntry; I: Integer): Double;
+begin
+  if I < High(AOrder) then
+    Result := AOrder[I + 1].Para.SpaceBefore
+  else
+    Result := 0;
+end;
+
+procedure TDocumentLayout.Update;
+var
+  State: TFormattingState;
+  PS: TPageState;
+  NewOrder: TLayoutEntryArray;
+  I, Pg: Integer;
+  P: TParagraph;
+  E: TLayoutEntry;
+  Top: Double;
+  Reuse, Paged: Boolean;
+  Key: string;
+  Idx, BlockStart, J, RowNo: Integer;
+  Keep: array of Double;
+  Reach, ReachNotes: array of Double;
+  Head, LP: ^TLayoutParagraph;
+  Off: Double;
+  Cols, PrevCols: TColumnDef;
+  Pending: TEndRefArray;          { endnotes not printed yet }
+  Covered: array of Boolean;
+
+  { Endnotes of a paragraph from note AFrom on that come before column
+    ABefore join the pending ones; returns where it stopped. }
+  function Gather(AOrder, AFrom, ABefore: Integer): Integer;
+  var
+    N: Integer;
+  begin
+    Result := AFrom;
+    while (Result <= High(NewOrder[AOrder].Para.EndNotes)) and
+      (NewOrder[AOrder].Para.EndNotes[Result].Col < ABefore) do
+    begin
+      N := Length(Pending);
+      SetLength(Pending, N + 1);
+      Pending[N].Order := AOrder;
+      Pending[N].Index := Result;
+      Inc(Result);
+    end;
+  end;
+
+  { After a paragraph is placed: each placement code in it prints the
+    endnotes gathered before it, after the paragraph. }
+  procedure PrintPlaced(AOrder: Integer);
+  var
+    K, From: Integer;
+  begin
+    From := 0;
+    for K := 0 to High(NewOrder[AOrder].Para.EndPlaces) do
+    begin
+      From := Gather(AOrder, From, NewOrder[AOrder].Para.EndPlaces[K].Col);
+      PlaceEndnoteRun(NewOrder, Pending, PS, False);
+      Pending := nil;
+    end;
+    Gather(AOrder, From, MaxInt);
+  end;
+
+begin
+  Inc(FStamp);
+  FRelaid := 0;
+  FPlaced := 0;
+  FNoteNo := 0;
+  FEndNo := 0;
+  FFloat := Default(TFloatCarry);
+  FEnds := nil;
+  Pending := nil;
+  ResetListCounters(FListNo);
+  FHFElems := nil;
+  FDecorCache.Clear;
+  State := DefaultFormattingState(FDoc.Defaults);
+  PS := Default(TPageState);
+  PS.Page := 0;
+  PS.Y := 0;
+  PS.Force := False;
+  PS.HasSetup := False;
+  PS.Setup := FDoc.Defaults.PageSetup;
+  Top := 0;
+  NewOrder := nil;
+  SetLength(NewOrder, FDoc.ParagraphCount);
+
+  for I := 0 to FDoc.ParagraphCount - 1 do
+  begin
+    P := FDoc.Paragraphs[I];
+    Key := IntToStr(P.ID);
+    E := TLayoutEntry(FCache.Find(Key));
+    Reuse := (E <> nil) and (E.Revision = P.Revision) and
+      (E.DefaultsRevision = FDoc.DefaultsRevision) and
+      (E.StylesRevision = FDoc.StylesRevision) and
+      (Abs(E.LayoutWidth - FWidth) < 1e-9) and (E.UsePageSetup = FUsePageSetup) and
+      (Abs(E.UnitsPerPoint - FUnitsPerPoint) < 1e-9) and
+      LayoutStateEquals(E.StartState, State) and (E.StartNote = FNoteNo) and
+      (E.StartEnd = FEndNo) and FloatCarryEquals(E.StartFloat, FFloat) and
+      (E.FootStyle = FDoc.FootnoteStyle) and
+      (E.EndStyle = FDoc.EndnoteStyle) and
+      ListCountersEqual(E.StartList, FListNo);
+    if Reuse then
+    begin
+      State := E.EndState;
+      FNoteNo := E.EndNote;
+      FEndNo := E.EndEnd;
+      FFloat := E.EndFloat;
+      FListNo := E.EndList;
+    end
+    else
+    begin
+      if E = nil then
+      begin
+        E := TLayoutEntry.Create;
+        E.ID := P.ID;
+        FCache.Add(Key, E);
+      end;
+      E.StartState := State;
+      E.ClearNotes;
+      E.StartNote := FNoteNo;
+      E.StartEnd := FEndNo;
+      E.StartFloat := FFloat;
+      E.StartList := FListNo;
+      BuildParagraph(P, State, E.Para);
+      EndParagraph(State);
+      E.EndNote := FNoteNo;
+      E.EndEnd := FEndNo;
+      E.EndFloat := FFloat;
+      E.FootStyle := FDoc.FootnoteStyle;
+      E.EndStyle := FDoc.EndnoteStyle;
+      E.EndList := FListNo;
+      E.EndState := State;
+      E.Revision := P.Revision;
+      E.DefaultsRevision := FDoc.DefaultsRevision;
+      E.StylesRevision := FDoc.StylesRevision;
+      E.LayoutWidth := FWidth;
+      E.UsePageSetup := FUsePageSetup;
+      E.UnitsPerPoint := FUnitsPerPoint;
+      E.Placed := False;
+      Inc(FRelaid);
+    end;
+    E.Stamp := FStamp;
+    for Idx := 0 to High(E.Para.HFCodes) do
+      if not E.Para.HFCodes[Idx].IsSupp then
+      begin
+        SetLength(FHFElems, Length(FHFElems) + 1);
+        FHFElems[High(FHFElems)] := E.Para.HFCodes[Idx].Element;
+      end;
+    if I > 0 then
+      Top := Top + E.Para.SpaceBefore;
+    E.Para.Top := Top;
+    Top := Top + E.Para.Height + E.Para.SpaceAfter + FParaGap;
+    NewOrder[I] := E;
+  end;
+
+  { How tall the protected run is that each paragraph starts with, counting
+    on into the paragraphs after it while it lasts (block protect). }
+  Keep := nil;
+  SetLength(Keep, Length(NewOrder) + 1);
+  Keep[Length(NewOrder)] := 0;
+  for I := High(NewOrder) downto 0 do
+    Keep[I] := LeadingKeep(NewOrder[I].Para, Keep[I + 1], NextBefore(NewOrder, I));
+
+  { How far down from a paragraph's first line its floating pictures and
+    every line tied to them reach, counting on into the paragraphs after it
+    while their lines are tied (the region that is kept in one column), and
+    the room the footnotes of those lines need. }
+  Reach := nil;
+  ReachNotes := nil;
+  SetLength(Reach, Length(NewOrder));
+  SetLength(ReachNotes, Length(NewOrder));
+  for I := 0 to High(NewOrder) do
+  begin
+    Reach[I] := 0;
+    ReachNotes[I] := 0;
+    Head := @NewOrder[I].Para;
+    if (Length(Head^.Floats) = 0) or Head^.InTable or
+      ((Length(Head^.Lines) > 0) and Head^.Lines[0].Tied) then
+      Continue;
+    J := I;
+    repeat
+      LP := @NewOrder[J].Para;
+      Off := LP^.Top - Head^.Top;
+      for Idx := 0 to High(LP^.Floats) do
+        Reach[I] := Max(Reach[I], Off + LP^.Floats[Idx].Top + LP^.Floats[Idx].H);
+      for Idx := 0 to High(LP^.Lines) do
+        if LP^.Lines[Idx].Tied or ((J = I) and (Idx = 0)) then
+        begin
+          Reach[I] := Max(Reach[I], Off + LP^.Lines[Idx].Top + LP^.Lines[Idx].Height);
+          ReachNotes[I] := ReachNotes[I] + LP^.Lines[Idx].NoteH;
+        end;
+      Inc(J);
+    until (J > High(NewOrder)) or NewOrder[J].Para.InTable or
+      (Length(NewOrder[J].Para.Lines) = 0) or not NewOrder[J].Para.Lines[0].Tied;
+  end;
+
+  Paged := FUsePageSetup or (FPageHeight > 0.5);
+  BlockStart := -1;
+  PrevCols := NoColumns;
+  FRules := nil;
+  RowNo := 0;
+  I := 0;
+  while I <= High(NewOrder) do
+  begin
+    E := NewOrder[I];
+    { Where columns end, balanced ones are evened out first. }
+    if Paged then
+      Cols := E.Para.Columns
+    else
+      Cols := NoColumns;
+    if not ColumnDefEquals(Cols, PrevCols) then
+    begin
+      if (BlockStart >= 0) and PrevCols.Balanced then
+        BalanceColumns(NewOrder, BlockStart, I - 1, PS);
+      if Cols.Count > 1 then
+        BlockStart := I
+      else
+        BlockStart := -1;
+      PrevCols := Cols;
+    end;
+    { A table row: its cells are placed side by side, every time (a change
+      in one cell moves the others' row). }
+    if E.Para.InTable then
+    begin
+      J := I + 1;
+      while (J <= High(NewOrder)) and NewOrder[J].Para.InTable and
+        not NewOrder[J].Para.TblRowStart do
+        Inc(J);
+      for Idx := I to J - 1 do
+        NewOrder[Idx].Para.TblRow := RowNo;
+      Inc(RowNo);
+      PlaceRow(NewOrder, I, J - 1, PS, (J > High(NewOrder)) or not NewOrder[J].Para.InTable or
+        NewOrder[J].Para.TblNew);
+      for Idx := I to J - 1 do
+      begin
+        NewOrder[Idx].Placed := False;
+        Gather(Idx, 0, MaxInt);       { placement codes in tables are not kept }
+      end;
+      Inc(FPlaced, J - I);
+      I := J;
+      Continue;
+    end;
+    { Place on pages: again only if this paragraph is new or changed, it now
+      starts at a different page position, or a protected run it ends with
+      now goes on differently into the next paragraph. }
+    if (not E.Placed) or (not PageStateEquals(E.StartPS, PS)) or
+      (Abs(E.PlacedPageHeight - FPageHeight) > 0.001) or (Abs(E.PlacedGap - FParaGap) > 0.001) or
+      (Abs(E.PlacedNextKeep - Keep[I + 1]) > 0.001) or
+      (Abs(E.PlacedReach - (Reach[I] + ReachNotes[I])) > 0.001) then
+    begin
+      E.StartPS := PS;
+      PlaceParagraph(E, PS, Keep[I + 1], NextBefore(NewOrder, I), Reach[I], ReachNotes[I]);
+      if Paged then
+        PrintPlaced(I)
+      else
+        Gather(I, 0, MaxInt);
+      E.EndPS := PS;
+      E.Placed := True;
+      E.PlacedPageHeight := FPageHeight;
+      E.PlacedGap := FParaGap;
+      E.PlacedNextKeep := Keep[I + 1];
+      E.PlacedReach := Reach[I] + ReachNotes[I];
+      Inc(FPlaced);
+    end
+    else
+    begin
+      PS := E.EndPS;
+      Gather(I, 0, MaxInt);           { (it has no placement code) }
+    end;
+    { Balancing moves lines after the paragraph was placed, depending on
+      what follows: place balanced columns afresh every time.  So is a
+      paragraph that prints endnotes: they come from the paragraphs before. }
+    if ((Cols.Count > 1) and Cols.Balanced) or (Length(E.Para.EndPlaces) > 0) then
+      E.Placed := False;
+    Inc(I);
+  end;
+  if (BlockStart >= 0) and PrevCols.Balanced then
+    BalanceColumns(NewOrder, BlockStart, High(NewOrder), PS);
+
+  { Drop entries of paragraphs that no longer exist. }
+  for I := 0 to High(FOrder) do
+    if FOrder[I].Stamp <> FStamp then
+    begin
+      Idx := FCache.FindIndexOf(IntToStr(FOrder[I].ID));
+      if Idx >= 0 then
+        FCache.Delete(Idx);
+      FOrder[I].Free;
+    end;
+  FOrder := NewOrder;
+  FTotalHeight := Top;
+  { Without pages the lines lie one after another, except where table cells
+    stand side by side: take the positions from the placement. }
+  if not Paged then
+  begin
+    for I := 0 to High(FOrder) do
+      if Length(FOrder[I].Para.Lines) > 0 then
+        FOrder[I].Para.Top := FOrder[I].Para.Lines[0].PageY - FOrder[I].Para.Lines[0].Top;
+    FTotalHeight := PS.Y;
+  end;
+  if Length(FOrder) > 0 then
+    FPageCount := FOrder[High(FOrder)].EndPS.Page + 1
+  else
+    FPageCount := 1;
+
+  { Geometry of every page, from the paper of the paragraphs on it. }
+  FGeoms := nil;
+  SetLength(FGeoms, FPageCount);
+  for I := 0 to FPageCount - 1 do
+    if FUsePageSetup then
+      FGeoms[I] := GeometryFor(FDoc.Defaults.PageSetup)
+    else
+    begin
+      FGeoms[I] := GeometryFor(FDoc.Defaults.PageSetup);
+      FGeoms[I].TextWidth := FWidth;
+      FGeoms[I].TextHeight := FPageHeight;
+    end;
+  if FUsePageSetup then
+  begin
+    Covered := nil;
+    SetLength(Covered, FPageCount);
+    for I := 0 to High(FOrder) do
+      for Pg := FOrder[I].Para.FirstPage to FOrder[I].Para.LastPage do
+        if (Pg >= 0) and (Pg < FPageCount) then
+        begin
+          FGeoms[Pg] := GeometryFor(FOrder[I].Para.Setup);
+          Covered[Pg] := True;
+        end;
+    { A page of endnotes alone has the paper of the page before. }
+    for Pg := 1 to FPageCount - 1 do
+      if not Covered[Pg] then
+        FGeoms[Pg] := FGeoms[Pg - 1];
+  end;
+  BuildPageInfo;
+  { The endnotes no placement code printed go after the text. }
+  if Paged then
+    PlaceEndnoteRun(FOrder, Pending, PS, True);
+end;
+
+{ ---- pagination ---- }
+
+{ Puts a placed line into column ACol (left edge AColX): its X and its
+  marker move with it. }
+procedure SetLineColumn(var L: TLayoutLine; ACol: Integer; AColX: Double);
+begin
+  L.X := L.X - L.ColX + AColX;
+  if L.Marker <> '' then
+    L.MarkerX := L.MarkerX - L.ColX + AColX;
+  L.ColX := AColX;
+  L.Col := ACol;
+end;
+
+{ Balanced columns: the lines of paragraphs AFrom..ATo on the page S is on
+  (the last page of the columns) are spread over the columns as evenly as
+  they go, and S goes on below the tallest.  Not done when a column break or
+  a forced page stands there: the writer has placed the columns. }
+procedure TDocumentLayout.BalanceColumns(const AOrder: TLayoutEntryArray;
+  AFrom, ATo: Integer; var S: TPageState);
+const
+  Eps = 0.001;
+type
+  TBalItem = record
+    Para, Line: Integer;
+    H, Gap: Double;
+    Need: Double;            { H, or how far its floating pictures reach }
+    Tied: Boolean;           { no column may start here }
+  end;
+var
+  Items: array of TBalItem;
+  Cols: array of Integer;
+  Ys: array of Double;
+  PI, LI, K, N, C, Q: Integer;
+  Lim, Total, Avail, MaxH, Over, MinOver, Y, Bottom, ColX: Double;
+  En: TLayoutEntry;
+  Ok: Boolean;
+  Prev: TLayoutLine;
+begin
+  N := S.Cols.Count;
+  if (N <= 1) or S.Force or S.ForceCol then
+    Exit;
+  Items := nil;
+  for PI := AFrom to ATo do
+  begin
+    En := AOrder[PI];
+    for LI := 0 to High(En.Para.Lines) do
+      if En.Para.Lines[LI].Page = S.Page then
+      begin
+        if En.Para.Lines[LI].ColBreakBefore or En.Para.Lines[LI].PageBreakBefore then
+          Exit;
+        K := Length(Items);
+        SetLength(Items, K + 1);
+        Items[K].Para := PI;
+        Items[K].Line := LI;
+        Items[K].H := En.Para.Lines[LI].Height;
+        Items[K].Gap := 0;
+        Items[K].Tied := En.Para.Lines[LI].Tied;
+        Items[K].Need := Items[K].H;
+        if LI = 0 then
+          for Q := 0 to High(En.Para.Floats) do
+            Items[K].Need := Max(Items[K].Need, En.Para.Floats[Q].Top + En.Para.Floats[Q].H);
+        if K > 0 then
+        begin
+          Prev := AOrder[Items[K - 1].Para].Para.Lines[Items[K - 1].Line];
+          if Prev.Col = En.Para.Lines[LI].Col then
+            Items[K].Gap := Max(0.0, En.Para.Lines[LI].PageY - (Prev.PageY + Prev.Height))
+          else if Items[K - 1].Para <> PI then
+            Items[K].Gap := AOrder[Items[K - 1].Para].Para.SpaceAfter + FParaGap +
+              En.Para.SpaceBefore;
+        end;
+      end;
+  end;
+  if Length(Items) = 0 then
+    Exit;
+  Total := 0;
+  MaxH := 0;
+  for K := 0 to High(Items) do
+  begin
+    Total := Total + Items[K].H + Items[K].Gap;
+    MaxH := Max(MaxH, Items[K].Need);
+  end;
+  { The room the columns had: down to the footnotes and footer. }
+  Bottom := 0;
+  for K := 0 to High(Items) do
+  begin
+    Prev := AOrder[Items[K].Para].Para.Lines[Items[K].Line];
+    Bottom := Max(Bottom, Prev.PageY + Prev.Height);
+  end;
+  Avail := Max(Bottom, S.ColMaxY) - S.ColTop;
+  Lim := Max(Total / N, MaxH);
+  Cols := nil;
+  Ys := nil;
+  SetLength(Cols, Length(Items));
+  SetLength(Ys, Length(Items));
+  repeat
+    { Fill the columns to Lim; on failure raise Lim by the least overflow.
+      A line tied to a floating picture stays in its column, and the
+      picture must fit in the column it starts in. }
+    C := 0;
+    Y := 0;
+    Ok := True;
+    MinOver := 1e30;
+    for K := 0 to High(Items) do
+    begin
+      if Y <= Eps then
+        Ys[K] := 0
+      else if Y + Items[K].Gap + Items[K].Need > Lim + Eps then
+      begin
+        Over := Y + Items[K].Gap + Items[K].Need - Lim;
+        if Over < MinOver then
+          MinOver := Over;
+        if Items[K].Tied then
+        begin
+          Ok := False;
+          Break;
+        end;
+        Inc(C);
+        Ys[K] := 0;
+        if C >= N then
+        begin
+          Ok := False;
+          Break;
+        end;
+      end
+      else
+        Ys[K] := Y + Items[K].Gap;
+      if Ys[K] + Items[K].Need > Lim + Eps then
+      begin
+        Over := Ys[K] + Items[K].Need - Lim;
+        if Over < MinOver then
+          MinOver := Over;
+        Ok := False;
+        Break;
+      end;
+      Cols[K] := C;
+      Y := Ys[K] + Items[K].H;
+    end;
+    if not Ok then
+    begin
+      if (MinOver >= 1e29) or (Lim + MinOver > Avail + Eps) then
+        Exit;                    { cannot do better than as placed }
+      Lim := Lim + Max(MinOver, Eps);
+    end;
+  until Ok;
+  MaxH := 0;
+  for K := 0 to High(Items) do
+  begin
+    En := AOrder[Items[K].Para];
+    Q := Items[K].Line;
+    ColX := Cols[K] * (En.Para.ColW + En.Para.Columns.Gap * FUnitsPerPoint);
+    if En.Para.InTable then
+      ColX := ColX + En.Para.CellX + En.Para.CellPad;
+    En.Para.Lines[Q].PageY := S.ColTop + Ys[K];
+    SetLineColumn(En.Para.Lines[Q], Cols[K], ColX);
+    MaxH := Max(MaxH, Ys[K] + Items[K].Need);
+  end;
+  S.Y := S.ColTop + MaxH + AOrder[ATo].Para.SpaceAfter + FParaGap;
+  S.ColMaxY := S.Y;
+  S.Col := N - 1;
+end;
+
+procedure TDocumentLayout.PlaceParagraph(E: TLayoutEntry; var S: TPageState;
+  ANextKeep, ANextBefore: Double; AFloatReach: Double; AFloatNotes: Double);
+const
+  Eps = 0.001;
+var
+  Paged: Boolean;
+  PH, Used, NotesUsed, LN, Block, U: Double;
+  N, I, J, K, Rem, R: Integer;
+  ForcedStop, StopCol: Boolean;
+  NewCols: TColumnDef;
+  CellOff: Double;
+  FloatNeed, NotesNeed: Double;
+
+  { The protected run starting at line A: its height, when it fits on a page
+    at all (a run taller than a page is laid out as if not protected). }
+  function RunFits(A: Integer; out AHeight: Double): Boolean;
+  begin
+    AHeight := RunHeight(E.Para, A, ANextKeep, ANextBefore);
+    Result := AHeight <= PH - S.Top - S.Bottom + Eps;
+  end;
+
+  { Something already stands in the column being filled (headers do not
+    count). }
+  function HasContent: Boolean;
+  begin
+    Result := S.Y > S.ColTop + Eps;
+  end;
+
+  { Something already stands on the page. }
+  function PageHasContent: Boolean;
+  begin
+    Result := HasContent or (S.Col > 0) or (S.ColTop > S.Top + Eps);
+  end;
+
+  procedure PageTopBottom;
+  begin
+    StateTopBottom(S, Paged);
+  end;
+
+  { Text and columns start at the top of the (empty) page. }
+  procedure AtPageTop;
+  begin
+    S.Y := S.Top;
+    S.Col := 0;
+    S.ColTop := S.Top;
+    S.ColMaxY := S.Top;
+  end;
+
+  procedure NewPage;
+  begin
+    StateNewPage(S, Paged);
+  end;
+
+  procedure NextColumn;
+  begin
+    StateNextColumn(S, Paged);
+  end;
+
+  { Header and footer codes on a line: for this page when nothing stands on
+    it yet, otherwise from the next page. }
+  procedure ApplyCodes(ALine: Integer; ANow: Boolean);
+  var
+    C: Integer;
+    Any: Boolean;
+  begin
+    Any := False;
+    for C := 0 to High(E.Para.HFCodes) do
+      if E.Para.HFCodes[C].Line = ALine then
+      begin
+        Any := True;
+        if E.Para.HFCodes[C].IsSupp then
+        begin
+          if ANow then
+            S.Supp := S.Supp + E.Para.HFCodes[C].Supp
+          else
+            S.PendSupp := S.PendSupp + E.Para.HFCodes[C].Supp;
+        end
+        else if ANow then
+          S.HF[E.Para.HFCodes[C].Which] := E.Para.HFCodes[C].Slot
+        else
+        begin
+          S.Pend[E.Para.HFCodes[C].Which] := E.Para.HFCodes[C].Slot;
+          S.HasPend[E.Para.HFCodes[C].Which] := True;
+        end;
+      end;
+    if Any and ANow then
+    begin
+      PageTopBottom;
+      AtPageTop;
+    end;
+  end;
+
+  procedure NotePageStart;
+  var
+    Q: Integer;
+  begin
+    Q := Length(E.PageStarts);
+    if (Q = 0) or (E.PageStarts[Q - 1].Page <> S.Page) then
+    begin
+      SetLength(E.PageStarts, Q + 1);
+      Inc(Q);
+    end;
+    E.PageStarts[Q - 1].Page := S.Page;
+    E.PageStarts[Q - 1].HF := S.HF;
+    E.PageStarts[Q - 1].Supp := S.Supp;
+    E.PageStarts[Q - 1].Top := S.Top;
+    E.PageStarts[Q - 1].Bottom := S.Bottom;
+  end;
+
+  procedure PlaceLines(AFirst, ACount: Integer);
+  var
+    Q: Integer;
+  begin
+    for Q := AFirst to AFirst + ACount - 1 do
+    begin
+      if (Q <> AFirst) or PageHasContent then
+        ApplyCodes(Q, False);
+      if not PageHasContent then
+        NotePageStart;
+      E.Para.Lines[Q].Page := S.Page;
+      E.Para.Lines[Q].PageY := S.Y;
+      if S.Cols.Count > 1 then
+        SetLineColumn(E.Para.Lines[Q], S.Col,
+          S.Col * (E.Para.ColW + E.Para.Columns.Gap * U) + CellOff)
+      else
+        SetLineColumn(E.Para.Lines[Q], 0, CellOff);
+      S.Y := S.Y + E.Para.Lines[Q].Height;
+      if Paged and (E.Para.Lines[Q].NoteH > 0) then
+      begin
+        if S.NoteH <= 0 then
+          S.NoteH := NoteSepPt * U;
+        S.NoteH := S.NoteH + E.Para.Lines[Q].NoteH;
+      end;
+    end;
+  end;
+
+begin
+  U := FUnitsPerPoint;
+  E.PageStarts := nil;
+  if E.Para.InTable then
+    CellOff := E.Para.CellX + E.Para.CellPad
+  else
+    CellOff := 0;
+  if FUsePageSetup then
+  begin
+    Paged := True;
+    PH := GeometryFor(E.Para.Setup).TextHeight;
+    { A different paper starts a new page (a new section). }
+    if S.HasSetup and not PageSetupEquals(S.Setup, E.Para.Setup) and PageHasContent then
+      NewPage;
+    S.Setup := E.Para.Setup;
+    S.HasSetup := True;
+  end
+  else
+  begin
+    Paged := FPageHeight > 0.5;
+    if Paged then PH := FPageHeight else PH := 1e15;
+  end;
+  if Paged and S.Force and PageHasContent then
+    NewPage;
+  S.Force := False;
+  { A change of columns: the text so far goes on below the longest column,
+    and the new columns start there. }
+  if Paged then
+    NewCols := E.Para.Columns
+  else
+    NewCols := NoColumns;
+  if not ColumnDefEquals(S.Cols, NewCols) then
+  begin
+    if S.Cols.Count > 1 then
+      S.Y := Max(S.Y, S.ColMaxY);
+    S.Cols := NewCols;
+    S.Col := 0;
+    S.ForceCol := False;
+    if NewCols.Count > 1 then
+      S.ColTop := S.Y
+    else
+      S.ColTop := S.Top;
+    S.ColMaxY := S.Y;
+  end;
+  if Paged and S.ForceCol and HasContent then
+    NextColumn;
+  S.ForceCol := False;
+  { Space before the paragraph; none at the top of a page or column. }
+  if HasContent then
+    S.Y := S.Y + E.Para.SpaceBefore;
+  N := Length(E.Para.Lines);
+  { How far down the paragraph's floating pictures reach. }
+  FloatNeed := 0;
+  for I := 0 to High(E.Para.Floats) do
+    FloatNeed := Max(FloatNeed, E.Para.Floats[I].Top + E.Para.Floats[I].H);
+  I := 0;
+  while I < N do
+  begin
+    if Paged and E.Para.Lines[I].PageBreakBefore and PageHasContent then
+      NewPage;
+    if Paged and E.Para.Lines[I].ColBreakBefore and HasContent then
+      NextColumn;
+    { Block protect: a protected run that starts here and fits on a page but
+      not in what is left of this column starts in the next one. }
+    if Paged and HasContent and E.Para.Lines[I].Protected and not E.Para.Lines[I].Tied and
+      ((I = 0) or not E.Para.Lines[I - 1].Protected) and RunFits(I, LN) and
+      (S.Y + LN > PH - S.Bottom - Max(0.0, S.NoteH) + Eps) then
+    begin
+      NextColumn;
+      Continue;
+    end;
+    { A floating picture is never cut, nor the lines beside it parted from
+      it: its paragraph starts in the next column when the pictures and the
+      lines tied to them (on into the paragraphs after, with their notes) do
+      not fit in what is left of this one, and fit on a page at all. }
+    NotesNeed := AFloatNotes;
+    if (NotesNeed > 0) and (S.NoteH <= 0) then
+      NotesNeed := NotesNeed + NoteSepPt * U;
+    if Paged and (I = 0) and HasContent and (AFloatReach > 0) and
+      (AFloatReach <= PH - S.Top - S.Bottom + Eps) and
+      (S.Y + AFloatReach > PH - S.Bottom - Max(0.0, S.NoteH) - NotesNeed + Eps) then
+    begin
+      NextColumn;
+      Continue;
+    end;
+    if not PageHasContent then
+      ApplyCodes(I, True);
+    { How many of the remaining lines fit in this column, with their notes? }
+    K := 0;
+    Used := 0;
+    NotesUsed := 0;
+    ForcedStop := False;
+    StopCol := False;
+    J := I;
+    while J < N do
+    begin
+      if (J > I) and Paged and (E.Para.Lines[J].PageBreakBefore or
+        E.Para.Lines[J].ColBreakBefore) then
+      begin
+        ForcedStop := True;
+        StopCol := E.Para.Lines[J].ColBreakBefore;
+        Break;
+      end;
+      if Paged then
+        LN := E.Para.Lines[J].NoteH
+      else
+        LN := 0;
+      Block := S.NoteH + NotesUsed + LN;
+      if (S.NoteH <= 0) and (NotesUsed + LN > 0) then
+        Block := Block + NoteSepPt * U;
+      if S.Y + Used + E.Para.Lines[J].Height > PH - S.Bottom - Block + Eps then
+        Break;
+      Used := Used + E.Para.Lines[J].Height;
+      NotesUsed := NotesUsed + LN;
+      Inc(K);
+      Inc(J);
+    end;
+    Rem := N - I;
+    if K >= Rem then
+    begin
+      PlaceLines(I, K);
+      I := N;
+    end
+    else if ForcedStop then
+    begin
+      PlaceLines(I, K);
+      Inc(I, K);
+      { The break itself is handled at the top of the loop. }
+      if not HasContent then
+      begin
+        if StopCol then NextColumn else NewPage;
+      end;
+    end
+    else
+    begin
+      { The paragraph does not fit.  A protected run is not divided: the
+        column ends before it (when it fits on a page at all). }
+      if (K > 0) and E.Para.Lines[I + K - 1].Protected and E.Para.Lines[I + K].Protected then
+      begin
+        R := I + K - 1;
+        while (R > I) and E.Para.Lines[R - 1].Protected do
+          Dec(R);
+        if (R > I) and RunFits(R, LN) and not E.Para.Lines[R].Tied then
+          K := R - I;
+      end;
+      { Decide how many lines stay here.  A line tied to a floating picture
+        is not moved away from it: a lone first or last line is let be. }
+      if HasContent then
+      begin
+        if (I = 0) and ((Rem <= 3) or (K < 2)) and ((K = 0) or not E.Para.Lines[0].Tied) then
+        begin
+          NextColumn;            { keep it together, or avoid a lone first line }
+          Continue;
+        end;
+        if (Rem - K < 2) and not ((Rem >= 2) and E.Para.Lines[I + Rem - 2].Tied) then
+        begin
+          K := Rem - 2;          { avoid a lone last line in the next column }
+          if (K < 1) or ((I = 0) and (K < 2)) then
+          begin
+            NextColumn;
+            Continue;
+          end;
+        end;
+      end
+      else
+      begin
+        if (K < 1) and PageHasContent then
+        begin
+          NextColumn;            { columns that start low on a page: try further on }
+          Continue;
+        end;
+        if K < 1 then
+          K := 1;                { a line taller than a page still goes somewhere }
+        if (Rem - K = 1) and (K >= 3) and not E.Para.Lines[I + K - 1].Tied then
+          Dec(K);
+      end;
+      PlaceLines(I, K);
+      Inc(I, K);
+      if I < N then
+        NextColumn;            { the rest continues in the next column }
+    end;
+  end;
+  if N > 0 then
+  begin
+    E.Para.FirstPage := E.Para.Lines[0].Page;
+    E.Para.LastPage := E.Para.Lines[N - 1].Page;
+    { Tables and endnotes below go under the paragraph's floating pictures
+      (when the column it started in is still the one being filled). }
+    if (FloatNeed > 0) and (E.Para.Lines[0].Page = S.Page) and (E.Para.Lines[0].Col = S.Col) then
+      S.FloatBottom := Max(S.FloatBottom, E.Para.Lines[0].PageY + FloatNeed + FloatGapPt * U);
+  end;
+  S.Y := S.Y + E.Para.SpaceAfter + FParaGap;
+  if Paged and E.Para.PageBreakAfter then
+    S.Force := True;
+  if Paged and E.Para.ColBreakAfter then
+  begin
+    if S.Cols.Count > 1 then
+      S.ForceCol := True
+    else
+      S.Force := True;           { outside columns a column break is a page break }
+  end;
 end;
 
 { ---- comparison (tests) ---- }

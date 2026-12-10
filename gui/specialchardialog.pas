@@ -31,26 +31,31 @@ const
 
 type
   TPicker = class
-    Form: TForm;
-    Search: TEdit;
-    Groups: TListBox;
-    Grid: TDrawGrid;
-    Status: TLabel;
-    InsertBtn: TBitBtn;
-    Shown: TIndexList;          { indexes into the list, in grid order }
     Filling: Boolean;
-    function Selected: Integer;
-    procedure Refill;
-    procedure ShowSelected;
-    procedure SearchChange(Sender: TObject);
-    procedure SearchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
-    procedure GroupClick(Sender: TObject);
+    Form: TForm;
+    Grid: TDrawGrid;
+    Groups: TListBox;
+    InsertBtn: TBitBtn;
+    Search: TEdit;
+    Shown: TIndexList;          { indexes into the list, in grid order }
+    Status: TLabel;
+    procedure GridDblClick(Sender: TObject);
     procedure GridDraw(Sender: TObject; ACol, ARow: Integer; ARect: TRect;
       AState: TGridDrawState);
     procedure GridSelectCell(Sender: TObject; ACol, ARow: Integer; var CanSelect: Boolean);
     procedure GridSelection(Sender: TObject; ACol, ARow: Integer);
-    procedure GridDblClick(Sender: TObject);
+    procedure GroupClick(Sender: TObject);
+    procedure Refill;
+    procedure SearchChange(Sender: TObject);
+    procedure SearchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    function Selected: Integer;
+    procedure ShowSelected;
   end;
+
+function CharText(ACode: Cardinal): string;
+begin
+  Result := UTF8Encode(UnicodeString(WideChar(ACode)));
+end;
 
 function GroupName(AGroup: TCharGroup): string;
 begin
@@ -67,89 +72,10 @@ begin
   end;
 end;
 
-function CharText(ACode: Cardinal): string;
+procedure TPicker.GridDblClick(Sender: TObject);
 begin
-  Result := UTF8Encode(UnicodeString(WideChar(ACode)));
-end;
-
-{ The index into Shown of the selected cell, or -1. }
-function TPicker.Selected: Integer;
-begin
-  Result := Grid.Row * Columns + Grid.Col;
-  if (Result < 0) or (Result > High(Shown)) then
-    Result := -1;
-end;
-
-{ The characters of the chosen group that match the search: row 0 of the
-  list is every group. }
-procedure TPicker.Refill;
-var
-  All: Boolean;
-  G: TCharGroup;
-begin
-  All := Groups.ItemIndex <= 0;
-  if All then
-    G := Low(TCharGroup)
-  else
-    G := TCharGroup(Groups.ItemIndex - 1);
-  Shown := FindSpecialChars(G, All, Search.Text);
-  Filling := True;
-  try
-    Grid.RowCount := Max(1, (Length(Shown) + Columns - 1) div Columns);
-    Grid.Col := 0;
-    Grid.Row := 0;
-    Grid.TopRow := 0;
-  finally
-    Filling := False;
-  end;
-  Grid.Invalidate;
-  ShowSelected;
-end;
-
-procedure TPicker.ShowSelected;
-var
-  I: Integer;
-  C: TSpecialChar;
-  Name: string;
-begin
-  I := Selected;
-  InsertBtn.Enabled := I >= 0;
-  if I < 0 then
-  begin
-    if Length(Shown) = 0 then
-      Status.Caption := rsSpecialCharNone
-    else
-      Status.Caption := '';
-    Exit;
-  end;
-  C := SpecialCharAt(Shown[I]);
-  Name := C.Name;
-  if Name <> '' then
-    Name[1] := UpCase(Name[1]);
-  Status.Caption := CharText(C.Code) + '    ' + Name + '    ' + CodeText(C.Code);
-end;
-
-procedure TPicker.SearchChange(Sender: TObject);
-begin
-  { A search looks through every group. }
-  if (Search.Text <> '') and (Groups.ItemIndex <> 0) then
-    Groups.ItemIndex := 0;
-  Refill;
-end;
-
-{ Down arrow from the search box goes on to the characters. }
-procedure TPicker.SearchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
-begin
-  if (Key = VK_DOWN) and (Length(Shown) > 0) then
-  begin
-    Grid.SetFocus;
-    Key := 0;
-  end;
-end;
-
-procedure TPicker.GroupClick(Sender: TObject);
-begin
-  Refill;
+  if Selected >= 0 then
+    Form.ModalResult := mrOk;
 end;
 
 procedure TPicker.GridDraw(Sender: TObject; ACol, ARow: Integer; ARect: TRect;
@@ -195,10 +121,84 @@ begin
     ShowSelected;
 end;
 
-procedure TPicker.GridDblClick(Sender: TObject);
+procedure TPicker.GroupClick(Sender: TObject);
 begin
-  if Selected >= 0 then
-    Form.ModalResult := mrOk;
+  Refill;
+end;
+
+{ The characters of the chosen group that match the search: row 0 of the
+  list is every group. }
+procedure TPicker.Refill;
+var
+  All: Boolean;
+  G: TCharGroup;
+begin
+  All := Groups.ItemIndex <= 0;
+  if All then
+    G := Low(TCharGroup)
+  else
+    G := TCharGroup(Groups.ItemIndex - 1);
+  Shown := FindSpecialChars(G, All, Search.Text);
+  Filling := True;
+  try
+    Grid.RowCount := Max(1, (Length(Shown) + Columns - 1) div Columns);
+    Grid.Col := 0;
+    Grid.Row := 0;
+    Grid.TopRow := 0;
+  finally
+    Filling := False;
+  end;
+  Grid.Invalidate;
+  ShowSelected;
+end;
+
+procedure TPicker.SearchChange(Sender: TObject);
+begin
+  { A search looks through every group. }
+  if (Search.Text <> '') and (Groups.ItemIndex <> 0) then
+    Groups.ItemIndex := 0;
+  Refill;
+end;
+
+{ Down arrow from the search box goes on to the characters. }
+procedure TPicker.SearchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if (Key = VK_DOWN) and (Length(Shown) > 0) then
+  begin
+    Grid.SetFocus;
+    Key := 0;
+  end;
+end;
+
+{ The index into Shown of the selected cell, or -1. }
+function TPicker.Selected: Integer;
+begin
+  Result := Grid.Row * Columns + Grid.Col;
+  if (Result < 0) or (Result > High(Shown)) then
+    Result := -1;
+end;
+
+procedure TPicker.ShowSelected;
+var
+  I: Integer;
+  C: TSpecialChar;
+  Name: string;
+begin
+  I := Selected;
+  InsertBtn.Enabled := I >= 0;
+  if I < 0 then
+  begin
+    if Length(Shown) = 0 then
+      Status.Caption := rsSpecialCharNone
+    else
+      Status.Caption := '';
+    Exit;
+  end;
+  C := SpecialCharAt(Shown[I]);
+  Name := C.Name;
+  if Name <> '' then
+    Name[1] := UpCase(Name[1]);
+  Status.Caption := CharText(C.Code) + '    ' + Name + '    ' + CodeText(C.Code);
 end;
 
 function AskSpecialChar(const AFontFamily: string; out ACode: Cardinal): Boolean;

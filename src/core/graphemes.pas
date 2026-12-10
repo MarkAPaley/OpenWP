@@ -51,21 +51,6 @@ begin
   Result := (CP <> 0) and (Category(CP) in [UGC_NonSpacingMark, UGC_CombiningMark, UGC_EnclosingMark]);
 end;
 
-function IsRegional(CP: Cardinal): Boolean; inline;
-begin
-  Result := (CP >= $1F1E6) and (CP <= $1F1FF);
-end;
-
-{ Joins the character before it (Grapheme_Cluster_Break Extend, ZWJ or
-  SpacingMark). }
-function IsExtend(CP: Cardinal): Boolean;
-begin
-  Result := (CP = ZWJ) or (CP = ZWNJ) or
-    ((CP >= $1F3FB) and (CP <= $1F3FF)) or     { emoji skin-tone modifiers }
-    ((CP >= $E0020) and (CP <= $E007F)) or     { tags (subdivision flags) }
-    IsCombiningMark(CP);
-end;
-
 function IsControl(CP: Cardinal): Boolean;
 begin
   if (CP = 13) or (CP = 10) then
@@ -78,6 +63,21 @@ begin
   else
     Result := False;
   end;
+end;
+
+{ Joins the character before it (Grapheme_Cluster_Break Extend, ZWJ or
+  SpacingMark). }
+function IsExtend(CP: Cardinal): Boolean;
+begin
+  Result := (CP = ZWJ) or (CP = ZWNJ) or
+    ((CP >= $1F3FB) and (CP <= $1F3FF)) or     { emoji skin-tone modifiers }
+    ((CP >= $E0020) and (CP <= $E007F)) or     { tags (subdivision flags) }
+    IsCombiningMark(CP);
+end;
+
+function IsRegional(CP: Cardinal): Boolean; inline;
+begin
+  Result := (CP >= $1F1E6) and (CP <= $1F1FF);
 end;
 
 { Extended_Pictographic, near enough: the emoji blocks and the older symbols

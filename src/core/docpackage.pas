@@ -50,14 +50,15 @@ type
     FParts: TStringList;
     function GetCount: Integer;
     function GetName(AIndex: Integer): string;
+
   public
     constructor Create;
-    destructor Destroy; override;
-    { Replaces any existing part with that name; copies AData. }
-    procedure SetPart(const AName: string; AData: TStream);
     function Has(const AName: string): Boolean;
     { A fresh stream positioned at 0; the caller frees it. }
     function OpenPart(const AName: string): TMemoryStream;
+    { Replaces any existing part with that name; copies AData. }
+    procedure SetPart(const AName: string; AData: TStream);
+    destructor Destroy; override;
     property Count: Integer read GetCount;
     property Names[AIndex: Integer]: string read GetName;
   end;
@@ -146,12 +147,6 @@ begin
   FParts.CaseSensitive := True;
 end;
 
-destructor TPackageParts.Destroy;
-begin
-  FParts.Free;
-  inherited Destroy;
-end;
-
 function TPackageParts.GetCount: Integer;
 begin
   Result := FParts.Count;
@@ -160,27 +155,6 @@ end;
 function TPackageParts.GetName(AIndex: Integer): string;
 begin
   Result := FParts[AIndex];
-end;
-
-procedure TPackageParts.SetPart(const AName: string; AData: TStream);
-var
-  M: TMemoryStream;
-  Idx: Integer;
-begin
-  M := TMemoryStream.Create;
-  try
-    AData.Position := 0;
-    if AData.Size > 0 then
-      M.CopyFrom(AData, AData.Size);
-    M.Position := 0;
-  except
-    M.Free;
-    raise;
-  end;
-  Idx := FParts.IndexOf(AName);
-  if Idx >= 0 then
-    FParts.Delete(Idx);   { OwnsObjects frees the old stream }
-  FParts.AddObject(AName, M);
 end;
 
 function TPackageParts.Has(const AName: string): Boolean;
@@ -208,6 +182,33 @@ begin
   end;
 end;
 
+procedure TPackageParts.SetPart(const AName: string; AData: TStream);
+var
+  M: TMemoryStream;
+  Idx: Integer;
+begin
+  M := TMemoryStream.Create;
+  try
+    AData.Position := 0;
+    if AData.Size > 0 then
+      M.CopyFrom(AData, AData.Size);
+    M.Position := 0;
+  except
+    M.Free;
+    raise;
+  end;
+  Idx := FParts.IndexOf(AName);
+  if Idx >= 0 then
+    FParts.Delete(Idx);   { OwnsObjects frees the old stream }
+  FParts.AddObject(AName, M);
+end;
+
+destructor TPackageParts.Destroy;
+begin
+  FParts.Free;
+  inherited Destroy;
+end;
+
 { ---- checksums and manifest ---- }
 
 function PartChecksum(AData: TMemoryStream): string;
@@ -216,39 +217,6 @@ begin
     Result := MD5Print(MD5String(''))
   else
     Result := MD5Print(MD5Buffer(AData.Memory^, AData.Size));
-end;
-
-procedure WriteManifest(Parts: TPackageParts; AStream: TStream);
-var
-  XDoc: TXMLDocument;
-  Root, E: TDOMElement;
-  I: Integer;
-  S: TMemoryStream;
-begin
-  XDoc := TXMLDocument.Create;
-  try
-    Root := XDoc.CreateElement('manifest');
-    Root.SetAttribute('format', UnicodeString(IntToStr(CurrentFormatVersion)));
-    Root.SetAttribute('generator', GeneratorName);
-    XDoc.AppendChild(Root);
-    for I := 0 to Parts.Count - 1 do
-    begin
-      if Parts.Names[I] = PartManifest then
-        Continue;
-      S := Parts.OpenPart(Parts.Names[I]);
-      try
-        E := XDoc.CreateElement('part');
-        E.SetAttribute('name', UnicodeString(Parts.Names[I]));
-        E.SetAttribute('md5', UnicodeString(PartChecksum(S)));
-        Root.AppendChild(E);
-      finally
-        S.Free;
-      end;
-    end;
-    WriteXMLFile(XDoc, AStream);
-  finally
-    XDoc.Free;
-  end;
 end;
 
 { Verifies every part listed in the manifest. }
@@ -305,30 +273,6 @@ begin
   end;
 end;
 
-{ ---- building and loading ---- }
-
-procedure BuildPackageParts(Doc: TDocument; Parts: TPackageParts);
-var
-  S: TMemoryStream;
-begin
-  S := TMemoryStream.Create;
-  try
-    SaveDocumentXml(Doc, S);
-    Parts.SetPart(PartDocument, S);
-    S.Clear;
-    SaveStylesXml(Doc, S);
-    Parts.SetPart(PartStyles, S);
-    S.Clear;
-    SaveMetadataXml(Doc, S);
-    Parts.SetPart(PartMetadata, S);
-    S.Clear;
-    WriteManifest(Parts, S);
-    Parts.SetPart(PartManifest, S);
-  finally
-    S.Free;
-  end;
-end;
-
 procedure LoadDocumentFromParts(Doc: TDocument; Parts: TPackageParts);
 var
   S: TMemoryStream;
@@ -365,6 +309,63 @@ begin
   except
     on E: EDocumentFormatError do
       raise EPackageError.Create(E.Message);
+  end;
+end;
+
+procedure WriteManifest(Parts: TPackageParts; AStream: TStream);
+var
+  XDoc: TXMLDocument;
+  Root, E: TDOMElement;
+  I: Integer;
+  S: TMemoryStream;
+begin
+  XDoc := TXMLDocument.Create;
+  try
+    Root := XDoc.CreateElement('manifest');
+    Root.SetAttribute('format', UnicodeString(IntToStr(CurrentFormatVersion)));
+    Root.SetAttribute('generator', GeneratorName);
+    XDoc.AppendChild(Root);
+    for I := 0 to Parts.Count - 1 do
+    begin
+      if Parts.Names[I] = PartManifest then
+        Continue;
+      S := Parts.OpenPart(Parts.Names[I]);
+      try
+        E := XDoc.CreateElement('part');
+        E.SetAttribute('name', UnicodeString(Parts.Names[I]));
+        E.SetAttribute('md5', UnicodeString(PartChecksum(S)));
+        Root.AppendChild(E);
+      finally
+        S.Free;
+      end;
+    end;
+    WriteXMLFile(XDoc, AStream);
+  finally
+    XDoc.Free;
+  end;
+end;
+
+{ ---- building and loading ---- }
+
+procedure BuildPackageParts(Doc: TDocument; Parts: TPackageParts);
+var
+  S: TMemoryStream;
+begin
+  S := TMemoryStream.Create;
+  try
+    SaveDocumentXml(Doc, S);
+    Parts.SetPart(PartDocument, S);
+    S.Clear;
+    SaveStylesXml(Doc, S);
+    Parts.SetPart(PartStyles, S);
+    S.Clear;
+    SaveMetadataXml(Doc, S);
+    Parts.SetPart(PartMetadata, S);
+    S.Clear;
+    WriteManifest(Parts, S);
+    Parts.SetPart(PartManifest, S);
+  finally
+    S.Free;
   end;
 end;
 
@@ -405,59 +406,6 @@ begin
   end;
 end;
 
-procedure ReadPackageFile(const AFileName: string; Parts: TPackageParts);
-var
-  UZ: TUnZipper;
-  Collector: TPartCollector;
-begin
-  if not FileExists(AFileName) then
-    raise EPackageError.CreateFmt(rsErrFileNotFoundS, [AFileName]);
-  UZ := TUnZipper.Create;
-  Collector := TPartCollector.Create(Parts);
-  try
-    UZ.FileName := AFileName;
-    UZ.OnCreateStream := @Collector.CreateStream;
-    UZ.OnDoneStream := @Collector.DoneStream;
-    try
-      UZ.UnZipAllFiles;
-    except
-      on E: EZipError do
-        raise EPackageError.CreateFmt(rsErrNotAPackage, [E.Message]);
-    end;
-  finally
-    Collector.Free;
-    UZ.Free;
-  end;
-end;
-
-{ ---- writing files safely ---- }
-
-function PreviousVersionName(const AFileName: string; N: Integer): string;
-begin
-  Result := AFileName + '.bk' + IntToStr(N);
-end;
-
-function IsPreviousVersionName(const AFileName: string): Boolean;
-var
-  E: string;
-begin
-  E := LowerCase(ExtractFileExt(AFileName));
-  Result := (Length(E) >= 4) and (Copy(E, 1, 3) = '.bk') and
-    (StrToIntDef(Copy(E, 4, MaxInt), 0) > 0);
-end;
-
-{ Moves ASource to ATarget, replacing it, in one step where the system
-  allows. }
-function ReplaceFile(const ASource, ATarget: string): Boolean;
-begin
-  {$IFDEF WINDOWS}
-  Result := MoveFileExW(PWideChar(UnicodeString(ASource)), PWideChar(UnicodeString(ATarget)),
-    MOVEFILE_REPLACE_EXISTING or MOVEFILE_WRITE_THROUGH);
-  {$ELSE}
-  Result := RenameFile(ASource, ATarget);   { rename(2) replaces atomically }
-  {$ENDIF}
-end;
-
 { Makes a rename in AFolder survive a power cut (Unix: the folder itself is
   flushed). }
 procedure FlushFolder(const AFolder: string);
@@ -476,65 +424,72 @@ begin
   {$ENDIF}
 end;
 
-procedure WriteFileSafely(const AFileName: string; const AData: TBytes;
-  AVersions: Integer);
+{ ---- reading entries from local headers ---- }
+
+function GetU16At(const B: TBytes; AAt: Int64): Integer;
+begin
+  Result := B[AAt] or (B[AAt + 1] shl 8);
+end;
+
+function GetU32At(const B: TBytes; AAt: Int64): Cardinal;
+begin
+  Result := Cardinal(B[AAt]) or (Cardinal(B[AAt + 1]) shl 8) or
+    (Cardinal(B[AAt + 2]) shl 16) or (Cardinal(B[AAt + 3]) shl 24);
+end;
+
+{ Raw deflate data, decompressed as far as it goes. }
+function InflateAsFarAsPossible(const AData: TBytes; AAt, ASize: Int64; out AComplete: Boolean): TMemoryStream;
+type
+  TInflateBuf = array[0..511] of Byte;
 var
-  TempName, Folder: string;
-  F: TFileStream;
-  Back: TBytes;
+  Src: TMemoryStream;
+  Z: TDecompressionStream;
+  Buf: TInflateBuf;
   N: Integer;
 begin
-  TempName := AFileName + '.tmp';
-  Folder := ExtractFileDir(ExpandFileName(AFileName));
+  AComplete := False;
+  Result := TMemoryStream.Create;
+  Src := TMemoryStream.Create;
   try
-    F := TFileStream.Create(TempName, fmCreate);
+    if ASize > 0 then
+      Src.WriteBuffer(AData[AAt], ASize);
+    Src.Position := 0;
+    Z := TDecompressionStream.Create(Src, True);
     try
-      if Length(AData) > 0 then
-        F.WriteBuffer(AData[0], Length(AData));
-      if not FileFlush(F.Handle) then
-        raise EPackageError.CreateFmt(rsErrCannotWriteSToTheDisk, [TempName]);
+      try
+        Buf := Default(TInflateBuf);
+        repeat
+          N := Z.Read(Buf, SizeOf(Buf));
+          if N > 0 then
+            Result.WriteBuffer(Buf, N);
+        until N = 0;
+        AComplete := True;
+      except
+        AComplete := False;
+      end;
     finally
-      F.Free;
+      Z.Free;
     end;
-    { Read back what the system now has for the file. }
-    F := TFileStream.Create(TempName, fmOpenRead or fmShareDenyWrite);
-    try
-      Back := nil;
-      SetLength(Back, F.Size);
-      if F.Size > 0 then
-        F.ReadBuffer(Back[0], F.Size);
-    finally
-      F.Free;
-    end;
-    if (Length(Back) <> Length(AData)) or
-      ((Length(AData) > 0) and not CompareMem(@Back[0], @AData[0], Length(AData))) then
-      raise EPackageError.CreateFmt(rsErrReadBackDisk, [TempName]);
-    { Previous versions: .bk1 is the newest. }
-    if (AVersions > 0) and FileExists(AFileName) then
-    begin
-      for N := AVersions - 1 downto 1 do
-        if FileExists(PreviousVersionName(AFileName, N)) then
-          ReplaceFile(PreviousVersionName(AFileName, N), PreviousVersionName(AFileName, N + 1));
-      if not ReplaceFile(AFileName, PreviousVersionName(AFileName, 1)) then
-        raise EPackageError.CreateFmt(rsErrCannotKeepThePreviousVersionOf, [AFileName]);
-    end;
-    if not ReplaceFile(TempName, AFileName) then
-    begin
-      {$IFNDEF WINDOWS}
-      raise EPackageError.CreateFmt(rsErrCannotWriteS, [AFileName]);
-      {$ELSE}
-      if FileExists(AFileName) and not SysUtils.DeleteFile(AFileName) then
-        raise EPackageError.CreateFmt(rsErrCannotReplaceS, [AFileName]);
-      if not RenameFile(TempName, AFileName) then
-        raise EPackageError.CreateFmt(rsErrCannotWriteS, [AFileName]);
-      {$ENDIF}
-    end;
-    FlushFolder(Folder);
-  except
-    if FileExists(TempName) then
-      SysUtils.DeleteFile(TempName);
-    raise;
+  finally
+    Src.Free;
   end;
+  Result.Position := 0;
+end;
+
+function IsPreviousVersionName(const AFileName: string): Boolean;
+var
+  E: string;
+begin
+  E := LowerCase(ExtractFileExt(AFileName));
+  Result := (Length(E) >= 4) and (Copy(E, 1, 3) = '.bk') and
+    (StrToIntDef(Copy(E, 4, MaxInt), 0) > 0);
+end;
+
+{ ---- writing files safely ---- }
+
+function PreviousVersionName(const AFileName: string; N: Integer): string;
+begin
+  Result := AFileName + '.bk' + IntToStr(N);
 end;
 
 { ---- the package as OpenWP writes it: stored entries, a recovery record ---- }
@@ -658,58 +613,6 @@ begin
   end;
 end;
 
-{ ---- reading entries from local headers ---- }
-
-function GetU16At(const B: TBytes; AAt: Int64): Integer;
-begin
-  Result := B[AAt] or (B[AAt + 1] shl 8);
-end;
-
-function GetU32At(const B: TBytes; AAt: Int64): Cardinal;
-begin
-  Result := Cardinal(B[AAt]) or (Cardinal(B[AAt + 1]) shl 8) or
-    (Cardinal(B[AAt + 2]) shl 16) or (Cardinal(B[AAt + 3]) shl 24);
-end;
-
-{ Raw deflate data, decompressed as far as it goes. }
-function InflateAsFarAsPossible(const AData: TBytes; AAt, ASize: Int64; out AComplete: Boolean): TMemoryStream;
-type
-  TInflateBuf = array[0..511] of Byte;
-var
-  Src: TMemoryStream;
-  Z: TDecompressionStream;
-  Buf: TInflateBuf;
-  N: Integer;
-begin
-  AComplete := False;
-  Result := TMemoryStream.Create;
-  Src := TMemoryStream.Create;
-  try
-    if ASize > 0 then
-      Src.WriteBuffer(AData[AAt], ASize);
-    Src.Position := 0;
-    Z := TDecompressionStream.Create(Src, True);
-    try
-      try
-        Buf := Default(TInflateBuf);
-        repeat
-          N := Z.Read(Buf, SizeOf(Buf));
-          if N > 0 then
-            Result.WriteBuffer(Buf, N);
-        until N = 0;
-        AComplete := True;
-      except
-        AComplete := False;
-      end;
-    finally
-      Z.Free;
-    end;
-  finally
-    Src.Free;
-  end;
-  Result.Position := 0;
-end;
-
 procedure ReadLocalEntries(const AData: TBytes; ALength: Int64; Parts: TPackageParts;
   ALenient: Boolean);
 var
@@ -814,6 +717,104 @@ begin
   end;
 end;
 
+procedure ReadPackageFile(const AFileName: string; Parts: TPackageParts);
+var
+  UZ: TUnZipper;
+  Collector: TPartCollector;
+begin
+  if not FileExists(AFileName) then
+    raise EPackageError.CreateFmt(rsErrFileNotFoundS, [AFileName]);
+  UZ := TUnZipper.Create;
+  Collector := TPartCollector.Create(Parts);
+  try
+    UZ.FileName := AFileName;
+    UZ.OnCreateStream := @Collector.CreateStream;
+    UZ.OnDoneStream := @Collector.DoneStream;
+    try
+      UZ.UnZipAllFiles;
+    except
+      on E: EZipError do
+        raise EPackageError.CreateFmt(rsErrNotAPackage, [E.Message]);
+    end;
+  finally
+    Collector.Free;
+    UZ.Free;
+  end;
+end;
+
+{ Moves ASource to ATarget, replacing it, in one step where the system
+  allows. }
+function ReplaceFile(const ASource, ATarget: string): Boolean;
+begin
+  {$IFDEF WINDOWS}
+  Result := MoveFileExW(PWideChar(UnicodeString(ASource)), PWideChar(UnicodeString(ATarget)),
+    MOVEFILE_REPLACE_EXISTING or MOVEFILE_WRITE_THROUGH);
+  {$ELSE}
+  Result := RenameFile(ASource, ATarget);   { rename(2) replaces atomically }
+  {$ENDIF}
+end;
+
+procedure WriteFileSafely(const AFileName: string; const AData: TBytes;
+  AVersions: Integer);
+var
+  TempName, Folder: string;
+  F: TFileStream;
+  Back: TBytes;
+  N: Integer;
+begin
+  TempName := AFileName + '.tmp';
+  Folder := ExtractFileDir(ExpandFileName(AFileName));
+  try
+    F := TFileStream.Create(TempName, fmCreate);
+    try
+      if Length(AData) > 0 then
+        F.WriteBuffer(AData[0], Length(AData));
+      if not FileFlush(F.Handle) then
+        raise EPackageError.CreateFmt(rsErrCannotWriteSToTheDisk, [TempName]);
+    finally
+      F.Free;
+    end;
+    { Read back what the system now has for the file. }
+    F := TFileStream.Create(TempName, fmOpenRead or fmShareDenyWrite);
+    try
+      Back := nil;
+      SetLength(Back, F.Size);
+      if F.Size > 0 then
+        F.ReadBuffer(Back[0], F.Size);
+    finally
+      F.Free;
+    end;
+    if (Length(Back) <> Length(AData)) or
+      ((Length(AData) > 0) and not CompareMem(@Back[0], @AData[0], Length(AData))) then
+      raise EPackageError.CreateFmt(rsErrReadBackDisk, [TempName]);
+    { Previous versions: .bk1 is the newest. }
+    if (AVersions > 0) and FileExists(AFileName) then
+    begin
+      for N := AVersions - 1 downto 1 do
+        if FileExists(PreviousVersionName(AFileName, N)) then
+          ReplaceFile(PreviousVersionName(AFileName, N), PreviousVersionName(AFileName, N + 1));
+      if not ReplaceFile(AFileName, PreviousVersionName(AFileName, 1)) then
+        raise EPackageError.CreateFmt(rsErrCannotKeepThePreviousVersionOf, [AFileName]);
+    end;
+    if not ReplaceFile(TempName, AFileName) then
+    begin
+      {$IFNDEF WINDOWS}
+      raise EPackageError.CreateFmt(rsErrCannotWriteS, [AFileName]);
+      {$ELSE}
+      if FileExists(AFileName) and not SysUtils.DeleteFile(AFileName) then
+        raise EPackageError.CreateFmt(rsErrCannotReplaceS, [AFileName]);
+      if not RenameFile(TempName, AFileName) then
+        raise EPackageError.CreateFmt(rsErrCannotWriteS, [AFileName]);
+      {$ENDIF}
+    end;
+    FlushFolder(Folder);
+  except
+    if FileExists(TempName) then
+      SysUtils.DeleteFile(TempName);
+    raise;
+  end;
+end;
+
 { ---- ZIP files written by the library (OpenDocument and Word export) ---- }
 
 procedure WritePackageFile(const AFileName: string; Parts: TPackageParts;
@@ -856,51 +857,6 @@ end;
 
 { ---- saving and opening documents ---- }
 
-{ All the text of D, to compare a document with what it reads back as. }
-function DocumentFingerprint(D: TDocument): UnicodeString;
-var
-  I: Integer;
-begin
-  Result := UnicodeString(IntToStr(D.ParagraphCount)) + #10;
-  for I := 0 to D.ParagraphCount - 1 do
-    Result := Result + D.Paragraphs[I].PlainText + #10;
-end;
-
-procedure SaveDocumentToFile(Doc: TDocument; const AFileName: string;
-  AVersions: Integer);
-var
-  Parts, Back: TPackageParts;
-  Bytes: TBytes;
-  Check: TDocument;
-begin
-  Parts := TPackageParts.Create;
-  try
-    BuildPackageParts(Doc, Parts);
-    Bytes := PackageBytes(Parts);
-  finally
-    Parts.Free;
-  end;
-  { The package must read back as the same document before it may replace
-    anything: a fault in writing it shows here, not the next time it is
-    opened. }
-  Back := TPackageParts.Create;
-  Check := TDocument.Create;
-  try
-    try
-      ReadLocalEntries(Bytes, Length(Bytes), Back, False);
-      LoadDocumentFromParts(Check, Back);
-    except
-      on E: Exception do
-        raise EPackageError.CreateFmt(rsErrNotReadBack, [E.Message]);
-    end;
-    if DocumentFingerprint(Check) <> DocumentFingerprint(Doc) then
-      raise EPackageError.Create(rsErrNotSameText);
-  finally
-    Check.Free;
-    Back.Free;
-  end;
-  WriteFileSafely(AFileName, Bytes, AVersions);
-end;
 
 function CopyTargetFor(const AFileName, AFolder: string): string;
 var
@@ -915,35 +871,14 @@ begin
   Result := IncludeTrailingPathDelimiter(ExpandFileName(AFolder)) + ExtractFileName(AFileName);
 end;
 
-procedure SaveDocumentCopy(Doc: TDocument; const AFileName, AFolder: string;
-  AVersions: Integer);
+{ All the text of D, to compare a document with what it reads back as. }
+function DocumentFingerprint(D: TDocument): UnicodeString;
 var
-  Target: string;
+  I: Integer;
 begin
-  Target := CopyTargetFor(AFileName, AFolder);
-  if Target = '' then
-    Exit;
-  if not DirectoryExists(AFolder) then
-    raise EPackageError.CreateFmt(rsErrTheFolderSIsNotAvailable,
-      [AFolder]);
-  SaveDocumentToFile(Doc, Target, AVersions);
-end;
-
-function ReadFileBytes(const AFileName: string): TBytes;
-var
-  F: TFileStream;
-begin
-  if not FileExists(AFileName) then
-    raise EPackageError.CreateFmt(rsErrFileNotFoundS, [AFileName]);
-  F := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite);
-  try
-    Result := nil;
-    SetLength(Result, F.Size);
-    if F.Size > 0 then
-      F.ReadBuffer(Result[0], F.Size);
-  finally
-    F.Free;
-  end;
+  Result := UnicodeString(IntToStr(D.ParagraphCount)) + #10;
+  for I := 0 to D.ParagraphCount - 1 do
+    Result := Result + D.Paragraphs[I].PlainText + #10;
 end;
 
 { document.xml found in the raw bytes, when the package cannot say where. }
@@ -967,6 +902,30 @@ begin
     Result := Copy(S, A, MaxInt);
 end;
 
+procedure LoadDocumentFromFile(Doc: TDocument; const AFileName: string);
+var
+  Report: TLoadReport;
+begin
+  LoadDocumentFromFileEx(Doc, AFileName, False, Report);
+end;
+
+function LoadXmlString(Doc: TDocument; const AXml: RawByteString): Boolean;
+var
+  S: TStringStream;
+begin
+  S := TStringStream.Create(AXml);
+  try
+    try
+      LoadDocumentXml(Doc, S);
+      Result := True;
+    except
+      Result := False;
+    end;
+  finally
+    S.Free;
+  end;
+end;
+
 function PartAsString(Parts: TPackageParts; const AName: string): RawByteString;
 var
   M: TMemoryStream;
@@ -984,20 +943,20 @@ begin
   end;
 end;
 
-function LoadXmlString(Doc: TDocument; const AXml: RawByteString): Boolean;
+function ReadFileBytes(const AFileName: string): TBytes;
 var
-  S: TStringStream;
+  F: TFileStream;
 begin
-  S := TStringStream.Create(AXml);
+  if not FileExists(AFileName) then
+    raise EPackageError.CreateFmt(rsErrFileNotFoundS, [AFileName]);
+  F := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite);
   try
-    try
-      LoadDocumentXml(Doc, S);
-      Result := True;
-    except
-      Result := False;
-    end;
+    Result := nil;
+    SetLength(Result, F.Size);
+    if F.Size > 0 then
+      F.ReadBuffer(Result[0], F.Size);
   finally
-    S.Free;
+    F.Free;
   end;
 end;
 
@@ -1151,11 +1110,54 @@ begin
   raise EPackageError.CreateFmt(rsNotRepaired, [FirstError, Why]);
 end;
 
-procedure LoadDocumentFromFile(Doc: TDocument; const AFileName: string);
+procedure SaveDocumentCopy(Doc: TDocument; const AFileName, AFolder: string;
+  AVersions: Integer);
 var
-  Report: TLoadReport;
+  Target: string;
 begin
-  LoadDocumentFromFileEx(Doc, AFileName, False, Report);
+  Target := CopyTargetFor(AFileName, AFolder);
+  if Target = '' then
+    Exit;
+  if not DirectoryExists(AFolder) then
+    raise EPackageError.CreateFmt(rsErrTheFolderSIsNotAvailable,
+      [AFolder]);
+  SaveDocumentToFile(Doc, Target, AVersions);
+end;
+
+procedure SaveDocumentToFile(Doc: TDocument; const AFileName: string;
+  AVersions: Integer);
+var
+  Parts, Back: TPackageParts;
+  Bytes: TBytes;
+  Check: TDocument;
+begin
+  Parts := TPackageParts.Create;
+  try
+    BuildPackageParts(Doc, Parts);
+    Bytes := PackageBytes(Parts);
+  finally
+    Parts.Free;
+  end;
+  { The package must read back as the same document before it may replace
+    anything: a fault in writing it shows here, not the next time it is
+    opened. }
+  Back := TPackageParts.Create;
+  Check := TDocument.Create;
+  try
+    try
+      ReadLocalEntries(Bytes, Length(Bytes), Back, False);
+      LoadDocumentFromParts(Check, Back);
+    except
+      on E: Exception do
+        raise EPackageError.CreateFmt(rsErrNotReadBack, [E.Message]);
+    end;
+    if DocumentFingerprint(Check) <> DocumentFingerprint(Doc) then
+      raise EPackageError.Create(rsErrNotSameText);
+  finally
+    Check.Free;
+    Back.Free;
+  end;
+  WriteFileSafely(AFileName, Bytes, AVersions);
 end;
 
 end.
