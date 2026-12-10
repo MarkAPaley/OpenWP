@@ -28,7 +28,7 @@ and an optional copy on another drive guard against the rest (see
 
 ## What's new
 
-### 0.24 (not released yet)
+### 0.24
 
 New:
 
@@ -89,6 +89,9 @@ Fixed:
 
 * **Up, Down, Page Up and Page Down** move the cursor again outside
   tables (broken in 0.22 and 0.23).
+* **Desktop shortcut under Wine:** the Windows build running under Wine
+  offers a desktop shortcut when the desktop has none for that copy, even
+  if a menu entry already exists.
 
 ### 0.23
 

@@ -9,7 +9,7 @@ interface
 
 const
   AppName = 'OpenWP';
-  AppVersion = '0.23';
+  AppVersion = '0.24';
   AppTagline = 'A word processor that shows its codes';
 
 implementation
