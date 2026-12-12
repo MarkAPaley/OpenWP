@@ -53,10 +53,13 @@ type
     FMiUndo, FMiRedo: TMenuItem;
     FModified: Boolean;
     FNoteCodes: Boolean;
+    FNoteL, FNoteT: Integer;
+    FNotePlaced: Boolean;       { FNoteL and FNoteT were saved }
     FNoteW, FNoteH: Integer;
     { The window notes, headers and footers are edited in ([NoteEditor]):
       the zoom chosen there for footnotes and endnotes (0: the document's),
-      whether it shows Reveal Codes, and its size in design pixels. }
+      whether it shows Reveal Codes, its size in design pixels and its
+      place on the desktop in screen pixels. }
     FNoteZoom: array[Boolean] of Integer;    { [False] footnotes, [True] endnotes }
     FPaper: string;                 { new documents' paper: letter, a4 or legal }
     FPaperSetting: string;          { [Page] DefaultPaper as written; auto = the system's }
@@ -673,6 +676,9 @@ begin
   FNoteZoom[True] := FSettings.ReadInt(SecNoteEditor, 'EndnoteZoom', 0);
   FNoteW := FSettings.ReadInt(SecNoteEditor, 'Width', 0);
   FNoteH := FSettings.ReadInt(SecNoteEditor, 'Height', 0);
+  FNotePlaced := FSettings.ReadBool(SecNoteEditor, 'Placed', False);
+  FNoteL := FSettings.ReadInt(SecNoteEditor, 'Left', 0);
+  FNoteT := FSettings.ReadInt(SecNoteEditor, 'Top', 0);
   CH := FSettings.ReadInt(SecView, 'CodesHeight', FCodes.Height);
   { Kept in design pixels: scaled together with the window at start, by
     hand when the file is read again later (Help > Edit settings file). }
@@ -786,6 +792,12 @@ begin
   FSettings.WriteBool(SecNoteEditor, 'RevealCodes', FNoteCodes);
   FSettings.WriteInt(SecNoteEditor, 'Width', FNoteW);
   FSettings.WriteInt(SecNoteEditor, 'Height', FNoteH);
+  if FNotePlaced then
+  begin
+    FSettings.WriteBool(SecNoteEditor, 'Placed', True);
+    FSettings.WriteInt(SecNoteEditor, 'Left', FNoteL);
+    FSettings.WriteInt(SecNoteEditor, 'Top', FNoteT);
+  end;
   FSettings.WriteString(SecFiles, 'LastFolder', StorablePath(FLastDir, PortableFolder, IsPortable));
   FSettings.WriteString(SecPrint, 'Printer', FPrinter);
   FSettings.WriteInt(SecPrint, 'Copies', FCopies);
@@ -3015,6 +3027,9 @@ begin
   begin
     V.Width := Round(FNoteW * F);
     V.Height := Round(FNoteH * F);
+    V.Placed := FNotePlaced;
+    V.Left := FNoteL;
+    V.Top := FNoteT;
   end;
   Result := EditContent(ACaption, AKind, AContent, AOccurrence, AResult, V);
   if AKind = ckFootnote then
@@ -3025,6 +3040,9 @@ begin
   FNoteCodes := V.ShowCodes;
   FNoteW := Round(V.Width / F);
   FNoteH := Round(V.Height / F);
+  FNotePlaced := V.Placed;
+  FNoteL := V.Left;
+  FNoteT := V.Top;
 end;
 
 procedure TMainForm.EditorCaretChanged(Sender: TObject);

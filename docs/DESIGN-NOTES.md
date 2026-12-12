@@ -432,7 +432,8 @@ looks for the footnote's object character under the point.
 The content window (`ContentDialog`) has its own Reveal Codes pane and opens
 at the main window's zoom; MainForm keeps in [NoteEditor] of OpenWP.ini the
 zoom chosen there for footnotes and for endnotes (0: the document's), whether
-it shows Reveal Codes, and its size.
+it shows Reveal Codes, its size and its position (kept on the desktop if a
+monitor has gone).
 
 WordPerfect 6+ import: [Header A]..[Footer B] (group 0xD6; sub 4, 5 are
 watermarks, skipped) and footnotes/endnotes (0xD7 on) name a general text

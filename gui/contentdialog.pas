@@ -34,6 +34,10 @@ type
     CodesBold: Boolean;
     { The window's size in screen pixels; 0 for the default. }
     Width, Height: Integer;
+    { The window's top left corner on the desktop, used when Placed (and
+      the size is given): else the window is centred on the screen. }
+    Placed: Boolean;
+    Left, Top: Integer;
   end;
 
 { Edits a copy of AContent.  On OK returns True and the edited copy in
@@ -48,23 +52,27 @@ function EditContent(const ACaption: string; AKind: TContentKind;
 implementation
 
 uses
-  Math, DialogFit;
+  Types, Math, DialogFit, Settings;
 
 type
   TContentForm = class(TForm)
   private
+    FBottom: TPanel;
+    FCancel: TBitBtn;
     FCodes: TRevealView;
     FDoc: TDocument;
     FDocZoom: Integer;
     FEditor: TEditor;
     FKind: TContentKind;
     FOcc: TComboBox;
+    FOk: TBitBtn;
     FSplitter: TSplitter;
     FView: TDocumentView;
     FZoom: Integer;             { 0: the document's }
     FZooming: Boolean;          { the window itself is setting the zoom }
     function AddButton(AParent: TWinControl; const ACaption: string;
       AHandler: TNotifyEvent; var AX: Integer): TButton;
+    procedure BottomResize(Sender: TObject);
     procedure CaretMoved(Sender: TObject);
     procedure DoBold(Sender: TObject);
     procedure DocChanged(Sender: TObject);
@@ -77,6 +85,7 @@ type
     procedure DoToggleCodes(Sender: TObject);
     procedure DoUnderline(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure FormShow(Sender: TObject);
     procedure SetCodesShown(AShow: Boolean);
     procedure SetZoom(APercent: Integer);
     procedure ZoomChanged(Sender: TObject);
@@ -97,6 +106,7 @@ constructor TContentForm.CreateFor(const ACaption: string; AKind: TContentKind;
   AContent: TDocument; AOccurrence: THFOccurrence; const AView: TContentView);
 var
   Bar, Bottom: TPanel;
+  Desktop, R: TRect;
   X: Integer;
   Lbl: TLabel;
   Ok, Cancel: TBitBtn;
@@ -160,15 +170,22 @@ begin
   Ok.Caption := rsOK;
   Ok.ModalResult := mrOk;
   Ok.TabStop := False;
-  Ok.Anchors := [akTop, akRight];
   Ok.SetBounds(Bottom.ClientWidth - 180, 8, 80, 28);
   Cancel := StockButton(Self, bkCancel);
   Cancel.Parent := Bottom;
   Cancel.Caption := rsCancel;
   Cancel.ModalResult := mrCancel;
   Cancel.TabStop := False;
-  Cancel.Anchors := [akTop, akRight];
   Cancel.SetBounds(Bottom.ClientWidth - 92, 8, 80, 28);
+  { The buttons are kept against the right-hand edge by BottomResize, from
+    their real widths: anchors alone kept them where the panel's edge was
+    while the window was being built, and a wider window, or a wider
+    Cancel, pushed Cancel past the edge. }
+  FBottom := Bottom;
+  FOk := Ok;
+  FCancel := Cancel;
+  Bottom.OnResize := @BottomResize;
+  OnShow := @FormShow;
 
   { Reveal Codes under the text, above the buttons. }
   FCodes := TRevealView.Create(Self, FEditor);
@@ -199,6 +216,16 @@ begin
   begin
     Width := Min(AView.Width, Screen.WorkAreaWidth);
     Height := Min(AView.Height, Screen.WorkAreaHeight);
+    if AView.Placed then
+    begin
+      { Kept on the desktop, should a monitor have gone since. }
+      Desktop := Rect(Screen.DesktopLeft, Screen.DesktopTop,
+        Screen.DesktopLeft + Screen.DesktopWidth, Screen.DesktopTop + Screen.DesktopHeight);
+      R := FitRectToDesktop(Rect(AView.Left, AView.Top, AView.Left + Width,
+        AView.Top + Height), Desktop, 200, 150);
+      Position := poDesigned;
+      SetBounds(R.Left, R.Top, R.Right - R.Left, R.Bottom - R.Top);
+    end;
   end;
   FEditor.OnDocumentChanged := @DocChanged;
   FEditor.OnCaretChanged := @CaretMoved;
@@ -219,6 +246,12 @@ begin
   Result.Top := 6;
   Result.Height := 28;
   AX := AX + Result.Width + 6;
+end;
+
+procedure TContentForm.BottomResize(Sender: TObject);
+begin
+  FCancel.Left := Max(0, FBottom.ClientWidth - FCancel.Width - 12);
+  FOk.Left := Max(0, FCancel.Left - FOk.Width - 8);
 end;
 
 procedure TContentForm.CaretMoved(Sender: TObject);
@@ -339,6 +372,12 @@ begin
     end;
 end;
 
+procedure TContentForm.FormShow(Sender: TObject);
+begin
+  { FitButtons may have widened them since the panel last changed size. }
+  BottomResize(nil);
+end;
+
 function TContentForm.Occurrence: THFOccurrence;
 begin
   if (FOcc <> nil) and (FOcc.ItemIndex >= 0) then
@@ -424,6 +463,9 @@ begin
     AView.ShowCodes := F.CodesShown;
     AView.Width := F.Width;
     AView.Height := F.Height;
+    AView.Left := F.Left;
+    AView.Top := F.Top;
+    AView.Placed := True;
     if Result then
     begin
       AOccurrence := F.Occurrence;
