@@ -28,6 +28,33 @@ and an optional copy on another drive guard against the rest (see
 
 ## What's new
 
+### 0.25
+
+New:
+
+* **Insert > Footnote separator:** the line above the footnotes, for the
+  whole document: left, centred, right or margin to margin, its length and
+  line style (the same styles as horizontal lines), the space above and
+  below it, and the space between notes.  Saved in the document; the
+  default is the 2" line as before.
+* **Reveal Codes in the note window:** the window that edits footnotes,
+  endnotes, headers and footers has its own Reveal Codes pane (F11 or the
+  Reveal Codes button).
+
+Improved:
+
+* **The note window shows text at the document's size:** it opens at the
+  main window's zoom.  Zoom there with Ctrl and the mouse wheel or Ctrl+plus
+  and Ctrl+minus (Ctrl+0 goes back to the document's); the zoom is
+  remembered separately for footnotes and endnotes, with the window's size
+  and whether it shows Reveal Codes.
+* **Opening a note is easier to find:** double-click a footnote's or
+  endnote's number in the text, or its text at the foot of the page, or
+  right-click it for Edit footnote / Edit endnote.  The pointer turns into a
+  hand over a note, with a tip saying so.
+* **Changing the program's language** rewrites the welcome document in the
+  new language at once, as long as nothing has been typed in it.
+
 ### 0.24
 
 New:
