@@ -792,6 +792,10 @@ msgstr "&Modifica il file delle impostazioni (%s)..."
 msgid "Open settings &folder"
 msgstr "&Apri la cartella delle impostazioni"
 
+#: uistrings.rsmenuprogramfolder
+msgid "Open pro&gram folder"
+msgstr "Apri la cartella del &programma"
+
 #: uistrings.rsmenuabout
 #, object-pascal-format
 msgid "&About %s..."

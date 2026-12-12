@@ -233,6 +233,7 @@ resourcestring
   rsMenuPrivacy = '&Privacy Policy...';
   rsMenuEditSettings = 'Edit &settings file (%s)...';
   rsMenuSettingsFolder = 'Open settings &folder';
+  rsMenuProgramFolder = 'Open pro&gram folder';
   rsMenuAbout = '&About %s...';
 
   { ---- Common buttons ---- }

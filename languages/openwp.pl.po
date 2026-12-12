@@ -792,6 +792,10 @@ msgstr "&Edytuj plik ustawień (%s)..."
 msgid "Open settings &folder"
 msgstr "&Otwórz folder ustawień"
 
+#: uistrings.rsmenuprogramfolder
+msgid "Open pro&gram folder"
+msgstr "Otwórz folder pro&gramu"
+
 #: uistrings.rsmenuabout
 #, object-pascal-format
 msgid "&About %s..."

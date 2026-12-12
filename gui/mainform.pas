@@ -209,6 +209,7 @@ type
     procedure DoPostNet(Sender: TObject);
     procedure DoPrint(Sender: TObject);
     procedure DoPrivacy(Sender: TObject);
+    procedure DoProgramFolder(Sender: TObject);
     procedure DoQuit(Sender: TObject);
     procedure DoRedo(Sender: TObject);
     procedure DoRowAbove(Sender: TObject);
@@ -574,6 +575,7 @@ begin
   AddItem(M, '-', nil);
   AddItem(M, Format(rsMenuEditSettings, [SettingsFileBaseName]), @DoEditSettings);
   AddItem(M, rsMenuSettingsFolder, @DoSettingsFolder);
+  AddItem(M, rsMenuProgramFolder, @DoProgramFolder);
   AddItem(M, '-', nil);
   AddItem(M, Format(rsMenuAbout, [AppName]), @DoAbout);
 end;
@@ -2519,6 +2521,20 @@ end;
 procedure TMainForm.DoPrivacy(Sender: TObject);
 begin
   ShowTextWindow(Format(rsPrivacyTitle, [AppName]), PrivacyText);
+end;
+
+{ Help > Open program folder: the folder holding the program, with
+  OpenWP.exe (or the AppImage) selected where the file manager can do
+  that: for finding a portable copy, or the dictionaries and translations
+  beside the program. }
+procedure TMainForm.DoProgramFolder(Sender: TObject);
+var
+  F: string;
+begin
+  F := ProgramFile;
+  if not ShowInFileManager(F) then
+    MessageDlg(AppName, rsFolderNotOpened + LineEnding + ExtractFileDir(F),
+      mtError, [mbOK], 0);
 end;
 
 procedure TMainForm.DoQuit(Sender: TObject);

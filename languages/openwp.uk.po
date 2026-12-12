@@ -792,6 +792,10 @@ msgstr "&Редагувати файл параметрів (%s)..."
 msgid "Open settings &folder"
 msgstr "&Відкрити теку параметрів"
 
+#: uistrings.rsmenuprogramfolder
+msgid "Open pro&gram folder"
+msgstr "Відкрити &теку програми"
+
 #: uistrings.rsmenuabout
 #, object-pascal-format
 msgid "&About %s..."

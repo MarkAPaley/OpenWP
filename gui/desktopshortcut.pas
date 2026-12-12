@@ -39,6 +39,10 @@ type
   Store, or any MSIX package).  Then no shortcut is offered or made. }
 function RunningAsStoreApp: Boolean;
 
+{ The program's own file: OpenWP.exe, or the program, or for an AppImage
+  the AppImage file (the program itself is inside its temporary mount). }
+function ProgramFile: string;
+
 { Where a file or folder in the user's AppData really is.  A Store app's
   new files in AppData go to its own private folder
   (%LOCALAPPDATA%\Packages\<package family>\LocalCache\...), which only
