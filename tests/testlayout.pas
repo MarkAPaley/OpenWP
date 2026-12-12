@@ -56,6 +56,7 @@ type
     procedure RtlParagraphIsRightAligned;
     procedure DirectionCarriesIntoLaterParagraphs;
     procedure TwoHebrewWordsAreReorderedVisually;
+    procedure HebrewIsDrawnRightToLeftOnTheScreen;
     procedure CaretPointInLatinText;
     procedure CaretPointAtWrapBoundaryIsNextLine;
     procedure CaretPointInHebrew;
@@ -433,6 +434,28 @@ begin
   AssertU('left-most', 'עולם', Ln.Fragments[0].Text);
   AssertU('right-most', HebrewHello + ' ', Ln.Fragments[1].Text);
   AssertTrue('positions increase', Ln.Fragments[1].X > Ln.Fragments[0].X);
+end;
+
+procedure TLayoutTests.HebrewIsDrawnRightToLeftOnTheScreen;
+const
+  RLM = WideChar($200F);
+var
+  Ln: TLayoutLine;
+begin
+  Doc.AppendElement(Doc.Paragraphs[0], TDirectionElement.Create(tdRTL));
+  Doc.AppendText(Doc.Paragraphs[0], HebrewHello + ' ' + 'עולם.');
+  Make(200);
+  Ln := L.Paragraphs[0].Lines[0];
+  AssertEquals('two fragments', 2, Length(Ln.Fragments));
+  { The space after the first word and the full stop after the second
+    belong on their left: the marks keep the system from putting them on
+    the right. }
+  AssertU('word and its space', RLM + HebrewHello + ' ' + RLM,
+    ScreenText(Ln.Fragments[1].Text, Ln.Fragments[1].Level));
+  AssertU('word and its full stop', RLM + 'עולם.' + RLM,
+    ScreenText(Ln.Fragments[0].Text, Ln.Fragments[0].Level));
+  AssertU('left to right text is as it was', 'plain', ScreenText('plain', 0));
+  AssertU('left to right text in Hebrew is too', 'plain', ScreenText('plain', 2));
 end;
 
 procedure TLayoutTests.CaretPointInLatinText;

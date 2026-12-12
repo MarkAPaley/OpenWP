@@ -1434,7 +1434,7 @@ var
       FMeasurer.ApplyFont(F.Font);
       FMeasurer.FontMetrics(F.Font, FA, FD);
       Canvas.TextOut(AOX + Round(ALn.X + F.X) - Sx,
-        AY + Round(ALn.Ascent - FA - F.RaiseBy) - Sy, U8(DisplayText(F.Text)));
+        AY + Round(ALn.Ascent - FA - F.RaiseBy) - Sy, U8(ScreenText(F.Text, F.Level)));
     end;
   end;
 

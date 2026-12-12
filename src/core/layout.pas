@@ -578,6 +578,15 @@ const
   two characters share.)  Every width is measured on this form, so drawing
   must use it too. }
 function DisplayText(const S: UnicodeString): UnicodeString;
+{ A fragment's text for a system call that orders text by the bidi
+  algorithm itself, as the screen's text drawing does: DisplayText, and for
+  a fragment running right to left, between right-to-left marks (U+200F).
+  The layout has already put each fragment in its place.  Without the marks
+  the system takes the text as left to right, and draws a Hebrew word's
+  trailing space, or the full stop after it, on its right instead of its
+  left.  The marks have no width.  (The PDF needs none: it reverses the
+  text itself.) }
+function ScreenText(const AText: UnicodeString; ALevel: Integer): UnicodeString;
 { The dots that fill a leader tab of the given width (right aligned by the
   caller): as many " ." units as fit. }
 function LeaderText(AMeasurer: TTextMeasurer; const AFont: TFontSpec;
@@ -596,6 +605,15 @@ function RuleStrokes(const ARule: TRule): TRuleStrokeArray;
 function SeparatorRules(const ADecor: TPageDecor; APage: Integer): TRuleArray;
 
 implementation
+
+function ScreenText(const AText: UnicodeString; ALevel: Integer): UnicodeString;
+const
+  RLM = WideChar($200F);
+begin
+  Result := DisplayText(AText);
+  if Odd(ALevel) then
+    Result := RLM + Result + RLM;
+end;
 
 function DisplayText(const S: UnicodeString): UnicodeString;
 var
