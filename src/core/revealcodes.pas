@@ -12,7 +12,7 @@ unit RevealCodes;
 interface
 
 uses
-  SysUtils, DocumentTokens, Formatting, DocumentModel;
+  SysUtils, Types, DocumentTokens, Formatting, DocumentModel;
 
 type
   TRevealItem = record
@@ -49,11 +49,30 @@ function RevealCodesText(Doc: TDocument): UnicodeString;
 function ExplainProperty(Doc: TDocument; const Pos: TDocumentPosition;
   P: TFormattingProperty): UnicodeString;
 
+{ Whether a paragraph runs right to left, as the page lays it out: the
+  direction in effect at its first text, or at its end when it has none.
+  AState is the formatting in effect where the paragraph starts; it comes
+  back as it is at the paragraph's end, ready for EndParagraph. }
+function RevealParagraphRTL(P: TParagraph; var AState: TFormattingState): Boolean;
+
+{ The bidi level of each Reveal Codes slot of a paragraph, one per code
+  point of text and one per code, so that the pane can show each line in
+  visual order, as the page does.  Even levels run left to right, odd
+  right to left.  A code counts as a neutral character: it takes the
+  direction of the text around it. }
+function RevealSlotLevels(P: TParagraph; BaseRTL: Boolean): TByteDynArray;
+
 implementation
 
 
 uses
-  CoreStrings;
+  CoreStrings, Bidi;
+
+const
+  { What a code counts as for the bidi algorithm: any neutral character
+    will do.  Not U+FFFC, which the Bidi unit takes as left to right. }
+  CodeStandIn = $2022;
+
 function BuildRevealItems(P: TParagraph): TRevealItems;
 var
   I: Integer;
@@ -154,6 +173,51 @@ begin
     else
       Result := Result + S[I];
   end;
+end;
+
+function RevealParagraphRTL(P: TParagraph; var AState: TFormattingState): Boolean;
+var
+  I: Integer;
+  SawText: Boolean;
+begin
+  Result := False;
+  SawText := False;
+  for I := 0 to P.Count - 1 do
+    if P[I].Kind = ikText then
+    begin
+      if not SawText then
+        Result := AState.Direction = tdRTL;
+      SawText := True;
+    end
+    else
+      ApplyElement(AState, P[I]);
+  if not SawText then
+    Result := AState.Direction = tdRTL;
+end;
+
+function RevealSlotLevels(P: TParagraph; BaseRTL: Boolean): TByteDynArray;
+var
+  CPs, TextCPs: TCardinalDynArray;
+  I, J, N: Integer;
+begin
+  CPs := nil;
+  for I := 0 to P.Count - 1 do
+  begin
+    N := Length(CPs);
+    if P[I].Kind = ikText then
+    begin
+      TextCPs := ToCodePoints(TTextElement(P[I]).Text);
+      SetLength(CPs, N + Length(TextCPs));
+      for J := 0 to High(TextCPs) do
+        CPs[N + J] := TextCPs[J];
+    end
+    else
+    begin
+      SetLength(CPs, N + 1);
+      CPs[N] := CodeStandIn;
+    end;
+  end;
+  Result := ResolveLevels(CPs, BaseRTL);
 end;
 
 function SpecialCharLabel(CP: Cardinal): UnicodeString;

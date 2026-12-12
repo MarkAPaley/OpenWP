@@ -246,6 +246,8 @@ type
     ItemElement: array of Integer;    { element index of each item }
     ItemIsCode: array of Boolean;
     ItemIsSpace: array of Boolean;
+    ItemLevel: TByteDynArray;         { bidi level; odd runs right to left }
+    RTL: Boolean;                     { the paragraph runs right to left }
     EndSlotX: Integer;
     EndLine: Integer;
     EndChipX: Integer;
@@ -269,6 +271,7 @@ type
     function ChipColor(E: TInlineElement): TColor;
     procedure MoveToLineEdge(AEnd: Boolean; Extend: Boolean);
     procedure MoveVertical(ADelta: Integer; Extend: Boolean);
+    procedure MoveVisual(ARight: Boolean; Extend: Boolean; AByWord: Boolean);
     function NearestSlot(const R: TRevealRow; ALine, AX: Integer): Integer;
     procedure SetBaseFont;
     procedure SlotPos(const R: TRevealRow; ASlot: Integer; out X, Line: Integer);
@@ -303,7 +306,7 @@ type
 implementation
 
 uses
-  DialogFit;
+  DialogFit, Formatting, Bidi;
 
 const
   MarginX = 24;
@@ -2094,7 +2097,12 @@ end;
 { Lays the paragraphs out as wrapped lines.  A line may break after a space,
   tab or hyphen and on either side of a code; a run with no such place that
   is wider than the pane breaks between characters.  Spaces at the end of a
-  line may hang past the edge, as in the page view. }
+  line may hang past the edge, as in the page view.
+
+  The lines are broken in the stored order, then each is shown in visual
+  order by the bidi algorithm, as on the page: Hebrew reads right to left,
+  and a right-to-left paragraph starts at the right edge, its [PARA] at
+  the left. }
 procedure TRevealView.BuildLayout;
 var
   Doc: TDocument;
@@ -2106,6 +2114,7 @@ var
   Row: TRevealRow;
   Txt, Ch: UnicodeString;
   Lbl: UnicodeString;
+  State: TFormattingState;
 
   procedure PlaceItem(W, AElement: Integer; IsCode, IsSpace, BreakAfter: Boolean);
   var
@@ -2148,8 +2157,52 @@ var
     Inc(K);
   end;
 
+  { Each line's items from the left in visual order, or for a
+    right-to-left paragraph from the right. }
+  procedure OrderLines;
+  var
+    First, Last, Q, I, XX: Integer;
+    LineLevels: TByteDynArray;
+    Order: TIntegerDynArray;
+  begin
+    LineLevels := nil;
+    First := 0;
+    while First < N do
+    begin
+      Last := First;
+      while (Last + 1 < N) and (Row.ItemLine[Last + 1] = Row.ItemLine[First]) do
+        Inc(Last);
+      SetLength(LineLevels, Last - First + 1);
+      for Q := 0 to Last - First do
+        LineLevels[Q] := Row.ItemLevel[First + Q];
+      Order := VisualOrder(LineLevels);
+      if Row.RTL then
+      begin
+        XX := MaxX;
+        for Q := Last - First downto 0 do
+        begin
+          I := First + Order[Q];
+          Dec(XX, Row.ItemW[I]);
+          Row.ItemX[I] := XX;
+        end;
+      end
+      else
+      begin
+        XX := MarginX;
+        for Q := 0 to Last - First do
+        begin
+          I := First + Order[Q];
+          Row.ItemX[I] := XX;
+          Inc(XX, Row.ItemW[I]);
+        end;
+      end;
+      First := Last + 1;
+    end;
+  end;
+
 begin
   Doc := FEditor.Document;
+  State := DefaultFormattingState(Doc.Defaults);
   SetBaseFont;
   FRowHeight := Canvas.TextHeight('Hg') + 10;
   MaxX := ClientWidth - MarginX;
@@ -2169,6 +2222,9 @@ begin
     Row.ItemElement := nil;
     Row.ItemIsCode := nil;
     Row.ItemIsSpace := nil;
+    Row.RTL := RevealParagraphRTL(P, State);
+    EndParagraph(State);
+    Row.ItemLevel := RevealSlotLevels(P, Row.RTL);
     SetLength(Row.ItemX, N);
     SetLength(Row.ItemW, N);
     SetLength(Row.ItemLine, N);
@@ -2210,9 +2266,22 @@ begin
       Inc(Line);
       X := MarginX;
     end;
-    Row.EndSlotX := X;
-    Row.EndChipX := X + 2;
     Row.EndLine := Line;
+    OrderLines;
+    if Row.RTL then
+    begin
+      { The end goes left of the last line's leftmost item. }
+      Row.EndSlotX := MaxX;
+      for J := 0 to N - 1 do
+        if Row.ItemLine[J] = Line then
+          Row.EndSlotX := Min(Row.EndSlotX, Row.ItemX[J]);
+      Row.EndChipX := Row.EndSlotX - 2 - Row.EndChipW;
+    end
+    else
+    begin
+      Row.EndSlotX := X;
+      Row.EndChipX := X + 2;
+    end;
     Row.LineCount := Line + 1;
     Row.Top := Y;
     Row.FirstVis := VisCount;
@@ -2357,9 +2426,33 @@ begin
     VK_NEXT: begin MoveVertical(N, Extend); Key := 0; end;
     VK_HOME: if not Ctrl then begin MoveToLineEdge(False, Extend); Key := 0; end;
     VK_END: if not Ctrl then begin MoveToLineEdge(True, Extend); Key := 0; end;
+    VK_LEFT: begin MoveVisual(False, Extend, Ctrl); Key := 0; end;
+    VK_RIGHT: begin MoveVisual(True, Extend, Ctrl); Key := 0; end;
   end;
   if Key <> 0 then
     inherited KeyDown(Key, Shift);
+end;
+
+{ Left and Right move the way the arrow points: in text running right to
+  left, Left goes on through the text and Right goes back, as on the page. }
+procedure TRevealView.MoveVisual(ARight: Boolean; Extend: Boolean; AByWord: Boolean);
+var
+  C: TCaretPos;
+  Lvl: Integer;
+begin
+  if FDirty then BuildLayout;
+  C := FEditor.Caret;
+  with FRows[C.Paragraph] do
+    if (C.Slot > 0) and (C.Slot <= Length(ItemLevel)) then
+      Lvl := ItemLevel[C.Slot - 1]
+    else if Length(ItemLevel) > 0 then
+      Lvl := ItemLevel[0]
+    else
+      Lvl := Ord(RTL);
+  if Odd(Lvl) = ARight then
+    if AByWord then FEditor.MoveWordLeft(Extend) else FEditor.MoveLeft(Extend)
+  else
+    if AByWord then FEditor.MoveWordRight(Extend) else FEditor.MoveRight(Extend);
 end;
 
 { A right click moves the caret to the point, unless it falls inside the
@@ -2469,8 +2562,9 @@ begin
   FGoalX := X;
 end;
 
-{ The slot nearest AX on a line of the paragraph.  The right edge of a
-  line's last item counts too: it is the slot that starts the next line. }
+{ The slot nearest AX on a line of the paragraph.  The trailing edge of a
+  line's last item counts too: it is the slot that starts the next line.
+  An item running right to left has its leading edge on the right. }
 function TRevealView.NearestSlot(const R: TRevealRow; ALine, AX: Integer): Integer;
 var
   I, BestD: Integer;
@@ -2490,8 +2584,16 @@ begin
   for I := 0 to High(R.ItemX) do
     if R.ItemLine[I] = ALine then
     begin
-      Consider(R.ItemX[I], I);
-      Consider(R.ItemX[I] + R.ItemW[I], I + 1);
+      if Odd(R.ItemLevel[I]) then
+      begin
+        Consider(R.ItemX[I] + R.ItemW[I], I);
+        Consider(R.ItemX[I], I + 1);
+      end
+      else
+      begin
+        Consider(R.ItemX[I], I);
+        Consider(R.ItemX[I] + R.ItemW[I], I + 1);
+      end;
     end
     else if R.ItemLine[I] > ALine then
       Break;
@@ -2548,7 +2650,8 @@ begin
       if PI < B.Paragraph then
       begin
         YL := YT + Row.EndLine * FRowHeight;
-        Canvas.FillRect(Rect(Row.EndSlotX, YL, Row.EndChipX + Row.EndChipW, YL + FRowHeight));
+        Canvas.FillRect(Rect(Min(Row.EndSlotX, Row.EndChipX), YL,
+          Max(Row.EndSlotX, Row.EndChipX + Row.EndChipW), YL + FRowHeight));
       end;
     end;
 
@@ -2669,7 +2772,10 @@ procedure TRevealView.SlotPos(const R: TRevealRow; ASlot: Integer; out X, Line: 
 begin
   if ASlot < Length(R.ItemX) then
   begin
+    { Before the item: on its right when it runs right to left. }
     X := R.ItemX[ASlot];
+    if Odd(R.ItemLevel[ASlot]) then
+      Inc(X, R.ItemW[ASlot]);
     Line := R.ItemLine[ASlot];
   end
   else

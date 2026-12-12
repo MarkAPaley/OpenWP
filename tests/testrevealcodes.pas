@@ -5,7 +5,7 @@ unit TestRevealCodes;
 interface
 
 uses
-  SysUtils, fpcunit, testregistry, DocumentTokens, Formatting, DocumentModel,
+  SysUtils, Types, fpcunit, testregistry, DocumentTokens, Formatting, DocumentModel,
   RevealCodes, TestHelpers;
 
 type
@@ -23,6 +23,9 @@ type
     procedure ExplainReportsTheCodeThatSetAProperty;
     procedure ExplainReportsDefaults;
     procedure ExplainFollowsTheCodeAcrossParagraphs;
+    procedure ParagraphDirectionIsTheOneAtItsFirstText;
+    procedure SlotLevelsRunHebrewRightToLeft;
+    procedure CodesTakeTheDirectionOfTheTextAroundThem;
   end;
 
 implementation
@@ -112,6 +115,73 @@ begin
   Text := ExplainProperty(Doc, DocPos(1, 0, 0), fpLanguage);
   AssertTrue('value', Pos('Language = he-IL', Text) = 1);
   AssertTrue('code', Pos('[LANG:he-IL]', Text) > 0);
+end;
+
+procedure TRevealCodesTests.ParagraphDirectionIsTheOneAtItsFirstText;
+var
+  State: TFormattingState;
+  P: TParagraph;
+begin
+  P := Doc.Paragraphs[0];
+  Doc.AppendElement(P, TDirectionElement.Create(tdRTL));
+  Doc.AppendText(P, HebrewHello);
+  Doc.AppendElement(P, TDirectionElement.Create(tdLTR));
+  State := DefaultFormattingState(Doc.Defaults);
+  AssertTrue('the code before the text counts', RevealParagraphRTL(P, State));
+  AssertTrue('the state comes back as at the end', State.Direction = tdLTR);
+
+  P := Doc.AppendParagraph;
+  Doc.AppendText(P, 'left');
+  Doc.AppendElement(P, TDirectionElement.Create(tdRTL));
+  State := DefaultFormattingState(Doc.Defaults);
+  AssertFalse('a code after the text does not', RevealParagraphRTL(P, State));
+
+  P := Doc.AppendParagraph;
+  AssertTrue('no text: the direction at the end', RevealParagraphRTL(P, State));
+end;
+
+procedure TRevealCodesTests.SlotLevelsRunHebrewRightToLeft;
+var
+  P: TParagraph;
+  L: TByteDynArray;
+  I, N: Integer;
+begin
+  P := Doc.Paragraphs[0];
+  Doc.AppendElement(P, TDirectionElement.Create(tdRTL));
+  Doc.AppendText(P, HebrewHello + ' OpenWP');
+  N := Length(HebrewHello);
+  L := RevealSlotLevels(P, True);
+  AssertEquals('one level per slot', Doc.SlotCount(0), Length(L));
+  AssertEquals('the code at the start of a right-to-left paragraph', 1, L[0]);
+  for I := 1 to N do
+    AssertEquals('Hebrew letter ' + IntToStr(I), 1, L[I]);
+  AssertEquals('Latin letters in it', 2, L[N + 2]);
+
+  L := RevealSlotLevels(P, False);
+  AssertEquals('Hebrew in a left-to-right paragraph', 1, L[1]);
+  AssertEquals('Latin in a left-to-right paragraph', 0, L[N + 2]);
+end;
+
+procedure TRevealCodesTests.CodesTakeTheDirectionOfTheTextAroundThem;
+var
+  P: TParagraph;
+  L: TByteDynArray;
+  N: Integer;
+begin
+  P := Doc.Paragraphs[0];
+  Doc.AppendText(P, HebrewHello);
+  Doc.AppendElement(P, TToggleElement.Create(tgBold, True));
+  Doc.AppendText(P, HebrewHello);
+  N := Length(HebrewHello);
+  L := RevealSlotLevels(P, False);
+  AssertEquals('a code between Hebrew words', 1, L[N]);
+
+  P := Doc.AppendParagraph;
+  Doc.AppendText(P, 'ab');
+  Doc.AppendElement(P, TToggleElement.Create(tgBold, True));
+  Doc.AppendText(P, 'cd');
+  L := RevealSlotLevels(P, True);
+  AssertEquals('a code between English words', 2, L[2]);
 end;
 
 initialization
