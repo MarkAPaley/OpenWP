@@ -5,7 +5,8 @@ unit Bidi;
   text with numbers (specification section 13).
 
   Implemented: character classes for the common scripts, rules W1 to W7,
-  N1 and N2, I1 and I2, and the visual reordering rule L2.
+  N1 and N2, I1 and I2, the visual reordering rule L2, and the mirrored
+  characters of rule L4 (MirroredCodePoint, for whoever draws the text).
   Not implemented (yet): explicit embeddings, overrides and isolates,
   paired-bracket rule N0, rule L1 for trailing whitespace, and joining or
   shaping of Arabic.  Arabic text is classified correctly (AL) so it
@@ -37,6 +38,15 @@ function ResolveLevels(const CPs: TCardinalDynArray; BaseRTL: Boolean): TByteDyn
 { Rule L2.  Order[i] is the index (into Levels) of the item shown at visual
   position i.  Works for characters and for whole runs alike. }
 function VisualOrder(const Levels: TByteDynArray): TIntegerDynArray;
+
+{ Rule L4: a character shown in right-to-left text (an odd level) is drawn
+  as its mirror image when it has one, so that "(" opens to the left of
+  the text it encloses there.  The pairs are the common ones of Unicode's
+  BidiMirroring.txt: brackets, quotation and comparison marks.  Any other
+  character comes back unchanged.  Only text drawn without the system's
+  own bidi needs this (the PDF, single characters); the system's text
+  drawing mirrors by itself. }
+function MirroredCodePoint(CP: Cardinal): Cardinal;
 
 implementation
 
@@ -280,6 +290,27 @@ begin
     Inc(I);
   end;
   SetLength(Result, K);
+end;
+
+function MirroredCodePoint(CP: Cardinal): Cardinal;
+const
+  Pairs: array[0..24, 0..1] of Cardinal = (
+    ($0028, $0029), ($003C, $003E), ($005B, $005D), ($007B, $007D),
+    ($00AB, $00BB), ($2039, $203A), ($2045, $2046), ($207D, $207E),
+    ($208D, $208E), ($2208, $220B), ($2264, $2265), ($226A, $226B),
+    ($2308, $2309), ($230A, $230B), ($2329, $232A), ($27E8, $27E9),
+    ($3008, $3009), ($300A, $300B), ($300C, $300D), ($300E, $300F),
+    ($3010, $3011), ($FF08, $FF09), ($FF1C, $FF1E), ($FF3B, $FF3D),
+    ($FF5B, $FF5D));
+var
+  I: Integer;
+begin
+  for I := Low(Pairs) to High(Pairs) do
+    if CP = Pairs[I, 0] then
+      Exit(Pairs[I, 1])
+    else if CP = Pairs[I, 1] then
+      Exit(Pairs[I, 0]);
+  Result := CP;
 end;
 
 function VisualOrder(const Levels: TByteDynArray): TIntegerDynArray;

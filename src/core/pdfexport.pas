@@ -377,8 +377,10 @@ begin
   CP := ToCodePoints(S);
   Rev := nil;
   SetLength(Rev, Length(CP));
+  { Reversed, with brackets turned round (rule L4): "(" logically first
+    is drawn on the right, so it must look like ")". }
   for I := 0 to High(CP) do
-    Rev[High(CP) - I] := CP[I];
+    Rev[High(CP) - I] := MirroredCodePoint(CP[I]);
   Result := CodePointsToString(Rev, 0, Length(Rev));
 end;
 

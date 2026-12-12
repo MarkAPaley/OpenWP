@@ -2610,7 +2610,8 @@ var
   P: TParagraph;
   E: TInlineElement;
   Row: TRevealRow;
-  Txt: UnicodeString;
+  Txt, Ch: UnicodeString;
+  CPs: TCardinalDynArray;
   Lbl: string;
   SpecialLbl: UnicodeString;
   CR: TRect;
@@ -2682,7 +2683,21 @@ begin
             Canvas.Font.Color := clBlack;
           end
           else
-            Canvas.TextOut(Row.ItemX[K], YL + 5, U8(CopyCodePoints(Txt, J, 1)));
+          begin
+            { One character drawn alone gets no mirroring from the system:
+              in right-to-left text a bracket is turned round here. }
+            Ch := CopyCodePoints(Txt, J, 1);
+            if Odd(Row.ItemLevel[K]) then
+            begin
+              CPs := ToCodePoints(Ch);
+              if Length(CPs) = 1 then
+              begin
+                CPs[0] := MirroredCodePoint(CPs[0]);
+                Ch := CodePointsToString(CPs, 0, 1);
+              end;
+            end;
+            Canvas.TextOut(Row.ItemX[K], YL + 5, U8(Ch));
+          end;
           Inc(K);
         end;
       end

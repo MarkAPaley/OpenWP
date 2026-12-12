@@ -34,6 +34,7 @@ type
     procedure NikudStaysWithItsLetter;
     procedure VisualOrderReversesRuns;
     procedure VisualOrderNested;
+    procedure BracketsAreMirroredInPairs;
   end;
 
   TLayoutTests = class(TTestCase)
@@ -280,6 +281,19 @@ end;
 procedure TBidiTests.VisualOrderNested;
 begin
   AssertEquals('nested levels', '042315', Order([0, 1, 2, 2, 1, 0]));
+end;
+
+procedure TBidiTests.BracketsAreMirroredInPairs;
+begin
+  AssertEquals('( to )', Ord(')'), MirroredCodePoint(Ord('(')));
+  AssertEquals(') to (', Ord('('), MirroredCodePoint(Ord(')')));
+  AssertEquals('[ to ]', Ord(']'), MirroredCodePoint(Ord('[')));
+  AssertEquals('{ to }', Ord('}'), MirroredCodePoint(Ord('{')));
+  AssertEquals('< to >', Ord('>'), MirroredCodePoint(Ord('<')));
+  AssertEquals('guillemets', $BB, MirroredCodePoint($AB));
+  AssertEquals('a letter is unchanged', Ord('a'), MirroredCodePoint(Ord('a')));
+  AssertEquals('a Hebrew letter is unchanged', $05D0, MirroredCodePoint($05D0));
+  AssertEquals('a full stop is unchanged', Ord('.'), MirroredCodePoint(Ord('.')));
 end;
 
 { TLayoutTests }
