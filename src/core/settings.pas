@@ -40,6 +40,7 @@ const
   SecWindow = 'Window';
   SecView = 'View';
   SecScreenFonts = 'ScreenFonts';
+  SecNoteEditor = 'NoteEditor';
   SecFiles = 'Files';
   SecPrint = 'Print';
   SecFind = 'Find';

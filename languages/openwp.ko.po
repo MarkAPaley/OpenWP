@@ -136,6 +136,7 @@ msgid "F&ormat"
 msgstr "서식(&O)"
 
 #: uistrings.rsmenubold
+msgctxt "uistrings.rsmenubold"
 msgid "&Bold"
 msgstr "굵게(&B)"
 
@@ -152,6 +153,7 @@ msgid "&Superscript"
 msgstr "위 첨자(&S)"
 
 #: uistrings.rsmenufont
+msgctxt "uistrings.rsmenufont"
 msgid "&Font..."
 msgstr "글꼴(&F)..."
 
@@ -292,6 +294,7 @@ msgid "Make It F&it..."
 msgstr "크기에 맞추기(&I)..."
 
 #: uistrings.rsmenuinsert
+msgctxt "uistrings.rsmenuinsert"
 msgid "&Insert"
 msgstr "삽입(&I)"
 
@@ -315,6 +318,31 @@ msgstr "미주 위치(&P)..."
 msgid "&Edit note (footnote or endnote)..."
 msgstr "주석 편집 (각주 또는 미주)(&E)..."
 
+#: uistrings.rsmenunoteseparator
+msgid "Footnote separa&tor..."
+msgstr "각주 구분선(&T)..."
+
+#: uistrings.rsnoteseptitle
+msgid "Footnote Separator"
+msgstr "각주 구분선"
+
+#: uistrings.rsnotesepfull
+msgctxt "uistrings.rsnotesepfull"
+msgid "Full (margin to margin)"
+msgstr "전체(여백에서 여백까지)"
+
+#: uistrings.rsnotesepspacing
+msgid "Space between &notes:"
+msgstr "주석 사이 간격(&N):"
+
+#: uistrings.rsnotesepdefaults
+msgid "&Defaults"
+msgstr "기본값(&D)"
+
+#: uistrings.rsnotesephelp
+msgid "The line above the footnotes at the foot of each page, for the whole document.  Inches (0.5), or with a unit: 36pt, 1.27cm, 12.7mm."
+msgstr "각 페이지 아래쪽 각주 위에 있는 선으로, 문서 전체에 적용됩니다.  인치(0.5) 또는 단위를 붙여서: 36pt, 1.27cm, 12.7mm."
+
 #: uistrings.rsmenucolumnbreak
 msgid "&Column break"
 msgstr "단 나누기(&C)"
@@ -336,6 +364,7 @@ msgid "&Position:"
 msgstr "위치(&P):"
 
 #: uistrings.rslinealignfull
+msgctxt "uistrings.rslinealignfull"
 msgid "Full (margin to margin)"
 msgstr "전체(여백에서 여백까지)"
 
@@ -454,6 +483,7 @@ msgid "Convert to s&traight quotes"
 msgstr "곧은 따옴표로 변환(&T)"
 
 #: uistrings.rsquoteschanged
+#, object-pascal-format
 msgid "Quotation marks changed: %d."
 msgstr "바뀐 따옴표: %d개."
 
@@ -474,26 +504,32 @@ msgid "Special cha&racter..."
 msgstr "특수 문자(&R)..."
 
 #: uistrings.rsmenusectionsign
+#, object-pascal-format
 msgid "%s  &Section sign"
 msgstr "%s  절 기호(&S)"
 
 #: uistrings.rsmenupilcrow
+#, object-pascal-format
 msgid "%s  &Paragraph sign"
 msgstr "%s  단락 기호(&P)"
 
 #: uistrings.rsmenucopyrightsign
+#, object-pascal-format
 msgid "%s  &Copyright sign"
 msgstr "%s  저작권 기호(&C)"
 
 #: uistrings.rsmenuregisteredsign
+#, object-pascal-format
 msgid "%s  &Registered sign"
 msgstr "%s  등록 상표 기호(&R)"
 
 #: uistrings.rsmenutrademarksign
+#, object-pascal-format
 msgid "%s  &Trademark sign"
 msgstr "%s  상표 기호(&T)"
 
 #: uistrings.rsmenudegreesign
+#, object-pascal-format
 msgid "%s  &Degree sign"
 msgstr "%s  도 기호(&D)"
 
@@ -1374,6 +1410,7 @@ msgid "Skip all"
 msgstr "모두 건너뛰기"
 
 #: uistrings.rsspelladd
+msgctxt "uistrings.rsspelladd"
 msgid "&Add to dictionary"
 msgstr "사전에 추가(&A)"
 
@@ -1388,6 +1425,18 @@ msgstr "코드 편집(&E)..."
 #: uistrings.rspopupdeletecode
 msgid "&Delete code"
 msgstr "코드 삭제(&D)"
+
+#: uistrings.rspopupeditfootnote
+msgid "&Edit footnote..."
+msgstr "각주 편집(&E)..."
+
+#: uistrings.rspopupeditendnote
+msgid "&Edit endnote..."
+msgstr "미주 편집(&E)..."
+
+#: uistrings.rsnotehint
+msgid "Double-click to edit this note (or right-click it)"
+msgstr "이 주석을 편집하려면 두 번 클릭하세요 (또는 마우스 오른쪽 버튼 클릭)"
 
 #: uistrings.rspopupparagraph
 msgid "Pa&ragraph..."
@@ -2169,6 +2218,11 @@ msgstr "표"
 msgid "Page number"
 msgstr "페이지 번호"
 
+#: uistrings.rsbtnrevealcodes
+msgctxt "uistrings.rsbtnrevealcodes"
+msgid "Reveal Codes"
+msgstr "코드 표시"
+
 #: uistrings.rsprinton
 msgid "Print on:"
 msgstr "인쇄 위치:"
@@ -2535,6 +2589,7 @@ msgid "Screen Fonts"
 msgstr "화면 글꼴"
 
 #: uistrings.rsscreenfontreveal
+msgctxt "uistrings.rsscreenfontreveal"
 msgid "Reveal Codes"
 msgstr "코드 표시"
 
@@ -2620,6 +2675,10 @@ msgstr "새 문단"
 #: corestrings.rsundodocumentsettings
 msgid "Document settings"
 msgstr "문서 설정"
+
+#: corestrings.rsundonoteseparator
+msgid "Footnote separator"
+msgstr "각주 구분선"
 
 #: corestrings.rsundodocumentdefaults
 msgid "Document defaults"

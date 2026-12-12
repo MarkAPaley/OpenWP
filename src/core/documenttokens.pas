@@ -331,6 +331,21 @@ type
     SpaceAbove, SpaceBelow: Double;
   end;
 
+  { The line above the footnotes at the foot of a page, after WordPerfect's
+    Footnote Options > Separator, in points: where it goes across the text
+    area (laLeft, laCenter, laRight; laFull for the whole width), its length
+    (not for laFull) and style, the space above and below it, and the space
+    between two notes.  The default is OpenWP's own from before these
+    options: a 2" single line at the left, 6 points above and below, notes
+    4 points apart.  A setting of the whole document. }
+  TNoteSeparator = record
+    Align: TLineAlign;
+    Length: Double;
+    Style: TLineStyle;
+    SpaceAbove, SpaceBelow: Double;
+    NoteSpacing: Double;
+  end;
+
   { A horizontal line under its paragraph, after WordPerfect's Graphics >
     Horizontal Line.  By default it goes from the left indent to the right
     one (margin to margin unless the paragraph is indented; the width of the
@@ -762,6 +777,9 @@ function DefaultLineOptions: THorzLineOptions;
 function LineOptionsEqual(const A, B: THorzLineOptions): Boolean;
 { The thickness a line of AStyle has when none is set, in points. }
 function StyleThickness(AStyle: TLineStyle): Double;
+
+function DefaultNoteSeparator: TNoteSeparator;
+function NoteSeparatorEqual(const A, B: TNoteSeparator): Boolean;
 
 { Parses a length such as 0.5, 0.5", 0.5in, 36pt, 1.27cm or 12.7mm and
   returns it in points.  A number without a unit is in inches; negative values
@@ -1728,12 +1746,30 @@ begin
   Result.SpaceBelow := -1;
 end;
 
+function DefaultNoteSeparator: TNoteSeparator;
+begin
+  Result.Align := laLeft;
+  Result.Length := 144;
+  Result.Style := lnSingle;
+  Result.SpaceAbove := 6;
+  Result.SpaceBelow := 6;
+  Result.NoteSpacing := 4;
+end;
+
 function LineOptionsEqual(const A, B: THorzLineOptions): Boolean;
 begin
   Result := (A.Align = B.Align) and (A.Style = B.Style) and
     (Abs(A.Position - B.Position) < 1e-6) and (Abs(A.Length - B.Length) < 1e-6) and
     (Abs(A.Thickness - B.Thickness) < 1e-6) and
     (Abs(A.SpaceAbove - B.SpaceAbove) < 1e-6) and (Abs(A.SpaceBelow - B.SpaceBelow) < 1e-6);
+end;
+
+function NoteSeparatorEqual(const A, B: TNoteSeparator): Boolean;
+begin
+  Result := (A.Align = B.Align) and (A.Style = B.Style) and
+    (Abs(A.Length - B.Length) < 1e-6) and
+    (Abs(A.SpaceAbove - B.SpaceAbove) < 1e-6) and (Abs(A.SpaceBelow - B.SpaceBelow) < 1e-6) and
+    (Abs(A.NoteSpacing - B.NoteSpacing) < 1e-6);
 end;
 
 function StyleThickness(AStyle: TLineStyle): Double;

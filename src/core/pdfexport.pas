@@ -708,9 +708,7 @@ begin
         OffY := Form.Cells[Cell].Y;
       end;
       Pg := Pages[Slot];
-      if Decor.HasSeparator then
-        Pg.DrawLine(OffX + Geo.MarginLeft, OffY + Geo.MarginTop + Decor.SepY * Sc,
-          OffX + Geo.MarginLeft + Decor.SepW * Sc, OffY + Geo.MarginTop + Decor.SepY * Sc, 0.5);
+      DrawRules(Pg, SeparatorRules(Decor, PageNo), OffX + Geo.MarginLeft, OffY + Geo.MarginTop);
       for K := 0 to High(Decor.Blocks) do
       begin
         DrawBlockLayout(Pg, Decor.Blocks[K].Layout, OffX + Geo.MarginLeft + Decor.Blocks[K].X * Sc,

@@ -60,6 +60,9 @@ type
     procedure PlacementCanRestartTheNumbers;
     procedure PlacementCodesSaveAndLoad;
     procedure NoteNumberStyles;
+    procedure SeparatorOptionsPlaceTheLineAndNotes;
+    procedure SeparatorSpacingMovesLines;
+    procedure SeparatorSavesAndUndoes;
   end;
 
 implementation
@@ -864,6 +867,130 @@ begin
   end;
 end;
 
+{ Position, length, style, the space above and below, and between notes. }
+procedure THeaderFooterTests.SeparatorOptionsPlaceTheLineAndNotes;
+var
+  P: TParagraph;
+  D: TPageDecor;
+  S: TNoteSeparator;
+  R: TRuleArray;
+begin
+  P := AddPara(1);
+  AddNote(P, 'One');
+  AddNote(P, 'Two');
+  S := DefaultNoteSeparator;
+  S.Align := laCenter;
+  S.Length := 40;
+  S.Style := lnDouble;
+  S.SpaceAbove := 10;
+  S.SpaceBelow := 4;
+  S.NoteSpacing := 8;
+  Doc.NoteSeparator := S;
+  Make;
+  D := L.PageDecor(0);
+  { Room 14, then two notes of 12, each followed by 8: 54 above the foot. }
+  AssertEquals('line', 100.0 - 54 + 10, D.SepY, 1e-6);
+  AssertEquals('centred', 30.0, D.SepX, 1e-6);
+  AssertEquals('length', 40.0, D.SepW, 1e-6);
+  AssertTrue('style', D.SepStyle = lnDouble);
+  AssertEquals('as thick as a double line', 3.0, D.SepThickness, 1e-6);
+  AssertEquals('first note', 100.0 - 54 + 14, D.Blocks[0].Y, 1e-6);
+  AssertEquals('second note', 100.0 - 54 + 14 + 12 + 8, D.Blocks[1].Y, 1e-6);
+  AssertEquals('the note knows its code', 0, D.Blocks[1].NotePara);
+  AssertEquals('second of the paragraph', 1, D.Blocks[1].NoteIndex);
+  R := SeparatorRules(D, 0);
+  AssertEquals('one rule', 1, Length(R));
+  AssertEquals('rule from', 30.0, R[0].X1, 1e-6);
+  AssertEquals('rule to', 70.0, R[0].X2, 1e-6);
+  S.Align := laRight;
+  Doc.NoteSeparator := S;
+  L.Update;
+  AssertEquals('right', 60.0, L.PageDecor(0).SepX, 1e-6);
+  S.Align := laFull;
+  Doc.NoteSeparator := S;
+  L.Update;
+  AssertEquals('full: from the left', 0.0, L.PageDecor(0).SepX, 1e-6);
+  AssertEquals('full: across', 100.0, L.PageDecor(0).SepW, 1e-6);
+end;
+
+{ Less room for the separator lets a line keep its note on the page, and
+  an incremental update agrees with a fresh layout. }
+procedure THeaderFooterTests.SeparatorSpacingMovesLines;
+var
+  P: TParagraph;
+  S: TNoteSeparator;
+  Fresh: TDocumentLayout;
+begin
+  { Four one-line paragraphs take 0..60; the fifth line, 64..76, does not
+    fit with its note and the default room (28 more), but does with none
+    (12 more). }
+  AddPara(1); AddPara(1); AddPara(1); AddPara(1);
+  P := AddPara(1);
+  AddNote(P, 'Note');
+  Make;
+  AssertEquals('moves by default', 1, L.Paragraphs[4].FirstPage);
+  S := DefaultNoteSeparator;
+  S.SpaceAbove := 0;
+  S.SpaceBelow := 0;
+  S.NoteSpacing := 0;
+  Doc.NoteSeparator := S;
+  L.Update;
+  AssertEquals('stays without the room', 0, L.Paragraphs[4].FirstPage);
+  AssertEquals('note on page 1', 1, Length(L.PageDecor(0).Blocks));
+  Fresh := TDocumentLayout.Create(Doc, M, 100, 4);
+  try
+    Fresh.PageHeight := 100;
+    Fresh.Build;
+    AssertTrue('as a fresh layout', LayoutsEqual(L, Fresh));
+  finally
+    Fresh.Free;
+  end;
+end;
+
+procedure THeaderFooterTests.SeparatorSavesAndUndoes;
+var
+  S: TNoteSeparator;
+  St: TMemoryStream;
+  B: TDocument;
+  Ed: TEditor;
+begin
+  S := DefaultNoteSeparator;
+  S.Align := laRight;
+  S.Length := 100;
+  S.Style := lnThickThin;
+  S.SpaceAbove := 3;
+  S.SpaceBelow := 9.5;
+  S.NoteSpacing := 0;
+  St := TMemoryStream.Create;
+  B := TDocument.Create;
+  try
+    SaveMetadataXml(Doc, St);
+    AssertEquals('the default is not written', 0, Pos('footnote-separator', StringOf(St)));
+    Doc.NoteSeparator := S;
+    St.Clear;
+    SaveMetadataXml(Doc, St);
+    St.Position := 0;
+    LoadMetadataXml(B, St);
+    AssertTrue('kept', NoteSeparatorEqual(S, B.NoteSeparator));
+  finally
+    B.Free;
+    St.Free;
+  end;
+  Doc.NoteSeparator := DefaultNoteSeparator;
+  Ed := TEditor.Create(Doc);
+  try
+    Ed.SetNoteSeparator(S);
+    AssertTrue('set', NoteSeparatorEqual(S, Doc.NoteSeparator));
+    Ed.Undo;
+    AssertTrue('undone', NoteSeparatorEqual(DefaultNoteSeparator, Doc.NoteSeparator));
+    Ed.Redo;
+    AssertTrue('redone', NoteSeparatorEqual(S, Doc.NoteSeparator));
+  finally
+    Ed.Free;
+  end;
+end;
+
 initialization
   RegisterTest(THeaderFooterTests);
+
 end.

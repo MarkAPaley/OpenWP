@@ -153,6 +153,7 @@ msgid "&Superscript"
 msgstr "&Верхній індекс"
 
 #: uistrings.rsmenufont
+msgctxt "uistrings.rsmenufont"
 msgid "&Font..."
 msgstr "&Шрифт..."
 
@@ -293,6 +294,7 @@ msgid "Make It F&it..."
 msgstr "&Умістити..."
 
 #: uistrings.rsmenuinsert
+msgctxt "uistrings.rsmenuinsert"
 msgid "&Insert"
 msgstr "&Вставка"
 
@@ -316,6 +318,31 @@ msgstr "&Розміщення кінцевих виносок..."
 msgid "&Edit note (footnote or endnote)..."
 msgstr "Редагувати виноску (&звичайну чи кінцеву)..."
 
+#: uistrings.rsmenunoteseparator
+msgid "Footnote separa&tor..."
+msgstr "Розділювач в&иносок..."
+
+#: uistrings.rsnoteseptitle
+msgid "Footnote Separator"
+msgstr "Розділювач виносок"
+
+#: uistrings.rsnotesepfull
+msgctxt "uistrings.rsnotesepfull"
+msgid "Full (margin to margin)"
+msgstr "На всю ширину (від поля до поля)"
+
+#: uistrings.rsnotesepspacing
+msgid "Space between &notes:"
+msgstr "Інтервал &між виносками:"
+
+#: uistrings.rsnotesepdefaults
+msgid "&Defaults"
+msgstr "За &умовчанням"
+
+#: uistrings.rsnotesephelp
+msgid "The line above the footnotes at the foot of each page, for the whole document.  Inches (0.5), or with a unit: 36pt, 1.27cm, 12.7mm."
+msgstr "Лінія над виносками внизу кожної сторінки, для всього документа.  Дюйми (0.5) або з одиницею: 36pt, 1.27cm, 12.7mm."
+
 #: uistrings.rsmenucolumnbreak
 msgid "&Column break"
 msgstr "Р&озрив колонки"
@@ -337,6 +364,7 @@ msgid "&Position:"
 msgstr "&Положення:"
 
 #: uistrings.rslinealignfull
+msgctxt "uistrings.rslinealignfull"
 msgid "Full (margin to margin)"
 msgstr "На всю ширину (від поля до поля)"
 
@@ -455,6 +483,7 @@ msgid "Convert to s&traight quotes"
 msgstr "Замінити на &прямі лапки"
 
 #: uistrings.rsquoteschanged
+#, object-pascal-format
 msgid "Quotation marks changed: %d."
 msgstr "Змінено лапок: %d."
 
@@ -475,26 +504,32 @@ msgid "Special cha&racter..."
 msgstr "Спеціальний зн&ак..."
 
 #: uistrings.rsmenusectionsign
+#, object-pascal-format
 msgid "%s  &Section sign"
 msgstr "%s  Знак &параграфа"
 
 #: uistrings.rsmenupilcrow
+#, object-pascal-format
 msgid "%s  &Paragraph sign"
 msgstr "%s  Знак &абзацу"
 
 #: uistrings.rsmenucopyrightsign
+#, object-pascal-format
 msgid "%s  &Copyright sign"
 msgstr "%s  Знак &копірайту"
 
 #: uistrings.rsmenuregisteredsign
+#, object-pascal-format
 msgid "%s  &Registered sign"
 msgstr "%s  &Зареєстрована торгова марка"
 
 #: uistrings.rsmenutrademarksign
+#, object-pascal-format
 msgid "%s  &Trademark sign"
 msgstr "%s  &Торгова марка"
 
 #: uistrings.rsmenudegreesign
+#, object-pascal-format
 msgid "%s  &Degree sign"
 msgstr "%s  Знак &градуса"
 
@@ -1375,6 +1410,7 @@ msgid "Skip all"
 msgstr "Пропустити всі"
 
 #: uistrings.rsspelladd
+msgctxt "uistrings.rsspelladd"
 msgid "&Add to dictionary"
 msgstr "&Додати до словника"
 
@@ -1389,6 +1425,18 @@ msgstr "&Змінити код..."
 #: uistrings.rspopupdeletecode
 msgid "&Delete code"
 msgstr "Вида&лити код"
+
+#: uistrings.rspopupeditfootnote
+msgid "&Edit footnote..."
+msgstr "&Змінити виноску..."
+
+#: uistrings.rspopupeditendnote
+msgid "&Edit endnote..."
+msgstr "&Змінити кінцеву виноску..."
+
+#: uistrings.rsnotehint
+msgid "Double-click to edit this note (or right-click it)"
+msgstr "Двічі клацніть, щоб змінити цю виноску (або клацніть правою кнопкою)"
 
 #: uistrings.rspopupparagraph
 msgid "Pa&ragraph..."
@@ -2170,6 +2218,11 @@ msgstr "Таблиця"
 msgid "Page number"
 msgstr "Номер сторінки"
 
+#: uistrings.rsbtnrevealcodes
+msgctxt "uistrings.rsbtnrevealcodes"
+msgid "Reveal Codes"
+msgstr "Показати коди"
+
 #: uistrings.rsprinton
 msgid "Print on:"
 msgstr "Друкувати на:"
@@ -2536,6 +2589,7 @@ msgid "Screen Fonts"
 msgstr "Екранні шрифти"
 
 #: uistrings.rsscreenfontreveal
+msgctxt "uistrings.rsscreenfontreveal"
 msgid "Reveal Codes"
 msgstr "Показати коди"
 
@@ -2621,6 +2675,10 @@ msgstr "Новий абзац"
 #: corestrings.rsundodocumentsettings
 msgid "Document settings"
 msgstr "Параметри документа"
+
+#: corestrings.rsundonoteseparator
+msgid "Footnote separator"
+msgstr "Розділювач виносок"
 
 #: corestrings.rsundodocumentdefaults
 msgid "Document defaults"

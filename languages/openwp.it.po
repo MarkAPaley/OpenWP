@@ -153,6 +153,7 @@ msgid "&Superscript"
 msgstr "&Apice"
 
 #: uistrings.rsmenufont
+msgctxt "uistrings.rsmenufont"
 msgid "&Font..."
 msgstr "&Carattere..."
 
@@ -293,6 +294,7 @@ msgid "Make It F&it..."
 msgstr "&Adatta..."
 
 #: uistrings.rsmenuinsert
+msgctxt "uistrings.rsmenuinsert"
 msgid "&Insert"
 msgstr "&Inserisci"
 
@@ -316,6 +318,31 @@ msgstr "&Posizione delle note di chiusura..."
 msgid "&Edit note (footnote or endnote)..."
 msgstr "&Modifica nota (a piè di pagina o di chiusura)..."
 
+#: uistrings.rsmenunoteseparator
+msgid "Footnote separa&tor..."
+msgstr "Separatore delle note a piè di pa&gina..."
+
+#: uistrings.rsnoteseptitle
+msgid "Footnote Separator"
+msgstr "Separatore delle note a piè di pagina"
+
+#: uistrings.rsnotesepfull
+msgctxt "uistrings.rsnotesepfull"
+msgid "Full (margin to margin)"
+msgstr "Intera (da margine a margine)"
+
+#: uistrings.rsnotesepspacing
+msgid "Space between &notes:"
+msgstr "Spazio tra le &note:"
+
+#: uistrings.rsnotesepdefaults
+msgid "&Defaults"
+msgstr "Pre&definiti"
+
+#: uistrings.rsnotesephelp
+msgid "The line above the footnotes at the foot of each page, for the whole document.  Inches (0.5), or with a unit: 36pt, 1.27cm, 12.7mm."
+msgstr "La linea sopra le note a piè di pagina, in fondo a ogni pagina, per tutto il documento.  Pollici (0.5), o con un'unità: 36pt, 1.27cm, 12.7mm."
+
 #: uistrings.rsmenucolumnbreak
 msgid "&Column break"
 msgstr "Interruzione di &colonna"
@@ -337,6 +364,7 @@ msgid "&Position:"
 msgstr "&Posizione:"
 
 #: uistrings.rslinealignfull
+msgctxt "uistrings.rslinealignfull"
 msgid "Full (margin to margin)"
 msgstr "Intera (da margine a margine)"
 
@@ -455,6 +483,7 @@ msgid "Convert to s&traight quotes"
 msgstr "Converti in virgolette &dritte"
 
 #: uistrings.rsquoteschanged
+#, object-pascal-format
 msgid "Quotation marks changed: %d."
 msgstr "Virgolette cambiate: %d."
 
@@ -475,26 +504,32 @@ msgid "Special cha&racter..."
 msgstr "Carattere sp&eciale..."
 
 #: uistrings.rsmenusectionsign
+#, object-pascal-format
 msgid "%s  &Section sign"
 msgstr "%s  Simbolo di &sezione"
 
 #: uistrings.rsmenupilcrow
+#, object-pascal-format
 msgid "%s  &Paragraph sign"
 msgstr "%s  Segno di &paragrafo"
 
 #: uistrings.rsmenucopyrightsign
+#, object-pascal-format
 msgid "%s  &Copyright sign"
 msgstr "%s  Simbolo di &copyright"
 
 #: uistrings.rsmenuregisteredsign
+#, object-pascal-format
 msgid "%s  &Registered sign"
 msgstr "%s  Marchio &registrato"
 
 #: uistrings.rsmenutrademarksign
+#, object-pascal-format
 msgid "%s  &Trademark sign"
 msgstr "%s  &Marchio commerciale"
 
 #: uistrings.rsmenudegreesign
+#, object-pascal-format
 msgid "%s  &Degree sign"
 msgstr "%s  Simbolo di &grado"
 
@@ -1375,6 +1410,7 @@ msgid "Skip all"
 msgstr "Salta tutto"
 
 #: uistrings.rsspelladd
+msgctxt "uistrings.rsspelladd"
 msgid "&Add to dictionary"
 msgstr "&Aggiungi al dizionario"
 
@@ -1389,6 +1425,18 @@ msgstr "&Modifica codice..."
 #: uistrings.rspopupdeletecode
 msgid "&Delete code"
 msgstr "&Elimina codice"
+
+#: uistrings.rspopupeditfootnote
+msgid "&Edit footnote..."
+msgstr "&Modifica nota a piè di pagina..."
+
+#: uistrings.rspopupeditendnote
+msgid "&Edit endnote..."
+msgstr "&Modifica nota di chiusura..."
+
+#: uistrings.rsnotehint
+msgid "Double-click to edit this note (or right-click it)"
+msgstr "Fai doppio clic per modificare questa nota (o clic destro)"
 
 #: uistrings.rspopupparagraph
 msgid "Pa&ragraph..."
@@ -2170,6 +2218,11 @@ msgstr "Tabella"
 msgid "Page number"
 msgstr "Numero di pagina"
 
+#: uistrings.rsbtnrevealcodes
+msgctxt "uistrings.rsbtnrevealcodes"
+msgid "Reveal Codes"
+msgstr "Mostra codici"
+
 #: uistrings.rsprinton
 msgid "Print on:"
 msgstr "Stampa su:"
@@ -2536,6 +2589,7 @@ msgid "Screen Fonts"
 msgstr "Caratteri dello schermo"
 
 #: uistrings.rsscreenfontreveal
+msgctxt "uistrings.rsscreenfontreveal"
 msgid "Reveal Codes"
 msgstr "Mostra codici"
 
@@ -2621,6 +2675,10 @@ msgstr "Nuovo paragrafo"
 #: corestrings.rsundodocumentsettings
 msgid "Document settings"
 msgstr "Impostazioni del documento"
+
+#: corestrings.rsundonoteseparator
+msgid "Footnote separator"
+msgstr "Separatore delle note a piè di pagina"
 
 #: corestrings.rsundodocumentdefaults
 msgid "Document defaults"

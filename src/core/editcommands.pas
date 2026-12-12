@@ -111,6 +111,17 @@ type
     procedure Undo; override;
   end;
 
+  { Replaces the footnote separator and note spacing. }
+  TSetNoteSeparatorCommand = class(TEditCommand)
+  private
+    FOld, FNew: TNoteSeparator;
+
+  public
+    constructor Create(ADoc: TDocument; const ANew: TNoteSeparator);
+    procedure Redo; override;
+    procedure Undo; override;
+  end;
+
   TInlineElementArray = array of TInlineElement;
 
   { Gives a paragraph style a new name and new codes (the codes are copied). }
@@ -400,6 +411,25 @@ begin
   FDoc.LegalFiling := FOldLegal;
   FDoc.FootnoteStyle := FOldFoot;
   FDoc.EndnoteStyle := FOldEnd;
+end;
+
+{ TSetNoteSeparatorCommand }
+
+constructor TSetNoteSeparatorCommand.Create(ADoc: TDocument; const ANew: TNoteSeparator);
+begin
+  inherited Create(ADoc);
+  FNew := ANew;
+end;
+
+procedure TSetNoteSeparatorCommand.Redo;
+begin
+  FOld := FDoc.NoteSeparator;
+  FDoc.NoteSeparator := FNew;
+end;
+
+procedure TSetNoteSeparatorCommand.Undo;
+begin
+  FDoc.NoteSeparator := FOld;
 end;
 
 { TSetStyleCommand }

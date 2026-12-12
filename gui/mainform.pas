@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, SpecialCharDialog, AboutDialog, LineDialog, DocSettingsDialog, DesktopShortcut, SettingsEditor, UILanguageDialog, OpenDocuments, StatusLine, ScreenFontsDialog, DialogFit, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, SpecialCharDialog, AboutDialog, LineDialog, DocSettingsDialog, NoteSepDialog, DesktopShortcut, SettingsEditor, UILanguageDialog, OpenDocuments, StatusLine, ScreenFontsDialog, DialogFit, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage;
 
 type
   TMainForm = class(TForm)
@@ -52,6 +52,12 @@ type
     FMiStyle: TMenuItem;            { Format > Paragraph style, one item per style }
     FMiUndo, FMiRedo: TMenuItem;
     FModified: Boolean;
+    FNoteCodes: Boolean;
+    FNoteW, FNoteH: Integer;
+    { The window notes, headers and footers are edited in ([NoteEditor]):
+      the zoom chosen there for footnotes and endnotes (0: the document's),
+      whether it shows Reveal Codes, and its size in design pixels. }
+    FNoteZoom: array[Boolean] of Integer;    { [False] footnotes, [True] endnotes }
     FPaper: string;                 { new documents' paper: letter, a4 or legal }
     FPaperSetting: string;          { [Page] DefaultPaper as written; auto = the system's }
     FPopup: TPopupMenu;             { the document's right-click menu }
@@ -79,6 +85,9 @@ type
     FUnbackedChanges: Boolean;      { changed since the last timed backup }
     FView: TDocumentView;
     FViewPanel: TPanel;
+    { The welcome document is shown, untouched: a change of language
+      shows it again in the new one. }
+    FWelcome: Boolean;
     function AddItem(AParent: TMenuItem; const ACaption: string;
       AHandler: TNotifyEvent; AKey: Word = 0; AShift: TShiftState = []): TMenuItem;
     procedure AddPopupEditItems(AMenu: TMenuItem);
@@ -178,6 +187,7 @@ type
     procedure DoNewPageNumber(Sender: TObject);
     procedure DoNormalize(Sender: TObject);
     procedure DoNormalPages(Sender: TObject);
+    procedure DoNoteSeparator(Sender: TObject);
     procedure DoNumberList(Sender: TObject);
     procedure DoOpen(Sender: TObject);
     procedure DoPageBreak(Sender: TObject);
@@ -190,6 +200,7 @@ type
     procedure DoPopupAddWord(Sender: TObject);
     procedure DoPopupDeleteCode(Sender: TObject);
     procedure DoPopupEditCode(Sender: TObject);
+    procedure DoPopupEditNote(Sender: TObject);
     procedure DoPopupSuggestion(Sender: TObject);
     procedure DoPostalFont(Sender: TObject);
     procedure DoPostNet(Sender: TObject);
@@ -226,6 +237,11 @@ type
     procedure EditCodeRequested(Sender: TObject; AParagraph, AElement: Integer);
     procedure EditFootnoteAt(AParagraph, AElement: Integer);
     procedure EditHeaderFooterAt(AParagraph, AElement: Integer);
+    { EditContent with the window's settings from OpenWP.ini, which it
+      keeps up to date: AEndnote picks the remembered zoom of a note
+      (headers and footers always start at the document's zoom). }
+    function EditInWindow(const ACaption: string; AKind: TContentKind; AEndnote: Boolean;
+      AContent: TDocument; var AOccurrence: THFOccurrence; out AResult: TDocument): Boolean;
     procedure EditorCaretChanged(Sender: TObject);
     procedure EditorDocumentChanged(Sender: TObject);
     procedure EndSpelling;
@@ -269,6 +285,8 @@ type
     procedure UpdateEditMenu(Sender: TObject);
     procedure UpdateStatus;
     procedure ViewContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+    { A double click on a footnote or endnote in the document. }
+    procedure ViewEditNote(Sender: TObject; AParagraph, AElement: Integer);
     function WritePdf(const ATarget: string): Integer;
     procedure ZoomChanged(Sender: TObject);
 
@@ -460,6 +478,7 @@ begin
   AddItem(M, rsMenuEndnote, @DoEndnote);
   AddItem(M, rsMenuEndnotePlacement, @DoEndnotePlacement);
   AddItem(M, rsMenuEditFootnote, @DoEditFootnote, VK_F7, [ssCtrl, ssShift]);
+  AddItem(M, rsMenuNoteSeparator, @DoNoteSeparator);
   AddItem(M, '-', nil);
   AddItem(M, rsMenuColumnBreak, @DoColumnBreak, VK_RETURN, [ssCtrl, ssShift]);
   AddItem(M, rsMenuHorzLine, @DoHorizontalLine, VK_F11, [ssCtrl]);
@@ -650,6 +669,10 @@ begin
   FStatusFont.Size := FSettings.ReadInt(SecScreenFonts, 'StatusBarSize', 0);
   FStatusFont.Bold := FSettings.ReadBool(SecScreenFonts, 'StatusBarBold', False);
   ApplyScreenFonts;
+  FNoteZoom[False] := FSettings.ReadInt(SecNoteEditor, 'FootnoteZoom', 0);
+  FNoteZoom[True] := FSettings.ReadInt(SecNoteEditor, 'EndnoteZoom', 0);
+  FNoteW := FSettings.ReadInt(SecNoteEditor, 'Width', 0);
+  FNoteH := FSettings.ReadInt(SecNoteEditor, 'Height', 0);
   CH := FSettings.ReadInt(SecView, 'CodesHeight', FCodes.Height);
   { Kept in design pixels: scaled together with the window at start, by
     hand when the file is read again later (Help > Edit settings file). }
@@ -663,6 +686,8 @@ begin
   FSplitter.Visible := FMiShowCodes.Checked;
   FMiPage.Checked := FSettings.ReadBool(SecView, 'PageView', True);
   FView.PageMode := FMiPage.Checked;
+  { By default the note window shows Reveal Codes when the main one does. }
+  FNoteCodes := FSettings.ReadBool(SecNoteEditor, 'RevealCodes', FMiShowCodes.Checked);
 end;
 
 { Only at start: later the running window is the truth (see DoEditSettings). }
@@ -756,6 +781,11 @@ begin
   FSettings.WriteInt(SecView, 'CodesHeight', Round(FCodes.Height / F));
   FSettings.WriteBool(SecView, 'RevealCodes', FMiShowCodes.Checked);
   FSettings.WriteBool(SecView, 'PageView', FMiPage.Checked);
+  FSettings.WriteInt(SecNoteEditor, 'FootnoteZoom', FNoteZoom[False]);
+  FSettings.WriteInt(SecNoteEditor, 'EndnoteZoom', FNoteZoom[True]);
+  FSettings.WriteBool(SecNoteEditor, 'RevealCodes', FNoteCodes);
+  FSettings.WriteInt(SecNoteEditor, 'Width', FNoteW);
+  FSettings.WriteInt(SecNoteEditor, 'Height', FNoteH);
   FSettings.WriteString(SecFiles, 'LastFolder', StorablePath(FLastDir, PortableFolder, IsPortable));
   FSettings.WriteString(SecPrint, 'Printer', FPrinter);
   FSettings.WriteInt(SecPrint, 'Copies', FCopies);
@@ -866,6 +896,8 @@ begin
   FView.Align := alClient;
   FView.OnZoomChanged := @ZoomChanged;
   FView.OnContextPopup := @ViewContextPopup;
+  FView.OnEditNote := @ViewEditNote;
+  FView.NoteHint := rsNoteHint;
   FView.HorzScrollBar := FHBar;
   FView.VertScrollBar := FVBar;
 
@@ -888,6 +920,7 @@ begin
   among them). }
   ApplyAppDefaults;
   BuildSampleDocument;
+  FWelcome := True;
   FView.DocumentChanged;
   FCodes.DocumentChanged;
   FModified := False;
@@ -1154,6 +1187,20 @@ begin
   FMiAddressFont.Caption := Format(rsMenuAddressFontNamed, [UTF8Encode(AddressFont)]);
   FStyleMenuRevision := -1;
   RebuildStyleMenu;
+  FView.NoteHint := rsNoteHint;
+
+  { The welcome document, if nothing has been typed in it and no file has
+    replaced it, is written again in the new language. }
+  if FWelcome and not FModified and (FFileName = '') then
+  begin
+    FDoc.Reset;
+    ApplyAppDefaults;
+    BuildSampleDocument;
+    FEditor.ResetState;
+    FModified := False;
+    DocumentReplaced;
+    FWelcome := True;
+  end;
 
   if FFindForm <> nil then
   begin
@@ -1416,6 +1463,7 @@ end;
 
 procedure TMainForm.DocumentReplaced;
 begin
+  FWelcome := False;
   RebuildStyleMenu;
   EndSpelling;
   RemoveOwnBackup(BackupDir);
@@ -1574,7 +1622,7 @@ begin
   Src.ShareStyles(FDoc);
   try
     Occ := hoEveryPage;
-    if EditContent(rsEndnote, ckFootnote, Src, Occ, NewDoc) then
+    if EditInWindow(rsEndnote, ckFootnote, True, Src, Occ, NewDoc) then
       FEditor.InsertFootnote(NewDoc, True);
   finally
     Src.Free;
@@ -1838,7 +1886,7 @@ begin
         Src.ShareStyles(FDoc);
   try
     Occ := hoEveryPage;
-    if EditContent(rsFootnote, ckFootnote, Src, Occ, NewDoc) then
+    if EditInWindow(rsFootnote, ckFootnote, False, Src, Occ, NewDoc) then
       FEditor.InsertFootnote(NewDoc);
   finally
     Src.Free;
@@ -2163,6 +2211,17 @@ begin
   UpdateStatus;
 end;
 
+{ Insert > Footnote separator: the line above the footnotes and the space
+  between them, for the whole document. }
+procedure TMainForm.DoNoteSeparator(Sender: TObject);
+var
+  Sep: TNoteSeparator;
+begin
+  Sep := FDoc.NoteSeparator;
+  if AskNoteSeparator(Sep) then
+    FEditor.SetNoteSeparator(Sep);
+end;
+
 procedure TMainForm.DoNumberList(Sender: TObject);
 begin
   FEditor.ToggleList(lsNumber);
@@ -2287,6 +2346,14 @@ end;
 procedure TMainForm.DoPopupEditCode(Sender: TObject);
 begin
   EditCodeRequested(FCodes, FPopupCodePara, FPopupCodeElement);
+end;
+
+procedure TMainForm.DoPopupEditNote(Sender: TObject);
+begin
+  if (FPopupCodePara >= 0) and (FPopupCodePara < FDoc.ParagraphCount) and
+    (FPopupCodeElement >= 0) and (FPopupCodeElement < FDoc.Paragraphs[FPopupCodePara].Count) and
+    (FDoc.Paragraphs[FPopupCodePara][FPopupCodeElement].Kind = ikFootnote) then
+    EditFootnoteAt(FPopupCodePara, FPopupCodeElement);
 end;
 
 procedure TMainForm.DoPopupSuggestion(Sender: TObject);
@@ -2923,10 +2990,41 @@ begin
     Title := rsEndnote
   else
     Title := rsFootnote;
-  if EditContent(Title, ckFootnote, Note.Content, Occ, NewDoc) then
+  if EditInWindow(Title, ckFootnote, Note.Endnote, Note.Content, Occ, NewDoc) then
     FEditor.ReplaceCode(AParagraph, AElement, TFootnoteElement.Create(NewDoc, Note.Endnote));
   if FView.CanFocus then
     FView.SetFocus;
+end;
+
+function TMainForm.EditInWindow(const ACaption: string; AKind: TContentKind; AEndnote: Boolean;
+  AContent: TDocument; var AOccurrence: THFOccurrence; out AResult: TDocument): Boolean;
+var
+  V: TContentView;
+  F: Double;
+begin
+  F := CurrentFactor;
+  V := Default(TContentView);
+  if AKind = ckFootnote then
+    V.Zoom := FNoteZoom[AEndnote];
+  V.DocumentZoom := FView.ZoomPercent;
+  V.ShowCodes := FNoteCodes;
+  V.CodesFont := FRevealFont.Name;
+  V.CodesSize := FRevealFont.Size;
+  V.CodesBold := FRevealFont.Bold;
+  if (FNoteW > 0) and (FNoteH > 0) then
+  begin
+    V.Width := Round(FNoteW * F);
+    V.Height := Round(FNoteH * F);
+  end;
+  Result := EditContent(ACaption, AKind, AContent, AOccurrence, AResult, V);
+  if AKind = ckFootnote then
+    if V.Zoom > 0 then
+      FNoteZoom[AEndnote] := V.Zoom
+    else
+      FNoteZoom[AEndnote] := 0;
+  FNoteCodes := V.ShowCodes;
+  FNoteW := Round(V.Width / F);
+  FNoteH := Round(V.Height / F);
 end;
 
 procedure TMainForm.EditorCaretChanged(Sender: TObject);
@@ -3751,8 +3849,25 @@ begin
     PopupItem(Mi, rsPopupAddWord, @DoPopupAddWord);
     PopupItem(Mi, '-', nil);
   end;
+  { On a footnote or endnote (its number, or its text at the foot of the
+    page): open it, the way a double click does. }
+  if (MousePos.X <> -1) or (MousePos.Y <> -1) then
+    if FView.NoteAt(MousePos.X, MousePos.Y, FPopupCodePara, FPopupCodeElement) then
+    begin
+      if TFootnoteElement(FDoc.Paragraphs[FPopupCodePara][FPopupCodeElement]).Endnote then
+        PopupItem(Mi, rsPopupEditEndnote, @DoPopupEditNote, Editable)
+      else
+        PopupItem(Mi, rsPopupEditFootnote, @DoPopupEditNote, Editable);
+      PopupItem(Mi, '-', nil);
+    end;
   AddPopupEditItems(Mi);
   ShowPopup(FView, MousePos);
+end;
+
+procedure TMainForm.ViewEditNote(Sender: TObject; AParagraph, AElement: Integer);
+begin
+  if not FReadOnly then
+    EditFootnoteAt(AParagraph, AElement);
 end;
 
 { Writes the document to a PDF file with the hourglass showing.  In the page
@@ -4085,7 +4200,7 @@ begin
   Src.ShareStyles(FDoc);
         try
           Occ := hoEveryPage;
-          if EditContent(HFNames[Which], ckHeaderFooter, Src, Occ, NewDoc) then
+          if EditInWindow(HFNames[Which], ckHeaderFooter, False, Src, Occ, NewDoc) then
             FEditor.InsertCode(THeaderFooterElement.Create(Which, Occ, NewDoc));
         finally
           Src.Free;
@@ -4111,7 +4226,7 @@ begin
     Exit;
   end;
   Occ := H.Occurrence;
-  if EditContent(HFNames[H.Which], ckHeaderFooter, H.Content, Occ, NewDoc) then
+  if EditInWindow(HFNames[H.Which], ckHeaderFooter, False, H.Content, Occ, NewDoc) then
     FEditor.ReplaceCode(AParagraph, AElement, THeaderFooterElement.Create(H.Which, Occ, NewDoc));
   if FView.CanFocus then
     FView.SetFocus;

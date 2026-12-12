@@ -405,14 +405,34 @@ for the next page, the header and footer room (`Top`, `Bottom`) and the note
 room used (`NoteH`); `PageStateEquals` compares them all, which keeps
 incremental pagination exact.  A code on a line that starts an empty page takes
 effect on that page, otherwise from the next (`ApplyCodes`).  A line fits when
-it and its notes (plus a 12 pt separator for the first notes on the page) fit
-above the footer.  After pagination `BuildPageInfo` records per page the slots
+it and its notes (plus the separator's room for the first notes on the page)
+fit above the footer.  After pagination `BuildPageInfo` records per page the slots
 in force (from `TLayoutEntry.PageStarts`, carried over to pages without a first
 line) and its notes; `PageDecor` gives renderers the blocks to draw: headers
 from the top, footers ending at the foot of the text area, notes above the
-footer under a 2" separator.  Header and footer layouts are made per page
+footer under the separator.  Header and footer layouts are made per page
 (`DecorLayout`, cached until the next Update) with that page's number as
 `PageNumberText`.  Heights exclude the trailing paragraph gap.
+
+The footnote separator (2026-12-12) is a document setting,
+`TDocument.NoteSeparator` (`TNoteSeparator`, DocumentTokens: alignment, length,
+line style, space above and below, space between notes), set with undo by
+`TEditor.SetNoteSeparator` and saved in metadata.xml as
+`<footnote-separator .../>` only when it differs from the default (left, 2",
+single, 6 pt above and below, 4 pt between notes: the old fixed values, so
+older files lay out as before).  The cache entry records it (`NoteSep`), so a
+change re-lays the notes' room.  `PageDecor` places it (`SepX`, `SepW`,
+`SepStyle`, `SepThickness`); `SeparatorRules` turns it into a rule for
+`DrawRules`, so the screen and PDF draw it as they draw horizontal lines.
+Each note block carries the paragraph and the index of its code
+(`NotePara`, `NoteIndex`, `Endnote`), which `TDocumentView.NoteAt` uses to
+open a note from a double click on its text; on the number in the text it
+looks for the footnote's object character under the point.
+
+The content window (`ContentDialog`) has its own Reveal Codes pane and opens
+at the main window's zoom; MainForm keeps in [NoteEditor] of OpenWP.ini the
+zoom chosen there for footnotes and for endnotes (0: the document's), whether
+it shows Reveal Codes, and its size.
 
 WordPerfect 6+ import: [Header A]..[Footer B] (group 0xD6; sub 4, 5 are
 watermarks, skipped) and footnotes/endnotes (0xD7 on) name a general text

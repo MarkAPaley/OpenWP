@@ -252,11 +252,18 @@ type
     Mark: UnicodeString;         { a footnote's number, drawn left of it }
     MarkFont: TFontSpec;
     MarkBaseline: Double;
+    { A footnote or endnote: the paragraph whose code it is and which of
+      that paragraph's footnotes (or endnotes) it is, from 0; NotePara is
+      -1 for a header or footer. }
+    NotePara, NoteIndex: Integer;
+    Endnote: Boolean;
   end;
   TPageDecor = record
     Blocks: array of TDecorBlock;
-    HasSeparator: Boolean;       { the short line above the footnotes }
-    SepY, SepW: Double;
+    HasSeparator: Boolean;       { the line above the footnotes }
+    SepX, SepY, SepW: Double;    { from the left of the text area; SepY its middle }
+    SepStyle: TLineStyle;
+    SepThickness: Double;        { layout units; 0 for the thinnest line }
     HasFooter: Boolean;
     { The page number printed in the margin by page numbering codes: its
       baseline is above the text area (negative) or below it. }
@@ -381,6 +388,7 @@ type
     FootStyle, EndStyle: TPageNumStyle;   { how the notes were numbered }
     ID: QWord;
     LayoutWidth: Double;
+    NoteSep: TNoteSeparator;              { and spaced (NoteSpacing) }
     PageStarts: array of TPageStart;
     Para: TLayoutParagraph;
     Placed: Boolean;
@@ -457,6 +465,10 @@ type
     function LeadingKeep(const APara: TLayoutParagraph; ANextKeep, ANextBefore: Double): Double;
     function LineIndexForColumn(const P: TLayoutParagraph; ACol: Integer): Integer;
     function Measure(const AFont: TFontSpec; const AText: UnicodeString): Double;
+    { Between two footnotes, and the room the separator takes above them,
+      in layout units, from the document's separator options. }
+    function NoteGap: Double;
+    function NoteSepRoom: Double;
     procedure PageNumberDecor(APage: Integer; const AGeo: TPageGeometry; var ADecor: TPageDecor);
     procedure PlaceEndnoteRun(const AOrder: TLayoutEntryArray; const ARefs: TEndRefArray;
       var S: TPageState; AAppend: Boolean);
@@ -579,6 +591,9 @@ function LayoutsEqual(A, B: TDocumentLayout): Boolean;
   dashed or dotted line, two for a double, thick-thin or thin-thick one,
   together as thick as the rule. }
 function RuleStrokes(const ARule: TRule): TRuleStrokeArray;
+{ The footnote separator of ADecor as a rule to draw (none without one),
+  relative to the top left of its page's text area. }
+function SeparatorRules(const ADecor: TPageDecor; APage: Integer): TRuleArray;
 
 implementation
 
@@ -767,6 +782,21 @@ begin
   end;
 end;
 
+function SeparatorRules(const ADecor: TPageDecor; APage: Integer): TRuleArray;
+begin
+  Result := nil;
+  if not ADecor.HasSeparator then
+    Exit;
+  SetLength(Result, 1);
+  Result[0].Page := APage;
+  Result[0].X1 := ADecor.SepX;
+  Result[0].X2 := ADecor.SepX + ADecor.SepW;
+  Result[0].Y1 := ADecor.SepY;
+  Result[0].Y2 := ADecor.SepY;
+  Result[0].Width := ADecor.SepThickness;
+  Result[0].Style := ADecor.SepStyle;
+end;
+
 function SlotEquals(const A, B: THFSlot): Boolean;
 begin
   Result := (A.ID = B.ID) and (A.Occ = B.Occ) and (Abs(A.Height - B.Height) < 0.001);
@@ -861,9 +891,7 @@ const
   HFGapPt = 12;          { 0.167": between a header or footer and the text }
   CellPadPt = 6;         { 0.083": between a table cell's lines and its text }
   CellPadTopPt = 3;      { above and below the text of a table cell }
-  NoteSepPt = 12;        { room for the separator line above the notes }
-  NoteSepLenPt = 144;    { the separator is 2" long }
-  NoteGapPt = 4;         { between two notes }
+  NoteGapPt = 4;         { between two endnotes (footnotes: TNoteSeparator) }
   NoteIndentPt = 14;     { a note's text starts after its number }
   EndnoteGapPt = 12;     { between the text and the first endnote: a blank line }
 
@@ -2282,7 +2310,7 @@ begin
   begin
     K := LineOfCol(Lay.Notes[I].Col);
     Lay.Notes[I].Line := K;
-    Lay.Lines[K].NoteH := Lay.Lines[K].NoteH + Lay.Notes[I].Height + NoteGapPt * U;
+    Lay.Lines[K].NoteH := Lay.Lines[K].NoteH + Lay.Notes[I].Height + NoteGap;
   end;
 end;
 
@@ -2637,6 +2665,16 @@ begin
     Result := FMeasurer.TextWidth(AFont, DisplayText(AText));
 end;
 
+function TDocumentLayout.NoteGap: Double;
+begin
+  Result := Max(0, FDoc.NoteSeparator.NoteSpacing) * FUnitsPerPoint;
+end;
+
+function TDocumentLayout.NoteSepRoom: Double;
+begin
+  Result := Max(0, FDoc.NoteSeparator.SpaceAbove + FDoc.NoteSeparator.SpaceBelow) * FUnitsPerPoint;
+end;
+
 function TDocumentLayout.PageDecor(APage: Integer): TPageDecor;
 var
   Geo: TPageGeometry;
@@ -2648,6 +2686,7 @@ var
   NL: TNoteLayout;
   B: TDecorBlock;
   MF: TFontSpec;
+  Sep: TNoteSeparator;
 
   procedure Add(const ABlock: TDecorBlock);
   begin
@@ -2656,9 +2695,13 @@ var
   end;
 
   { A note's block at AY, its number left of its first line. }
-  function NoteBlock(const ANote: TNoteLayout; AY: Double; const AMark: UnicodeString): TDecorBlock;
+  function NoteBlock(const ANote: TNoteLayout; AY: Double; const AMark: UnicodeString;
+    APara, AIndex: Integer; AEndnote: Boolean): TDecorBlock;
   begin
     Result := Default(TDecorBlock);
+    Result.NotePara := APara;
+    Result.NoteIndex := AIndex;
+    Result.Endnote := AEndnote;
     Result.Layout := ANote.Body;
     Result.X := NoteIndentPt * U;
     Result.Y := AY;
@@ -2681,6 +2724,7 @@ begin
   Info := FPages[APage];
   PageNumberDecor(APage, Geo, Result);
   B := Default(TDecorBlock);
+  B.NotePara := -1;
   Y := 0;
   for K := hfHeaderA to hfHeaderB do
     if ShownOn(Info.HF[K], K, APage, Info.Supp) then
@@ -2718,23 +2762,42 @@ begin
     if FEnds[I].Page = APage then
     begin
       NL := FOrder[FEnds[I].Order].Para.EndNotes[FEnds[I].Index];
-      Add(NoteBlock(NL, FEnds[I].Y, FormatPageNumber(NL.Number, FDoc.EndnoteStyle)));
+      Add(NoteBlock(NL, FEnds[I].Y, FormatPageNumber(NL.Number, FDoc.EndnoteStyle),
+        FEnds[I].Order, FEnds[I].Index, True));
     end;
   if Length(Info.NotePara) = 0 then
     Exit;
-  Total := NoteSepPt * U;
+  Sep := FDoc.NoteSeparator;
+  Total := NoteSepRoom;
   for I := 0 to High(Info.NotePara) do
-    Total := Total + FOrder[Info.NotePara[I]].Para.Notes[Info.NoteIndex[I]].Height + NoteGapPt * U;
+    Total := Total + FOrder[Info.NotePara[I]].Para.Notes[Info.NoteIndex[I]].Height + NoteGap;
   Y := Geo.TextHeight - Info.Bottom - Total;
+  { The line, with the space above and below it; a thick line takes its
+    room from that space, so the notes stay where its options put them. }
   Result.HasSeparator := True;
-  Result.SepY := Y + NoteSepPt * U / 2;
-  Result.SepW := Min(NoteSepLenPt * U, Geo.TextWidth);
-  Y := Y + NoteSepPt * U;
+  Result.SepY := Y + Sep.SpaceAbove * U;
+  if Sep.Align = laFull then
+    Result.SepW := Geo.TextWidth
+  else
+    Result.SepW := Min(Sep.Length * U, Geo.TextWidth);
+  case Sep.Align of
+    laCenter: Result.SepX := (Geo.TextWidth - Result.SepW) / 2;
+    laRight: Result.SepX := Geo.TextWidth - Result.SepW;
+  else
+    Result.SepX := 0;
+  end;
+  Result.SepStyle := Sep.Style;
+  if Sep.Style = lnSingle then
+    Result.SepThickness := 0
+  else
+    Result.SepThickness := StyleThickness(Sep.Style) * U;
+  Y := Y + NoteSepRoom;
   for I := 0 to High(Info.NotePara) do
   begin
     NL := FOrder[Info.NotePara[I]].Para.Notes[Info.NoteIndex[I]];
-    Add(NoteBlock(NL, Y, FormatPageNumber(NL.Number, FDoc.FootnoteStyle)));
-    Y := Y + NL.Height + NoteGapPt * U;
+    Add(NoteBlock(NL, Y, FormatPageNumber(NL.Number, FDoc.FootnoteStyle),
+      Info.NotePara[I], Info.NoteIndex[I], False));
+    Y := Y + NL.Height + NoteGap;
   end;
 end;
 
@@ -3609,6 +3672,7 @@ begin
       (E.StartEnd = FEndNo) and FloatCarryEquals(E.StartFloat, FFloat) and
       (E.FootStyle = FDoc.FootnoteStyle) and
       (E.EndStyle = FDoc.EndnoteStyle) and
+      NoteSeparatorEqual(E.NoteSep, FDoc.NoteSeparator) and
       ListCountersEqual(E.StartList, FListNo);
     if Reuse then
     begin
@@ -3638,6 +3702,7 @@ begin
       E.EndEnd := FEndNo;
       E.EndFloat := FFloat;
       E.FootStyle := FDoc.FootnoteStyle;
+      E.NoteSep := FDoc.NoteSeparator;
       E.EndStyle := FDoc.EndnoteStyle;
       E.EndList := FListNo;
       E.EndState := State;
@@ -4138,7 +4203,7 @@ var
       if Paged and (E.Para.Lines[Q].NoteH > 0) then
       begin
         if S.NoteH <= 0 then
-          S.NoteH := NoteSepPt * U;
+          S.NoteH := NoteSepRoom;
         S.NoteH := S.NoteH + E.Para.Lines[Q].NoteH;
       end;
     end;
@@ -4221,7 +4286,7 @@ begin
       not fit in what is left of this one, and fit on a page at all. }
     NotesNeed := AFloatNotes;
     if (NotesNeed > 0) and (S.NoteH <= 0) then
-      NotesNeed := NotesNeed + NoteSepPt * U;
+      NotesNeed := NotesNeed + NoteSepRoom;
     if Paged and (I = 0) and HasContent and (AFloatReach > 0) and
       (AFloatReach <= PH - S.Top - S.Bottom + Eps) and
       (S.Y + AFloatReach > PH - S.Bottom - Max(0.0, S.NoteH) - NotesNeed + Eps) then
@@ -4253,7 +4318,7 @@ begin
         LN := 0;
       Block := S.NoteH + NotesUsed + LN;
       if (S.NoteH <= 0) and (NotesUsed + LN > 0) then
-        Block := Block + NoteSepPt * U;
+        Block := Block + NoteSepRoom;
       if S.Y + Used + E.Para.Lines[J].Height > PH - S.Bottom - Block + Eps then
         Break;
       Used := Used + E.Para.Lines[J].Height;

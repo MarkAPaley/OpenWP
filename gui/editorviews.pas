@@ -131,6 +131,9 @@ type
     FLayout: TDocumentLayout;
     FMaxPageWidth: Integer;
     FMeasurer: TCanvasMeasurer;
+    FNoteHint: string;
+    FOnEditNote: TCodeEditEvent;
+    FOnOverNote: Boolean;            { the mouse is over a note }
     FOnZoomChanged: TNotifyEvent;
     FOrgX, FOrgY: array of Integer;  { where every logical page sits }
     FPageMode: Boolean;
@@ -172,6 +175,7 @@ type
       MousePos: TPoint): Boolean; override;
     procedure KeyDown(var Key: Word; Shift: TShiftState); override;
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
     procedure Paint; override;
     procedure PlaceCaretAt(X, Y: Integer; Extend: Boolean); override;
     procedure Resize; override;
@@ -188,6 +192,10 @@ type
       window is always centred, so this matters only when it is wider. }
     procedure CenterPage;
     procedure DocumentChanged; override;
+    { The footnote or endnote under a point of the control: its number in
+      the text, or (in the page view) its text at the foot of the page or
+      among the endnotes.  AParagraph and AElement give its code. }
+    function NoteAt(X, Y: Integer; out AParagraph, AElement: Integer): Boolean;
     function PageCountForStatus: Integer;
     { The view's own layout, brought up to date, when it shows pages; nil
       in the wrap-to-window view.  Owned by the view: use it at once and
@@ -211,6 +219,11 @@ type
       (in, out, actual size, Ctrl+wheel, SetZoomPercent) turns it off; the
       wrap-to-window view keeps the zoom it had. }
     property FitPageWidth: Boolean read FFitWidth write SetFitWidth;
+    { Shown as a tooltip while the mouse is over a note, which OnEditNote
+      opens; the pointer is a hand there. }
+    property NoteHint: string read FNoteHint write FNoteHint;
+    { A double click on a note (see NoteAt): open it for editing. }
+    property OnEditNote: TCodeEditEvent read FOnEditNote write FOnEditNote;
     property OnZoomChanged: TNotifyEvent read FOnZoomChanged write FOnZoomChanged;
     { Show the pages (True) or wrap the text to the window. }
     property PageMode: Boolean read FPageMode write SetPageMode;
@@ -1079,9 +1092,16 @@ end;
 procedure TDocumentView.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 var
   A, B: TCaretPos;
-  P, Col, ColA, ColB: Integer;
+  P, Col, ColA, ColB, E: Integer;
   Inside: Boolean;
 begin
+  { A double click on a note opens it, instead of selecting a word. }
+  if (Button = mbLeft) and (ssDouble in Shift) and not (ssTriple in Shift) and
+    Assigned(FOnEditNote) and NoteAt(X, Y, P, E) then
+  begin
+    FOnEditNote(Self, P, E);
+    Exit;
+  end;
   if Button <> mbRight then
   begin
     inherited MouseDown(Button, Shift, X, Y);
@@ -1102,6 +1122,32 @@ begin
   end;
   if not Inside then
     FEditor.SetCaretAtTextColumn(P, Col, False);
+end;
+
+{ Over a note that can be opened: a hand and a tooltip saying how. }
+procedure TDocumentView.MouseMove(Shift: TShiftState; X, Y: Integer);
+var
+  P, E: Integer;
+  Over: Boolean;
+begin
+  inherited MouseMove(Shift, X, Y);
+  Over := Assigned(FOnEditNote) and (Shift * [ssLeft, ssRight, ssMiddle] = []) and
+    NoteAt(X, Y, P, E);
+  if Over = FOnOverNote then
+    Exit;
+  FOnOverNote := Over;
+  if Over then
+  begin
+    Cursor := crHandPoint;
+    Hint := FNoteHint;
+    ShowHint := FNoteHint <> '';
+  end
+  else
+  begin
+    Cursor := crIBeam;
+    ShowHint := False;
+    Application.CancelHint;
+  end;
 end;
 
 { Page Up and Page Down: about a screenful of lines. }
@@ -1522,13 +1568,7 @@ begin
     begin
       Decor := FLayout.PageDecor(Pg);
       OX := TextOriginX(Pg);
-      if Decor.HasSeparator then
-      begin
-        Canvas.Pen.Color := clBlack;
-        Canvas.Pen.Width := 1;
-        Y := LineScreenY(Pg, Decor.SepY) - Sy;
-        Canvas.Line(OX - Sx, Y, OX + Round(Decor.SepW) - Sx, Y);
-      end;
+      DrawRules(SeparatorRules(Decor, Pg), Pg, OX, 0);
       for BI := 0 to High(Decor.Blocks) do
       begin
         BLay := Decor.Blocks[BI].Layout;
@@ -1942,6 +1982,103 @@ begin
   FLayout.Free;
   FMeasurer.Free;
   inherited Destroy;
+end;
+
+{ The element index of the AIndex'th footnote (or endnote) code in a
+  paragraph, from 0; -1 if there is none. }
+function NoteElementOf(P: TParagraph; AIndex: Integer; AEndnote: Boolean): Integer;
+var
+  EI, N: Integer;
+begin
+  N := 0;
+  for EI := 0 to P.Count - 1 do
+    if (P[EI].Kind = ikFootnote) and (TFootnoteElement(P[EI]).Endnote = AEndnote) then
+    begin
+      if N = AIndex then
+        Exit(EI);
+      Inc(N);
+    end;
+  Result := -1;
+end;
+
+function TDocumentView.NoteAt(X, Y: Integer; out AParagraph, AElement: Integer): Boolean;
+const
+  Slack = 3;                     { pixels of grace around a note's number }
+var
+  Doc, Pg, PI, Line, L0, L1, EI, Col, BI: Integer;
+  LocalX, LocalY, X0, X1, BY: Double;
+  Decor: TPageDecor;
+  P: TParagraph;
+  B: TDecorBlock;
+begin
+  Result := False;
+  AParagraph := -1;
+  AElement := -1;
+  EnsureLayout;
+  if (FLayout = nil) or (FLayout.ParagraphCount = 0) then
+    Exit;
+  Doc := Y + FScrollY;
+  if FPageMode or FSheet then
+  begin
+    if FSheet then
+      Pg := PageAtPoint(X + FScrollX, Doc)
+    else
+      Pg := PageAtDocY(Doc);
+    LocalY := Doc - PageTop(Pg) - FLayout.PageGeometry(Pg).MarginTop;
+    { A note's text at the foot of the page, or an endnote. }
+    LocalX := X + FScrollX - TextOriginX(Pg);
+    Decor := FLayout.PageDecor(Pg);
+    for BI := 0 to High(Decor.Blocks) do
+    begin
+      B := Decor.Blocks[BI];
+      if (B.NotePara < 0) or (B.NotePara >= FEditor.Document.ParagraphCount) then
+        Continue;
+      BY := B.Y;
+      if (LocalY >= BY) and (LocalY <= BY + B.Layout.TotalHeight) and
+        (LocalX >= -Slack) and (LocalX <= FLayout.PageGeometry(Pg).TextWidth + Slack) then
+      begin
+        AParagraph := B.NotePara;
+        AElement := NoteElementOf(FEditor.Document.Paragraphs[B.NotePara], B.NoteIndex, B.Endnote);
+        Exit(AElement >= 0);
+      end;
+    end;
+  end
+  else
+  begin
+    Pg := 0;
+    LocalY := Doc - MarginY;
+  end;
+  { A note's number in the text: the object character after its code. }
+  FLayout.LineAtPoint(Pg, X + FScrollX - TextOriginX(Pg), LocalY, PI, Line);
+  if (PI < 0) or (PI >= FEditor.Document.ParagraphCount) then
+    Exit;
+  Pg := FLayout.Paragraphs[PI].Lines[Line].Page;
+  LocalX := X + FScrollX - TextOriginX(Pg);
+  P := FEditor.Document.Paragraphs[PI];
+  Col := 0;
+  for EI := 0 to P.Count - 1 do
+  begin
+    if P[EI].Kind = ikFootnote then
+    begin
+      X0 := FLayout.CaretPoint(PI, Col, L0);
+      X1 := FLayout.CaretPoint(PI, Col + 1, L1);
+      if (L0 = Line) and (L1 <> Line) then
+        X1 := X0 + 12 * FMeasurer.PixelsPerPoint
+      else if (L1 = Line) and (L0 <> Line) then
+      begin
+        X0 := X1 - 12 * FMeasurer.PixelsPerPoint;
+        L0 := Line;
+      end;
+      if (L0 = Line) and (LocalX >= Min(X0, X1) - Slack) and (LocalX <= Max(X0, X1) + Slack) then
+      begin
+        AParagraph := PI;
+        AElement := EI;
+        Exit(True);
+      end;
+    end
+    else if P[EI].Kind = ikText then
+      Inc(Col, CodePointLength(TTextElement(P[EI]).Text));
+  end;
 end;
 
 { ---- TRevealView ---- }

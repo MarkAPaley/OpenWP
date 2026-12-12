@@ -388,7 +388,12 @@ On Windows without the shell scripts, the equivalent for the tests is
   [Footnote]) that holds its own formatted text, edited in a window of its own
   (Insert > Header/Footer, Insert > Footnote or Ctrl+F7, Insert > Endnote,
   Insert > Edit note or Ctrl+Shift+F7, or a double click on the code in Reveal
-  Codes).  A header or
+  Codes; a footnote or endnote also opens with a double click on its number
+  in the text or on its text at the foot of the page, or from the right-click
+  menu there).  The window shows its text at the document's zoom (Ctrl and the
+  mouse wheel, Ctrl+plus and Ctrl+minus change it, remembered separately for
+  footnotes and endnotes; Ctrl+0 goes back to the document's), and has its own
+  Reveal Codes (F11 or the Reveal Codes button).  A header or
   footer prints on every page, odd pages or even pages, from the page its code
   is on (when no text comes before it there) or from the next page, until
   another code for the same one replaces or discontinues it; it takes room in
@@ -396,7 +401,10 @@ On Windows without the shell scripts, the equivalent for the tests is
   has a Page number button that puts a [Page Number] code in.  Footnotes are
   numbered in document order; the number is raised in the text, and the note
   goes to the foot of the page its number is on, under a 2" separator line (a
-  line whose note does not fit moves to the next page with it).  Endnotes
+  line whose note does not fit moves to the next page with it).  Insert >
+  Footnote separator sets that line for the whole document: left, centred,
+  right or margin to margin, its length and line style, the space above and
+  below it, and the space between notes (kept in .owp files).  Endnotes
   ([Endnote]) are numbered i, ii, iii on their own and printed after the last
   line of the document, a blank line below it, carrying on to new pages that
   keep the last page's headers, footers and numbering.  Insert > Endnote

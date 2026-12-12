@@ -929,6 +929,34 @@ end;
 { ---- styles.xml ---- }
 
 
+{ The footnote separator from its element; what is missing or not
+  understood (from a newer version) keeps the default. }
+function ReadNoteSeparator(XE: TDOMElement): TNoteSeparator;
+var
+  A: TLineAlign;
+  St: TLineStyle;
+  V: Double;
+  T: UnicodeString;
+begin
+  Result := DefaultNoteSeparator;
+  T := XE.GetAttribute('align');
+  for A := Low(TLineAlign) to High(TLineAlign) do
+    if (T = LineAlignNames[A]) and (A <> laSet) then
+      Result.Align := A;
+  T := XE.GetAttribute('style');
+  for St := Low(TLineStyle) to High(TLineStyle) do
+    if T = LineStyleNames[St] then
+      Result.Style := St;
+  if StrToNum(XE.GetAttribute('length'), V) and (V > 0) then
+    Result.Length := V;
+  if StrToNum(XE.GetAttribute('above'), V) and (V >= 0) then
+    Result.SpaceAbove := V;
+  if StrToNum(XE.GetAttribute('below'), V) and (V >= 0) then
+    Result.SpaceBelow := V;
+  if StrToNum(XE.GetAttribute('spacing'), V) and (V >= 0) then
+    Result.NoteSpacing := V;
+end;
+
 procedure LoadMetadataXml(Doc: TDocument; AStream: TStream);
 var
   XDoc: TXMLDocument;
@@ -942,6 +970,7 @@ begin
     Doc.LegalFiling := False;
     Doc.FootnoteStyle := psArabic;
     Doc.EndnoteStyle := psLowerRoman;
+    Doc.NoteSeparator := DefaultNoteSeparator;
     Node := XDoc.DocumentElement.FirstChild;
     while Node <> nil do
     begin
@@ -958,7 +987,9 @@ begin
       begin
         if TryPageNumStyleFromName(Trim(Node.TextContent), Style) then
           Doc.EndnoteStyle := Style;
-      end;
+      end
+      else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'footnote-separator') then
+        Doc.NoteSeparator := ReadNoteSeparator(TDOMElement(Node));
       Node := Node.NextSibling;
     end;
   finally
@@ -1173,6 +1204,19 @@ begin
     begin
       L := XDoc.CreateElement('endnote-numbers');
       L.AppendChild(XDoc.CreateTextNode(PageNumStyleName(Doc.EndnoteStyle)));
+      Root.AppendChild(L);
+    end;
+    { The footnote separator, only when not the default; every value then,
+      so a later default cannot change it. }
+    if not NoteSeparatorEqual(Doc.NoteSeparator, DefaultNoteSeparator) then
+    begin
+      L := XDoc.CreateElement('footnote-separator');
+      L.SetAttribute('align', LineAlignNames[Doc.NoteSeparator.Align]);
+      L.SetAttribute('length', NumToStr(Doc.NoteSeparator.Length));
+      L.SetAttribute('style', LineStyleNames[Doc.NoteSeparator.Style]);
+      L.SetAttribute('above', NumToStr(Doc.NoteSeparator.SpaceAbove));
+      L.SetAttribute('below', NumToStr(Doc.NoteSeparator.SpaceBelow));
+      L.SetAttribute('spacing', NumToStr(Doc.NoteSeparator.NoteSpacing));
       Root.AppendChild(L);
     end;
     G := XDoc.CreateElement('generator');

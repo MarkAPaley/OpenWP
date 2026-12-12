@@ -106,6 +106,7 @@ type
     FLegalFiling: Boolean;
     FNextID: QWord;
     FNextParagraphID: QWord;
+    FNoteSeparator: TNoteSeparator;
     FParagraphs: TObjectList;
     FSheet: TSheetForm;
     FStyles: TParagraphStyleArray;
@@ -237,6 +238,8 @@ type
     { A filing for a court, whose rules may fix the font, sizes, spacing,
       margins and word count: Make It Fit refuses to change it. }
     property LegalFiling: Boolean read FLegalFiling write FLegalFiling;
+    { The line above the footnotes and the spacing of the notes. }
+    property NoteSeparator: TNoteSeparator read FNoteSeparator write FNoteSeparator;
     property ParagraphCount: Integer read GetParagraphCount;
     property Paragraphs[AIndex: Integer]: TParagraph read GetParagraph;
     { Label sheet or envelope form; Active is False for ordinary pages. }
@@ -650,6 +653,7 @@ begin
   FLegalFiling := False;
   FFootnoteStyle := psArabic;
   FEndnoteStyle := psLowerRoman;
+  FNoteSeparator := DefaultNoteSeparator;
   FNextID := 1;
   ClearContent;
 end;
@@ -1327,6 +1331,7 @@ begin
     Result.LegalFiling := ASource.LegalFiling;
     Result.FootnoteStyle := ASource.FootnoteStyle;
     Result.EndnoteStyle := ASource.EndnoteStyle;
+    Result.NoteSeparator := ASource.NoteSeparator;
     Result.Sheet := ASource.Sheet;
     { The same style objects: the copied [STYLE] codes refer to them. }
     Result.ShareStyles(ASource);
@@ -1544,6 +1549,7 @@ begin
   Result := False;
   if (A.Title <> B.Title) or (A.LegalFiling <> B.LegalFiling) or
     (A.FootnoteStyle <> B.FootnoteStyle) or (A.EndnoteStyle <> B.EndnoteStyle) or
+    not NoteSeparatorEqual(A.NoteSeparator, B.NoteSeparator) or
     not DefaultsEqual(A.Defaults, B.Defaults) or
     not SheetFormEqual(A.Sheet, B.Sheet) then
     Exit;

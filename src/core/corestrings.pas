@@ -25,6 +25,7 @@ resourcestring
   rsDocumentReadOnly = 'The document is read-only.';
   rsUndoNewParagraph = 'New paragraph';
   rsUndoDocumentSettings = 'Document settings';
+  rsUndoNoteSeparator = 'Footnote separator';
   rsUndoDocumentDefaults = 'Document defaults';
   rsUndoChangeCode = 'Change code';
   rsUndoInsertCode = 'Insert code';

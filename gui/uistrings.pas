@@ -105,6 +105,13 @@ resourcestring
   rsMenuEndnote = 'E&ndnote...';
   rsMenuEndnotePlacement = 'Endnote &placement...';
   rsMenuEditFootnote = '&Edit note (footnote or endnote)...';
+  rsMenuNoteSeparator = 'Footnote separa&tor...';
+  rsNoteSepTitle = 'Footnote Separator';
+  rsNoteSepFull = 'Full (margin to margin)';
+  rsNoteSepSpacing = 'Space between &notes:';
+  rsNoteSepDefaults = '&Defaults';
+  rsNoteSepHelp = 'The line above the footnotes at the foot of each page, for the whole ' +
+    'document.  Inches (0.5), or with a unit: 36pt, 1.27cm, 12.7mm.';
   rsMenuColumnBreak = '&Column break';
   rsMenuHorzLine = 'Horizontal &line';
   rsMenuCustomLine = 'C&ustom line...';
@@ -402,6 +409,9 @@ resourcestring
   rsPopupNoSuggestions = '(No suggestions)';
   rsPopupEditCode = '&Edit code...';
   rsPopupDeleteCode = '&Delete code';
+  rsPopupEditFootnote = '&Edit footnote...';
+  rsPopupEditEndnote = '&Edit endnote...';
+  rsNoteHint = 'Double-click to edit this note (or right-click it)';
   { The right-click menus' own captions, so that no two items there share a
     letter in any language (in English the main menus' Paragraph and Table
     clash with Paste and Cut). }
@@ -630,6 +640,7 @@ resourcestring
   rsBtnRight = 'Right';
   rsBtnTable = 'Table';
   rsBtnPageNumber = 'Page number';
+  rsBtnRevealCodes = 'Reveal Codes';
   rsPrintOn = 'Print on:';
   rsEveryPage = 'Every page';
   rsOddPages = 'Odd pages';

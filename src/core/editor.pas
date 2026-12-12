@@ -353,6 +353,9 @@ type
       items. }
     function SetListScheme(AScheme: TNumberScheme): Boolean;
     procedure SetListStart(AStart: Integer);
+    { Changes the footnote separator and note spacing as one undo step;
+      does nothing when they do not change. }
+    procedure SetNoteSeparator(const ANew: TNoteSeparator);
     { Paper and margins.  For the whole document one code at the start
       replaces all others; from here on, one code at the start of the
       paragraph begins a new section there. }
@@ -2846,6 +2849,20 @@ begin
     Exit;
   FMode := AValue;
   FGoal := -1;
+end;
+
+procedure TEditor.SetNoteSeparator(const ANew: TNoteSeparator);
+begin
+  if NoteSeparatorEqual(ANew, FDoc.NoteSeparator) then
+    Exit;
+  BeginAction(rsUndoNoteSeparator, False);
+  try
+    Exec(TSetNoteSeparatorCommand.Create(FDoc, ANew));
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
 end;
 
 procedure TEditor.SetPageSetup(const ASetup: TPageSetup; AWholeDocument: Boolean);

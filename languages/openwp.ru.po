@@ -136,6 +136,7 @@ msgid "F&ormat"
 msgstr "Фор&мат"
 
 #: uistrings.rsmenubold
+msgctxt "uistrings.rsmenubold"
 msgid "&Bold"
 msgstr "Полу&жирный"
 
@@ -152,6 +153,7 @@ msgid "&Superscript"
 msgstr "&Надстрочный"
 
 #: uistrings.rsmenufont
+msgctxt "uistrings.rsmenufont"
 msgid "&Font..."
 msgstr "&Шрифт..."
 
@@ -292,6 +294,7 @@ msgid "Make It F&it..."
 msgstr "Подо&гнать по размеру..."
 
 #: uistrings.rsmenuinsert
+msgctxt "uistrings.rsmenuinsert"
 msgid "&Insert"
 msgstr "&Вставка"
 
@@ -315,6 +318,31 @@ msgstr "Ра&змещение концевых сносок..."
 msgid "&Edit note (footnote or endnote)..."
 msgstr "&Изменить сноску (обычную или концевую)..."
 
+#: uistrings.rsmenunoteseparator
+msgid "Footnote separa&tor..."
+msgstr "&Черта над сносками..."
+
+#: uistrings.rsnoteseptitle
+msgid "Footnote Separator"
+msgstr "Разделитель сносок"
+
+#: uistrings.rsnotesepfull
+msgctxt "uistrings.rsnotesepfull"
+msgid "Full (margin to margin)"
+msgstr "Во всю ширину (от поля до поля)"
+
+#: uistrings.rsnotesepspacing
+msgid "Space between &notes:"
+msgstr "Интервал &между сносками:"
+
+#: uistrings.rsnotesepdefaults
+msgid "&Defaults"
+msgstr "По &умолчанию"
+
+#: uistrings.rsnotesephelp
+msgid "The line above the footnotes at the foot of each page, for the whole document.  Inches (0.5), or with a unit: 36pt, 1.27cm, 12.7mm."
+msgstr "Линия над сносками внизу каждой страницы, для всего документа.  Дюймы (0.5) или с единицей: 36pt, 1.27cm, 12.7mm."
+
 #: uistrings.rsmenucolumnbreak
 msgid "&Column break"
 msgstr "&Разрыв колонки"
@@ -336,6 +364,7 @@ msgid "&Position:"
 msgstr "&Положение:"
 
 #: uistrings.rslinealignfull
+msgctxt "uistrings.rslinealignfull"
 msgid "Full (margin to margin)"
 msgstr "Во всю ширину (от поля до поля)"
 
@@ -454,6 +483,7 @@ msgid "Convert to s&traight quotes"
 msgstr "Заменить на &прямые кавычки"
 
 #: uistrings.rsquoteschanged
+#, object-pascal-format
 msgid "Quotation marks changed: %d."
 msgstr "Изменено кавычек: %d."
 
@@ -474,26 +504,32 @@ msgid "Special cha&racter..."
 msgstr "Специальный зн&ак..."
 
 #: uistrings.rsmenusectionsign
+#, object-pascal-format
 msgid "%s  &Section sign"
 msgstr "%s  Знак &параграфа"
 
 #: uistrings.rsmenupilcrow
+#, object-pascal-format
 msgid "%s  &Paragraph sign"
 msgstr "%s  Знак &абзаца"
 
 #: uistrings.rsmenucopyrightsign
+#, object-pascal-format
 msgid "%s  &Copyright sign"
 msgstr "%s  Знак &копирайта"
 
 #: uistrings.rsmenuregisteredsign
+#, object-pascal-format
 msgid "%s  &Registered sign"
 msgstr "%s  &Зарегистрированный товарный знак"
 
 #: uistrings.rsmenutrademarksign
+#, object-pascal-format
 msgid "%s  &Trademark sign"
 msgstr "%s  &Товарный знак"
 
 #: uistrings.rsmenudegreesign
+#, object-pascal-format
 msgid "%s  &Degree sign"
 msgstr "%s  Знак &градуса"
 
@@ -1374,6 +1410,7 @@ msgid "Skip all"
 msgstr "Пропустить все"
 
 #: uistrings.rsspelladd
+msgctxt "uistrings.rsspelladd"
 msgid "&Add to dictionary"
 msgstr "&Добавить в словарь"
 
@@ -1388,6 +1425,18 @@ msgstr "&Изменить код..."
 #: uistrings.rspopupdeletecode
 msgid "&Delete code"
 msgstr "&Удалить код"
+
+#: uistrings.rspopupeditfootnote
+msgid "&Edit footnote..."
+msgstr "&Изменить сноску..."
+
+#: uistrings.rspopupeditendnote
+msgid "&Edit endnote..."
+msgstr "&Изменить концевую сноску..."
+
+#: uistrings.rsnotehint
+msgid "Double-click to edit this note (or right-click it)"
+msgstr "Дважды щёлкните, чтобы изменить эту сноску (или щёлкните правой кнопкой)"
 
 #: uistrings.rspopupparagraph
 msgid "Pa&ragraph..."
@@ -2169,6 +2218,11 @@ msgstr "Таблица"
 msgid "Page number"
 msgstr "Номер страницы"
 
+#: uistrings.rsbtnrevealcodes
+msgctxt "uistrings.rsbtnrevealcodes"
+msgid "Reveal Codes"
+msgstr "Показать коды"
+
 #: uistrings.rsprinton
 msgid "Print on:"
 msgstr "Печатать на:"
@@ -2535,6 +2589,7 @@ msgid "Screen Fonts"
 msgstr "Шрифты экрана"
 
 #: uistrings.rsscreenfontreveal
+msgctxt "uistrings.rsscreenfontreveal"
 msgid "Reveal Codes"
 msgstr "Показать коды"
 
@@ -2620,6 +2675,10 @@ msgstr "Новый абзац"
 #: corestrings.rsundodocumentsettings
 msgid "Document settings"
 msgstr "Параметры документа"
+
+#: corestrings.rsundonoteseparator
+msgid "Footnote separator"
+msgstr "Разделитель сносок"
 
 #: corestrings.rsundodocumentdefaults
 msgid "Document defaults"
