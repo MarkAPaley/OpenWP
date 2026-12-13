@@ -17,6 +17,11 @@
 #   FPCUP_DIR    root of an fpcupdeluxe install (default ~/fpcupdeluxe/fpcupdeluxe)
 #   LAZBUILD     lazbuild command (default: fpcup's, else lazbuild on the PATH)
 #   HUNSPELL_LIB libhunspell to bundle (default: found with ldconfig)
+#   UPDATE_INFORMATION  update information embedded in the AppImage, telling
+#                AppImageUpdate where the next version is (default: the
+#                latest GitHub release of MarkAPaley/OpenWP).  With it,
+#                bin/OpenWP-<version>-x86_64.AppImage.zsync is written too,
+#                for publish-release.sh to upload.  Set it empty for neither.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -133,7 +138,7 @@ cp assets/OpenWP.svg build/openwp.svg
 # linuxdeploy copies in the libraries the program and libhunspell use, apart
 # from the ones every desktop system has (glibc, X11, fontconfig, ...).
 echo "== linuxdeploy"
-rm -f "$OUT"
+rm -f "$OUT" "$OUT.zsync"
 "$LD" --appdir "$APPDIR" \
     --executable "$APPDIR/usr/bin/OpenWP" \
     --desktop-file "$DESKTOP" \
@@ -149,9 +154,20 @@ rm -f "$OUT"
   die "linuxdeploy did not bundle libgdk-x11-2.0.so.0 (see build/linuxdeploy.log)"
 ln -sf libgdk-x11-2.0.so.0 "$APPDIR/usr/lib/libgdk-x11-2.0.so"
 
+# With update information the plugin embeds it and writes $OUT.zsync (some
+# versions write it in the current folder instead).
+UPDATE_INFO="${UPDATE_INFORMATION-gh-releases-zsync|MarkAPaley|OpenWP|latest|OpenWP-*-x86_64.AppImage.zsync}"
+ZSYNC_NAME="$(basename "$OUT").zsync"
+rm -f "$ZSYNC_NAME"
 ARCH=x86_64 LINUXDEPLOY_OUTPUT_VERSION="$VERSION" LDAI_OUTPUT="$OUT" \
+  LDAI_UPDATE_INFORMATION="$UPDATE_INFO" UPDATE_INFORMATION="$UPDATE_INFO" \
   "$LD" --appdir "$APPDIR" --output appimage >> build/linuxdeploy.log 2>&1 ||
   { tail -30 build/linuxdeploy.log >&2; die "linuxdeploy failed (see build/linuxdeploy.log)"; }
 [ -f "$OUT" ] || die "linuxdeploy finished but $OUT is missing (see build/linuxdeploy.log)"
 chmod +x "$OUT"
+if [ -n "$UPDATE_INFO" ]; then
+  [ -f "$ZSYNC_NAME" ] && mv -f "$ZSYNC_NAME" "$OUT.zsync"
+  [ -f "$OUT.zsync" ] || die "linuxdeploy finished but $OUT.zsync is missing (see build/linuxdeploy.log)"
+  echo "== made $OUT.zsync"
+fi
 echo "== made $OUT ($(du -h "$OUT" | cut -f1))"
