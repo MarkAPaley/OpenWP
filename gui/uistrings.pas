@@ -490,6 +490,7 @@ resourcestring
 
   { ---- Labels, graphics, barcode ---- }
   rsCustomLabelSheet = 'Custom label sheet (inches)';
+  rsLabelSheet = 'Label sheet (inches)';
   rsSheetWidth = 'Sheet width';
   rsSheetHeight = 'Sheet height';
   rsLabelWidth = 'Label width';

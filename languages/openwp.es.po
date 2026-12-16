@@ -1704,6 +1704,10 @@ msgstr "Formato de párrafo"
 msgid "Custom label sheet (inches)"
 msgstr "Hoja de etiquetas personalizada (pulgadas)"
 
+#: uistrings.rslabelsheet
+msgid "Label sheet (inches)"
+msgstr "Hoja de etiquetas (pulgadas)"
+
 #: uistrings.rssheetwidth
 msgid "Sheet width"
 msgstr "Ancho de la hoja"

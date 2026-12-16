@@ -1704,6 +1704,10 @@ msgstr "Absatzformat"
 msgid "Custom label sheet (inches)"
 msgstr "Eigener Etikettenbogen (Zoll)"
 
+#: uistrings.rslabelsheet
+msgid "Label sheet (inches)"
+msgstr "Etikettenbogen (Zoll)"
+
 #: uistrings.rssheetwidth
 msgid "Sheet width"
 msgstr "Bogenbreite"

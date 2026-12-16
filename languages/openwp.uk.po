@@ -1704,6 +1704,10 @@ msgstr "Формат абзацу"
 msgid "Custom label sheet (inches)"
 msgstr "Власний аркуш етикеток (дюйми)"
 
+#: uistrings.rslabelsheet
+msgid "Label sheet (inches)"
+msgstr "Аркуш етикеток (дюйми)"
+
 #: uistrings.rssheetwidth
 msgid "Sheet width"
 msgstr "Ширина аркуша"

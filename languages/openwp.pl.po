@@ -1704,6 +1704,10 @@ msgstr "Format akapitu"
 msgid "Custom label sheet (inches)"
 msgstr "Własny arkusz etykiet (cale)"
 
+#: uistrings.rslabelsheet
+msgid "Label sheet (inches)"
+msgstr "Arkusz etykiet (cale)"
+
 #: uistrings.rssheetwidth
 msgid "Sheet width"
 msgstr "Szerokość arkusza"

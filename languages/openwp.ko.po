@@ -1704,6 +1704,10 @@ msgstr "문단 서식"
 msgid "Custom label sheet (inches)"
 msgstr "사용자 지정 레이블 시트 (인치)"
 
+#: uistrings.rslabelsheet
+msgid "Label sheet (inches)"
+msgstr "레이블 시트 (인치)"
+
 #: uistrings.rssheetwidth
 msgid "Sheet width"
 msgstr "시트 너비"

@@ -1704,6 +1704,10 @@ msgstr "Alineaopmaak"
 msgid "Custom label sheet (inches)"
 msgstr "Eigen etiketvel (inch)"
 
+#: uistrings.rslabelsheet
+msgid "Label sheet (inches)"
+msgstr "Etiketvel (inch)"
+
 #: uistrings.rssheetwidth
 msgid "Sheet width"
 msgstr "Breedte van het vel"

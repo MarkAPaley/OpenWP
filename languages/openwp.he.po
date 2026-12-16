@@ -1704,6 +1704,10 @@ msgstr "עיצוב פסקה"
 msgid "Custom label sheet (inches)"
 msgstr "גיליון תוויות מותאם (אינצ'ים)"
 
+#: uistrings.rslabelsheet
+msgid "Label sheet (inches)"
+msgstr "גיליון תוויות (אינצ'ים)"
+
 #: uistrings.rssheetwidth
 msgid "Sheet width"
 msgstr "רוחב הגיליון"

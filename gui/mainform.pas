@@ -99,6 +99,10 @@ type
     procedure ApplyAppDefaults;
     procedure ApplyScreenFonts;
     procedure ApplySheet(const AForm: TSheetForm);
+    function AskGridSheet(const ACaption: string; var AValues: array of string;
+      out AForm: TSheetForm): Boolean;
+    function AskPageSetup(var ASetup: TPageSetup): Boolean;
+    procedure EditLabelSheet;
     function AskColumns(var ADef: TColumnDef): Boolean;
     function BackupDir: string;
     procedure BackupTick(Sender: TObject);
@@ -1996,26 +2000,24 @@ begin
   end;
 end;
 
-procedure TMainForm.DoLabelsCustom(Sender: TObject);
+{ Asks for the measurements of a grid of labels, in inches, starting from
+  AValues: sheet width and height, label width and height, labels across and
+  down, left and top margins, horizontal and vertical pitch, space inside. }
+function TMainForm.AskGridSheet(const ACaption: string; var AValues: array of string;
+  out AForm: TSheetForm): Boolean;
 var
-  V: array[0..10] of string;
   N: array[0..10] of Double;
   I: Integer;
-  Form: TSheetForm;
 begin
-  V[0] := '8.5';  V[1] := '11';
-  V[2] := '4';    V[3] := '1.33';
-  V[4] := '2';    V[5] := '7';
-  V[6] := '0.15'; V[7] := '0.85';
-  V[8] := '4.2';  V[9] := '1.33';
-  V[10] := '0.1';
-  if not AskFields(rsCustomLabelSheet, [rsSheetWidth, rsSheetHeight,
+  Result := False;
+  AForm := NoSheet;
+  if not AskFields(ACaption, [rsSheetWidth, rsSheetHeight,
     rsLabelWidth, rsLabelHeight, rsLabelsAcross, rsLabelsDown,
     rsLabelLeftMargin, rsLabelTopMargin, rsLabelHPitch, rsLabelVPitch,
-    rsLabelInside], V) then
+    rsLabelInside], AValues) then
     Exit;
   for I := 0 to 10 do
-    if not ParseNum(V[I], N[I]) or (N[I] < 0) then
+    if not ParseNum(AValues[I], N[I]) or (N[I] < 0) then
     begin
       ShowMessage(rsLabelsBadNumbers);
       Exit;
@@ -2025,15 +2027,111 @@ begin
     ShowMessage(rsLabelsBadCounts);
     Exit;
   end;
-  Form := GridSheet('Custom', UTF8Decode(Format(rsCustomLabels, [V[2], V[3]])),
+  AForm := GridSheet('Custom', UTF8Decode(Format(rsCustomLabels, [AValues[2], AValues[3]])),
     N[0] * 72, N[1] * 72, N[2] * 72, N[3] * 72, Round(N[4]), Round(N[5]), N[6] * 72,
     N[7] * 72, N[8] * 72, N[9] * 72, N[10] * 72);
-  if not SheetFormValid(Form) then
+  if not SheetFormValid(AForm) then
   begin
     ShowMessage(rsLabelsDoNotFit);
     Exit;
   end;
-  ApplySheet(Form);
+  Result := True;
+end;
+
+procedure TMainForm.DoLabelsCustom(Sender: TObject);
+var
+  V: array[0..10] of string;
+  Form: TSheetForm;
+begin
+  V[0] := '8.5';  V[1] := '11';
+  V[2] := '4';    V[3] := '1.33';
+  V[4] := '2';    V[5] := '7';
+  V[6] := '0.15'; V[7] := '0.85';
+  V[8] := '4.2';  V[9] := '1.33';
+  V[10] := '0.1';
+  if AskGridSheet(rsCustomLabelSheet, V, Form) then
+    ApplySheet(Form);
+end;
+
+{ Changes the document's label sheet (a double click on its page code in
+  Reveal Codes).  A grid of labels gets every measurement, filled in from the
+  sheet; if only the space inside the labels changes, the sheet keeps its
+  name.  An envelope, which is no grid, gets only the space inside. }
+procedure TMainForm.EditLabelSheet;
+var
+  Old, Form: TSheetForm;
+  V, Orig: array[0..10] of string;
+  One: array[0..0] of string;
+  Cols, Rows, I: Integer;
+  PitchX, PitchY, Inner: Double;
+  Grid, Same: Boolean;
+
+  function Inches(APoints: Double): string;
+  begin
+    Result := NumText(Round(APoints / 72 * 100000) / 100000);
+  end;
+
+begin
+  Old := CopySheetForm(FDoc.Sheet);
+  { Cells run along the rows, as GridSheet makes them. }
+  Cols := 1;
+  while (Cols < Length(Old.Cells)) and (Abs(Old.Cells[Cols].Y - Old.Cells[0].Y) < 0.01) do
+    Inc(Cols);
+  Rows := Length(Old.Cells) div Cols;
+  Grid := (Length(Old.Cells) > 0) and (Rows * Cols = Length(Old.Cells));
+  PitchX := Old.CellWidth;
+  PitchY := Old.CellHeight;
+  if Grid then
+  begin
+    if Cols > 1 then PitchX := Old.Cells[1].X - Old.Cells[0].X;
+    if Rows > 1 then PitchY := Old.Cells[Cols].Y - Old.Cells[0].Y;
+    for I := 0 to High(Old.Cells) do
+      if (Abs(Old.Cells[I].X - (Old.Cells[0].X + (I mod Cols) * PitchX)) > 0.01) or
+        (Abs(Old.Cells[I].Y - (Old.Cells[0].Y + (I div Cols) * PitchY)) > 0.01) then
+        Grid := False;
+  end;
+  if Grid and (Length(Old.Cells) > 1) and (Old.Cells[0].Name = '') then
+  begin
+    V[0] := Inches(Old.SheetWidth);   V[1] := Inches(Old.SheetHeight);
+    V[2] := Inches(Old.CellWidth);    V[3] := Inches(Old.CellHeight);
+    V[4] := IntToStr(Cols);           V[5] := IntToStr(Rows);
+    V[6] := Inches(Old.Cells[0].X);   V[7] := Inches(Old.Cells[0].Y);
+    V[8] := Inches(PitchX);           V[9] := Inches(PitchY);
+    V[10] := Inches(Old.InnerMargin);
+    Orig := V;
+    if not AskGridSheet(rsLabelSheet, V, Form) then
+      Exit;
+    Same := True;
+    for I := 0 to 9 do
+      if Trim(V[I]) <> Orig[I] then
+        Same := False;
+    if Same then
+    begin
+      Inner := Form.InnerMargin;
+      Form := Old;
+      Form.InnerMargin := Inner;
+    end;
+  end
+  else
+  begin
+    One[0] := Inches(Old.InnerMargin);
+    if not AskFields(rsLabelSheet, [rsLabelInside], One) then
+      Exit;
+    if not ParseNum(One[0], Inner) or (Inner < 0) then
+    begin
+      ShowMessage(rsLabelsBadNumbers);
+      Exit;
+    end;
+    Form := Old;
+    Form.InnerMargin := Inner * 72;
+    if not SheetFormValid(Form) then
+    begin
+      ShowMessage(rsLabelsDoNotFit);
+      Exit;
+    end;
+  end;
+  if not SheetFormEqual(Form, FDoc.Sheet) then
+    ApplySheet(Form);
 end;
 
 procedure TMainForm.DoLabelsOL100(Sender: TObject);
@@ -2833,6 +2931,7 @@ var
   LLevel, LStart: Integer;
   LScheme: TNumberScheme;
   LineOpt: THorzLineOptions;
+  PageValue: TPageSetup;
 begin
   E := FDoc.Paragraphs[AParagraph][AElement];
   NewCode := nil;
@@ -2918,7 +3017,16 @@ begin
       end;
     ikTableRow, ikTableOff:
       ShowMessage(rsTableCodeNothing);
-    ikIndent, ikSpacing, ikPageSetup:
+    ikPageSetup:
+      if FDoc.Sheet.Active then
+        EditLabelSheet
+      else
+      begin
+        PageValue := TPageSetupElement(E).Setup;
+        if AskPageSetup(PageValue) then
+          NewCode := TPageSetupElement.Create(PageValue);
+      end;
+    ikIndent, ikSpacing:
       ShowMessage(rsUseFormatMenu);
     ikLanguage:
       begin
@@ -3387,10 +3495,19 @@ end;
 
 procedure TMainForm.PageSetupDialog(AWholeDocument: Boolean);
 var
-  St: TFormattingState;
+  S: TPageSetup;
+begin
+  S := FEditor.ParagraphFormatAtCaret.PageSetup;
+  if AskPageSetup(S) then
+    FEditor.SetPageSetup(S, AWholeDocument);
+end;
+
+{ The Page setup dialog, filled in from ASetup, which receives the answer. }
+function TMainForm.AskPageSetup(var ASetup: TPageSetup): Boolean;
+var
   S: TPageSetup;
   Vals: array[0..5] of string;
-  Paper, Orient: string;
+  Paper, Orient, OwnSize: string;
   W, H, ML, MR, MT, MB: Double;
 
   { A4 pages show their margins in centimetres, other paper in inches. }
@@ -3403,14 +3520,23 @@ var
   end;
 
 begin
-  St := FEditor.ParagraphFormatAtCaret;
-  S := St.PageSetup;
+  Result := False;
+  S := ASetup;
   if S.Width > S.Height then Orient := 'landscape' else Orient := 'portrait';
   Paper := LowerCase(string(UTF8Encode(PageSetupLabel(S))));
   if Pos('letter', Paper) = 1 then Paper := 'letter'
   else if Pos('a4', Paper) = 1 then Paper := 'a4'
-  else if Pos('legal', Paper) = 1 then Paper := 'legal'
-  else Paper := FPaper;
+  else if Pos('legal', Paper) = 1 then Paper := 'legal';
+  { Paper of another size (a code from an imported file, say) is shown by
+    its size, and keeps it if that is left alone. }
+  OwnSize := '';
+  if (Paper <> 'letter') and (Paper <> 'a4') and (Paper <> 'legal') then
+  begin
+    if ASetup.Width > 0 then
+      OwnSize := Paper
+    else
+      Paper := FPaper;
+  end;
   Vals[0] := Paper;
   Vals[1] := Orient;
   Vals[2] := MarginText(S.MarginLeft);
@@ -3420,7 +3546,15 @@ begin
   if not AskFields(rsPageSetup, [rsPageSetupPaper, rsPageSetupOrientation,
     rsPageSetupLeft, rsPageSetupRight, rsPageSetupTop, rsPageSetupBottom], Vals) then
     Exit;
-  if not PaperPage(Vals[0], S) then
+  if (OwnSize <> '') and (LowerCase(Trim(Vals[0])) = OwnSize) then
+  begin
+    if ASetup.Width > ASetup.Height then
+    begin
+      S.Width := ASetup.Height;
+      S.Height := ASetup.Width;
+    end;
+  end
+  else if not PaperPage(Vals[0], S) then
   begin
     ShowMessage(rsPaperMustBe);
     Exit;
@@ -3452,7 +3586,8 @@ begin
     ShowMessage(rsMarginsNoRoom);
     Exit;
   end;
-  FEditor.SetPageSetup(S, AWholeDocument);
+  ASetup := S;
+  Result := True;
 end;
 
 { ---- spelling ---- }

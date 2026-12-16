@@ -1694,6 +1694,10 @@ msgstr ""
 msgid "Custom label sheet (inches)"
 msgstr ""
 
+#: uistrings.rslabelsheet
+msgid "Label sheet (inches)"
+msgstr ""
+
 #: uistrings.rssheetwidth
 msgid "Sheet width"
 msgstr ""
