@@ -217,6 +217,7 @@
               <IgnoredMessages idx6060="True" idx5043="True" idx5028="True" idx5027="True" idx5025="True" idx5024="True" idx5023="True" idx3124="True" idx3123="True"/>
             </CompilerMessages>
             <CustomOptions Value="-OWall
+        -B
         -CX
         -XX
         -Xs-
@@ -333,6 +334,7 @@
               <IgnoredMessages idx5024="True" idx4105="True" idx3124="True" idx3123="True"/>
             </CompilerMessages>
             <CustomOptions Value="-OWDEVIRTCALLS,OPTVMTS
+        -B
         -CX
         -XX
         -Xs
@@ -502,6 +504,7 @@
               <IgnoredMessages idx5024="True" idx4105="True" idx3124="True" idx3123="True"/>
             </CompilerMessages>
             <CustomOptions Value="-OWDEVIRTCALLS,OPTVMTS
+        -B
         -CX
         -XX
         -Xs
