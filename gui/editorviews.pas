@@ -2433,28 +2433,6 @@ begin
     inherited KeyDown(Key, Shift);
 end;
 
-{ Left and Right move the way the arrow points: in text running right to
-  left, Left goes on through the text and Right goes back, as on the page. }
-procedure TRevealView.MoveVisual(ARight: Boolean; Extend: Boolean; AByWord: Boolean);
-var
-  C: TCaretPos;
-  Lvl: Integer;
-begin
-  if FDirty then BuildLayout;
-  C := FEditor.Caret;
-  with FRows[C.Paragraph] do
-    if (C.Slot > 0) and (C.Slot <= Length(ItemLevel)) then
-      Lvl := ItemLevel[C.Slot - 1]
-    else if Length(ItemLevel) > 0 then
-      Lvl := ItemLevel[0]
-    else
-      Lvl := Ord(RTL);
-  if Odd(Lvl) = ARight then
-    if AByWord then FEditor.MoveWordLeft(Extend) else FEditor.MoveLeft(Extend)
-  else
-    if AByWord then FEditor.MoveWordRight(Extend) else FEditor.MoveRight(Extend);
-end;
-
 { A right click moves the caret to the point, unless it falls inside the
   selection, which stays for the menu's Cut and Copy.  On a code chip the
   caret goes just before the code, where Delete would remove it. }
@@ -2560,6 +2538,28 @@ begin
     FKeepGoal := False;
   end;
   FGoalX := X;
+end;
+
+{ Left and Right move the way the arrow points: in text running right to
+  left, Left goes on through the text and Right goes back, as on the page. }
+procedure TRevealView.MoveVisual(ARight: Boolean; Extend: Boolean; AByWord: Boolean);
+var
+  C: TCaretPos;
+  Lvl: Integer;
+begin
+  if FDirty then BuildLayout;
+  C := FEditor.Caret;
+  with FRows[C.Paragraph] do
+    if (C.Slot > 0) and (C.Slot <= Length(ItemLevel)) then
+      Lvl := ItemLevel[C.Slot - 1]
+    else if Length(ItemLevel) > 0 then
+      Lvl := ItemLevel[0]
+    else
+      Lvl := Ord(RTL);
+  if Odd(Lvl) = ARight then
+    if AByWord then FEditor.MoveWordLeft(Extend) else FEditor.MoveLeft(Extend)
+  else
+    if AByWord then FEditor.MoveWordRight(Extend) else FEditor.MoveRight(Extend);
 end;
 
 { The slot nearest AX on a line of the paragraph.  The trailing edge of a

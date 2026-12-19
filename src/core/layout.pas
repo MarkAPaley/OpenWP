@@ -606,15 +606,6 @@ function SeparatorRules(const ADecor: TPageDecor; APage: Integer): TRuleArray;
 
 implementation
 
-function ScreenText(const AText: UnicodeString; ALevel: Integer): UnicodeString;
-const
-  RLM = WideChar($200F);
-begin
-  Result := DisplayText(AText);
-  if Odd(ALevel) then
-    Result := RLM + Result + RLM;
-end;
-
 function DisplayText(const S: UnicodeString): UnicodeString;
 var
   I: Integer;
@@ -798,6 +789,15 @@ begin
   else
     Add(0, T, rdSolid);
   end;
+end;
+
+function ScreenText(const AText: UnicodeString; ALevel: Integer): UnicodeString;
+const
+  RLM = WideChar($200F);
+begin
+  Result := DisplayText(AText);
+  if Odd(ALevel) then
+    Result := RLM + Result + RLM;
 end;
 
 function SeparatorRules(const ADecor: TPageDecor; APage: Integer): TRuleArray;

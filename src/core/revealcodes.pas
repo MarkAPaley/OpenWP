@@ -159,22 +159,6 @@ begin
   end;
 end;
 
-function RevealTextForm(const S: UnicodeString): UnicodeString;
-var
-  I: Integer;
-  L: UnicodeString;
-begin
-  Result := '';
-  for I := 1 to Length(S) do
-  begin
-    L := SpecialCharLabel(Ord(S[I]));
-    if L <> '' then
-      Result := Result + '[' + L + ']'
-    else
-      Result := Result + S[I];
-  end;
-end;
-
 function RevealParagraphRTL(P: TParagraph; var AState: TFormattingState): Boolean;
 var
   I: Integer;
@@ -218,6 +202,22 @@ begin
     end;
   end;
   Result := ResolveLevels(CPs, BaseRTL);
+end;
+
+function RevealTextForm(const S: UnicodeString): UnicodeString;
+var
+  I: Integer;
+  L: UnicodeString;
+begin
+  Result := '';
+  for I := 1 to Length(S) do
+  begin
+    L := SpecialCharLabel(Ord(S[I]));
+    if L <> '' then
+      Result := Result + '[' + L + ']'
+    else
+      Result := Result + S[I];
+  end;
 end;
 
 function SpecialCharLabel(CP: Cardinal): UnicodeString;

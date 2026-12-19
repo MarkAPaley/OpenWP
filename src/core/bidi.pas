@@ -120,6 +120,27 @@ begin
   Result := T in [bcWS, bcON, bcBN];
 end;
 
+function MirroredCodePoint(CP: Cardinal): Cardinal;
+const
+  Pairs: array[0..24, 0..1] of Cardinal = (
+    ($0028, $0029), ($003C, $003E), ($005B, $005D), ($007B, $007D),
+    ($00AB, $00BB), ($2039, $203A), ($2045, $2046), ($207D, $207E),
+    ($208D, $208E), ($2208, $220B), ($2264, $2265), ($226A, $226B),
+    ($2308, $2309), ($230A, $230B), ($2329, $232A), ($27E8, $27E9),
+    ($3008, $3009), ($300A, $300B), ($300C, $300D), ($300E, $300F),
+    ($3010, $3011), ($FF08, $FF09), ($FF1C, $FF1E), ($FF3B, $FF3D),
+    ($FF5B, $FF5D));
+var
+  I: Integer;
+begin
+  for I := Low(Pairs) to High(Pairs) do
+    if CP = Pairs[I, 0] then
+      Exit(Pairs[I, 1])
+    else if CP = Pairs[I, 1] then
+      Exit(Pairs[I, 0]);
+  Result := CP;
+end;
+
 function ResolveLevels(const CPs: TCardinalDynArray; BaseRTL: Boolean): TByteDynArray;
 var
   N, I, J, K: Integer;
@@ -290,27 +311,6 @@ begin
     Inc(I);
   end;
   SetLength(Result, K);
-end;
-
-function MirroredCodePoint(CP: Cardinal): Cardinal;
-const
-  Pairs: array[0..24, 0..1] of Cardinal = (
-    ($0028, $0029), ($003C, $003E), ($005B, $005D), ($007B, $007D),
-    ($00AB, $00BB), ($2039, $203A), ($2045, $2046), ($207D, $207E),
-    ($208D, $208E), ($2208, $220B), ($2264, $2265), ($226A, $226B),
-    ($2308, $2309), ($230A, $230B), ($2329, $232A), ($27E8, $27E9),
-    ($3008, $3009), ($300A, $300B), ($300C, $300D), ($300E, $300F),
-    ($3010, $3011), ($FF08, $FF09), ($FF1C, $FF1E), ($FF3B, $FF3D),
-    ($FF5B, $FF5D));
-var
-  I: Integer;
-begin
-  for I := Low(Pairs) to High(Pairs) do
-    if CP = Pairs[I, 0] then
-      Exit(Pairs[I, 1])
-    else if CP = Pairs[I, 1] then
-      Exit(Pairs[I, 0]);
-  Result := CP;
 end;
 
 function VisualOrder(const Levels: TByteDynArray): TIntegerDynArray;
