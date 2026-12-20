@@ -5,7 +5,11 @@ unit DesktopShortcut;
   Linux build: a desktop entry "openwp.desktop" in the applications menu
     folder (~/.local/share/applications) and, when there is a desktop folder,
     a copy on the desktop.  The icon is copied to
-    ~/.local/share/icons/hicolor/256x256/apps/openwp.png.
+    ~/.local/share/icons/hicolor/256x256/apps/openwp.png.  The entry also
+    makes .owp files open in OpenWP: it names the type application/x-openwp,
+    which ~/.local/share/mime/packages/openwp.xml defines, and the desktop's
+    caches are brought up to date (update-mime-database,
+    update-desktop-database) where those tools are installed.
   Windows build: "OpenWP.lnk" on the desktop, with its icon copied to
     %LOCALAPPDATA%\OpenWP\OpenWP.ico.  An existing shortcut is looked for
     on the user's desktop and on the one all users share (where the
@@ -15,7 +19,8 @@ unit DesktopShortcut;
     desktop, so a Linux desktop entry "OpenWP-Wine.desktop" is made instead
     (menu folder and desktop, as for the Linux build).  It starts this copy
     of OpenWP.exe through wine, so it can sit beside the Linux build's own
-    shortcut.  Same icon folder as the Linux build.
+    shortcut.  Same icon folder as the Linux build.  It does not claim .owp
+    files, which would take them from a Linux build of OpenWP.
 
   Microsoft Store (MSIX) install: no shortcut at all.  The program lives in
     the protected WindowsApps folder, which a shortcut to OpenWP.exe cannot
@@ -465,6 +470,16 @@ begin
   Result := XdgFolder('XDG_DATA_HOME', '/.local/share') + '/applications';
 end;
 
+function DataHome: string;
+begin
+  Result := XdgFolder('XDG_DATA_HOME', '/.local/share');
+end;
+
+function MimePackagePath: string;
+begin
+  Result := DataHome + '/mime/packages/' + OwpMimeFileName;
+end;
+
 function IconPath: string;
 begin
   Result := XdgFolder('XDG_DATA_HOME', '/.local/share') + '/icons/hicolor/256x256/apps/openwp.png';
@@ -645,6 +660,7 @@ begin
     Result.Name := AppTitle;
     Result.TryExec := AUnixProgram;
     Result.Exec := ExecArg(AUnixProgram) + ' %f';
+    Result.MimeTypes := OwpMimeType + ';';
   end;
 end;
 
@@ -694,6 +710,19 @@ begin
       MakeLaunchable(Desk);
       Written := LineEnding + '  ' + Desk + Written;
     end;
+  end;
+  { .owp files open in OpenWP (Linux build only, see above).  The desktop
+    entry works without this, so a failure is only left out of the report. }
+  if ShortcutKind = skLinux then
+  begin
+    if WriteText(LocalName(MimePackagePath), OwpMimeTypeXml, Err) then
+    begin
+      Written := Written + LineEnding + '  ' + MimePackagePath;
+      if UnixTool('update-mime-database') <> '' then
+        RunUnix(UnixTool('update-mime-database'), [DataHome + '/mime']);
+    end;
+    if UnixTool('update-desktop-database') <> '' then
+      RunUnix(UnixTool('update-desktop-database'), [MenuFolder]);
   end;
   AReport := rsShortcutWritten + Written;
   Result := True;

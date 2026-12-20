@@ -783,6 +783,10 @@ msgstr "&Licença..."
 msgid "&Privacy Policy..."
 msgstr "Política de &privacidade..."
 
+#: uistrings.rsmenuopensample
+msgid "Open sa&mple document..."
+msgstr "Abrir &documento de exemplo..."
+
 #: uistrings.rsmenueditsettings
 #, object-pascal-format
 msgid "Edit &settings file (%s)..."
@@ -1092,8 +1096,8 @@ msgid "Desktop shortcut"
 msgstr "Atalho na área de trabalho"
 
 #: uistrings.rsshortcutlinux
-msgid "It puts OpenWP in your applications menu and on your desktop."
-msgstr "Coloca o OpenWP no menu de aplicativos e na área de trabalho."
+msgid "It puts OpenWP in your applications menu and on your desktop, and makes .owp files open in OpenWP."
+msgstr "Coloca o OpenWP no menu de aplicativos e na área de trabalho, e faz os arquivos .owp abrirem no OpenWP."
 
 #: uistrings.rsshortcutwine
 msgid "OpenWP is running under Wine, so this makes a Linux shortcut (in your applications menu and on your desktop) that starts this Windows copy of OpenWP through Wine."
@@ -1904,6 +1908,19 @@ msgstr "Não foi possível criar o arquivo de configurações:"
 #: uistrings.rsfoldernotopened
 msgid "The folder could not be opened:"
 msgstr "Não foi possível abrir a pasta:"
+
+#: uistrings.rsopensampletitle
+msgid "Open a sample document"
+msgstr "Abrir documento de exemplo"
+
+#: uistrings.rssamplesmissing
+#, object-pascal-format
+msgid "The sample documents that come with %s could not be found."
+msgstr "Não foi possível encontrar os documentos de exemplo que acompanham o %s."
+
+#: uistrings.rssamplesnotcopied
+msgid "Some sample documents could not be copied to this folder:"
+msgstr "Não foi possível copiar alguns documentos de exemplo para esta pasta:"
 
 #: uistrings.rssettingsnotsaved
 msgid "The settings file could not be saved:"

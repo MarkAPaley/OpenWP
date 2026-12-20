@@ -28,6 +28,24 @@ and an optional copy on another drive guard against the rest (see
 
 ## What's new
 
+### Not yet released
+
+New:
+
+* **Help > Open sample document:** copies the sample documents that come
+  with OpenWP to an "OpenWP Samples" folder in your Documents folder (a
+  "Samples" folder in `OpenWP-data` for a portable copy) and opens the Open
+  dialog there, so they are easy to find, can be changed and saved, and
+  stay where you can see them.  Samples already in the folder are left as
+  they are, so your changes to them are never overwritten.  The samples
+  include a WordPerfect file, to try the import.
+* **.owp files open in OpenWP on Linux** too (the Windows installer and the
+  Microsoft Store package already did this).  File > Create desktop
+  shortcut registers the file type for your account; a shortcut made by an
+  earlier version is brought up to date by making it again.  The AppImage
+  carries the file type as well, for tools such as Gear Lever that add an
+  AppImage to the applications menu.
+
 ### 0.25
 
 New:
@@ -230,6 +248,8 @@ On Windows without the shell scripts, the equivalent for the tests is
       spellcheck.pas     the spelling check as a command (no GUI)
       hunspell.pas       Hunspell, loaded at run time; dictionary search
       desktopentry.pas   text of a Linux .desktop file (quoting, parsing)
+      samplefiles.pas    where the sample documents are; copying them for
+                         Help > Open sample document
       corestrings.pas    the core's user-facing text, as resource strings
       uilanguage.pas     which translation to load; the Format check
     gui/
@@ -245,7 +265,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       statusline.pas     the status bar, drawn in any chosen font
       dialogfit.pas      buttons fitted to their text, text-size scaling
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (797 tests)
+    tests/               FPCUnit suite (863 tests)
     languages/           translations: openwp.pot (template), openwp.xx.po,
                          lclstrconsts.xx.po (the LCL's, from Lazarus)
     tools/make_pot.py    writes languages/openwp.pot from the .rsj files
@@ -891,7 +911,13 @@ On Windows without the shell scripts, the equivalent for the tests is
     `~/.config/user-dirs.dirs`), made executable and, where `gio` exists,
     marked trusted so GNOME will start it; the icon goes to
     `~/.local/share/icons/hicolor/256x256/apps/openwp.png`.  An entry already
-    installed for every user (e.g. `/usr/share/applications`) counts.
+    installed for every user (e.g. `/usr/share/applications`) counts.  The
+    entry also makes `.owp` files open in OpenWP: it claims the type
+    `application/x-openwp`, which `~/.local/share/mime/packages/openwp.xml`
+    defines (files named `*.owp`, a kind of ZIP file), and runs
+    `update-mime-database` and `update-desktop-database` where they are
+    installed.  A shortcut made by an earlier version does not do this;
+    File > Create desktop shortcut > Make it again brings it up to date.
   - Windows: `OpenWP.lnk` on the desktop, with the icon copied to
     `%LOCALAPPDATA%\OpenWP\OpenWP.ico`.  A shortcut already on the desktop
     every user shares (where the installer puts its own when it installs
@@ -901,7 +927,8 @@ On Windows without the shell scripts, the equivalent for the tests is
     ("OpenWP (Wine)") in the same places as on Linux, which starts this
     `OpenWP.exe` with `env WINEPREFIX=... wine`, so it sits beside the Linux
     build's own shortcut.  A file opened from it arrives as a Linux path and
-    is turned into its Wine name (`Z:\...`).
+    is turned into its Wine name (`Z:\...`).  It does not claim `.owp`
+    files, which would take them from a Linux build of OpenWP.
   - Portable mode never offers one, since it must leave nothing behind; the
     menu command still works.
 * **The same document in two windows**: each running copy of OpenWP notes

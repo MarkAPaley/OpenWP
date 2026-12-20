@@ -130,6 +130,23 @@ Terminal=false
 Categories=Office;WordProcessor;
 Keywords=word processor;WordPerfect;reveal codes;
 StartupNotify=true
+MimeType=application/x-openwp;
+EOF
+# The .owp file type the entry claims, for AppImage integration tools
+# (Gear Lever, appimaged) to install with the entry.  Keep it the same as
+# OwpMimeTypeXml in src/core/desktopentry.pas, which File > Create desktop
+# shortcut writes.
+mkdir -p "$APPDIR/usr/share/mime/packages"
+cat > "$APPDIR/usr/share/mime/packages/openwp.xml" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-openwp">
+    <comment>OpenWP document</comment>
+    <sub-class-of type="application/zip"/>
+    <generic-icon name="x-office-document"/>
+    <glob pattern="*.owp"/>
+  </mime-type>
+</mime-info>
 EOF
 cp assets/OpenWP.png build/openwp.png
 cp assets/OpenWP.svg build/openwp.svg

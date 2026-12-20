@@ -29,6 +29,11 @@ type
     procedure DesktopFolderDefault;
     procedure DesktopFolderAbsolute;
     procedure HomeAsDesktopMeansNone;
+    procedure DocumentsFolderFromUserDirs;
+    procedure DocumentsFolderDefault;
+    procedure HomeAsDocumentsIsKept;
+    procedure MimeTypeIsWrittenWhenGiven;
+    procedure MimeTypeXmlDefinesOwp;
   end;
 
 implementation
@@ -164,6 +169,45 @@ end;
 procedure TDesktopEntryTests.HomeAsDesktopMeansNone;
 begin
   AssertEquals('', XdgDesktopFolder('XDG_DESKTOP_DIR="$HOME/"', '/home/me'));
+end;
+
+procedure TDesktopEntryTests.DocumentsFolderFromUserDirs;
+const
+  T = 'XDG_DESKTOP_DIR="$HOME/Desktop"'#10'XDG_DOCUMENTS_DIR="$HOME/Dokumente/"'#10;
+begin
+  AssertEquals('/home/me/Dokumente', XdgDocumentsFolder(T, '/home/me'));
+end;
+
+procedure TDesktopEntryTests.DocumentsFolderDefault;
+begin
+  AssertEquals('/home/me/Documents', XdgDocumentsFolder('XDG_DESKTOP_DIR="$HOME/Desktop"', '/home/me'));
+end;
+
+procedure TDesktopEntryTests.HomeAsDocumentsIsKept;
+begin
+  AssertEquals('/home/me', XdgDocumentsFolder('XDG_DOCUMENTS_DIR="$HOME/"', '/home/me'));
+end;
+
+procedure TDesktopEntryTests.MimeTypeIsWrittenWhenGiven;
+var
+  I: TDesktopEntryInfo;
+begin
+  I := Default(TDesktopEntryInfo);
+  I.Name := 'OpenWP';
+  I.Exec := '/a/b %f';
+  AssertEquals('', EntryKey(BuildDesktopEntry(I), 'MimeType'));
+  I.MimeTypes := OwpMimeType + ';';
+  AssertEquals('application/x-openwp;', EntryKey(BuildDesktopEntry(I), 'MimeType'));
+end;
+
+procedure TDesktopEntryTests.MimeTypeXmlDefinesOwp;
+var
+  X: string;
+begin
+  X := OwpMimeTypeXml;
+  AssertTrue(Pos('<mime-type type="application/x-openwp">', X) > 0);
+  AssertTrue(Pos('<glob pattern="*.owp"/>', X) > 0);
+  AssertTrue(Pos('<sub-class-of type="application/zip"/>', X) > 0);
 end;
 
 initialization

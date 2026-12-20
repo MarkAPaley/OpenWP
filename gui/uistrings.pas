@@ -231,6 +231,7 @@ resourcestring
   rsMenuHelp = '&Help';
   rsMenuLicense = '&License...';
   rsMenuPrivacy = '&Privacy Policy...';
+  rsMenuOpenSample = 'Open sa&mple document...';
   rsMenuEditSettings = 'Edit &settings file (%s)...';
   rsMenuSettingsFolder = 'Open settings &folder';
   rsMenuProgramFolder = 'Open pro&gram folder';
@@ -314,7 +315,8 @@ resourcestring
 
   { ---- Desktop shortcut ---- }
   rsDesktopShortcut = 'Desktop shortcut';
-  rsShortcutLinux = 'It puts OpenWP in your applications menu and on your desktop.';
+  rsShortcutLinux = 'It puts OpenWP in your applications menu and on your desktop, ' +
+    'and makes .owp files open in OpenWP.';
   rsShortcutWine = 'OpenWP is running under Wine, so this makes a Linux shortcut ' +
     '(in your applications menu and on your desktop) that starts this ' +
     'Windows copy of OpenWP through Wine.';
@@ -541,6 +543,9 @@ resourcestring
   rsSettingsFile = 'Settings file';
   rsSettingsNotCreated = 'The settings file could not be created:';
   rsFolderNotOpened = 'The folder could not be opened:';
+  rsOpenSampleTitle = 'Open a sample document';
+  rsSamplesMissing = 'The sample documents that come with %s could not be found.';
+  rsSamplesNotCopied = 'Some sample documents could not be copied to this folder:';
   rsSettingsNotSaved = 'The settings file could not be saved:';
   rsSettingsSaveAsk = 'Save the changes to the settings file?';
   rsSettingsCaption = 'Settings file - %s';

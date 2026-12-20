@@ -783,6 +783,10 @@ msgstr "라이선스(&L)..."
 msgid "&Privacy Policy..."
 msgstr "개인정보 처리방침(&P)..."
 
+#: uistrings.rsmenuopensample
+msgid "Open sa&mple document..."
+msgstr "예제 문서 열기(&M)..."
+
 #: uistrings.rsmenueditsettings
 #, object-pascal-format
 msgid "Edit &settings file (%s)..."
@@ -1092,8 +1096,8 @@ msgid "Desktop shortcut"
 msgstr "바탕 화면 바로 가기"
 
 #: uistrings.rsshortcutlinux
-msgid "It puts OpenWP in your applications menu and on your desktop."
-msgstr "OpenWP를 응용 프로그램 메뉴와 바탕 화면에 추가합니다."
+msgid "It puts OpenWP in your applications menu and on your desktop, and makes .owp files open in OpenWP."
+msgstr "OpenWP를 응용 프로그램 메뉴와 바탕 화면에 추가하고, .owp 파일이 OpenWP에서 열리게 합니다."
 
 #: uistrings.rsshortcutwine
 msgid "OpenWP is running under Wine, so this makes a Linux shortcut (in your applications menu and on your desktop) that starts this Windows copy of OpenWP through Wine."
@@ -1904,6 +1908,19 @@ msgstr "설정 파일을 만들지 못했습니다:"
 #: uistrings.rsfoldernotopened
 msgid "The folder could not be opened:"
 msgstr "폴더를 열지 못했습니다:"
+
+#: uistrings.rsopensampletitle
+msgid "Open a sample document"
+msgstr "예제 문서 열기"
+
+#: uistrings.rssamplesmissing
+#, object-pascal-format
+msgid "The sample documents that come with %s could not be found."
+msgstr "%s와 함께 제공되는 예제 문서를 찾을 수 없습니다."
+
+#: uistrings.rssamplesnotcopied
+msgid "Some sample documents could not be copied to this folder:"
+msgstr "일부 예제 문서를 이 폴더로 복사하지 못했습니다:"
 
 #: uistrings.rssettingsnotsaved
 msgid "The settings file could not be saved:"

@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, SpecialCharDialog, AboutDialog, LineDialog, DocSettingsDialog, NoteSepDialog, DesktopShortcut, SettingsEditor, UILanguageDialog, OpenDocuments, StatusLine, ScreenFontsDialog, DialogFit, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage;
+  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, SpecialCharDialog, AboutDialog, LineDialog, DocSettingsDialog, NoteSepDialog, DesktopShortcut, SettingsEditor, UILanguageDialog, OpenDocuments, StatusLine, ScreenFontsDialog, DialogFit, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage, SampleFiles;
 
 type
   TMainForm = class(TForm)
@@ -99,11 +99,10 @@ type
     procedure ApplyAppDefaults;
     procedure ApplyScreenFonts;
     procedure ApplySheet(const AForm: TSheetForm);
+    function AskColumns(var ADef: TColumnDef): Boolean;
     function AskGridSheet(const ACaption: string; var AValues: array of string;
       out AForm: TSheetForm): Boolean;
     function AskPageSetup(var ASetup: TPageSetup): Boolean;
-    procedure EditLabelSheet;
-    function AskColumns(var ADef: TColumnDef): Boolean;
     function BackupDir: string;
     procedure BackupTick(Sender: TObject);
     procedure BuildMenus;
@@ -197,6 +196,7 @@ type
     procedure DoNoteSeparator(Sender: TObject);
     procedure DoNumberList(Sender: TObject);
     procedure DoOpen(Sender: TObject);
+    procedure DoOpenSample(Sender: TObject);
     procedure DoPageBreak(Sender: TObject);
     procedure DoPageNumbering(Sender: TObject);
     procedure DoPageSetupAll(Sender: TObject);
@@ -250,6 +250,7 @@ type
       (headers and footers always start at the document's zoom). }
     function EditInWindow(const ACaption: string; AKind: TContentKind; AEndnote: Boolean;
       AContent: TDocument; var AOccurrence: THFOccurrence; out AResult: TDocument): Boolean;
+    procedure EditLabelSheet;
     procedure EditorCaretChanged(Sender: TObject);
     procedure EditorDocumentChanged(Sender: TObject);
     procedure EndSpelling;
@@ -267,6 +268,7 @@ type
     function NeedTable: Boolean;
     procedure OfferShortcut;
     procedure OpenFile(const AFileName: string);
+    function OpenFilter: string;
     procedure PageSetupDialog(AWholeDocument: Boolean);
     function PersonalDictionaryFile: string;
     function PopupItem(AParent: TMenuItem; const ACaption: string; AHandler: TNotifyEvent;
@@ -576,6 +578,8 @@ begin
   M := Top(rsMenuHelp);
   AddItem(M, rsMenuLicense, @DoLicense);
   AddItem(M, rsMenuPrivacy, @DoPrivacy);
+  AddItem(M, '-', nil);
+  AddItem(M, rsMenuOpenSample, @DoOpenSample);
   AddItem(M, '-', nil);
   AddItem(M, Format(rsMenuEditSettings, [SettingsFileBaseName]), @DoEditSettings);
   AddItem(M, rsMenuSettingsFolder, @DoSettingsFolder);
@@ -1097,6 +1101,132 @@ begin
     Exit;
   end;
   ADef := MakeColumnDef(N, Gap * 72, (Bal = 'yes') or (Bal = 'y'));
+  Result := True;
+end;
+
+{ Asks for the measurements of a grid of labels, in inches, starting from
+  AValues: sheet width and height, label width and height, labels across and
+  down, left and top margins, horizontal and vertical pitch, space inside. }
+function TMainForm.AskGridSheet(const ACaption: string; var AValues: array of string;
+  out AForm: TSheetForm): Boolean;
+var
+  N: array[0..10] of Double;
+  I: Integer;
+begin
+  Result := False;
+  AForm := NoSheet;
+  if not AskFields(ACaption, [rsSheetWidth, rsSheetHeight,
+    rsLabelWidth, rsLabelHeight, rsLabelsAcross, rsLabelsDown,
+    rsLabelLeftMargin, rsLabelTopMargin, rsLabelHPitch, rsLabelVPitch,
+    rsLabelInside], AValues) then
+    Exit;
+  for I := 0 to 10 do
+    if not ParseNum(AValues[I], N[I]) or (N[I] < 0) then
+    begin
+      ShowMessage(rsLabelsBadNumbers);
+      Exit;
+    end;
+  if (N[4] < 1) or (N[5] < 1) or (N[4] * N[5] > 400) then
+  begin
+    ShowMessage(rsLabelsBadCounts);
+    Exit;
+  end;
+  AForm := GridSheet('Custom', UTF8Decode(Format(rsCustomLabels, [AValues[2], AValues[3]])),
+    N[0] * 72, N[1] * 72, N[2] * 72, N[3] * 72, Round(N[4]), Round(N[5]), N[6] * 72,
+    N[7] * 72, N[8] * 72, N[9] * 72, N[10] * 72);
+  if not SheetFormValid(AForm) then
+  begin
+    ShowMessage(rsLabelsDoNotFit);
+    Exit;
+  end;
+  Result := True;
+end;
+
+{ The Page setup dialog, filled in from ASetup, which receives the answer. }
+function TMainForm.AskPageSetup(var ASetup: TPageSetup): Boolean;
+var
+  S: TPageSetup;
+  Vals: array[0..5] of string;
+  Paper, Orient, OwnSize: string;
+  W, H, ML, MR, MT, MB: Double;
+
+  { A4 pages show their margins in centimetres, other paper in inches. }
+  function MarginText(APoints: Double): string;
+  begin
+    if Paper = 'a4' then
+      Result := NumText(Round(APoints / 72 * 2.54 * 100) / 100) + 'cm'
+    else
+      Result := NumText(APoints / 72);
+  end;
+
+begin
+  Result := False;
+  S := ASetup;
+  if S.Width > S.Height then Orient := 'landscape' else Orient := 'portrait';
+  Paper := LowerCase(string(UTF8Encode(PageSetupLabel(S))));
+  if Pos('letter', Paper) = 1 then Paper := 'letter'
+  else if Pos('a4', Paper) = 1 then Paper := 'a4'
+  else if Pos('legal', Paper) = 1 then Paper := 'legal';
+  { Paper of another size (a code from an imported file, say) is shown by
+    its size, and keeps it if that is left alone. }
+  OwnSize := '';
+  if (Paper <> 'letter') and (Paper <> 'a4') and (Paper <> 'legal') then
+  begin
+    if ASetup.Width > 0 then
+      OwnSize := Paper
+    else
+      Paper := FPaper;
+  end;
+  Vals[0] := Paper;
+  Vals[1] := Orient;
+  Vals[2] := MarginText(S.MarginLeft);
+  Vals[3] := MarginText(S.MarginRight);
+  Vals[4] := MarginText(S.MarginTop);
+  Vals[5] := MarginText(S.MarginBottom);
+  if not AskFields(rsPageSetup, [rsPageSetupPaper, rsPageSetupOrientation,
+    rsPageSetupLeft, rsPageSetupRight, rsPageSetupTop, rsPageSetupBottom], Vals) then
+    Exit;
+  if (OwnSize <> '') and (LowerCase(Trim(Vals[0])) = OwnSize) then
+  begin
+    if ASetup.Width > ASetup.Height then
+    begin
+      S.Width := ASetup.Height;
+      S.Height := ASetup.Width;
+    end;
+  end
+  else if not PaperPage(Vals[0], S) then
+  begin
+    ShowMessage(rsPaperMustBe);
+    Exit;
+  end;
+  if LowerCase(Trim(Vals[1])) = 'landscape' then
+  begin
+    W := S.Height;
+    H := S.Width;
+    S.Width := W;
+    S.Height := H;
+  end
+  else if LowerCase(Trim(Vals[1])) <> 'portrait' then
+  begin
+    ShowMessage(rsOrientationMustBe);
+    Exit;
+  end;
+  if not (TryParseLength(UTF8Decode(Vals[2]), ML) and TryParseLength(UTF8Decode(Vals[3]), MR) and
+    TryParseLength(UTF8Decode(Vals[4]), MT) and TryParseLength(UTF8Decode(Vals[5]), MB)) then
+  begin
+    ShowMessage(rsMarginsInches);
+    Exit;
+  end;
+  S.MarginLeft := ML;
+  S.MarginRight := MR;
+  S.MarginTop := MT;
+  S.MarginBottom := MB;
+  if not PageSetupValid(S) then
+  begin
+    ShowMessage(rsMarginsNoRoom);
+    Exit;
+  end;
+  ASetup := S;
   Result := True;
 end;
 
@@ -2000,44 +2130,6 @@ begin
   end;
 end;
 
-{ Asks for the measurements of a grid of labels, in inches, starting from
-  AValues: sheet width and height, label width and height, labels across and
-  down, left and top margins, horizontal and vertical pitch, space inside. }
-function TMainForm.AskGridSheet(const ACaption: string; var AValues: array of string;
-  out AForm: TSheetForm): Boolean;
-var
-  N: array[0..10] of Double;
-  I: Integer;
-begin
-  Result := False;
-  AForm := NoSheet;
-  if not AskFields(ACaption, [rsSheetWidth, rsSheetHeight,
-    rsLabelWidth, rsLabelHeight, rsLabelsAcross, rsLabelsDown,
-    rsLabelLeftMargin, rsLabelTopMargin, rsLabelHPitch, rsLabelVPitch,
-    rsLabelInside], AValues) then
-    Exit;
-  for I := 0 to 10 do
-    if not ParseNum(AValues[I], N[I]) or (N[I] < 0) then
-    begin
-      ShowMessage(rsLabelsBadNumbers);
-      Exit;
-    end;
-  if (N[4] < 1) or (N[5] < 1) or (N[4] * N[5] > 400) then
-  begin
-    ShowMessage(rsLabelsBadCounts);
-    Exit;
-  end;
-  AForm := GridSheet('Custom', UTF8Decode(Format(rsCustomLabels, [AValues[2], AValues[3]])),
-    N[0] * 72, N[1] * 72, N[2] * 72, N[3] * 72, Round(N[4]), Round(N[5]), N[6] * 72,
-    N[7] * 72, N[8] * 72, N[9] * 72, N[10] * 72);
-  if not SheetFormValid(AForm) then
-  begin
-    ShowMessage(rsLabelsDoNotFit);
-    Exit;
-  end;
-  Result := True;
-end;
-
 procedure TMainForm.DoLabelsCustom(Sender: TObject);
 var
   V: array[0..10] of string;
@@ -2050,87 +2142,6 @@ begin
   V[8] := '4.2';  V[9] := '1.33';
   V[10] := '0.1';
   if AskGridSheet(rsCustomLabelSheet, V, Form) then
-    ApplySheet(Form);
-end;
-
-{ Changes the document's label sheet (a double click on its page code in
-  Reveal Codes).  A grid of labels gets every measurement, filled in from the
-  sheet; if only the space inside the labels changes, the sheet keeps its
-  name.  An envelope, which is no grid, gets only the space inside. }
-procedure TMainForm.EditLabelSheet;
-var
-  Old, Form: TSheetForm;
-  V, Orig: array[0..10] of string;
-  One: array[0..0] of string;
-  Cols, Rows, I: Integer;
-  PitchX, PitchY, Inner: Double;
-  Grid, Same: Boolean;
-
-  function Inches(APoints: Double): string;
-  begin
-    Result := NumText(Round(APoints / 72 * 100000) / 100000);
-  end;
-
-begin
-  Old := CopySheetForm(FDoc.Sheet);
-  { Cells run along the rows, as GridSheet makes them. }
-  Cols := 1;
-  while (Cols < Length(Old.Cells)) and (Abs(Old.Cells[Cols].Y - Old.Cells[0].Y) < 0.01) do
-    Inc(Cols);
-  Rows := Length(Old.Cells) div Cols;
-  Grid := (Length(Old.Cells) > 0) and (Rows * Cols = Length(Old.Cells));
-  PitchX := Old.CellWidth;
-  PitchY := Old.CellHeight;
-  if Grid then
-  begin
-    if Cols > 1 then PitchX := Old.Cells[1].X - Old.Cells[0].X;
-    if Rows > 1 then PitchY := Old.Cells[Cols].Y - Old.Cells[0].Y;
-    for I := 0 to High(Old.Cells) do
-      if (Abs(Old.Cells[I].X - (Old.Cells[0].X + (I mod Cols) * PitchX)) > 0.01) or
-        (Abs(Old.Cells[I].Y - (Old.Cells[0].Y + (I div Cols) * PitchY)) > 0.01) then
-        Grid := False;
-  end;
-  if Grid and (Length(Old.Cells) > 1) and (Old.Cells[0].Name = '') then
-  begin
-    V[0] := Inches(Old.SheetWidth);   V[1] := Inches(Old.SheetHeight);
-    V[2] := Inches(Old.CellWidth);    V[3] := Inches(Old.CellHeight);
-    V[4] := IntToStr(Cols);           V[5] := IntToStr(Rows);
-    V[6] := Inches(Old.Cells[0].X);   V[7] := Inches(Old.Cells[0].Y);
-    V[8] := Inches(PitchX);           V[9] := Inches(PitchY);
-    V[10] := Inches(Old.InnerMargin);
-    Orig := V;
-    if not AskGridSheet(rsLabelSheet, V, Form) then
-      Exit;
-    Same := True;
-    for I := 0 to 9 do
-      if Trim(V[I]) <> Orig[I] then
-        Same := False;
-    if Same then
-    begin
-      Inner := Form.InnerMargin;
-      Form := Old;
-      Form.InnerMargin := Inner;
-    end;
-  end
-  else
-  begin
-    One[0] := Inches(Old.InnerMargin);
-    if not AskFields(rsLabelSheet, [rsLabelInside], One) then
-      Exit;
-    if not ParseNum(One[0], Inner) or (Inner < 0) then
-    begin
-      ShowMessage(rsLabelsBadNumbers);
-      Exit;
-    end;
-    Form := Old;
-    Form.InnerMargin := Inner * 72;
-    if not SheetFormValid(Form) then
-    begin
-      ShowMessage(rsLabelsDoNotFit);
-      Exit;
-    end;
-  end;
-  if not SheetFormEqual(Form, FDoc.Sheet) then
     ApplySheet(Form);
 end;
 
@@ -2348,16 +2359,46 @@ begin
   D := TOpenDialog.Create(Self);
   try
     D.InitialDir := FLastDir;
-    D.Filter := rsFilterAllSupported + '|*' + PackageExtension + ';*' + OdtExtension +
-      ';*' + WpdExtension + ';*' + TextExtension + ';*' + DocxExtension +
-      '|' + Format(rsFilterOpenWP, [PackageExtension]) + '|*' + PackageExtension +
-      '|' + Format(rsFilterOdt, [OdtExtension]) + '|*' + OdtExtension +
-      '|' + Format(rsFilterWpdAll, [WpdExtension]) + '|*' + WpdExtension +
-      '|' + Format(rsFilterDocx, [DocxExtension]) + '|*' + DocxExtension +
-      '|' + Format(rsFilterText, [TextExtension]) + '|*' + TextExtension +
-      '|' + Format(rsFilterPrevious, [PackageExtension]) + '|*' + PackageExtension + '.bk*' +
-      '|' + rsFilterAllFiles + '|*';
+    D.Filter := OpenFilter;
     if RunDialog(D) then
+      OpenFile(D.FileName);
+  finally
+    D.Free;
+  end;
+end;
+
+{ Help > Open sample document: the samples that come with the program are
+  copied to a folder the user owns (see SampleFiles), any already there
+  left as they are, and the Open dialog starts in that folder.  The folder
+  is not remembered as the last one used. }
+procedure TMainForm.DoOpenSample(Sender: TObject);
+var
+  Source, Dest: string;
+  Copied: Integer;
+  D: TOpenDialog;
+begin
+  if not ConfirmDiscard then
+    Exit;
+  Source := FindSampleSource;
+  if Source = '' then
+  begin
+    MessageDlg(AppName, Format(rsSamplesMissing, [AppName]), mtError, [mbOK], 0);
+    Exit;
+  end;
+  Dest := SampleCopyFolder;
+  if not CopyMissingSamples(Source, Dest, Copied) then
+  begin
+    MessageDlg(AppName, rsSamplesNotCopied + LineEnding +
+      ExcludeTrailingPathDelimiter(Dest), mtWarning, [mbOK], 0);
+    if not DirectoryExists(Dest) then
+      Exit;
+  end;
+  D := TOpenDialog.Create(Self);
+  try
+    D.Title := rsOpenSampleTitle;
+    D.InitialDir := Dest;
+    D.Filter := OpenFilter;
+    if D.Execute and (D.FileName <> '') then
       OpenFile(D.FileName);
   finally
     D.Free;
@@ -3169,6 +3210,87 @@ begin
   FNoteT := V.Top;
 end;
 
+{ Changes the document's label sheet (a double click on its page code in
+  Reveal Codes).  A grid of labels gets every measurement, filled in from the
+  sheet; if only the space inside the labels changes, the sheet keeps its
+  name.  An envelope, which is no grid, gets only the space inside. }
+procedure TMainForm.EditLabelSheet;
+var
+  Old, Form: TSheetForm;
+  V, Orig: array[0..10] of string;
+  One: array[0..0] of string;
+  Cols, Rows, I: Integer;
+  PitchX, PitchY, Inner: Double;
+  Grid, Same: Boolean;
+
+  function Inches(APoints: Double): string;
+  begin
+    Result := NumText(Round(APoints / 72 * 100000) / 100000);
+  end;
+
+begin
+  Old := CopySheetForm(FDoc.Sheet);
+  { Cells run along the rows, as GridSheet makes them. }
+  Cols := 1;
+  while (Cols < Length(Old.Cells)) and (Abs(Old.Cells[Cols].Y - Old.Cells[0].Y) < 0.01) do
+    Inc(Cols);
+  Rows := Length(Old.Cells) div Cols;
+  Grid := (Length(Old.Cells) > 0) and (Rows * Cols = Length(Old.Cells));
+  PitchX := Old.CellWidth;
+  PitchY := Old.CellHeight;
+  if Grid then
+  begin
+    if Cols > 1 then PitchX := Old.Cells[1].X - Old.Cells[0].X;
+    if Rows > 1 then PitchY := Old.Cells[Cols].Y - Old.Cells[0].Y;
+    for I := 0 to High(Old.Cells) do
+      if (Abs(Old.Cells[I].X - (Old.Cells[0].X + (I mod Cols) * PitchX)) > 0.01) or
+        (Abs(Old.Cells[I].Y - (Old.Cells[0].Y + (I div Cols) * PitchY)) > 0.01) then
+        Grid := False;
+  end;
+  if Grid and (Length(Old.Cells) > 1) and (Old.Cells[0].Name = '') then
+  begin
+    V[0] := Inches(Old.SheetWidth);   V[1] := Inches(Old.SheetHeight);
+    V[2] := Inches(Old.CellWidth);    V[3] := Inches(Old.CellHeight);
+    V[4] := IntToStr(Cols);           V[5] := IntToStr(Rows);
+    V[6] := Inches(Old.Cells[0].X);   V[7] := Inches(Old.Cells[0].Y);
+    V[8] := Inches(PitchX);           V[9] := Inches(PitchY);
+    V[10] := Inches(Old.InnerMargin);
+    Orig := V;
+    if not AskGridSheet(rsLabelSheet, V, Form) then
+      Exit;
+    Same := True;
+    for I := 0 to 9 do
+      if Trim(V[I]) <> Orig[I] then
+        Same := False;
+    if Same then
+    begin
+      Inner := Form.InnerMargin;
+      Form := Old;
+      Form.InnerMargin := Inner;
+    end;
+  end
+  else
+  begin
+    One[0] := Inches(Old.InnerMargin);
+    if not AskFields(rsLabelSheet, [rsLabelInside], One) then
+      Exit;
+    if not ParseNum(One[0], Inner) or (Inner < 0) then
+    begin
+      ShowMessage(rsLabelsBadNumbers);
+      Exit;
+    end;
+    Form := Old;
+    Form.InnerMargin := Inner * 72;
+    if not SheetFormValid(Form) then
+    begin
+      ShowMessage(rsLabelsDoNotFit);
+      Exit;
+    end;
+  end;
+  if not SheetFormEqual(Form, FDoc.Sheet) then
+    ApplySheet(Form);
+end;
+
 procedure TMainForm.EditorCaretChanged(Sender: TObject);
 begin
   FView.CaretChanged;
@@ -3493,6 +3615,20 @@ begin
   UpdateStatus;                  { shows READ-ONLY, or no longer }
 end;
 
+{ The file types the Open dialogs offer. }
+function TMainForm.OpenFilter: string;
+begin
+  Result := rsFilterAllSupported + '|*' + PackageExtension + ';*' + OdtExtension +
+    ';*' + WpdExtension + ';*' + TextExtension + ';*' + DocxExtension +
+    '|' + Format(rsFilterOpenWP, [PackageExtension]) + '|*' + PackageExtension +
+    '|' + Format(rsFilterOdt, [OdtExtension]) + '|*' + OdtExtension +
+    '|' + Format(rsFilterWpdAll, [WpdExtension]) + '|*' + WpdExtension +
+    '|' + Format(rsFilterDocx, [DocxExtension]) + '|*' + DocxExtension +
+    '|' + Format(rsFilterText, [TextExtension]) + '|*' + TextExtension +
+    '|' + Format(rsFilterPrevious, [PackageExtension]) + '|*' + PackageExtension + '.bk*' +
+    '|' + rsFilterAllFiles + '|*';
+end;
+
 procedure TMainForm.PageSetupDialog(AWholeDocument: Boolean);
 var
   S: TPageSetup;
@@ -3500,94 +3636,6 @@ begin
   S := FEditor.ParagraphFormatAtCaret.PageSetup;
   if AskPageSetup(S) then
     FEditor.SetPageSetup(S, AWholeDocument);
-end;
-
-{ The Page setup dialog, filled in from ASetup, which receives the answer. }
-function TMainForm.AskPageSetup(var ASetup: TPageSetup): Boolean;
-var
-  S: TPageSetup;
-  Vals: array[0..5] of string;
-  Paper, Orient, OwnSize: string;
-  W, H, ML, MR, MT, MB: Double;
-
-  { A4 pages show their margins in centimetres, other paper in inches. }
-  function MarginText(APoints: Double): string;
-  begin
-    if Paper = 'a4' then
-      Result := NumText(Round(APoints / 72 * 2.54 * 100) / 100) + 'cm'
-    else
-      Result := NumText(APoints / 72);
-  end;
-
-begin
-  Result := False;
-  S := ASetup;
-  if S.Width > S.Height then Orient := 'landscape' else Orient := 'portrait';
-  Paper := LowerCase(string(UTF8Encode(PageSetupLabel(S))));
-  if Pos('letter', Paper) = 1 then Paper := 'letter'
-  else if Pos('a4', Paper) = 1 then Paper := 'a4'
-  else if Pos('legal', Paper) = 1 then Paper := 'legal';
-  { Paper of another size (a code from an imported file, say) is shown by
-    its size, and keeps it if that is left alone. }
-  OwnSize := '';
-  if (Paper <> 'letter') and (Paper <> 'a4') and (Paper <> 'legal') then
-  begin
-    if ASetup.Width > 0 then
-      OwnSize := Paper
-    else
-      Paper := FPaper;
-  end;
-  Vals[0] := Paper;
-  Vals[1] := Orient;
-  Vals[2] := MarginText(S.MarginLeft);
-  Vals[3] := MarginText(S.MarginRight);
-  Vals[4] := MarginText(S.MarginTop);
-  Vals[5] := MarginText(S.MarginBottom);
-  if not AskFields(rsPageSetup, [rsPageSetupPaper, rsPageSetupOrientation,
-    rsPageSetupLeft, rsPageSetupRight, rsPageSetupTop, rsPageSetupBottom], Vals) then
-    Exit;
-  if (OwnSize <> '') and (LowerCase(Trim(Vals[0])) = OwnSize) then
-  begin
-    if ASetup.Width > ASetup.Height then
-    begin
-      S.Width := ASetup.Height;
-      S.Height := ASetup.Width;
-    end;
-  end
-  else if not PaperPage(Vals[0], S) then
-  begin
-    ShowMessage(rsPaperMustBe);
-    Exit;
-  end;
-  if LowerCase(Trim(Vals[1])) = 'landscape' then
-  begin
-    W := S.Height;
-    H := S.Width;
-    S.Width := W;
-    S.Height := H;
-  end
-  else if LowerCase(Trim(Vals[1])) <> 'portrait' then
-  begin
-    ShowMessage(rsOrientationMustBe);
-    Exit;
-  end;
-  if not (TryParseLength(UTF8Decode(Vals[2]), ML) and TryParseLength(UTF8Decode(Vals[3]), MR) and
-    TryParseLength(UTF8Decode(Vals[4]), MT) and TryParseLength(UTF8Decode(Vals[5]), MB)) then
-  begin
-    ShowMessage(rsMarginsInches);
-    Exit;
-  end;
-  S.MarginLeft := ML;
-  S.MarginRight := MR;
-  S.MarginTop := MT;
-  S.MarginBottom := MB;
-  if not PageSetupValid(S) then
-  begin
-    ShowMessage(rsMarginsNoRoom);
-    Exit;
-  end;
-  ASetup := S;
-  Result := True;
 end;
 
 { ---- spelling ---- }
