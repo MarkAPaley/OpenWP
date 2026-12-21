@@ -5,7 +5,7 @@ program OpenWP;
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
   {$IFDEF UNIX}cthreads,{$ENDIF}
-  Interfaces, Forms, AppSetup, FontRegister, AppIcon, UITranslation, MainForm;
+  Interfaces, Forms, AppSetup, FontRegister, AppIcon, UITranslation, EditMenuFix, MainForm;
 
 var
   Main: TMainForm;
@@ -20,6 +20,8 @@ begin
   Application.Title := 'OpenWP';
   Application.Scaled := True;
   Application.Initialize;
+  { Cut, Copy, Paste and Delete in a text field's own right-click menu (GTK2). }
+  InstallEditMenuFix;
   ApplyAppIcon;
   Application.CreateForm(TMainForm, Main);
   if ParamCount > 0 then
