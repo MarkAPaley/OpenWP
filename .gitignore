@@ -1,6 +1,7 @@
 # Build output (rebuilt by build.sh, build_gui.sh or lazbuild)
 build/
 bin/
+releases/
 lib/
 *.o
 *.ppu
