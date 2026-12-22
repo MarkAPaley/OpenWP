@@ -468,8 +468,8 @@ type
     FPageNumberText: UnicodeString;
     FPageNums: array of TPageNumInfo;
     FPages: array of TPageInfo;
-    FPleads: array of TPleadInfo;
     FParaGap: Double;
+    FPleads: array of TPleadInfo;
     FRelaid, FPlaced: Integer;
     FRules: TRuleArray;
     FStamp: Integer;
@@ -499,13 +499,13 @@ type
     function NoteGap: Double;
     function NoteSepRoom: Double;
     procedure PageNumberDecor(APage: Integer; const AGeo: TPageGeometry; var ADecor: TPageDecor);
-    procedure PleadingDecor(APage: Integer; const AGeo: TPageGeometry; var ADecor: TPageDecor);
     procedure PlaceEndnoteRun(const AOrder: TLayoutEntryArray; const ARefs: TEndRefArray;
       var S: TPageState; AAppend: Boolean);
     procedure PlaceParagraph(E: TLayoutEntry; var S: TPageState; ANextKeep, ANextBefore: Double;
       AFloatReach: Double = 0; AFloatNotes: Double = 0);
     procedure PlaceRow(const AOrder: TLayoutEntryArray; AFrom, ATo: Integer;
       var S: TPageState; ATableEnds: Boolean);
+    procedure PleadingDecor(APage: Integer; const AGeo: TPageGeometry; var ADecor: TPageDecor);
     function PrefixWidth(const AFrag: TLayoutFragment; AChars: Integer): Double;
     function RunHeight(const APara: TLayoutParagraph; AFrom: Integer;
       ANextKeep, ANextBefore: Double): Double;
@@ -3014,66 +3014,6 @@ begin
     ADecor.NumberBaseline := AGeo.TextHeight + AGeo.MarginBottom / 2 + (A - D) / 2;
 end;
 
-{ Pleading paper: numbers 1 to Lines down the left margin, Spacing points
-  apart from the top of the text area, each on the baseline that a line of
-  the document's font, Spacing points tall, has (its descent above the
-  line's foot, as BuildParagraph places baselines), so double-spaced text
-  with a [Line Height] of half the spacing sits on them.  Numbers that would
-  pass the foot of the text area are left out.  A double line runs the
-  whole height of the page PleadRuleGapPt left of the text, the numbers
-  ending PleadNumberGapPt left of it, and a single line runs PleadRuleGapPt
-  right of the text. }
-procedure TDocumentLayout.PleadingDecor(APage: Integer; const AGeo: TPageGeometry;
-  var ADecor: TPageDecor);
-const
-  PleadRuleGapPt = 9;
-  PleadNumberGapPt = 6;
-var
-  Info: TPleadInfo;
-  U, A, D, Sp, LeftX, NumRight: Double;
-  K, N: Integer;
-  T: UnicodeString;
-begin
-  if (APage < 0) or (APage >= Length(FPleads)) then
-    Exit;
-  Info := FPleads[APage];
-  if (Info.Lines <= 0) or (Info.Spacing <= 0) then
-    Exit;
-  U := FUnitsPerPoint;
-  Sp := Info.Spacing * U;
-  ADecor.PleadFont := FontFor(DefaultFormattingState(FDoc.Defaults));
-  FMeasurer.FontMetrics(ADecor.PleadFont, A, D);
-  LeftX := -PleadRuleGapPt * U;
-  NumRight := LeftX - (StyleThickness(lnDouble) / 2 + PleadNumberGapPt) * U;
-  N := 0;
-  SetLength(ADecor.PleadNums, Info.Lines);
-  for K := 1 to Info.Lines do
-  begin
-    if K * Sp > AGeo.TextHeight + 0.001 then
-      Break;
-    T := UnicodeString(IntToStr(K));
-    ADecor.PleadNums[N].Text := T;
-    ADecor.PleadNums[N].X := NumRight - Measure(ADecor.PleadFont, T);
-    ADecor.PleadNums[N].Baseline := K * Sp - D;
-    Inc(N);
-  end;
-  SetLength(ADecor.PleadNums, N);
-  SetLength(ADecor.PleadRules, 2);
-  ADecor.PleadRules[0] := Default(TRule);
-  ADecor.PleadRules[0].Page := APage;
-  ADecor.PleadRules[0].X1 := LeftX;
-  ADecor.PleadRules[0].X2 := LeftX;
-  ADecor.PleadRules[0].Y1 := -AGeo.MarginTop;
-  ADecor.PleadRules[0].Y2 := AGeo.TextHeight + AGeo.MarginBottom;
-  ADecor.PleadRules[0].Width := StyleThickness(lnDouble) * U;
-  ADecor.PleadRules[0].Style := lnDouble;
-  ADecor.PleadRules[1] := ADecor.PleadRules[0];
-  ADecor.PleadRules[1].X1 := AGeo.TextWidth + PleadRuleGapPt * U;
-  ADecor.PleadRules[1].X2 := ADecor.PleadRules[1].X1;
-  ADecor.PleadRules[1].Width := 0;
-  ADecor.PleadRules[1].Style := lnSingle;
-end;
-
 function TDocumentLayout.PageNumberLabel(APage: Integer): UnicodeString;
 var
   Info: TPageNumInfo;
@@ -3518,6 +3458,66 @@ begin
     S.Y := S.Y + PadT + AOrder[ATo].Para.SpaceAfter + FParaGap;
   for I := AFrom to ATo do
     AOrder[I].EndPS := S;
+end;
+
+{ Pleading paper: numbers 1 to Lines down the left margin, Spacing points
+  apart from the top of the text area, each on the baseline that a line of
+  the document's font, Spacing points tall, has (its descent above the
+  line's foot, as BuildParagraph places baselines), so double-spaced text
+  with a [Line Height] of half the spacing sits on them.  Numbers that would
+  pass the foot of the text area are left out.  A double line runs the
+  whole height of the page PleadRuleGapPt left of the text, the numbers
+  ending PleadNumberGapPt left of it, and a single line runs PleadRuleGapPt
+  right of the text. }
+procedure TDocumentLayout.PleadingDecor(APage: Integer; const AGeo: TPageGeometry;
+  var ADecor: TPageDecor);
+const
+  PleadRuleGapPt = 9;
+  PleadNumberGapPt = 6;
+var
+  Info: TPleadInfo;
+  U, A, D, Sp, LeftX, NumRight: Double;
+  K, N: Integer;
+  T: UnicodeString;
+begin
+  if (APage < 0) or (APage >= Length(FPleads)) then
+    Exit;
+  Info := FPleads[APage];
+  if (Info.Lines <= 0) or (Info.Spacing <= 0) then
+    Exit;
+  U := FUnitsPerPoint;
+  Sp := Info.Spacing * U;
+  ADecor.PleadFont := FontFor(DefaultFormattingState(FDoc.Defaults));
+  FMeasurer.FontMetrics(ADecor.PleadFont, A, D);
+  LeftX := -PleadRuleGapPt * U;
+  NumRight := LeftX - (StyleThickness(lnDouble) / 2 + PleadNumberGapPt) * U;
+  N := 0;
+  SetLength(ADecor.PleadNums, Info.Lines);
+  for K := 1 to Info.Lines do
+  begin
+    if K * Sp > AGeo.TextHeight + 0.001 then
+      Break;
+    T := UnicodeString(IntToStr(K));
+    ADecor.PleadNums[N].Text := T;
+    ADecor.PleadNums[N].X := NumRight - Measure(ADecor.PleadFont, T);
+    ADecor.PleadNums[N].Baseline := K * Sp - D;
+    Inc(N);
+  end;
+  SetLength(ADecor.PleadNums, N);
+  SetLength(ADecor.PleadRules, 2);
+  ADecor.PleadRules[0] := Default(TRule);
+  ADecor.PleadRules[0].Page := APage;
+  ADecor.PleadRules[0].X1 := LeftX;
+  ADecor.PleadRules[0].X2 := LeftX;
+  ADecor.PleadRules[0].Y1 := -AGeo.MarginTop;
+  ADecor.PleadRules[0].Y2 := AGeo.TextHeight + AGeo.MarginBottom;
+  ADecor.PleadRules[0].Width := StyleThickness(lnDouble) * U;
+  ADecor.PleadRules[0].Style := lnDouble;
+  ADecor.PleadRules[1] := ADecor.PleadRules[0];
+  ADecor.PleadRules[1].X1 := AGeo.TextWidth + PleadRuleGapPt * U;
+  ADecor.PleadRules[1].X2 := ADecor.PleadRules[1].X1;
+  ADecor.PleadRules[1].Width := 0;
+  ADecor.PleadRules[1].Style := lnSingle;
 end;
 
 function TDocumentLayout.PrefixWidth(const AFrag: TLayoutFragment; AChars: Integer): Double;

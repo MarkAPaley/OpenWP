@@ -199,12 +199,12 @@ type
     procedure DoOpenSample(Sender: TObject);
     procedure DoPageBreak(Sender: TObject);
     procedure DoPageNumbering(Sender: TObject);
-    procedure DoPleading(Sender: TObject);
     procedure DoPageSetupAll(Sender: TObject);
     procedure DoPageSetupHere(Sender: TObject);
     procedure DoPageWidth(Sender: TObject);
     procedure DoParagraph(Sender: TObject);
     procedure DoPaste(Sender: TObject);
+    procedure DoPleading(Sender: TObject);
     procedure DoPopupAddWord(Sender: TObject);
     procedure DoPopupDeleteCode(Sender: TObject);
     procedure DoPopupEditCode(Sender: TObject);
@@ -2412,46 +2412,6 @@ begin
   FEditor.InsertPageBreak;
 end;
 
-{ Page > Pleading paper: a [Pleading] code, with the pleading paper in
-  force at the caret filled in (28 lines, 24 points apart, when none). }
-procedure TMainForm.DoPleading(Sender: TObject);
-var
-  P, E: Integer;
-  On, Grid, Whole: Boolean;
-  Lines: Integer;
-  Spacing: Double;
-  El: TInlineElement;
-begin
-  On := True;
-  Lines := PleadingDefaultLines;
-  Spacing := PleadingDefaultSpacing;
-  { The last pleading code before the caret. }
-  for P := 0 to FEditor.Caret.Paragraph do
-    for E := 0 to FDoc.Paragraphs[P].Count - 1 do
-    begin
-      El := FDoc.Paragraphs[P][E];
-      if (P = FEditor.Caret.Paragraph) and (E >= FEditor.Caret.Slot) then
-        Break;
-      if El.Kind = ikPleading then
-      begin
-        On := not TPleadingElement(El).IsOn;   { offer the other choice }
-        if TPleadingElement(El).IsOn then
-        begin
-          Lines := TPleadingElement(El).Lines;
-          Spacing := TPleadingElement(El).Spacing;
-        end;
-      end;
-    end;
-  Grid := True;
-  Whole := (FEditor.Caret.Paragraph = 0) or (FDoc.ParagraphCount = 1);
-  if not AskPleading(On, Lines, Spacing, Grid, Whole, True) then
-    Exit;
-  if On then
-    FEditor.InsertPleading(TPleadingElement.Create(Lines, Spacing), Whole, Grid)
-  else
-    FEditor.InsertPleading(TPleadingElement.Create(0, Spacing), Whole, False);
-end;
-
 procedure TMainForm.DoPageNumbering(Sender: TObject);
 var
   Pos: TPageNumPosition;
@@ -2523,6 +2483,46 @@ end;
 procedure TMainForm.DoPaste(Sender: TObject);
 begin
   FEditor.PasteExternal(UTF8Decode(Clipboard.AsText));
+end;
+
+{ Page > Pleading paper: a [Pleading] code, with the pleading paper in
+  force at the caret filled in (28 lines, 24 points apart, when none). }
+procedure TMainForm.DoPleading(Sender: TObject);
+var
+  P, E: Integer;
+  On, Grid, Whole: Boolean;
+  Lines: Integer;
+  Spacing: Double;
+  El: TInlineElement;
+begin
+  On := True;
+  Lines := PleadingDefaultLines;
+  Spacing := PleadingDefaultSpacing;
+  { The last pleading code before the caret. }
+  for P := 0 to FEditor.Caret.Paragraph do
+    for E := 0 to FDoc.Paragraphs[P].Count - 1 do
+    begin
+      El := FDoc.Paragraphs[P][E];
+      if (P = FEditor.Caret.Paragraph) and (E >= FEditor.Caret.Slot) then
+        Break;
+      if El.Kind = ikPleading then
+      begin
+        On := not TPleadingElement(El).IsOn;   { offer the other choice }
+        if TPleadingElement(El).IsOn then
+        begin
+          Lines := TPleadingElement(El).Lines;
+          Spacing := TPleadingElement(El).Spacing;
+        end;
+      end;
+    end;
+  Grid := True;
+  Whole := (FEditor.Caret.Paragraph = 0) or (FDoc.ParagraphCount = 1);
+  if not AskPleading(On, Lines, Spacing, Grid, Whole, True) then
+    Exit;
+  if On then
+    FEditor.InsertPleading(TPleadingElement.Create(Lines, Spacing), Whole, Grid)
+  else
+    FEditor.InsertPleading(TPleadingElement.Create(0, Spacing), Whole, False);
 end;
 
 procedure TMainForm.DoPopupAddWord(Sender: TObject);

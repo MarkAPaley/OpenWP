@@ -224,13 +224,13 @@ type
       where it replaces a code of the same action already standing before
       the first text. }
     procedure InsertPageNumbering(ACode: TPageNumberingElement; AWholeDocument: Boolean);
+    procedure InsertParagraphBreak;
     { A [Pleading] code, placed as InsertPageNumbering places its code (one
       already before the first text is replaced).  With AGrid the text is set
       to the numbered lines from the same place: no space between
       paragraphs, double spacing and a [Line Height] of half the pleading
       spacing (12 points for 24).  One undo step. }
     procedure InsertPleading(ACode: TPleadingElement; AWholeDocument, AGrid: Boolean);
-    procedure InsertParagraphBreak;
     { Puts a table of ACols columns (equal widths across the text width) and
       ARows rows at the caret, the text after the caret going on after it,
       and puts the caret in the first cell.  ATotalWidth (points) is the
@@ -353,6 +353,9 @@ type
     procedure SetFontSize(const ASize: TFontSize);
     procedure SetIndents(ALeft, ARight, AFirst: Double);
     procedure SetLanguage(const ATag: UnicodeString);
+    { A [Line Height] code for the caret's paragraph or the selected ones:
+      AHeight points, or 0 for automatic.  Restored after them. }
+    procedure SetLineHeight(AHeight: Double);
     { Numbers the list (or outline) the caret is in with a scheme: every
       numbered code from the start of the list to its end gets it, as one
       undo step.  False when the caret is not in a list with numbered
@@ -371,9 +374,6 @@ type
       nil makes them body text (no style). }
     procedure SetParagraphStyle(const AStyle: IParagraphStyle);
     procedure SetSpacing(ABefore, AAfter, ALine: Double);
-    { A [Line Height] code for the caret's paragraph or the selected ones:
-      AHeight points, or 0 for automatic.  Restored after them. }
-    procedure SetLineHeight(AHeight: Double);
     { Changes the caret table's [TBL DEF] (column widths, default lines).
       The number of columns may not change. }
     procedure SetTableDef(const ADef: TTableDef);
@@ -1548,6 +1548,63 @@ begin
   end;
 end;
 
+procedure TEditor.InsertParagraphBreak;
+var
+  Fmt: TFormattingState;
+begin
+  { Enter in an empty list item moves it a level out, or ends the list. }
+  if not HasSelection and (FDoc.Paragraphs[FCaret.Paragraph].TextLength = 0) then
+  begin
+    Fmt := ParagraphFormatAtCaret;
+    if Fmt.ListStyle in [lsBullet, lsNumber] then
+    begin
+      if Fmt.ListLevel > 1 then
+        ChangeListLevel(-1)
+      else
+        ToggleList(Fmt.ListStyle);
+      Exit;
+    end;
+  end;
+  BeginAction(rsUndoNewParagraph, False);
+  try
+    DeleteSelectionInAction;
+    SkipTableCodes;
+    Exec(TSplitParagraphCommand.Create(FDoc, PosOf(FCaret)));
+    FCaret.Paragraph := FCaret.Paragraph + 1;
+    FCaret.Slot := 0;
+    FAnchor := FCaret;
+    FGoal := -1;
+    EndAction;
+  except
+    AbortAction;
+    raise;
+  end;
+end;
+
+{ A new empty cell paragraph ([CELL]) in front of paragraph AAt, or after
+  the last one when AAt is ParagraphCount.  Returns its index. }
+function TEditor.InsertPlainCellInAction(AAt: Integer): Integer;
+var
+  Q: TCaretPos;
+begin
+  if AAt >= FDoc.ParagraphCount then
+  begin
+    Exec(TSplitParagraphCommand.Create(FDoc, FDoc.SlotToPosition(FDoc.ParagraphCount - 1,
+      FDoc.SlotCount(FDoc.ParagraphCount - 1))));
+    Q.Paragraph := FDoc.ParagraphCount - 1;
+    Q.Slot := 0;
+    InsertCodeAtInAction(Q, TTableCellElement.Create(False, []));
+  end
+  else
+  begin
+    Q.Paragraph := AAt;
+    Q.Slot := 0;
+    InsertCodeAtInAction(Q, TTableCellElement.Create(False, []));
+    Exec(TSplitParagraphCommand.Create(FDoc, FDoc.SlotToPosition(AAt, 1)));
+  end;
+  Result := Q.Paragraph;
+end;
+
 procedure TEditor.InsertPleading(ACode: TPleadingElement; AWholeDocument, AGrid: Boolean);
 var
   Next: Integer;    { with AWholeDocument: the slot after the last code placed }
@@ -1624,63 +1681,6 @@ begin
   finally
     EndGroup;
   end;
-end;
-
-procedure TEditor.InsertParagraphBreak;
-var
-  Fmt: TFormattingState;
-begin
-  { Enter in an empty list item moves it a level out, or ends the list. }
-  if not HasSelection and (FDoc.Paragraphs[FCaret.Paragraph].TextLength = 0) then
-  begin
-    Fmt := ParagraphFormatAtCaret;
-    if Fmt.ListStyle in [lsBullet, lsNumber] then
-    begin
-      if Fmt.ListLevel > 1 then
-        ChangeListLevel(-1)
-      else
-        ToggleList(Fmt.ListStyle);
-      Exit;
-    end;
-  end;
-  BeginAction(rsUndoNewParagraph, False);
-  try
-    DeleteSelectionInAction;
-    SkipTableCodes;
-    Exec(TSplitParagraphCommand.Create(FDoc, PosOf(FCaret)));
-    FCaret.Paragraph := FCaret.Paragraph + 1;
-    FCaret.Slot := 0;
-    FAnchor := FCaret;
-    FGoal := -1;
-    EndAction;
-  except
-    AbortAction;
-    raise;
-  end;
-end;
-
-{ A new empty cell paragraph ([CELL]) in front of paragraph AAt, or after
-  the last one when AAt is ParagraphCount.  Returns its index. }
-function TEditor.InsertPlainCellInAction(AAt: Integer): Integer;
-var
-  Q: TCaretPos;
-begin
-  if AAt >= FDoc.ParagraphCount then
-  begin
-    Exec(TSplitParagraphCommand.Create(FDoc, FDoc.SlotToPosition(FDoc.ParagraphCount - 1,
-      FDoc.SlotCount(FDoc.ParagraphCount - 1))));
-    Q.Paragraph := FDoc.ParagraphCount - 1;
-    Q.Slot := 0;
-    InsertCodeAtInAction(Q, TTableCellElement.Create(False, []));
-  end
-  else
-  begin
-    Q.Paragraph := AAt;
-    Q.Slot := 0;
-    InsertCodeAtInAction(Q, TTableCellElement.Create(False, []));
-    Exec(TSplitParagraphCommand.Create(FDoc, FDoc.SlotToPosition(AAt, 1)));
-  end;
-  Result := Q.Paragraph;
 end;
 
 procedure TEditor.InsertTable(ACols, ARows: Integer; ALines: TCellSides; ATotalWidth: Double);
@@ -2831,6 +2831,13 @@ begin
   ApplyFormat(TLanguageElement.Create(ATag), tgBold, False);
 end;
 
+procedure TEditor.SetLineHeight(AHeight: Double);
+begin
+  if AHeight < 0 then
+    raise EDocumentError.Create(rsErrInvalidLineHeight);
+  ApplyParagraphCode(TLineHeightElement.Create(AHeight), fpLineHeight, True, False, False);
+end;
+
 function TEditor.SetListScheme(AScheme: TNumberScheme): Boolean;
 var
   Styles: TListStyleArray;
@@ -2965,13 +2972,6 @@ begin
   if (ABefore < 0) or (AAfter < 0) or (ALine <= 0) then
     raise EDocumentError.Create(rsErrInvalidParagraphSpacing);
   ApplyParagraphCode(TSpacingElement.Create(ABefore, AAfter, ALine), fpSpacing, True, False, False);
-end;
-
-procedure TEditor.SetLineHeight(AHeight: Double);
-begin
-  if AHeight < 0 then
-    raise EDocumentError.Create(rsErrInvalidLineHeight);
-  ApplyParagraphCode(TLineHeightElement.Create(AHeight), fpLineHeight, True, False, False);
 end;
 
 procedure TEditor.SetTableDef(const ADef: TTableDef);

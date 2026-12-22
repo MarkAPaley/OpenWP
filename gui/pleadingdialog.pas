@@ -28,9 +28,9 @@ type
   { Greys out the number boxes while pleading paper is off. }
   TPleadingControls = class(TComponent)
   public
-    OnBox, Grid: TCheckBox;
     LinesEdit, SpacingEdit: TEdit;
     LinesLabel, SpacingLabel: TLabel;
+    OnBox, Grid: TCheckBox;
     procedure Update(Sender: TObject);
   end;
 

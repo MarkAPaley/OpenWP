@@ -269,12 +269,13 @@ type
   private
     FLines: Integer;
     FSpacing: Double;
+
   public
     constructor Create(ALines: Integer; ASpacing: Double);
     function Clone: TInlineElement; override;
     function CodeLabel: UnicodeString; override;
-    function Kind: TInlineKind; override;
     function IsOn: Boolean;
+    function Kind: TInlineKind; override;
     property Lines: Integer read FLines;
     property Spacing: Double read FSpacing;
   end;

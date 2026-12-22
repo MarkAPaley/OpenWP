@@ -1209,139 +1209,6 @@ begin
     '</Relationships>';
 end;
 
-{ w:spacing for a paragraph's spacing: a fixed line height ([Line Height])
-  is Word's "exactly", the height times the line spacing (12 points double
-  spaced is exactly 24); otherwise a multiple of single spacing. }
-function SpacingXml(const AFmt: TFormattingState): UnicodeString;
-begin
-  Result := '<w:spacing w:before="' + Twips(AFmt.SpaceBefore) + '" w:after="' +
-    Twips(AFmt.SpaceAfter) + '" w:line="';
-  if AFmt.LineHeight > 0 then
-    Result := Result + UnicodeString(IntToStr(Round(AFmt.LineHeight * AFmt.LineSpacing * 20))) +
-      '" w:lineRule="exact"/>'
-  else
-    Result := Result + UnicodeString(IntToStr(Round(AFmt.LineSpacing * 240))) +
-      '" w:lineRule="auto"/>';
-end;
-
-{ A paragraph style as Word keeps it: what its codes set on top of Normal,
-  and the outline level of a heading (which Word's navigation pane and
-  tables of contents go by).  A renamed built-in style keeps Word's name,
-  so Word still knows it, with the new name as an alias. }
-function TDocxExporter.ParagraphStyleXml(const AStyle: IParagraphStyle): UnicodeString;
-var
-  S: TFormattingState;
-  Props: TFormattingProperties;
-  PPr, Jc: UnicodeString;
-  Saved: TFormattingProperties;
-  Level: Integer;
-begin
-  S := StyleState(AStyle, FDef, Props);
-  Result := '<w:style w:type="paragraph"';
-  if not AStyle.Builtin then
-    Result := Result + ' w:customStyle="1"';
-  Result := Result + ' w:styleId="' + XmlEsc(WordStyleId(AStyle)) + '"><w:name w:val="' +
-    XmlEsc(WordStyleName(AStyle)) + '"/>';
-  if WordStyleName(AStyle) <> AStyle.Name then
-    Result := Result + '<w:aliases w:val="' + XmlEsc(AStyle.Name) + '"/>';
-  Result := Result + '<w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>';
-  PPr := '';
-  Level := OutlineLevelOf(AStyle);
-  if Level > 0 then
-    PPr := PPr + '<w:keepNext/>';
-  if (fpSpacing in Props) or (fpLineHeight in Props) then
-    PPr := PPr + SpacingXml(S);
-  if fpIndents in Props then
-  begin
-    PPr := PPr + '<w:ind w:left="' + Twips(S.LeftIndent) + '" w:right="' + Twips(S.RightIndent) + '"';
-    if S.FirstLineIndent < 0 then
-      PPr := PPr + ' w:hanging="' + Twips(-S.FirstLineIndent) + '"/>'
-    else
-      PPr := PPr + ' w:firstLine="' + Twips(S.FirstLineIndent) + '"/>';
-  end;
-  if fpAlignment in Props then
-  begin
-    case S.Alignment of
-      paCenter: Jc := 'center';
-      paJustify: Jc := 'both';
-      paRight: Jc := 'right';
-    else
-      Jc := 'left';
-    end;
-    PPr := PPr + '<w:jc w:val="' + Jc + '"/>';
-  end;
-  if Level > 0 then
-    PPr := PPr + '<w:outlineLvl w:val="' + UnicodeString(IntToStr(Level - 1)) + '"/>';
-  if PPr <> '' then
-    Result := Result + '<w:pPr>' + PPr + '</w:pPr>';
-  { The run properties the style sets, relative to the document defaults. }
-  Saved := FStyleSet;
-  FStyleSet := Props * StyleTextProperties;
-  try
-    Result := Result + RunPropsXml(S);
-  finally
-    FStyleSet := Saved;
-  end;
-  Result := Result + '</w:style>';
-end;
-
-{ Every paragraph property, in schema order; the paragraph mark takes the
-  run properties in force at the end, which give an empty paragraph its
-  height in Word. }
-function TDocxExporter.ParaPropsXml(const AFmt, AEndState: TFormattingState; ARTL,
-  ABreak: Boolean): UnicodeString;
-var
-  Jc, Ind: UnicodeString;
-  StartInd, EndInd: Double;
-begin
-  Result := '';
-  if FParaStyle <> nil then
-    Result := Result + '<w:pStyle w:val="' + XmlEsc(WordStyleId(FParaStyle)) + '"/>';
-  if FKeepNext then
-    Result := Result + '<w:keepNext/>';
-  if FKeepTogether then
-    Result := Result + '<w:keepLines/>';
-  if ABreak then
-    Result := Result + '<w:pageBreakBefore/>';
-  { Two lines at least at the foot and the head of a page, as the layout
-    does (which also keeps paragraphs of three lines together). }
-  Result := Result + '<w:widowControl/>' + FNumPr;
-  if FHasRule then
-    Result := Result + RuleBorderXml(FRuleOpt);
-  Result := Result + TabsXml(AFmt);
-  if ARTL then
-    Result := Result + '<w:bidi/>';
-  Result := Result + SpacingXml(AFmt);
-  { In a right-to-left paragraph Word's "left" indent is the one at the
-    start, on the right, and "right" the one at the end. }
-  if ARTL then
-  begin
-    StartInd := AFmt.RightIndent;
-    EndInd := AFmt.LeftIndent;
-  end
-  else
-  begin
-    StartInd := AFmt.LeftIndent;
-    EndInd := AFmt.RightIndent;
-  end;
-  Ind := '<w:ind w:left="' + Twips(StartInd) + '" w:right="' + Twips(EndInd) + '"';
-  if AFmt.FirstLineIndent < 0 then
-    Ind := Ind + ' w:hanging="' + Twips(-AFmt.FirstLineIndent) + '"'
-  else
-    Ind := Ind + ' w:firstLine="' + Twips(AFmt.FirstLineIndent) + '"';
-  Result := Result + Ind + '/>';
-  { Alignment too: "left" is the start, "right" the end. }
-  case AFmt.Alignment of
-    paCenter: Jc := 'center';
-    paJustify: Jc := 'both';
-    paLeft: if ARTL then Jc := 'right' else Jc := 'left';
-    paRight: if ARTL then Jc := 'left' else Jc := 'right';
-  else
-    Jc := 'left';
-  end;
-  Result := Result + '<w:jc w:val="' + Jc + '"/>' + RunPropsXml(AEndState);
-end;
-
 { Index of a picture in word/media/, added on first use; pictures with the
   same bytes share one file. }
 function TDocxExporter.PictureIndex(const AImage: IWpImage): Integer;
@@ -1717,6 +1584,139 @@ begin
     end;
   I := Length(AText) + 1;
   FlushRun;
+end;
+
+{ w:spacing for a paragraph's spacing: a fixed line height ([Line Height])
+  is Word's "exactly", the height times the line spacing (12 points double
+  spaced is exactly 24); otherwise a multiple of single spacing. }
+function SpacingXml(const AFmt: TFormattingState): UnicodeString;
+begin
+  Result := '<w:spacing w:before="' + Twips(AFmt.SpaceBefore) + '" w:after="' +
+    Twips(AFmt.SpaceAfter) + '" w:line="';
+  if AFmt.LineHeight > 0 then
+    Result := Result + UnicodeString(IntToStr(Round(AFmt.LineHeight * AFmt.LineSpacing * 20))) +
+      '" w:lineRule="exact"/>'
+  else
+    Result := Result + UnicodeString(IntToStr(Round(AFmt.LineSpacing * 240))) +
+      '" w:lineRule="auto"/>';
+end;
+
+{ A paragraph style as Word keeps it: what its codes set on top of Normal,
+  and the outline level of a heading (which Word's navigation pane and
+  tables of contents go by).  A renamed built-in style keeps Word's name,
+  so Word still knows it, with the new name as an alias. }
+function TDocxExporter.ParagraphStyleXml(const AStyle: IParagraphStyle): UnicodeString;
+var
+  S: TFormattingState;
+  Props: TFormattingProperties;
+  PPr, Jc: UnicodeString;
+  Saved: TFormattingProperties;
+  Level: Integer;
+begin
+  S := StyleState(AStyle, FDef, Props);
+  Result := '<w:style w:type="paragraph"';
+  if not AStyle.Builtin then
+    Result := Result + ' w:customStyle="1"';
+  Result := Result + ' w:styleId="' + XmlEsc(WordStyleId(AStyle)) + '"><w:name w:val="' +
+    XmlEsc(WordStyleName(AStyle)) + '"/>';
+  if WordStyleName(AStyle) <> AStyle.Name then
+    Result := Result + '<w:aliases w:val="' + XmlEsc(AStyle.Name) + '"/>';
+  Result := Result + '<w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>';
+  PPr := '';
+  Level := OutlineLevelOf(AStyle);
+  if Level > 0 then
+    PPr := PPr + '<w:keepNext/>';
+  if (fpSpacing in Props) or (fpLineHeight in Props) then
+    PPr := PPr + SpacingXml(S);
+  if fpIndents in Props then
+  begin
+    PPr := PPr + '<w:ind w:left="' + Twips(S.LeftIndent) + '" w:right="' + Twips(S.RightIndent) + '"';
+    if S.FirstLineIndent < 0 then
+      PPr := PPr + ' w:hanging="' + Twips(-S.FirstLineIndent) + '"/>'
+    else
+      PPr := PPr + ' w:firstLine="' + Twips(S.FirstLineIndent) + '"/>';
+  end;
+  if fpAlignment in Props then
+  begin
+    case S.Alignment of
+      paCenter: Jc := 'center';
+      paJustify: Jc := 'both';
+      paRight: Jc := 'right';
+    else
+      Jc := 'left';
+    end;
+    PPr := PPr + '<w:jc w:val="' + Jc + '"/>';
+  end;
+  if Level > 0 then
+    PPr := PPr + '<w:outlineLvl w:val="' + UnicodeString(IntToStr(Level - 1)) + '"/>';
+  if PPr <> '' then
+    Result := Result + '<w:pPr>' + PPr + '</w:pPr>';
+  { The run properties the style sets, relative to the document defaults. }
+  Saved := FStyleSet;
+  FStyleSet := Props * StyleTextProperties;
+  try
+    Result := Result + RunPropsXml(S);
+  finally
+    FStyleSet := Saved;
+  end;
+  Result := Result + '</w:style>';
+end;
+
+{ Every paragraph property, in schema order; the paragraph mark takes the
+  run properties in force at the end, which give an empty paragraph its
+  height in Word. }
+function TDocxExporter.ParaPropsXml(const AFmt, AEndState: TFormattingState; ARTL,
+  ABreak: Boolean): UnicodeString;
+var
+  Jc, Ind: UnicodeString;
+  StartInd, EndInd: Double;
+begin
+  Result := '';
+  if FParaStyle <> nil then
+    Result := Result + '<w:pStyle w:val="' + XmlEsc(WordStyleId(FParaStyle)) + '"/>';
+  if FKeepNext then
+    Result := Result + '<w:keepNext/>';
+  if FKeepTogether then
+    Result := Result + '<w:keepLines/>';
+  if ABreak then
+    Result := Result + '<w:pageBreakBefore/>';
+  { Two lines at least at the foot and the head of a page, as the layout
+    does (which also keeps paragraphs of three lines together). }
+  Result := Result + '<w:widowControl/>' + FNumPr;
+  if FHasRule then
+    Result := Result + RuleBorderXml(FRuleOpt);
+  Result := Result + TabsXml(AFmt);
+  if ARTL then
+    Result := Result + '<w:bidi/>';
+  Result := Result + SpacingXml(AFmt);
+  { In a right-to-left paragraph Word's "left" indent is the one at the
+    start, on the right, and "right" the one at the end. }
+  if ARTL then
+  begin
+    StartInd := AFmt.RightIndent;
+    EndInd := AFmt.LeftIndent;
+  end
+  else
+  begin
+    StartInd := AFmt.LeftIndent;
+    EndInd := AFmt.RightIndent;
+  end;
+  Ind := '<w:ind w:left="' + Twips(StartInd) + '" w:right="' + Twips(EndInd) + '"';
+  if AFmt.FirstLineIndent < 0 then
+    Ind := Ind + ' w:hanging="' + Twips(-AFmt.FirstLineIndent) + '"'
+  else
+    Ind := Ind + ' w:firstLine="' + Twips(AFmt.FirstLineIndent) + '"';
+  Result := Result + Ind + '/>';
+  { Alignment too: "left" is the start, "right" the end. }
+  case AFmt.Alignment of
+    paCenter: Jc := 'center';
+    paJustify: Jc := 'both';
+    paLeft: if ARTL then Jc := 'right' else Jc := 'left';
+    paRight: if ARTL then Jc := 'left' else Jc := 'right';
+  else
+    Jc := 'left';
+  end;
+  Result := Result + '<w:jc w:val="' + Jc + '"/>' + RunPropsXml(AEndState);
 end;
 
 procedure BuildDocxParts(Doc: TDocument; Parts: TPackageParts);
