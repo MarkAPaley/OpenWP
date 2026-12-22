@@ -293,6 +293,10 @@ msgstr "&Защитить блок (держать на одной страни�
 msgid "Make It F&it..."
 msgstr "Подо&гнать по размеру..."
 
+#: uistrings.rsmenupleading
+msgid "P&leading paper..."
+msgstr "&Бумага с нумерацией строк..."
+
 #: uistrings.rsmenuinsert
 msgctxt "uistrings.rsmenuinsert"
 msgid "&Insert"
@@ -1659,9 +1663,13 @@ msgstr "Интервал после (пункты)"
 msgid "Line spacing (1 = single)"
 msgstr "Межстрочный интервал (1 = одинарный)"
 
+#: uistrings.rsparalineheight
+msgid "Line height (points, 0 = automatic)"
+msgstr "Высота строки (пункты, 0 = автоматически)"
+
 #: uistrings.rsparabad
-msgid "Please enter numbers (with a dot for decimals); indents and spacing cannot be negative and line spacing must be above zero."
-msgstr "Введите числа (с точкой для дробной части); отступы и интервалы не могут быть отрицательными, а межстрочный интервал должен быть больше нуля."
+msgid "Please enter numbers (with a dot for decimals); indents, spacing and line height cannot be negative and line spacing must be above zero."
+msgstr "Введите числа (с точкой для дробной части); отступы, интервалы и высота строки не могут быть отрицательными, а межстрочный интервал должен быть больше нуля."
 
 #: uistrings.rstabset
 msgid "Tab Set"
@@ -2121,6 +2129,14 @@ msgstr "В этом коде таблицы нечего изменять. Ис�
 msgid "Use Format > Paragraph or Page > Page setup to change this code, or delete it in the Reveal Codes pane."
 msgstr "Используйте Формат > Абзац или Страница > Параметры страницы, чтобы изменить этот код, или удалите его в панели кодов."
 
+#: uistrings.rslineheightprompt
+msgid "Line height in points (0 = automatic, the fonts decide):"
+msgstr "Высота строки в пунктах (0 = автоматически, по шрифтам):"
+
+#: uistrings.rslineheightbad
+msgid "Please enter a number of points, 0 or more (with a dot for decimals)."
+msgstr "Введите число пунктов, 0 или больше (с точкой для дробной части)."
+
 #: uistrings.rslanguagetag
 msgid "Language tag:"
 msgstr "Код языка:"
@@ -2472,6 +2488,34 @@ msgstr "Весь документ (код в самом начале)"
 msgid "From this page on (a code at the cursor)"
 msgstr "С этой страницы (код в позиции курсора)"
 
+#: uistrings.rspleading
+msgid "Pleading Paper"
+msgstr "Бумага с нумерацией строк"
+
+#: uistrings.rspleadingon
+msgid "Number the lines down the left margin of every page"
+msgstr "Нумеровать строки на левом поле каждой страницы"
+
+#: uistrings.rspleadinglines
+msgid "Numbered lines:"
+msgstr "Нумерованных строк:"
+
+#: uistrings.rspleadingspacing
+msgid "Points between line numbers:"
+msgstr "Пунктов между номерами строк:"
+
+#: uistrings.rspleadinghelp
+msgid "A double line runs down the page beside the numbers and a single line right of the text.  Courts usually want 28 lines 24 points apart, a top margin of 1 inch and a left margin of about 1.5 inches."
+msgstr "Рядом с номерами вдоль страницы идёт двойная линия, а справа от текста — одинарная.  Суды обычно требуют 28 строк через 24 пункта, верхнее поле 1 дюйм и левое поле около 1,5 дюйма."
+
+#: uistrings.rspleadinggrid
+msgid "Set the text on the numbered lines (double spaced, nothing between paragraphs)"
+msgstr "Поставить текст на нумерованные строки (двойной интервал, без отступов между абзацами)"
+
+#: uistrings.rspleadingbad
+msgid "Please enter a whole number of lines from 1 to 200, and the points between them as a number above zero (with a dot for decimals)."
+msgstr "Введите целое число строк от 1 до 200 и расстояние между ними в пунктах — число больше нуля (с точкой для дробной части)."
+
 #: uistrings.rssuppress
 msgid "Suppress"
 msgstr "Скрыть"
@@ -2722,6 +2766,10 @@ msgstr "Вставка кода"
 msgid "Page numbering"
 msgstr "Нумерация страниц"
 
+#: corestrings.rsundopleading
+msgid "Pleading paper"
+msgstr "Бумага с нумерацией строк"
+
 #: corestrings.rsundoinsertgraphic
 msgid "Insert graphic"
 msgstr "Вставка изображения"
@@ -2957,6 +3005,14 @@ msgstr "Отрицательный отступ первой строки не �
 #: corestrings.rserrinvalidparagraphspacing
 msgid "Invalid paragraph spacing"
 msgstr "Недопустимый интервал абзаца"
+
+#: corestrings.rserrinvalidlineheight
+msgid "Invalid line height"
+msgstr "Недопустимая высота строки"
+
+#: corestrings.rserrinvalidpleading
+msgid "Invalid pleading paper code"
+msgstr "Недопустимый код бумаги с нумерацией строк"
 
 #: corestrings.rserrabuiltinstylecannotbe
 msgid "A built-in style cannot be deleted"
@@ -3571,6 +3627,10 @@ msgstr "Отступы"
 #: corestrings.rspropspacing
 msgid "Spacing"
 msgstr "Интервалы"
+
+#: corestrings.rsproplineheight
+msgid "Line height"
+msgstr "Высота строки"
 
 #: corestrings.rsproptabs
 msgid "Tabs"

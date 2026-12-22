@@ -227,6 +227,27 @@ type
     Number: Integer;
   end;
 
+  { A pleading paper code inside a paragraph, and the line it is on. }
+  TPleadCode = record
+    Line: Integer;
+    Col: Integer;
+    Lines: Integer;              { 0: pleading paper off }
+    Spacing: Double;             { points }
+  end;
+
+  { Pleading paper on a page: Lines 0 for none. }
+  TPleadInfo = record
+    Lines: Integer;
+    Spacing: Double;
+  end;
+
+  { A piece of text drawn on a page outside the text: X its left edge and
+    Baseline its baseline, from the top left of the page's text area. }
+  TDecorText = record
+    Text: UnicodeString;
+    X, Baseline: Double;
+  end;
+
   { The page number of a page: what it is, where and how it is printed. }
   TPageNumInfo = record
     Number: Integer;
@@ -271,6 +292,12 @@ type
     NumberText: UnicodeString;
     NumberX, NumberBaseline: Double;
     NumberFont: TFontSpec;
+    { Pleading paper: the line numbers in the left margin, in PleadFont, and
+      its lines down the page (SeparatorRules gives them with the footnote
+      separator). }
+    PleadNums: array of TDecorText;
+    PleadFont: TFontSpec;
+    PleadRules: TRuleArray;
   end;
 
   { Header and footer state at the first line of a page. }
@@ -352,6 +379,7 @@ type
     end;
     HFCodes: array of THFCode;
     PNCodes: array of TPageNumCode;
+    PleadCodes: array of TPleadCode;
     Levels: TByteDynArray;         { bidi level of every character }
     Floats: array of TFloatBox;
     Lines: array of TLayoutLine;
@@ -440,6 +468,7 @@ type
     FPageNumberText: UnicodeString;
     FPageNums: array of TPageNumInfo;
     FPages: array of TPageInfo;
+    FPleads: array of TPleadInfo;
     FParaGap: Double;
     FRelaid, FPlaced: Integer;
     FRules: TRuleArray;
@@ -470,6 +499,7 @@ type
     function NoteGap: Double;
     function NoteSepRoom: Double;
     procedure PageNumberDecor(APage: Integer; const AGeo: TPageGeometry; var ADecor: TPageDecor);
+    procedure PleadingDecor(APage: Integer; const AGeo: TPageGeometry; var ADecor: TPageDecor);
     procedure PlaceEndnoteRun(const AOrder: TLayoutEntryArray; const ARefs: TEndRefArray;
       var S: TPageState; AAppend: Boolean);
     procedure PlaceParagraph(E: TLayoutEntry; var S: TPageState; ANextKeep, ANextBefore: Double;
@@ -601,7 +631,8 @@ function LayoutsEqual(A, B: TDocumentLayout): Boolean;
   together as thick as the rule. }
 function RuleStrokes(const ARule: TRule): TRuleStrokeArray;
 { The footnote separator of ADecor as a rule to draw (none without one),
-  relative to the top left of its page's text area. }
+  and pleading paper's lines, relative to the top left of its page's text
+  area. }
 function SeparatorRules(const ADecor: TPageDecor; APage: Integer): TRuleArray;
 
 implementation
@@ -710,7 +741,8 @@ begin
     (Abs(A.RightIndent - B.RightIndent) < 1e-9) and
     (Abs(A.FirstLineIndent - B.FirstLineIndent) < 1e-9) and
     (Abs(A.SpaceBefore - B.SpaceBefore) < 1e-9) and (Abs(A.SpaceAfter - B.SpaceAfter) < 1e-9) and
-    (Abs(A.LineSpacing - B.LineSpacing) < 1e-9) and TabSetEqual(A.TabStops, B.TabStops) and
+    (Abs(A.LineSpacing - B.LineSpacing) < 1e-9) and (Abs(A.LineHeight - B.LineHeight) < 1e-9) and
+    TabSetEqual(A.TabStops, B.TabStops) and
     PageSetupEquals(A.PageSetup, B.PageSetup) and ColumnDefEquals(A.Columns, B.Columns) and
     TableDefEquals(A.Table, B.Table) and (A.TblCol = B.TblCol) and (A.TblSpan = B.TblSpan) and
     (A.Image = B.Image) and
@@ -801,18 +833,28 @@ begin
 end;
 
 function SeparatorRules(const ADecor: TPageDecor; APage: Integer): TRuleArray;
+var
+  I: Integer;
 begin
   Result := nil;
+  SetLength(Result, Length(ADecor.PleadRules));
+  for I := 0 to High(ADecor.PleadRules) do
+  begin
+    Result[I] := ADecor.PleadRules[I];
+    Result[I].Page := APage;
+  end;
   if not ADecor.HasSeparator then
     Exit;
-  SetLength(Result, 1);
-  Result[0].Page := APage;
-  Result[0].X1 := ADecor.SepX;
-  Result[0].X2 := ADecor.SepX + ADecor.SepW;
-  Result[0].Y1 := ADecor.SepY;
-  Result[0].Y2 := ADecor.SepY;
-  Result[0].Width := ADecor.SepThickness;
-  Result[0].Style := ADecor.SepStyle;
+  I := Length(Result);
+  SetLength(Result, I + 1);
+  Result[I] := Default(TRule);
+  Result[I].Page := APage;
+  Result[I].X1 := ADecor.SepX;
+  Result[I].X2 := ADecor.SepX + ADecor.SepW;
+  Result[I].Y1 := ADecor.SepY;
+  Result[I].Y2 := ADecor.SepY;
+  Result[I].Width := ADecor.SepThickness;
+  Result[I].Style := ADecor.SepStyle;
 end;
 
 function SlotEquals(const A, B: THFSlot): Boolean;
@@ -985,11 +1027,33 @@ var
   I, J, Pg, N, L, Eff: Integer;
   Para: TLayoutParagraph;
   Empty: TPageInfo;
-  First: Boolean;
   Fmt: array of Integer;          { per page: the last format code taking effect, as I*65536+J; -1 none }
   Restart: array of Integer;
   Cur: TPageNumInfo;
   C: TPageNumCode;
+  Plead: array of Integer;        { per page: the last pleading code taking effect, as Fmt; -1 none }
+  CurPlead: TPleadInfo;
+
+  { The page a code on line AL of paragraph AI takes effect on: its own when
+    it is on the page's first line, otherwise the next; -1 past the end. }
+  function EffectivePage(AI, AL: Integer): Integer;
+  var
+    P: TLayoutParagraph;
+    APg: Integer;
+    AFirst: Boolean;
+  begin
+    P := FOrder[AI].Para;
+    APg := P.Lines[AL].Page;
+    if AL > 0 then
+      AFirst := P.Lines[AL - 1].Page <> APg
+    else
+      AFirst := (AI = 0) or (Length(FOrder[AI - 1].Para.Lines) = 0) or
+        (FOrder[AI - 1].Para.Lines[High(FOrder[AI - 1].Para.Lines)].Page <> APg);
+    if AFirst then Result := APg else Result := APg + 1;
+    if (Result < 0) or (Result >= FPageCount) then
+      Result := -1;
+  end;
+
 begin
   FPages := nil;
   SetLength(FPages, FPageCount);
@@ -1055,14 +1119,8 @@ begin
       L := Para.PNCodes[J].Line;
       if (L < 0) or (L > High(Para.Lines)) then
         Continue;
-      Pg := Para.Lines[L].Page;
-      if L > 0 then
-        First := Para.Lines[L - 1].Page <> Pg
-      else
-        First := (I = 0) or (Length(FOrder[I - 1].Para.Lines) = 0) or
-          (FOrder[I - 1].Para.Lines[High(FOrder[I - 1].Para.Lines)].Page <> Pg);
-      if First then Eff := Pg else Eff := Pg + 1;
-      if (Eff < 0) or (Eff >= FPageCount) then
+      Eff := EffectivePage(I, L);
+      if Eff < 0 then
         Continue;
       case Para.PNCodes[J].Action of
         pnaRestart: Restart[Eff] := Para.PNCodes[J].Number;
@@ -1092,6 +1150,39 @@ begin
     FPageNums[Pg].Style := Cur.Style;
     FPageNums[Pg].Suppressed := spPageNumber in FPages[Pg].Supp;
   end;
+
+  { Pleading paper, from the page a code takes effect on (as page numbering
+    codes do) until another. }
+  FPleads := nil;
+  SetLength(FPleads, FPageCount);
+  Plead := nil;
+  SetLength(Plead, FPageCount);
+  for Pg := 0 to FPageCount - 1 do
+    Plead[Pg] := -1;
+  for I := 0 to High(FOrder) do
+  begin
+    Para := FOrder[I].Para;
+    for J := 0 to High(Para.PleadCodes) do
+    begin
+      L := Para.PleadCodes[J].Line;
+      if (L < 0) or (L > High(Para.Lines)) then
+        Continue;
+      Eff := EffectivePage(I, L);
+      if Eff >= 0 then
+        Plead[Eff] := I * 65536 + J;
+    end;
+  end;
+  CurPlead := Default(TPleadInfo);
+  for Pg := 0 to FPageCount - 1 do
+  begin
+    if Plead[Pg] >= 0 then
+      with FOrder[Plead[Pg] div 65536].Para.PleadCodes[Plead[Pg] mod 65536] do
+      begin
+        CurPlead.Lines := Lines;
+        CurPlead.Spacing := Spacing;
+      end;
+    FPleads[Pg] := CurPlead;
+  end;
 end;
 
 { ---- line layout of one paragraph ---- }
@@ -1110,6 +1201,7 @@ var
   Asc, Desc: Double;
   Fmt: TFormattingState;          { paragraph formatting: start state plus the codes inside }
   U, W, LeftInd, RightInd, FirstInd, DefaultTab, LineMult: Double;
+  FixedH: Double;                 { a [Line Height] code's height in layout units; 0: automatic }
   Tabs: TTabSet;
   Align: TParagraphAlign;
   PageTextH: Double;
@@ -1660,8 +1752,14 @@ var
     L.EndCol := Work[ACount - 1].StartCol + Work[ACount - 1].Len;
     L.TrailingSpaces := Work[ACount - 1].TrailSpaces;
     Natural := LineAsc + LineDesc;
-    L.Height := Natural * LineMult;
-    L.Ascent := LineAsc + (L.Height - Natural);
+    { A fixed line height replaces the fonts' height; the baseline stays
+      its descent above the bottom, so taller text reaches up into the
+      line above, as in WordPerfect. }
+    if FixedH > 0 then
+      L.Height := FixedH * LineMult
+    else
+      L.Height := Natural * LineMult;
+    L.Ascent := L.Height - LineDesc;
     L.Top := 0;
     L.Page := 0;
     L.PageY := 0;
@@ -1840,6 +1938,7 @@ begin
   PlaceAt := 0;
   Lay.HFCodes := nil;
   Lay.PNCodes := nil;
+  Lay.PleadCodes := nil;
   Col := 0;
   SawText := False;
   HasRule := False;
@@ -1961,6 +2060,7 @@ begin
   LineMult := Fmt.LineSpacing;
   if LineMult < 0.1 then
     LineMult := 1.0;
+  FixedH := Max(0, Fmt.LineHeight) * U;
   Align := Fmt.Alignment;
   DefaultTab := FDoc.Defaults.DefaultTabInterval * U;
   if DefaultTab < 1 then
@@ -2035,6 +2135,15 @@ begin
       SetLength(Lay.EndPlaces, Length(Lay.EndPlaces) + 1);
       Lay.EndPlaces[High(Lay.EndPlaces)].Col := Col;
       Lay.EndPlaces[High(Lay.EndPlaces)].Restart := TEndnotePlaceElement(E).Restart;
+    end
+    else if E.Kind = ikPleading then
+    begin
+      SetLength(Lay.PleadCodes, Length(Lay.PleadCodes) + 1);
+      K := High(Lay.PleadCodes);
+      Lay.PleadCodes[K].Col := Col;
+      Lay.PleadCodes[K].Line := 0;
+      Lay.PleadCodes[K].Lines := TPleadingElement(E).Lines;
+      Lay.PleadCodes[K].Spacing := TPleadingElement(E).Spacing;
     end
     else if E.Kind = ikPageNumbering then
     begin
@@ -2169,8 +2278,11 @@ begin
     Lay.Lines[0].StartCol := 0;
     Lay.Lines[0].EndCol := 0;
     Lay.Lines[0].TrailingSpaces := 0;
-    Lay.Lines[0].Height := (Asc + Desc) * LineMult;
-    Lay.Lines[0].Ascent := Asc + (Asc + Desc) * (LineMult - 1);
+    if FixedH > 0 then
+      Lay.Lines[0].Height := FixedH * LineMult
+    else
+      Lay.Lines[0].Height := (Asc + Desc) * LineMult;
+    Lay.Lines[0].Ascent := Lay.Lines[0].Height - Desc;
     Lay.Lines[0].Page := 0;
     Lay.Lines[0].PageY := 0;
     Lay.Lines[0].NoteH := 0;
@@ -2324,6 +2436,8 @@ begin
     Lay.HFCodes[I].Line := LineOfCol(Lay.HFCodes[I].Col);
   for I := 0 to High(Lay.PNCodes) do
     Lay.PNCodes[I].Line := LineOfCol(Lay.PNCodes[I].Col);
+  for I := 0 to High(Lay.PleadCodes) do
+    Lay.PleadCodes[I].Line := LineOfCol(Lay.PleadCodes[I].Col);
   for I := 0 to High(Lay.Notes) do
   begin
     K := LineOfCol(Lay.Notes[I].Col);
@@ -2741,6 +2855,7 @@ begin
   Geo := PageGeometry(APage);
   Info := FPages[APage];
   PageNumberDecor(APage, Geo, Result);
+  PleadingDecor(APage, Geo, Result);
   B := Default(TDecorBlock);
   B.NotePara := -1;
   Y := 0;
@@ -2897,6 +3012,66 @@ begin
     ADecor.NumberBaseline := -AGeo.MarginTop / 2 + (A - D) / 2
   else
     ADecor.NumberBaseline := AGeo.TextHeight + AGeo.MarginBottom / 2 + (A - D) / 2;
+end;
+
+{ Pleading paper: numbers 1 to Lines down the left margin, Spacing points
+  apart from the top of the text area, each on the baseline that a line of
+  the document's font, Spacing points tall, has (its descent above the
+  line's foot, as BuildParagraph places baselines), so double-spaced text
+  with a [Line Height] of half the spacing sits on them.  Numbers that would
+  pass the foot of the text area are left out.  A double line runs the
+  whole height of the page PleadRuleGapPt left of the text, the numbers
+  ending PleadNumberGapPt left of it, and a single line runs PleadRuleGapPt
+  right of the text. }
+procedure TDocumentLayout.PleadingDecor(APage: Integer; const AGeo: TPageGeometry;
+  var ADecor: TPageDecor);
+const
+  PleadRuleGapPt = 9;
+  PleadNumberGapPt = 6;
+var
+  Info: TPleadInfo;
+  U, A, D, Sp, LeftX, NumRight: Double;
+  K, N: Integer;
+  T: UnicodeString;
+begin
+  if (APage < 0) or (APage >= Length(FPleads)) then
+    Exit;
+  Info := FPleads[APage];
+  if (Info.Lines <= 0) or (Info.Spacing <= 0) then
+    Exit;
+  U := FUnitsPerPoint;
+  Sp := Info.Spacing * U;
+  ADecor.PleadFont := FontFor(DefaultFormattingState(FDoc.Defaults));
+  FMeasurer.FontMetrics(ADecor.PleadFont, A, D);
+  LeftX := -PleadRuleGapPt * U;
+  NumRight := LeftX - (StyleThickness(lnDouble) / 2 + PleadNumberGapPt) * U;
+  N := 0;
+  SetLength(ADecor.PleadNums, Info.Lines);
+  for K := 1 to Info.Lines do
+  begin
+    if K * Sp > AGeo.TextHeight + 0.001 then
+      Break;
+    T := UnicodeString(IntToStr(K));
+    ADecor.PleadNums[N].Text := T;
+    ADecor.PleadNums[N].X := NumRight - Measure(ADecor.PleadFont, T);
+    ADecor.PleadNums[N].Baseline := K * Sp - D;
+    Inc(N);
+  end;
+  SetLength(ADecor.PleadNums, N);
+  SetLength(ADecor.PleadRules, 2);
+  ADecor.PleadRules[0] := Default(TRule);
+  ADecor.PleadRules[0].Page := APage;
+  ADecor.PleadRules[0].X1 := LeftX;
+  ADecor.PleadRules[0].X2 := LeftX;
+  ADecor.PleadRules[0].Y1 := -AGeo.MarginTop;
+  ADecor.PleadRules[0].Y2 := AGeo.TextHeight + AGeo.MarginBottom;
+  ADecor.PleadRules[0].Width := StyleThickness(lnDouble) * U;
+  ADecor.PleadRules[0].Style := lnDouble;
+  ADecor.PleadRules[1] := ADecor.PleadRules[0];
+  ADecor.PleadRules[1].X1 := AGeo.TextWidth + PleadRuleGapPt * U;
+  ADecor.PleadRules[1].X2 := ADecor.PleadRules[1].X1;
+  ADecor.PleadRules[1].Width := 0;
+  ADecor.PleadRules[1].Style := lnSingle;
 end;
 
 function TDocumentLayout.PageNumberLabel(APage: Integer): UnicodeString;

@@ -293,6 +293,10 @@ msgstr "Захист &блоку (на одній сторінці)"
 msgid "Make It F&it..."
 msgstr "&Умістити..."
 
+#: uistrings.rsmenupleading
+msgid "P&leading paper..."
+msgstr "Папір із нумерацією &рядків..."
+
 #: uistrings.rsmenuinsert
 msgctxt "uistrings.rsmenuinsert"
 msgid "&Insert"
@@ -1659,9 +1663,13 @@ msgstr "Інтервал після (пункти)"
 msgid "Line spacing (1 = single)"
 msgstr "Міжрядковий інтервал (1 = одинарний)"
 
+#: uistrings.rsparalineheight
+msgid "Line height (points, 0 = automatic)"
+msgstr "Висота рядка (пункти, 0 = автоматично)"
+
 #: uistrings.rsparabad
-msgid "Please enter numbers (with a dot for decimals); indents and spacing cannot be negative and line spacing must be above zero."
-msgstr "Введіть числа (з крапкою для десяткових); відступи й інтервали не можуть бути від'ємними, а міжрядковий інтервал має бути більшим за нуль."
+msgid "Please enter numbers (with a dot for decimals); indents, spacing and line height cannot be negative and line spacing must be above zero."
+msgstr "Введіть числа (з крапкою для десяткових); відступи, інтервали й висота рядка не можуть бути від'ємними, а міжрядковий інтервал має бути більшим за нуль."
 
 #: uistrings.rstabset
 msgid "Tab Set"
@@ -2121,6 +2129,14 @@ msgstr "У цьому коді таблиці нічого змінювати. �
 msgid "Use Format > Paragraph or Page > Page setup to change this code, or delete it in the Reveal Codes pane."
 msgstr "Щоб змінити цей код, скористайтеся Формат > Абзац або Сторінка > Параметри сторінки, або видаліть його в панелі Показати коди."
 
+#: uistrings.rslineheightprompt
+msgid "Line height in points (0 = automatic, the fonts decide):"
+msgstr "Висота рядка в пунктах (0 = автоматично, за шрифтами):"
+
+#: uistrings.rslineheightbad
+msgid "Please enter a number of points, 0 or more (with a dot for decimals)."
+msgstr "Введіть кількість пунктів, 0 або більше (з крапкою для десяткових)."
+
 #: uistrings.rslanguagetag
 msgid "Language tag:"
 msgstr "Код мови:"
@@ -2472,6 +2488,34 @@ msgstr "Увесь документ (код на самому початку)"
 msgid "From this page on (a code at the cursor)"
 msgstr "З цієї сторінки далі (код біля курсора)"
 
+#: uistrings.rspleading
+msgid "Pleading Paper"
+msgstr "Папір із нумерацією рядків"
+
+#: uistrings.rspleadingon
+msgid "Number the lines down the left margin of every page"
+msgstr "Нумерувати рядки на лівому полі кожної сторінки"
+
+#: uistrings.rspleadinglines
+msgid "Numbered lines:"
+msgstr "Нумерованих рядків:"
+
+#: uistrings.rspleadingspacing
+msgid "Points between line numbers:"
+msgstr "Пунктів між номерами рядків:"
+
+#: uistrings.rspleadinghelp
+msgid "A double line runs down the page beside the numbers and a single line right of the text.  Courts usually want 28 lines 24 points apart, a top margin of 1 inch and a left margin of about 1.5 inches."
+msgstr "Біля номерів уздовж сторінки йде подвійна лінія, а праворуч від тексту — одинарна.  Суди зазвичай вимагають 28 рядків через 24 пункти, верхнє поле 1 дюйм і ліве поле близько 1,5 дюйма."
+
+#: uistrings.rspleadinggrid
+msgid "Set the text on the numbered lines (double spaced, nothing between paragraphs)"
+msgstr "Поставити текст на нумеровані рядки (подвійний інтервал, без відступів між абзацами)"
+
+#: uistrings.rspleadingbad
+msgid "Please enter a whole number of lines from 1 to 200, and the points between them as a number above zero (with a dot for decimals)."
+msgstr "Введіть цілу кількість рядків від 1 до 200 і відстань між ними в пунктах як число, більше за нуль (з крапкою для десяткових)."
+
 #: uistrings.rssuppress
 msgid "Suppress"
 msgstr "Приховати"
@@ -2722,6 +2766,10 @@ msgstr "Вставлення коду"
 msgid "Page numbering"
 msgstr "Нумерація сторінок"
 
+#: corestrings.rsundopleading
+msgid "Pleading paper"
+msgstr "Папір із нумерацією рядків"
+
 #: corestrings.rsundoinsertgraphic
 msgid "Insert graphic"
 msgstr "Вставлення зображення"
@@ -2957,6 +3005,14 @@ msgstr "Від'ємний відступ першого рядка не може
 #: corestrings.rserrinvalidparagraphspacing
 msgid "Invalid paragraph spacing"
 msgstr "Неправильні інтервали абзацу"
+
+#: corestrings.rserrinvalidlineheight
+msgid "Invalid line height"
+msgstr "Неправильна висота рядка"
+
+#: corestrings.rserrinvalidpleading
+msgid "Invalid pleading paper code"
+msgstr "Неправильний код паперу з нумерацією рядків"
 
 #: corestrings.rserrabuiltinstylecannotbe
 msgid "A built-in style cannot be deleted"
@@ -3571,6 +3627,10 @@ msgstr "Відступи"
 #: corestrings.rspropspacing
 msgid "Spacing"
 msgstr "Інтервали"
+
+#: corestrings.rsproplineheight
+msgid "Line height"
+msgstr "Висота рядка"
 
 #: corestrings.rsproptabs
 msgid "Tabs"

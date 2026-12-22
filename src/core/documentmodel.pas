@@ -1377,6 +1377,9 @@ begin
     ikSpacing: Result := (TSpacingElement(A).Before = TSpacingElement(B).Before) and
       (TSpacingElement(A).After = TSpacingElement(B).After) and
       (TSpacingElement(A).Line = TSpacingElement(B).Line);
+    ikLineHeight: Result := TLineHeightElement(A).Height = TLineHeightElement(B).Height;
+    ikPleading: Result := (TPleadingElement(A).Lines = TPleadingElement(B).Lines) and
+      (TPleadingElement(A).Spacing = TPleadingElement(B).Spacing);
     ikTabSet: Result := TabSetEqual(TTabSetElement(A).Tabs, TTabSetElement(B).Tabs);
     ikPageSetup: Result := PageSetupEquals(TPageSetupElement(A).Setup, TPageSetupElement(B).Setup);
     ikPageBreak: Result := True;
@@ -1439,7 +1442,7 @@ begin
     paragraph is (a heading), which exports and later style edits need. }
   Result := AKind in [ikUnknown, ikPageBreak, ikColumnBreak, ikHeaderFooter, ikFootnote, ikPageNumber,
     ikPageNumbering, ikTableDef, ikTableRow, ikTableCell, ikTableOff, ikStyle, ikEndnotePlace,
-    ikHorzLine];
+    ikHorzLine, ikPleading];
 end;
 
 function NewContentDocument(const ADefaults: TDocumentDefaults): TDocument;

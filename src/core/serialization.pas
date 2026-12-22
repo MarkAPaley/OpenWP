@@ -401,6 +401,12 @@ var
                     raise EDocumentFormatError.Create(rsErrInvalidParagraphSpacing);
                   ADoc.AppendElement(P, TSpacingElement.Create(V1, V2, V3));
                 end
+                else if Name = 'lineheight' then
+                begin
+                  if not StrToNum(XE.GetAttribute('value'), V1) or (V1 < 0) then
+                    raise EDocumentFormatError.Create(rsErrInvalidLineHeight);
+                  ADoc.AppendElement(P, TLineHeightElement.Create(V1));
+                end
                 else if Name = 'tabs' then
                 begin
                   if not TryParseTabSet(XE.GetAttribute('stops'), False, Stops) then
@@ -568,6 +574,14 @@ var
                 end
                 else if Name = 'pagenumber' then
                   ADoc.AppendElement(P, TPageNumberElement.Create)
+                else if Name = 'pleading' then
+                begin
+                  if not TryStrToInt(string(XE.GetAttribute('lines')), LStart) or
+                    (LStart < 0) or (LStart > PleadingMaxLines) or
+                    not StrToNum(XE.GetAttribute('spacing'), V1) or (V1 <= 0) or (V1 > 1000) then
+                    raise EDocumentFormatError.Create(rsErrInvalidPleading);
+                  ADoc.AppendElement(P, TPleadingElement.Create(LStart, V1));
+                end
                 else if Name = 'pagenumbering' then
                 begin
                   if XE.HasAttribute('restart') then
@@ -769,6 +783,9 @@ var
               Append(UnicodeString('" after="')).Append(NumToStr(TSpacingElement(E).After)).
               Append(UnicodeString('" line="')).Append(NumToStr(TSpacingElement(E).Line)).
               Append(UnicodeString('"/>'));
+          ikLineHeight:
+            SB.Append(UnicodeString('<lineheight value="')).
+              Append(NumToStr(TLineHeightElement(E).Height)).Append(UnicodeString('"/>'));
           ikTabSet:
             SB.Append(UnicodeString('<tabs stops="')).
               Append(TabSetToText(TTabSetElement(E).Tabs, False)).Append(UnicodeString('"/>'));
@@ -859,6 +876,10 @@ var
             end;
           ikPageNumber:
             SB.Append(UnicodeString('<pagenumber/>'));
+          ikPleading:
+            SB.Append(UnicodeString('<pleading lines="' + IntToStr(TPleadingElement(E).Lines) +
+              '" spacing="')).Append(NumToStr(TPleadingElement(E).Spacing)).
+              Append(UnicodeString('"/>'));
           ikPageNumbering:
             with TPageNumberingElement(E) do
               case Action of

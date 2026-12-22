@@ -291,6 +291,10 @@ msgstr ""
 msgid "Make It F&it..."
 msgstr ""
 
+#: uistrings.rsmenupleading
+msgid "P&leading paper..."
+msgstr ""
+
 #: uistrings.rsmenuinsert
 msgctxt "uistrings.rsmenuinsert"
 msgid "&Insert"
@@ -1652,8 +1656,12 @@ msgstr ""
 msgid "Line spacing (1 = single)"
 msgstr ""
 
+#: uistrings.rsparalineheight
+msgid "Line height (points, 0 = automatic)"
+msgstr ""
+
 #: uistrings.rsparabad
-msgid "Please enter numbers (with a dot for decimals); indents and spacing cannot be negative and line spacing must be above zero."
+msgid "Please enter numbers (with a dot for decimals); indents, spacing and line height cannot be negative and line spacing must be above zero."
 msgstr ""
 
 #: uistrings.rstabset
@@ -2111,6 +2119,14 @@ msgstr ""
 msgid "Use Format > Paragraph or Page > Page setup to change this code, or delete it in the Reveal Codes pane."
 msgstr ""
 
+#: uistrings.rslineheightprompt
+msgid "Line height in points (0 = automatic, the fonts decide):"
+msgstr ""
+
+#: uistrings.rslineheightbad
+msgid "Please enter a number of points, 0 or more (with a dot for decimals)."
+msgstr ""
+
 #: uistrings.rslanguagetag
 msgid "Language tag:"
 msgstr ""
@@ -2459,6 +2475,34 @@ msgstr ""
 msgid "From this page on (a code at the cursor)"
 msgstr ""
 
+#: uistrings.rspleading
+msgid "Pleading Paper"
+msgstr ""
+
+#: uistrings.rspleadingon
+msgid "Number the lines down the left margin of every page"
+msgstr ""
+
+#: uistrings.rspleadinglines
+msgid "Numbered lines:"
+msgstr ""
+
+#: uistrings.rspleadingspacing
+msgid "Points between line numbers:"
+msgstr ""
+
+#: uistrings.rspleadinghelp
+msgid "A double line runs down the page beside the numbers and a single line right of the text.  Courts usually want 28 lines 24 points apart, a top margin of 1 inch and a left margin of about 1.5 inches."
+msgstr ""
+
+#: uistrings.rspleadinggrid
+msgid "Set the text on the numbered lines (double spaced, nothing between paragraphs)"
+msgstr ""
+
+#: uistrings.rspleadingbad
+msgid "Please enter a whole number of lines from 1 to 200, and the points between them as a number above zero (with a dot for decimals)."
+msgstr ""
+
 #: uistrings.rssuppress
 msgid "Suppress"
 msgstr ""
@@ -2709,6 +2753,10 @@ msgstr ""
 msgid "Page numbering"
 msgstr ""
 
+#: corestrings.rsundopleading
+msgid "Pleading paper"
+msgstr ""
+
 #: corestrings.rsundoinsertgraphic
 msgid "Insert graphic"
 msgstr ""
@@ -2943,6 +2991,14 @@ msgstr ""
 
 #: corestrings.rserrinvalidparagraphspacing
 msgid "Invalid paragraph spacing"
+msgstr ""
+
+#: corestrings.rserrinvalidlineheight
+msgid "Invalid line height"
+msgstr ""
+
+#: corestrings.rserrinvalidpleading
+msgid "Invalid pleading paper code"
 msgstr ""
 
 #: corestrings.rserrabuiltinstylecannotbe
@@ -3557,6 +3613,10 @@ msgstr ""
 
 #: corestrings.rspropspacing
 msgid "Spacing"
+msgstr ""
+
+#: corestrings.rsproplineheight
+msgid "Line height"
 msgstr ""
 
 #: corestrings.rsproptabs

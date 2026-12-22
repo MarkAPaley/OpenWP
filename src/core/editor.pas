@@ -224,6 +224,12 @@ type
       where it replaces a code of the same action already standing before
       the first text. }
     procedure InsertPageNumbering(ACode: TPageNumberingElement; AWholeDocument: Boolean);
+    { A [Pleading] code, placed as InsertPageNumbering places its code (one
+      already before the first text is replaced).  With AGrid the text is set
+      to the numbered lines from the same place: no space between
+      paragraphs, double spacing and a [Line Height] of half the pleading
+      spacing (12 points for 24).  One undo step. }
+    procedure InsertPleading(ACode: TPleadingElement; AWholeDocument, AGrid: Boolean);
     procedure InsertParagraphBreak;
     { Puts a table of ACols columns (equal widths across the text width) and
       ARows rows at the caret, the text after the caret going on after it,
@@ -365,6 +371,9 @@ type
       nil makes them body text (no style). }
     procedure SetParagraphStyle(const AStyle: IParagraphStyle);
     procedure SetSpacing(ABefore, AAfter, ALine: Double);
+    { A [Line Height] code for the caret's paragraph or the selected ones:
+      AHeight points, or 0 for automatic.  Restored after them. }
+    procedure SetLineHeight(AHeight: Double);
     { Changes the caret table's [TBL DEF] (column widths, default lines).
       The number of columns may not change. }
     procedure SetTableDef(const ADef: TTableDef);
@@ -1536,6 +1545,84 @@ begin
   except
     AbortAction;
     raise;
+  end;
+end;
+
+procedure TEditor.InsertPleading(ACode: TPleadingElement; AWholeDocument, AGrid: Boolean);
+var
+  Next: Integer;    { with AWholeDocument: the slot after the last code placed }
+
+  { ACode at the caret; or at the start of the document, where it replaces a
+    code of its kind before the first text or goes in at slot Next. }
+  procedure Place(ACode: TInlineElement);
+  var
+    A, B, At: TCaretPos;
+    P: TParagraph;
+    EI: Integer;
+  begin
+    if AWholeDocument then
+    begin
+      P := FDoc.Paragraphs[0];
+      for EI := 0 to P.Count - 1 do
+      begin
+        if P[EI].Kind = ikText then
+          Break;
+        if P[EI].Kind = ACode.Kind then
+        begin
+          ReplaceCode(0, EI, ACode);
+          Next := EI + 1;      { codes before the text take one slot each }
+          Exit;
+        end;
+      end;
+      At.Paragraph := 0;
+      At.Slot := Next;
+    end
+    else if HasSelection then
+    begin
+      SelectionBounds(A, B);
+      At := A;
+    end
+    else
+      At := FCaret;
+    BeginAction(rsUndoPleading, False);
+    try
+      InsertCodeAtInAction(At, ACode);
+      if not AWholeDocument then
+      begin
+        FCaret := At;
+        Inc(FCaret.Slot);
+        FAnchor := FCaret;
+      end
+      else
+      begin
+        Next := At.Slot + 1;
+        if FCaret.Paragraph = 0 then
+        begin
+          Inc(FCaret.Slot);
+          if FAnchor.Paragraph = 0 then
+            Inc(FAnchor.Slot);
+        end;
+      end;
+      FGoal := -1;
+      EndAction;
+    except
+      AbortAction;
+      raise;
+    end;
+  end;
+
+begin
+  Next := 0;
+  BeginGroup(rsUndoPleading);
+  try
+    Place(ACode);
+    if AGrid then
+    begin
+      Place(TSpacingElement.Create(0, 0, 2));
+      Place(TLineHeightElement.Create(ACode.Spacing / 2));
+    end;
+  finally
+    EndGroup;
   end;
 end;
 
@@ -2880,6 +2967,13 @@ begin
   ApplyParagraphCode(TSpacingElement.Create(ABefore, AAfter, ALine), fpSpacing, True, False, False);
 end;
 
+procedure TEditor.SetLineHeight(AHeight: Double);
+begin
+  if AHeight < 0 then
+    raise EDocumentError.Create(rsErrInvalidLineHeight);
+  ApplyParagraphCode(TLineHeightElement.Create(AHeight), fpLineHeight, True, False, False);
+end;
+
 procedure TEditor.SetTableDef(const ADef: TTableDef);
 var
   Map: TTableMap;
@@ -3733,6 +3827,7 @@ begin
     fpAlignment: Result := ikAlignment;
     fpIndents: Result := ikIndent;
     fpSpacing: Result := ikSpacing;
+    fpLineHeight: Result := ikLineHeight;
     fpTabStops: Result := ikTabSet;
     fpList: Result := ikList;
     fpColumns: Result := ikColumns;
@@ -3759,6 +3854,7 @@ begin
       AState.FirstLineIndent);
     fpSpacing: Result := TSpacingElement.Create(AState.SpaceBefore, AState.SpaceAfter,
       AState.LineSpacing);
+    fpLineHeight: Result := TLineHeightElement.Create(AState.LineHeight);
     fpTabStops: Result := TTabSetElement.Create(AState.TabStops);
     fpList: Result := TListElement.Create(AState.ListStyle, AState.ListLevel, 0,
       AState.ListScheme);
@@ -3850,13 +3946,13 @@ end;
   keep the formatting they had.  Must run inside an action. }
 procedure TEditor.MergeKeepingFormat(AIndex: Integer);
 const
-  Props: array[0..5] of TFormattingProperty = (fpAlignment, fpIndents, fpSpacing,
-    fpTabStops, fpPageSetup, fpList);
+  Props: array[0..6] of TFormattingProperty = (fpAlignment, fpIndents, fpSpacing,
+    fpLineHeight, fpTabStops, fpPageSetup, fpList);
 var
   P2, Next: TParagraph;
   EndP2, EndMerged, Trial: TFormattingState;
   I, EI: Integer;
-  Own: array[0..5] of Boolean;
+  Own: array[0..6] of Boolean;
   Kind: TInlineKind;
   Code: TInlineElement;
   HasOwn: Boolean;
@@ -3983,6 +4079,7 @@ begin
     ikAlignment: Result := fpAlignment;
     ikIndent: Result := fpIndents;
     ikSpacing: Result := fpSpacing;
+    ikLineHeight: Result := fpLineHeight;
     ikTabSet: Result := fpTabStops;
     ikList: Result := fpList;
   else

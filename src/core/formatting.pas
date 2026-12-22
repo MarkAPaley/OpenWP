@@ -27,7 +27,7 @@ uses
 type
   TFormattingProperty = (fpBold, fpItalic, fpUnderline, fpSuperscript, fpBlockProtect, fpFontFamily,
     fpFontSize, fpLanguage, fpDirection, fpAlignment, fpIndents, fpSpacing,
-    fpTabStops, fpPageSetup, fpImage, fpList, fpColumns, fpTable);
+    fpLineHeight, fpTabStops, fpPageSetup, fpImage, fpList, fpColumns, fpTable);
 
   { poStyle: set by the paragraph style of a [STYLE] code (ElementID is that
     code's), and put back at the end of the paragraph. }
@@ -70,6 +70,8 @@ type
     LeftIndent, RightIndent, FirstLineIndent: Double;
     SpaceBefore, SpaceAfter: Double;
     LineSpacing: Double;
+    { Fixed line height in points from a [Line Height] code; 0: automatic. }
+    LineHeight: Double;
     TabStops: TTabSet;
     PageSetup: TPageSetup;
     Columns: TColumnDef;
@@ -269,6 +271,12 @@ begin
         State.SpaceAfter := TSpacingElement(E).After;
         State.LineSpacing := TSpacingElement(E).Line;
       end;
+    ikLineHeight:
+      begin
+        Prop := fpLineHeight;
+        Changed := Abs(State.LineHeight - TLineHeightElement(E).Height) > 1e-9;
+        State.LineHeight := TLineHeightElement(E).Height;
+      end;
     ikTabSet:
       begin
         Prop := fpTabStops;
@@ -388,6 +396,7 @@ begin
         D.SpaceAfter := S.SpaceAfter;
         D.LineSpacing := S.LineSpacing;
       end;
+    fpLineHeight: D.LineHeight := S.LineHeight;
     fpTabStops: D.TabStops := CopyTabSet(S.TabStops);
     fpPageSetup: D.PageSetup := S.PageSetup;
     fpImage:
@@ -433,6 +442,7 @@ begin
   Result.SpaceBefore := D.SpaceBefore;
   Result.SpaceAfter := D.SpaceAfter;
   Result.LineSpacing := D.LineSpacing;
+  Result.LineHeight := 0;
   Result.TabStops := CopyTabSet(D.TabStops);
   Result.PageSetup := D.PageSetup;
   Result.Columns := NoColumns;
@@ -504,6 +514,7 @@ begin
     fpAlignment: Result := UTF8Decode(rsPropAlignment);
     fpIndents: Result := UTF8Decode(rsPropIndents);
     fpSpacing: Result := UTF8Decode(rsPropSpacing);
+    fpLineHeight: Result := UTF8Decode(rsPropLineHeight);
     fpTabStops: Result := UTF8Decode(rsPropTabs);
     fpPageSetup: Result := UTF8Decode(rsPropPage);
     fpImage: Result := UTF8Decode(rsPropGraphic);
@@ -590,6 +601,11 @@ begin
       FormatNumber(State.RightIndent) + ' F' + FormatNumber(State.FirstLineIndent);
     fpSpacing: Result := 'B' + FormatNumber(State.SpaceBefore) + ' A' +
       FormatNumber(State.SpaceAfter) + ' L' + FormatNumber(State.LineSpacing);
+    fpLineHeight:
+      if State.LineHeight > 0 then
+        Result := FormatNumber(State.LineHeight) + 'pt'
+      else
+        Result := 'AUTO';
     fpTabStops: Result := TabSetToText(State.TabStops, True);
     fpPageSetup: Result := PageSetupLabel(State.PageSetup);
     fpImage:

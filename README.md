@@ -107,6 +107,13 @@ New:
   and the space above and below.  Read from WordPerfect 6 files; written to
   Word and OpenDocument files as a bottom border, and read back from
   them.
+* **Pleading paper** (Page > Pleading paper): numbers 1 to 28 down the left
+  margin of every page, 24 points apart, with a double line beside them and
+  a single line right of the text, as courts want; the text can be set on
+  the numbered lines in the same step.  The count and spacing can be
+  changed.
+* **Line height** (Format > Paragraph): a fixed height for every line of a
+  paragraph, whatever its fonts, as WordPerfect's Line Height: Fixed.
 * **Smart quotes**, on by default: a typed " or ' becomes the curly
   quotation mark it stands for: opening after a space, a bracket, a dash or
   the start of a paragraph, closing elsewhere, and an apostrophe inside a
@@ -794,6 +801,35 @@ On Windows without the shell scripts, the equivalent for the tests is
   runs between the paragraph's indents, so a shorter or placed line comes
   out full width there.  WordPerfect 5.1 export and plain text leave lines
   out.
+* **Line height**, after WordPerfect's Line Height: Fixed: Format >
+  Paragraph's "Line height" puts `[LINE HEIGHT:12pt]`, and every line of
+  the paragraph (and the ones after, until another code) is that tall
+  whatever its fonts; 0 gives `[LINE HEIGHT:AUTO]`, where the fonts decide
+  again.  Line spacing multiplies it, so 12 points double spaced is exactly
+  24.  Text taller than the height reaches into the line above, as in
+  WordPerfect.  Double-click the code to change it.  Word export writes it
+  as "exactly" line spacing (the height times the spacing) and OpenDocument
+  export as a line height in points; both are read back as the code, single
+  spaced.  WordPerfect files neither bring it in nor get it.
+* **Pleading paper**, after WordPerfect's pleading paper: Page > Pleading
+  paper puts `[PLEADING:28 LINES, 24pt]`.  From its page on (the page whose
+  first line holds it, otherwise the next, as page numbering codes do)
+  every page gets the numbers 1 to 28 down the left margin, 24 points
+  apart from the top of the text area, a double line down the whole page
+  just left of the text and a single line just right of it.  Each number
+  sits on the baseline a line of the document's font has at that spacing,
+  so text set on the grid lines up with it: the dialog's "Set the text on
+  the numbered lines" adds `[SPACING:B0 A0 L2]` and `[LINE HEIGHT:12pt]`
+  after the code (half the spacing, double spaced), and a quotation set
+  single spaced falls on the half lines between the numbers, as on paper.
+  The number of lines (1 to 200) and the points between them can be
+  changed; numbers that would pass the foot of the text area are left out
+  (27 fit 24 points apart with 1-inch top and bottom margins; courts' 28
+  need a bottom margin of about two thirds of an inch).  A header pushes
+  the text down but not the numbers.  Turning it off in the dialog puts
+  `[PLEADING:OFF]`.  Double-click the code to change it.  Shown on the page,
+  printed, in the PDF and saved in .owp; Word, OpenDocument, WordPerfect
+  and plain text export leave it out.
 * **Tables** (Table menu; Table > Create table, F12), after WordPerfect's
   table codes.  The cells are ordinary paragraphs, so typing, formatting,
   find, spelling and undo work in them as anywhere else; codes at the start

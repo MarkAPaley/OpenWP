@@ -1209,6 +1209,21 @@ begin
     '</Relationships>';
 end;
 
+{ w:spacing for a paragraph's spacing: a fixed line height ([Line Height])
+  is Word's "exactly", the height times the line spacing (12 points double
+  spaced is exactly 24); otherwise a multiple of single spacing. }
+function SpacingXml(const AFmt: TFormattingState): UnicodeString;
+begin
+  Result := '<w:spacing w:before="' + Twips(AFmt.SpaceBefore) + '" w:after="' +
+    Twips(AFmt.SpaceAfter) + '" w:line="';
+  if AFmt.LineHeight > 0 then
+    Result := Result + UnicodeString(IntToStr(Round(AFmt.LineHeight * AFmt.LineSpacing * 20))) +
+      '" w:lineRule="exact"/>'
+  else
+    Result := Result + UnicodeString(IntToStr(Round(AFmt.LineSpacing * 240))) +
+      '" w:lineRule="auto"/>';
+end;
+
 { A paragraph style as Word keeps it: what its codes set on top of Normal,
   and the outline level of a heading (which Word's navigation pane and
   tables of contents go by).  A renamed built-in style keeps Word's name,
@@ -1234,10 +1249,8 @@ begin
   Level := OutlineLevelOf(AStyle);
   if Level > 0 then
     PPr := PPr + '<w:keepNext/>';
-  if fpSpacing in Props then
-    PPr := PPr + '<w:spacing w:before="' + Twips(S.SpaceBefore) + '" w:after="' +
-      Twips(S.SpaceAfter) + '" w:line="' + UnicodeString(IntToStr(Round(S.LineSpacing * 240))) +
-      '" w:lineRule="auto"/>';
+  if (fpSpacing in Props) or (fpLineHeight in Props) then
+    PPr := PPr + SpacingXml(S);
   if fpIndents in Props then
   begin
     PPr := PPr + '<w:ind w:left="' + Twips(S.LeftIndent) + '" w:right="' + Twips(S.RightIndent) + '"';
@@ -1298,9 +1311,7 @@ begin
   Result := Result + TabsXml(AFmt);
   if ARTL then
     Result := Result + '<w:bidi/>';
-  Result := Result + '<w:spacing w:before="' + Twips(AFmt.SpaceBefore) + '" w:after="' +
-    Twips(AFmt.SpaceAfter) + '" w:line="' + UnicodeString(IntToStr(Round(AFmt.LineSpacing * 240))) +
-    '" w:lineRule="auto"/>';
+  Result := Result + SpacingXml(AFmt);
   { In a right-to-left paragraph Word's "left" indent is the one at the
     start, on the right, and "right" the one at the end. }
   if ARTL then

@@ -1598,6 +1598,17 @@ begin
         Canvas.TextOut(OX + Round(Decor.NumberX) - Sx,
           LineScreenY(Pg, Decor.NumberBaseline - FA) - Sy, U8(Decor.NumberText));
       end;
+      { Pleading paper's line numbers (its lines are drawn with the rules
+        above). }
+      if Length(Decor.PleadNums) > 0 then
+      begin
+        FMeasurer.ApplyFont(Decor.PleadFont);
+        FMeasurer.FontMetrics(Decor.PleadFont, FA, FD);
+        Canvas.Font.Color := clBlack;
+        for BI := 0 to High(Decor.PleadNums) do
+          Canvas.TextOut(OX + Round(Decor.PleadNums[BI].X) - Sx,
+            LineScreenY(Pg, Decor.PleadNums[BI].Baseline - FA) - Sy, U8(Decor.PleadNums[BI].Text));
+      end;
     end;
     Canvas.Brush.Style := bsSolid;
   end;
@@ -2321,8 +2332,9 @@ begin
     ikToggle: Result := RGBToColor(52, 101, 164);
     ikFontFamily, ikFontSize: Result := RGBToColor(78, 154, 6);
     ikLanguage, ikDirection: Result := RGBToColor(117, 80, 123);
-    ikAlignment, ikIndent, ikSpacing, ikTabSet, ikList: Result := RGBToColor(17, 125, 130);
-    ikPageSetup, ikColumns: Result := RGBToColor(143, 89, 2);
+    ikAlignment, ikIndent, ikSpacing, ikLineHeight, ikTabSet, ikList:
+      Result := RGBToColor(17, 125, 130);
+    ikPageSetup, ikColumns, ikPleading: Result := RGBToColor(143, 89, 2);
     ikPageBreak, ikColumnBreak, ikHorzLine: Result := RGBToColor(164, 0, 0);
     ikImage: Result := RGBToColor(193, 125, 17);
     ikHeaderFooter, ikFootnote, ikPageNumber, ikEndnotePlace: Result := RGBToColor(92, 53, 102);

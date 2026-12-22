@@ -293,6 +293,10 @@ msgstr "블록 보호 (한 페이지에 유지)(&R)"
 msgid "Make It F&it..."
 msgstr "크기에 맞추기(&I)..."
 
+#: uistrings.rsmenupleading
+msgid "P&leading paper..."
+msgstr "소송 서류 용지(&L)..."
+
 #: uistrings.rsmenuinsert
 msgctxt "uistrings.rsmenuinsert"
 msgid "&Insert"
@@ -1659,9 +1663,13 @@ msgstr "뒤 간격 (포인트)"
 msgid "Line spacing (1 = single)"
 msgstr "줄 간격 (1 = 한 줄)"
 
+#: uistrings.rsparalineheight
+msgid "Line height (points, 0 = automatic)"
+msgstr "줄 높이 (포인트, 0 = 자동)"
+
 #: uistrings.rsparabad
-msgid "Please enter numbers (with a dot for decimals); indents and spacing cannot be negative and line spacing must be above zero."
-msgstr "숫자를 입력하십시오 (소수점은 마침표). 들여쓰기와 간격은 음수일 수 없고 줄 간격은 0보다 커야 합니다."
+msgid "Please enter numbers (with a dot for decimals); indents, spacing and line height cannot be negative and line spacing must be above zero."
+msgstr "숫자를 입력하십시오 (소수점은 마침표). 들여쓰기, 간격, 줄 높이는 음수일 수 없고 줄 간격은 0보다 커야 합니다."
 
 #: uistrings.rstabset
 msgid "Tab Set"
@@ -2121,6 +2129,14 @@ msgstr "이 표 코드에는 바꿀 것이 없습니다. 행과 열을 추가하
 msgid "Use Format > Paragraph or Page > Page setup to change this code, or delete it in the Reveal Codes pane."
 msgstr "이 코드를 바꾸려면 서식 > 문단 또는 페이지 > 페이지 설정을 사용하거나 코드 창에서 삭제하십시오."
 
+#: uistrings.rslineheightprompt
+msgid "Line height in points (0 = automatic, the fonts decide):"
+msgstr "줄 높이 (포인트, 0 = 자동, 글꼴에 따름):"
+
+#: uistrings.rslineheightbad
+msgid "Please enter a number of points, 0 or more (with a dot for decimals)."
+msgstr "0 이상의 포인트 수를 입력하십시오 (소수점은 마침표)."
+
 #: uistrings.rslanguagetag
 msgid "Language tag:"
 msgstr "언어 태그:"
@@ -2472,6 +2488,34 @@ msgstr "문서 전체 (맨 앞의 코드 하나)"
 msgid "From this page on (a code at the cursor)"
 msgstr "이 페이지부터 (커서 위치의 코드)"
 
+#: uistrings.rspleading
+msgid "Pleading Paper"
+msgstr "소송 서류 용지"
+
+#: uistrings.rspleadingon
+msgid "Number the lines down the left margin of every page"
+msgstr "모든 페이지의 왼쪽 여백에 줄 번호 매기기"
+
+#: uistrings.rspleadinglines
+msgid "Numbered lines:"
+msgstr "번호 매길 줄 수:"
+
+#: uistrings.rspleadingspacing
+msgid "Points between line numbers:"
+msgstr "줄 번호 사이 간격 (포인트):"
+
+#: uistrings.rspleadinghelp
+msgid "A double line runs down the page beside the numbers and a single line right of the text.  Courts usually want 28 lines 24 points apart, a top margin of 1 inch and a left margin of about 1.5 inches."
+msgstr "번호 옆에는 이중선이 페이지를 따라 내려가고 텍스트 오른쪽에는 단선이 그어집니다.  법원은 보통 24포인트 간격의 28줄, 위쪽 여백 1인치, 왼쪽 여백 약 1.5인치를 요구합니다."
+
+#: uistrings.rspleadinggrid
+msgid "Set the text on the numbered lines (double spaced, nothing between paragraphs)"
+msgstr "텍스트를 번호 매긴 줄에 맞추기 (두 줄 간격, 문단 사이 간격 없음)"
+
+#: uistrings.rspleadingbad
+msgid "Please enter a whole number of lines from 1 to 200, and the points between them as a number above zero (with a dot for decimals)."
+msgstr "줄 수는 1에서 200 사이의 정수로, 줄 사이 간격은 0보다 큰 포인트 수로 입력하십시오 (소수점은 마침표)."
+
 #: uistrings.rssuppress
 msgid "Suppress"
 msgstr "숨기기"
@@ -2722,6 +2766,10 @@ msgstr "코드 삽입"
 msgid "Page numbering"
 msgstr "페이지 번호 매기기"
 
+#: corestrings.rsundopleading
+msgid "Pleading paper"
+msgstr "소송 서류 용지"
+
 #: corestrings.rsundoinsertgraphic
 msgid "Insert graphic"
 msgstr "그림 삽입"
@@ -2957,6 +3005,14 @@ msgstr "음수 첫 줄 들여쓰기는 왼쪽 들여쓰기보다 클 수 없습�
 #: corestrings.rserrinvalidparagraphspacing
 msgid "Invalid paragraph spacing"
 msgstr "문단 간격이 잘못되었습니다"
+
+#: corestrings.rserrinvalidlineheight
+msgid "Invalid line height"
+msgstr "줄 높이가 잘못되었습니다"
+
+#: corestrings.rserrinvalidpleading
+msgid "Invalid pleading paper code"
+msgstr "소송 서류 용지 코드가 잘못되었습니다"
 
 #: corestrings.rserrabuiltinstylecannotbe
 msgid "A built-in style cannot be deleted"
@@ -3571,6 +3627,10 @@ msgstr "들여쓰기"
 #: corestrings.rspropspacing
 msgid "Spacing"
 msgstr "간격"
+
+#: corestrings.rsproplineheight
+msgid "Line height"
+msgstr "줄 높이"
 
 #: corestrings.rsproptabs
 msgid "Tabs"

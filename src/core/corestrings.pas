@@ -30,6 +30,7 @@ resourcestring
   rsUndoChangeCode = 'Change code';
   rsUndoInsertCode = 'Insert code';
   rsUndoPageNumbering = 'Page numbering';
+  rsUndoPleading = 'Pleading paper';
   rsUndoInsertGraphic = 'Insert graphic';
   rsUndoInsertFootnote = 'Insert footnote';
   rsUndoInsertEndnote = 'Insert endnote';
@@ -87,6 +88,8 @@ resourcestring
   rsErrIndentsCannotBeNegative = 'Indents cannot be negative';
   rsErrANegativeFirstLineIndentCannot = 'A negative first-line indent cannot be larger than the left indent';
   rsErrInvalidParagraphSpacing = 'Invalid paragraph spacing';
+  rsErrInvalidLineHeight = 'Invalid line height';
+  rsErrInvalidPleading = 'Invalid pleading paper code';
   rsErrABuiltInStyleCannotBe = 'A built-in style cannot be deleted';
   rsErrTheMarginsLeaveNoRoomFor = 'The margins leave no room for text on that paper';
   rsErrATableCannotGoInsideAnother = 'A table cannot go inside another table';
@@ -251,6 +254,7 @@ resourcestring
   rsPropAlignment = 'Alignment';
   rsPropIndents = 'Indents';
   rsPropSpacing = 'Spacing';
+  rsPropLineHeight = 'Line height';
   rsPropTabs = 'Tabs';
   rsPropPage = 'Page';
   rsPropGraphic = 'Graphic';

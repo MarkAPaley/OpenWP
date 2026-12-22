@@ -84,6 +84,9 @@ type
     Left, Right, First: Double;
     HasBefore, HasAfter, HasLine: Boolean;
     Before, After, LineMult: Double;
+    { With HasLine: Word's "exactly" line spacing in points (a [Line Height]
+      code); 0 for automatic. }
+    LineHeight: Double;
     PageBreakBefore, Bidi: ShortInt;
     BottomLine: ShortInt;          { w:pBdr's w:bottom: a horizontal line code }
     BottomOpt: THorzLineOptions;   { with these options }
@@ -267,6 +270,7 @@ begin
   Result.Before := 0;
   Result.After := 0;
   Result.LineMult := 1;
+  Result.LineHeight := 0;
   Result.PageBreakBefore := Unset;
   Result.BottomLine := Unset;
   Result.BottomOpt := DefaultLineOptions;
@@ -1009,7 +1013,7 @@ procedure TDocxImporter.EmitParagraphCodes(const P: TDxPara);
 var
   Par: TParagraph;
   Align: TParagraphAlign;
-  L, R, F, Bf, Af, Lh: Double;
+  L, R, F, Bf, Af, Lh, Hh: Double;
   Tabs: TTabSet;
   I, J: Integer;
   T: TTabStop;
@@ -1108,6 +1112,13 @@ begin
     FState.SpaceBefore := Bf;
     FState.SpaceAfter := Af;
     FState.LineSpacing := Lh;
+  end;
+  Hh := 0;
+  if P.HasLine then Hh := P.LineHeight;
+  if Abs(Hh - FState.LineHeight) > 1e-6 then
+  begin
+    FDoc.AppendElement(Par, TLineHeightElement.Create(Hh));
+    FState.LineHeight := Hh;
   end;
 
   Tabs := EmptyTabSet;
@@ -1593,7 +1604,12 @@ begin
   if S.HasFirst then begin D.HasFirst := True; D.First := S.First; end;
   if S.HasBefore then begin D.HasBefore := True; D.Before := S.Before; end;
   if S.HasAfter then begin D.HasAfter := True; D.After := S.After; end;
-  if S.HasLine then begin D.HasLine := True; D.LineMult := S.LineMult; end;
+  if S.HasLine then
+  begin
+    D.HasLine := True;
+    D.LineMult := S.LineMult;
+    D.LineHeight := S.LineHeight;
+  end;
   if S.PageBreakBefore <> Unset then D.PageBreakBefore := S.PageBreakBefore;
   if S.BottomLine <> Unset then
   begin
@@ -1874,9 +1890,15 @@ begin
         begin
           Result.HasLine := True;
           Result.LineMult := 1;
+          Result.LineHeight := 0;
           if ((AttrUtf8(E, 'w:lineRule') = '') or (AttrUtf8(E, 'w:lineRule') = 'auto')) and
             TryStrToInt(V, Count) and (Count >= 24) and (Count <= 2400) then
-            Result.LineMult := Count / 240.0;
+            Result.LineMult := Count / 240.0
+          { "Exactly": a fixed line height (in twentieths of a point), single
+            spaced.  "At least" stays automatic. }
+          else if (AttrUtf8(E, 'w:lineRule') = 'exact') and TryStrToInt(V, Count) and
+            (Count >= 20) and (Count <= 32000) then
+            Result.LineHeight := Count / 20.0;
         end;
       end
       else if Name = 'w:tabs' then

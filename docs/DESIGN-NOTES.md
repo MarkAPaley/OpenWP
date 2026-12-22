@@ -1714,3 +1714,46 @@ code (`TStyleElement`, `ikStyle`) instead of a pile of formatting codes.
   Reveal Codes shows right-to-left text in logical order, as it does for
   any document.  The RTL's own messages (SysConst) stay English.
 
+## Line height and pleading paper (2026-12-22)
+
+Stage 3 of the WordPerfect lines plan (horizontal lines and the footnote
+separator came first).
+
+* **`[LINE HEIGHT]`** (`TLineHeightElement`, `fpLineHeight`) is a paragraph
+  code like `[SPACING]`: it applies to its whole paragraph, carries on, can
+  be part of a paragraph style, and the Format > Paragraph command restores
+  after the paragraph.  Layout uses it in place of the line's natural height
+  (`FixedH`), times the line spacing; the baseline stays the descent above
+  the line's foot in both cases (`L.Ascent := L.Height - LineDesc`, which is
+  what the old `LineAsc + (Height - Natural)` was), so taller text reaches
+  into the line above, as WordPerfect's fixed height does.  An empty
+  paragraph's line gets the same height.  Format > Paragraph only adds the
+  code when the height changed, so formatting a paragraph there does not
+  scatter `[LINE HEIGHT:AUTO]` codes.
+* **Word and ODT** keep only the product: Word's `w:lineRule="exact"` and
+  ODF's `fo:line-height` as a length are the height times the spacing, and
+  both come back as `[LINE HEIGHT]` with single spacing, which lays out the
+  same.  Word's "at least" stays automatic.
+* **`[PLEADING]`** (`TPleadingElement`: Lines, 0 for off, and Spacing) is a
+  structural code, not a paragraph code: like page numbering it takes
+  effect on the page whose first line holds it, otherwise the next
+  (`EffectivePage` in `BuildPageInfo`, now shared by both), and holds until
+  another.  `PleadingDecor` adds to the page's `TPageDecor` the numbers
+  (`PleadNums`, in the default font) and two rules (`PleadRules`), which
+  `SeparatorRules` hands out with the footnote separator, so the screen and
+  the PDF (and so printing) draw them with code they already had.
+* **Lining up**: number k's baseline is k × Spacing − the default font's
+  descent, from the top of the text area: the baseline a line of that
+  height in that font gets.  So text in the default font set on the grid
+  (`[SPACING:B0 A0 L2]` and a line height of half the spacing) sits on the
+  numbers; a test checks all 27 lines of a Letter page.  Text in another
+  font has another descent and sits a little off, as in WordPerfect.  A
+  header moves the text down but not the numbers; the caption of a
+  pleading normally starts at the top margin, so this was left alone.
+* **InsertPleading** places the code and the grid codes in one undo step.
+  For the whole document they go at the very start in that order, after a
+  pleading code already there (which is replaced in place), each replacing
+  a code of its kind before the first text.
+* **Not done**: export of pleading paper to Word (it would be a header with
+  a text box and line numbering) and ODT, WordPerfect line height in either
+  direction, and a separate font for the numbers.

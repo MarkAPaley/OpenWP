@@ -98,6 +98,7 @@ resourcestring
   rsMenuColumns = '&Columns...';
   rsMenuBlockProtect = 'Block P&rotect (keep on one page)';
   rsMenuMakeItFit = 'Make It F&it...';
+  rsMenuPleading = 'P&leading paper...';
 
   rsMenuInsert = '&Insert';
   rsMenuHeaderFooter = '&Header/Footer...';
@@ -474,8 +475,9 @@ resourcestring
   rsParaBefore = 'Space before (points)';
   rsParaAfter = 'Space after (points)';
   rsParaLineSpacing = 'Line spacing (1 = single)';
-  rsParaBad = 'Please enter numbers (with a dot for decimals); indents and spacing cannot ' +
-    'be negative and line spacing must be above zero.';
+  rsParaLineHeight = 'Line height (points, 0 = automatic)';
+  rsParaBad = 'Please enter numbers (with a dot for decimals); indents, spacing and line ' +
+    'height cannot be negative and line spacing must be above zero.';
   rsTabSet = 'Tab Set';
   rsChangeTabSet = 'Change Tab Set';
   rsTabSetHelp = 'Tab stops in decimal inches from the left margin, e.g.  0.5  1.5C  3R.  4.5D' +
@@ -608,6 +610,8 @@ resourcestring
     'remove rows and columns.';
   rsUseFormatMenu = 'Use Format > Paragraph or Page > Page setup to change this code, ' +
     'or delete it in the Reveal Codes pane.';
+  rsLineHeightPrompt = 'Line height in points (0 = automatic, the fonts decide):';
+  rsLineHeightBad = 'Please enter a number of points, 0 or more (with a dot for decimals).';
   rsLanguageTag = 'Language tag:';
   rsDirectionPrompt = 'Direction (ltr or rtl):';
   rsDirectionBad = 'Please enter "ltr" or "rtl".';
@@ -718,6 +722,18 @@ resourcestring
     'Outside corner: on the right of odd pages and the left of even ones.';
   rsWholeDocumentCode = 'The whole document (a code at the very start)';
   rsFromThisPage = 'From this page on (a code at the cursor)';
+
+  { ---- Pleading Paper dialog ---- }
+  rsPleading = 'Pleading Paper';
+  rsPleadingOn = 'Number the lines down the left margin of every page';
+  rsPleadingLines = 'Numbered lines:';
+  rsPleadingSpacing = 'Points between line numbers:';
+  rsPleadingHelp = 'A double line runs down the page beside the numbers and a single line ' +
+    'right of the text.  Courts usually want 28 lines 24 points apart, a top margin of ' +
+    '1 inch and a left margin of about 1.5 inches.';
+  rsPleadingGrid = 'Set the text on the numbered lines (double spaced, nothing between paragraphs)';
+  rsPleadingBad = 'Please enter a whole number of lines from 1 to 200, and the points between ' +
+    'them as a number above zero (with a dot for decimals).';
 
   { ---- Suppress dialog ---- }
   rsSuppress = 'Suppress';

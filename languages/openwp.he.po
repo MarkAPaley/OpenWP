@@ -293,6 +293,10 @@ msgstr "הגנה על &גוש (שמירה בעמוד אחד)"
 msgid "Make It F&it..."
 msgstr "ה&תאמה לגודל..."
 
+#: uistrings.rsmenupleading
+msgid "P&leading paper..."
+msgstr "נייר כתבי &טענות..."
+
 #: uistrings.rsmenuinsert
 msgctxt "uistrings.rsmenuinsert"
 msgid "&Insert"
@@ -1659,9 +1663,13 @@ msgstr "רווח אחרי (נקודות)"
 msgid "Line spacing (1 = single)"
 msgstr "מרווח שורות (1 = יחיד)"
 
+#: uistrings.rsparalineheight
+msgid "Line height (points, 0 = automatic)"
+msgstr "גובה שורה (נקודות, 0 = אוטומטי)"
+
 #: uistrings.rsparabad
-msgid "Please enter numbers (with a dot for decimals); indents and spacing cannot be negative and line spacing must be above zero."
-msgstr "הזינו מספרים (עם נקודה עשרונית); הזחות ורווחים לא יכולים להיות שליליים, ומרווח השורות חייב להיות גדול מאפס."
+msgid "Please enter numbers (with a dot for decimals); indents, spacing and line height cannot be negative and line spacing must be above zero."
+msgstr "הזינו מספרים (עם נקודה עשרונית); הזחות, רווחים וגובה שורה לא יכולים להיות שליליים, ומרווח השורות חייב להיות גדול מאפס."
 
 #: uistrings.rstabset
 msgid "Tab Set"
@@ -2121,6 +2129,14 @@ msgstr "אין מה לשנות בקוד הטבלה הזה. השתמשו בתפר
 msgid "Use Format > Paragraph or Page > Page setup to change this code, or delete it in the Reveal Codes pane."
 msgstr "השתמשו בעיצוב > פסקה או בעמוד > הגדרת עמוד כדי לשנות קוד זה, או מחקו אותו בחלונית הקודים."
 
+#: uistrings.rslineheightprompt
+msgid "Line height in points (0 = automatic, the fonts decide):"
+msgstr "גובה שורה בנקודות (0 = אוטומטי, לפי הגופנים):"
+
+#: uistrings.rslineheightbad
+msgid "Please enter a number of points, 0 or more (with a dot for decimals)."
+msgstr "הזינו מספר נקודות, 0 ומעלה (עם נקודה עשרונית)."
+
 #: uistrings.rslanguagetag
 msgid "Language tag:"
 msgstr "תג שפה:"
@@ -2472,6 +2488,34 @@ msgstr "כל המסמך (קוד בתחילתו ממש)"
 msgid "From this page on (a code at the cursor)"
 msgstr "מהעמוד הזה (קוד במיקום הסמן)"
 
+#: uistrings.rspleading
+msgid "Pleading Paper"
+msgstr "נייר כתבי טענות"
+
+#: uistrings.rspleadingon
+msgid "Number the lines down the left margin of every page"
+msgstr "מספור השורות בשוליים השמאליים של כל עמוד"
+
+#: uistrings.rspleadinglines
+msgid "Numbered lines:"
+msgstr "שורות ממוספרות:"
+
+#: uistrings.rspleadingspacing
+msgid "Points between line numbers:"
+msgstr "נקודות בין מספרי השורות:"
+
+#: uistrings.rspleadinghelp
+msgid "A double line runs down the page beside the numbers and a single line right of the text.  Courts usually want 28 lines 24 points apart, a top margin of 1 inch and a left margin of about 1.5 inches."
+msgstr "קו כפול עובר לאורך העמוד ליד המספרים וקו יחיד מימין לטקסט.  בתי משפט דורשים בדרך כלל 28 שורות במרווח 24 נקודות, שוליים עליונים של אינץ׳ אחד ושוליים שמאליים של כ-1.5 אינץ׳."
+
+#: uistrings.rspleadinggrid
+msgid "Set the text on the numbered lines (double spaced, nothing between paragraphs)"
+msgstr "הצבת הטקסט על השורות הממוספרות (רווח כפול, בלי רווח בין פסקאות)"
+
+#: uistrings.rspleadingbad
+msgid "Please enter a whole number of lines from 1 to 200, and the points between them as a number above zero (with a dot for decimals)."
+msgstr "הזינו מספר שלם של שורות מ-1 עד 200, ואת הנקודות ביניהן כמספר גדול מאפס (עם נקודה עשרונית)."
+
 #: uistrings.rssuppress
 msgid "Suppress"
 msgstr "הסתרה"
@@ -2722,6 +2766,10 @@ msgstr "הוספת קוד"
 msgid "Page numbering"
 msgstr "מספור עמודים"
 
+#: corestrings.rsundopleading
+msgid "Pleading paper"
+msgstr "נייר כתבי טענות"
+
 #: corestrings.rsundoinsertgraphic
 msgid "Insert graphic"
 msgstr "הוספת תמונה"
@@ -2957,6 +3005,14 @@ msgstr "הזחת שורה ראשונה שלילית לא יכולה לעלות �
 #: corestrings.rserrinvalidparagraphspacing
 msgid "Invalid paragraph spacing"
 msgstr "ריווח פסקה לא תקף"
+
+#: corestrings.rserrinvalidlineheight
+msgid "Invalid line height"
+msgstr "גובה שורה לא תקף"
+
+#: corestrings.rserrinvalidpleading
+msgid "Invalid pleading paper code"
+msgstr "קוד נייר כתבי טענות לא תקף"
 
 #: corestrings.rserrabuiltinstylecannotbe
 msgid "A built-in style cannot be deleted"
@@ -3571,6 +3627,10 @@ msgstr "הזחות"
 #: corestrings.rspropspacing
 msgid "Spacing"
 msgstr "ריווח"
+
+#: corestrings.rsproplineheight
+msgid "Line height"
+msgstr "גובה שורה"
 
 #: corestrings.rsproptabs
 msgid "Tabs"

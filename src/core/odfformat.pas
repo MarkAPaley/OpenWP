@@ -91,6 +91,17 @@ begin
   Result := FormatNumber(Round(V * 10000) / 10000) + 'pt';
 end;
 
+{ fo:line-height for a paragraph: a fixed line height ([Line Height]) times
+  the line spacing as a length (12 points double spaced is 24pt), otherwise
+  the line spacing as a percentage. }
+function LineHeightValue(const AFmt: TFormattingState): UnicodeString;
+begin
+  if AFmt.LineHeight > 0 then
+    Result := Pt(AFmt.LineHeight * AFmt.LineSpacing)
+  else
+    Result := FormatNumber(Round(AFmt.LineSpacing * 10000) / 100) + '%';
+end;
+
 function StreamOf(const S: UnicodeString): TMemoryStream;
 var
   U: UTF8String;
@@ -1180,10 +1191,9 @@ begin
   if fpIndents in Props then
     PP := PP + ' fo:margin-left="' + Pt(S.LeftIndent) + '" fo:margin-right="' +
       Pt(S.RightIndent) + '" fo:text-indent="' + Pt(S.FirstLineIndent) + '"';
-  if fpSpacing in Props then
+  if (fpSpacing in Props) or (fpLineHeight in Props) then
     PP := PP + ' fo:margin-top="' + Pt(S.SpaceBefore) + '" fo:margin-bottom="' +
-      Pt(S.SpaceAfter) + '" fo:line-height="' +
-      FormatNumber(Round(S.LineSpacing * 10000) / 100) + '%"';
+      Pt(S.SpaceAfter) + '" fo:line-height="' + LineHeightValue(S) + '"';
   if fpAlignment in Props then
   begin
     case S.Alignment of
@@ -1295,7 +1305,7 @@ begin
     ' fo:text-indent="' + Pt(AFmt.FirstLineIndent) + '"' +
     ' fo:margin-top="' + Pt(AFmt.SpaceBefore) + '"' +
     ' fo:margin-bottom="' + Pt(AFmt.SpaceAfter) + '"' +
-    ' fo:line-height="' + FormatNumber(Round(AFmt.LineSpacing * 10000) / 100) + '%"' +
+    ' fo:line-height="' + LineHeightValue(AFmt) + '"' +
     ' fo:text-align="' + Align + '"';
   if ARTL then
     Props := Props + ' style:writing-mode="rl-tb"'
@@ -2586,7 +2596,7 @@ end;
 procedure TOdfImporter.EmitParagraphCodes(const AProps: TStringList; const ATabs: TTabSet;
   AHasTabs: Boolean; const AMaster: string);
 var
-  V, L, R, F, Bf, Af, Lh: Double;
+  V, L, R, F, Bf, Af, Lh, Hh: Double;
   Pc, StartMargin: Double;
   Align: TParagraphAlign;
   S, Mp: string;
@@ -2683,9 +2693,16 @@ begin
   Bf := Len('fo:margin-top', 0);
   Af := Len('fo:margin-bottom', 0);
   Lh := 1.0;
+  Hh := 0;
   S := AProps.Values['fo:line-height'];
-  if ParsePercent(S, Pc) and (Pc >= 10) and (Pc <= 1000) then
-    Lh := Pc / 100;
+  if ParsePercent(S, Pc) then
+  begin
+    if (Pc >= 10) and (Pc <= 1000) then
+      Lh := Pc / 100;
+  end
+  { A length is a fixed line height, single spaced ([Line Height]). }
+  else if (Pos('%', S) = 0) and ParseLength(S, V) and (V >= 1) and (V <= 1600) then
+    Hh := V;
   if (Bf < 0) or (Af < 0) then
   begin
     Bf := Max(Bf, 0);
@@ -2698,6 +2715,11 @@ begin
     FState.SpaceBefore := Bf;
     FState.SpaceAfter := Af;
     FState.LineSpacing := Lh;
+  end;
+  if Abs(Hh - FState.LineHeight) > 1e-6 then
+  begin
+    FDoc.AppendElement(FDoc.Paragraphs[FDoc.ParagraphCount - 1], TLineHeightElement.Create(Hh));
+    FState.LineHeight := Hh;
   end;
 
   Tabs := EmptyTabSet;

@@ -293,6 +293,10 @@ msgstr "Chroń &blok (na jednej stronie)"
 msgid "Make It F&it..."
 msgstr "&Dopasuj..."
 
+#: uistrings.rsmenupleading
+msgid "P&leading paper..."
+msgstr "&Papier z numerowanymi wierszami..."
+
 #: uistrings.rsmenuinsert
 msgctxt "uistrings.rsmenuinsert"
 msgid "&Insert"
@@ -1659,9 +1663,13 @@ msgstr "Odstęp po (punkty)"
 msgid "Line spacing (1 = single)"
 msgstr "Interlinia (1 = pojedyncza)"
 
+#: uistrings.rsparalineheight
+msgid "Line height (points, 0 = automatic)"
+msgstr "Wysokość wiersza (punkty, 0 = automatyczna)"
+
 #: uistrings.rsparabad
-msgid "Please enter numbers (with a dot for decimals); indents and spacing cannot be negative and line spacing must be above zero."
-msgstr "Wpisz liczby (z kropką dla części dziesiętnych); wcięcia i odstępy nie mogą być ujemne, a interlinia musi być większa od zera."
+msgid "Please enter numbers (with a dot for decimals); indents, spacing and line height cannot be negative and line spacing must be above zero."
+msgstr "Wpisz liczby (z kropką dla części dziesiętnych); wcięcia, odstępy i wysokość wiersza nie mogą być ujemne, a interlinia musi być większa od zera."
 
 #: uistrings.rstabset
 msgid "Tab Set"
@@ -2121,6 +2129,14 @@ msgstr "W tym kodzie tabeli nie ma nic do zmiany. Wiersze i kolumny dodaje się 
 msgid "Use Format > Paragraph or Page > Page setup to change this code, or delete it in the Reveal Codes pane."
 msgstr "Aby zmienić ten kod, użyj Format > Akapit lub Strona > Ustawienia strony albo usuń go w panelu Pokaż kody."
 
+#: uistrings.rslineheightprompt
+msgid "Line height in points (0 = automatic, the fonts decide):"
+msgstr "Wysokość wiersza w punktach (0 = automatyczna, zależna od czcionek):"
+
+#: uistrings.rslineheightbad
+msgid "Please enter a number of points, 0 or more (with a dot for decimals)."
+msgstr "Wpisz liczbę punktów, 0 lub więcej (z kropką dla części dziesiętnych)."
+
 #: uistrings.rslanguagetag
 msgid "Language tag:"
 msgstr "Kod języka:"
@@ -2472,6 +2488,34 @@ msgstr "Cały dokument (kod na samym początku)"
 msgid "From this page on (a code at the cursor)"
 msgstr "Od tej strony (kod przy kursorze)"
 
+#: uistrings.rspleading
+msgid "Pleading Paper"
+msgstr "Papier z numerowanymi wierszami"
+
+#: uistrings.rspleadingon
+msgid "Number the lines down the left margin of every page"
+msgstr "Numeruj wiersze na lewym marginesie każdej strony"
+
+#: uistrings.rspleadinglines
+msgid "Numbered lines:"
+msgstr "Numerowane wiersze:"
+
+#: uistrings.rspleadingspacing
+msgid "Points between line numbers:"
+msgstr "Punkty między numerami wierszy:"
+
+#: uistrings.rspleadinghelp
+msgid "A double line runs down the page beside the numbers and a single line right of the text.  Courts usually want 28 lines 24 points apart, a top margin of 1 inch and a left margin of about 1.5 inches."
+msgstr "Obok numerów biegnie w dół strony podwójna linia, a na prawo od tekstu pojedyncza.  Sądy zwykle wymagają 28 wierszy co 24 punkty, górnego marginesu 1 cala i lewego marginesu około 1,5 cala."
+
+#: uistrings.rspleadinggrid
+msgid "Set the text on the numbered lines (double spaced, nothing between paragraphs)"
+msgstr "Ustaw tekst na numerowanych wierszach (podwójna interlinia, bez odstępów między akapitami)"
+
+#: uistrings.rspleadingbad
+msgid "Please enter a whole number of lines from 1 to 200, and the points between them as a number above zero (with a dot for decimals)."
+msgstr "Wpisz całkowitą liczbę wierszy od 1 do 200, a odstęp między nimi w punktach jako liczbę większą od zera (z kropką dla części dziesiętnych)."
+
 #: uistrings.rssuppress
 msgid "Suppress"
 msgstr "Ukryj"
@@ -2722,6 +2766,10 @@ msgstr "Wstawienie kodu"
 msgid "Page numbering"
 msgstr "Numerowanie stron"
 
+#: corestrings.rsundopleading
+msgid "Pleading paper"
+msgstr "Papier z numerowanymi wierszami"
+
 #: corestrings.rsundoinsertgraphic
 msgid "Insert graphic"
 msgstr "Wstawienie obrazu"
@@ -2957,6 +3005,14 @@ msgstr "Ujemne wcięcie pierwszego wiersza nie może być większe niż wcięcie
 #: corestrings.rserrinvalidparagraphspacing
 msgid "Invalid paragraph spacing"
 msgstr "Nieprawidłowe odstępy akapitu"
+
+#: corestrings.rserrinvalidlineheight
+msgid "Invalid line height"
+msgstr "Nieprawidłowa wysokość wiersza"
+
+#: corestrings.rserrinvalidpleading
+msgid "Invalid pleading paper code"
+msgstr "Nieprawidłowy kod papieru z numerowanymi wierszami"
 
 #: corestrings.rserrabuiltinstylecannotbe
 msgid "A built-in style cannot be deleted"
@@ -3571,6 +3627,10 @@ msgstr "Wcięcia"
 #: corestrings.rspropspacing
 msgid "Spacing"
 msgstr "Odstępy"
+
+#: corestrings.rsproplineheight
+msgid "Line height"
+msgstr "Wysokość wiersza"
 
 #: corestrings.rsproptabs
 msgid "Tabs"

@@ -27,7 +27,7 @@ type
     ikDirection, ikAlignment, ikIndent, ikSpacing, ikTabSet, ikPageSetup,
     ikPageBreak, ikImage, ikHeaderFooter, ikFootnote, ikPageNumber, ikList, ikPageNumbering,
     ikColumns, ikColumnBreak, ikTableDef, ikTableRow, ikTableCell, ikTableOff, ikStyle,
-    ikEndnotePlace, ikHorzLine, ikUnknown);
+    ikEndnotePlace, ikHorzLine, ikLineHeight, ikPleading, ikUnknown);
 
   TToggleKind = (tgBold, tgItalic, tgUnderline, tgSuperscript, tgBlockProtect);
 
@@ -238,6 +238,45 @@ type
     property After: Double read FAfter write FAfter;
     property Before: Double read FBefore write FBefore;
     property Line: Double read FLine write FLine;
+  end;
+
+  { The [Line Height] code, after WordPerfect's Line Height: Fixed: every
+    line of the paragraph is Height points tall whatever its fonts, before
+    the line spacing multiplies it (12 points double spaced is 24).  Height
+    0 is automatic: the fonts decide, as with no code.  Text taller than a
+    fixed height runs into the line above, as in WordPerfect. }
+  TLineHeightElement = class(TInlineElement)
+  private
+    FHeight: Double;
+  public
+    constructor Create(AHeight: Double);
+    function Clone: TInlineElement; override;
+    function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
+    property Height: Double read FHeight write FHeight;
+  end;
+
+  { The [Pleading] code: pleading paper, as courts want it, from its page on
+    (as page numbering codes take effect: on its page when on the page's
+    first line, otherwise from the next).  Lines numbers 1 to Lines are
+    printed in the left margin, Spacing points apart from the top of the
+    text area, each on the baseline a line of the document's font would
+    have at that spacing; a double line runs down the page left of the text
+    and a single line right of it.  Lines 0 turns pleading paper off.  Text
+    sits on the numbered lines when its lines are Spacing points tall: a
+    [Line Height] of half that, double spaced. }
+  TPleadingElement = class(TInlineElement)
+  private
+    FLines: Integer;
+    FSpacing: Double;
+  public
+    constructor Create(ALines: Integer; ASpacing: Double);
+    function Clone: TInlineElement; override;
+    function CodeLabel: UnicodeString; override;
+    function Kind: TInlineKind; override;
+    function IsOn: Boolean;
+    property Lines: Integer read FLines;
+    property Spacing: Double read FSpacing;
   end;
 
   { The [Tab Set] code: explicit stops, ascending, and optionally stops that
@@ -522,6 +561,10 @@ type
 
 const
   SuppressAll = [spHeaderA, spHeaderB, spFooterA, spFooterB, spPageNumber];
+  { Pleading paper as most courts number it: 28 lines, 24 points apart. }
+  PleadingDefaultLines = 28;
+  PleadingDefaultSpacing = 24.0;
+  PleadingMaxLines = 200;
   { A floating picture of width "fit" takes this share of the column (at
     most FloatMaxShare), and keeps FloatGapPt points between itself and the
     text beside and below it. }
@@ -874,8 +917,8 @@ end;
 
 function IsParagraphCode(AKind: TInlineKind): Boolean;
 begin
-  Result := AKind in [ikAlignment, ikIndent, ikSpacing, ikTabSet, ikPageSetup, ikList, ikColumns,
-    ikStyle];
+  Result := AKind in [ikAlignment, ikIndent, ikSpacing, ikLineHeight, ikTabSet, ikPageSetup,
+    ikList, ikColumns, ikStyle];
 end;
 
 function IsStyleCode(E: TInlineElement): Boolean;
@@ -883,7 +926,7 @@ begin
   case E.Kind of
     ikToggle: Result := TToggleElement(E).Toggle <> tgBlockProtect;
     ikFontFamily, ikFontSize, ikLanguage, ikDirection, ikAlignment, ikIndent,
-    ikSpacing, ikTabSet, ikList: Result := True;
+    ikSpacing, ikLineHeight, ikTabSet, ikList: Result := True;
   else
     Result := False;
   end;
@@ -1665,6 +1708,73 @@ end;
 function TSpacingElement.Kind: TInlineKind;
 begin
   Result := ikSpacing;
+end;
+
+{ TLineHeightElement }
+
+constructor TLineHeightElement.Create(AHeight: Double);
+begin
+  inherited Create;
+  FHeight := AHeight;
+end;
+
+function TLineHeightElement.Clone: TInlineElement;
+begin
+  Result := TLineHeightElement.Create(FHeight);
+  Result.ID := ID;
+end;
+
+function TLineHeightElement.CodeLabel: UnicodeString;
+begin
+  if FHeight > 0 then
+    Result := 'LINE HEIGHT:' + FormatNumber(FHeight) + 'pt'
+  else
+    Result := 'LINE HEIGHT:AUTO';
+end;
+
+function TLineHeightElement.Kind: TInlineKind;
+begin
+  Result := ikLineHeight;
+end;
+
+{ TPleadingElement }
+
+constructor TPleadingElement.Create(ALines: Integer; ASpacing: Double);
+begin
+  inherited Create;
+  if ALines < 0 then
+    ALines := 0;
+  if ALines > PleadingMaxLines then
+    ALines := PleadingMaxLines;
+  FLines := ALines;
+  if ASpacing <= 0 then
+    ASpacing := PleadingDefaultSpacing;
+  FSpacing := ASpacing;
+end;
+
+function TPleadingElement.Clone: TInlineElement;
+begin
+  Result := TPleadingElement.Create(FLines, FSpacing);
+  Result.ID := ID;
+end;
+
+function TPleadingElement.CodeLabel: UnicodeString;
+begin
+  if FLines > 0 then
+    Result := 'PLEADING:' + UnicodeString(IntToStr(FLines)) + ' LINES, ' +
+      FormatNumber(FSpacing) + 'pt'
+  else
+    Result := 'PLEADING:OFF';
+end;
+
+function TPleadingElement.IsOn: Boolean;
+begin
+  Result := FLines > 0;
+end;
+
+function TPleadingElement.Kind: TInlineKind;
+begin
+  Result := ikPleading;
 end;
 
 { TTabSetElement }

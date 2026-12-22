@@ -293,6 +293,10 @@ msgstr "Blok &beveiligen (op één pagina houden)"
 msgid "Make It F&it..."
 msgstr "P&assend maken..."
 
+#: uistrings.rsmenupleading
+msgid "P&leading paper..."
+msgstr "Papier met &regelnummers..."
+
 #: uistrings.rsmenuinsert
 msgctxt "uistrings.rsmenuinsert"
 msgid "&Insert"
@@ -1659,9 +1663,13 @@ msgstr "Ruimte na (punten)"
 msgid "Line spacing (1 = single)"
 msgstr "Regelafstand (1 = enkel)"
 
+#: uistrings.rsparalineheight
+msgid "Line height (points, 0 = automatic)"
+msgstr "Regelhoogte (punten, 0 = automatisch)"
+
 #: uistrings.rsparabad
-msgid "Please enter numbers (with a dot for decimals); indents and spacing cannot be negative and line spacing must be above zero."
-msgstr "Voer getallen in (met een punt voor decimalen); inspringingen en afstanden mogen niet negatief zijn en de regelafstand moet groter dan nul zijn."
+msgid "Please enter numbers (with a dot for decimals); indents, spacing and line height cannot be negative and line spacing must be above zero."
+msgstr "Voer getallen in (met een punt voor decimalen); inspringingen, afstanden en regelhoogte mogen niet negatief zijn en de regelafstand moet groter dan nul zijn."
 
 #: uistrings.rstabset
 msgid "Tab Set"
@@ -2121,6 +2129,14 @@ msgstr "Bij deze tabelcode valt niets te wijzigen. Gebruik het menu Tabel om rij
 msgid "Use Format > Paragraph or Page > Page setup to change this code, or delete it in the Reveal Codes pane."
 msgstr "Gebruik Opmaak > Alinea of Pagina > Pagina-instelling om deze code te wijzigen, of verwijder hem in het codevenster."
 
+#: uistrings.rslineheightprompt
+msgid "Line height in points (0 = automatic, the fonts decide):"
+msgstr "Regelhoogte in punten (0 = automatisch, de lettertypen bepalen het):"
+
+#: uistrings.rslineheightbad
+msgid "Please enter a number of points, 0 or more (with a dot for decimals)."
+msgstr "Voer een aantal punten in, 0 of meer (met een punt voor decimalen)."
+
 #: uistrings.rslanguagetag
 msgid "Language tag:"
 msgstr "Taalcode:"
@@ -2472,6 +2488,34 @@ msgstr "Het hele document (een code helemaal aan het begin)"
 msgid "From this page on (a code at the cursor)"
 msgstr "Vanaf deze pagina (een code bij de cursor)"
 
+#: uistrings.rspleading
+msgid "Pleading Paper"
+msgstr "Papier met regelnummers"
+
+#: uistrings.rspleadingon
+msgid "Number the lines down the left margin of every page"
+msgstr "De regels van elke pagina in de linkermarge nummeren"
+
+#: uistrings.rspleadinglines
+msgid "Numbered lines:"
+msgstr "Genummerde regels:"
+
+#: uistrings.rspleadingspacing
+msgid "Points between line numbers:"
+msgstr "Punten tussen de regelnummers:"
+
+#: uistrings.rspleadinghelp
+msgid "A double line runs down the page beside the numbers and a single line right of the text.  Courts usually want 28 lines 24 points apart, a top margin of 1 inch and a left margin of about 1.5 inches."
+msgstr "Naast de nummers loopt een dubbele lijn langs de pagina en rechts van de tekst een enkele lijn.  Rechtbanken willen meestal 28 regels met 24 punten tussenruimte, een bovenmarge van 1 inch en een linkermarge van ongeveer 1,5 inch."
+
+#: uistrings.rspleadinggrid
+msgid "Set the text on the numbered lines (double spaced, nothing between paragraphs)"
+msgstr "De tekst op de genummerde regels zetten (dubbele regelafstand, niets tussen alinea's)"
+
+#: uistrings.rspleadingbad
+msgid "Please enter a whole number of lines from 1 to 200, and the points between them as a number above zero (with a dot for decimals)."
+msgstr "Voer een geheel aantal regels van 1 tot 200 in, en de punten ertussen als een getal groter dan nul (met een punt voor decimalen)."
+
 #: uistrings.rssuppress
 msgid "Suppress"
 msgstr "Onderdrukken"
@@ -2722,6 +2766,10 @@ msgstr "Code invoegen"
 msgid "Page numbering"
 msgstr "Paginanummering"
 
+#: corestrings.rsundopleading
+msgid "Pleading paper"
+msgstr "Papier met regelnummers"
+
 #: corestrings.rsundoinsertgraphic
 msgid "Insert graphic"
 msgstr "Afbeelding invoegen"
@@ -2957,6 +3005,14 @@ msgstr "Een negatieve inspringing van de eerste regel mag niet groter zijn dan d
 #: corestrings.rserrinvalidparagraphspacing
 msgid "Invalid paragraph spacing"
 msgstr "Ongeldige alinea-afstand"
+
+#: corestrings.rserrinvalidlineheight
+msgid "Invalid line height"
+msgstr "Ongeldige regelhoogte"
+
+#: corestrings.rserrinvalidpleading
+msgid "Invalid pleading paper code"
+msgstr "Ongeldige code voor papier met regelnummers"
 
 #: corestrings.rserrabuiltinstylecannotbe
 msgid "A built-in style cannot be deleted"
@@ -3571,6 +3627,10 @@ msgstr "Inspringingen"
 #: corestrings.rspropspacing
 msgid "Spacing"
 msgstr "Afstand"
+
+#: corestrings.rsproplineheight
+msgid "Line height"
+msgstr "Regelhoogte"
 
 #: corestrings.rsproptabs
 msgid "Tabs"

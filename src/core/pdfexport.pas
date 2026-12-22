@@ -696,7 +696,8 @@ begin
     for PageNo := 0 to LogPages - 1 do
     begin
       Decor := ALayout.PageDecor(PageNo);
-      if (Length(Decor.Blocks) = 0) and not Decor.HasSeparator and not Decor.HasNumber then
+      if (Length(Decor.Blocks) = 0) and not Decor.HasSeparator and not Decor.HasNumber and
+        (Length(Decor.PleadNums) = 0) and (Length(Decor.PleadRules) = 0) then
         Continue;
       Geo := GeoOf(PageNo);
       OffX := 0;
@@ -722,6 +723,11 @@ begin
       if Decor.HasNumber then
         DrawText(Pg, OffX + Geo.MarginLeft + Decor.NumberX * Sc,
           OffY + Geo.MarginTop + Decor.NumberBaseline * Sc, Decor.NumberFont, Decor.NumberText);
+      { Pleading paper's line numbers (its lines are among the rules above). }
+      for K := 0 to High(Decor.PleadNums) do
+        DrawText(Pg, OffX + Geo.MarginLeft + Decor.PleadNums[K].X * Sc,
+          OffY + Geo.MarginTop + Decor.PleadNums[K].Baseline * Sc, Decor.PleadFont,
+          Decor.PleadNums[K].Text);
     end;
 
     { The ruled lines of tables (half a point, as WordPerfect's single line

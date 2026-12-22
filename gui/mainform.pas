@@ -13,7 +13,7 @@ uses
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
-  PageNumDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, SpecialCharDialog, AboutDialog, LineDialog, DocSettingsDialog, NoteSepDialog, DesktopShortcut, SettingsEditor, UILanguageDialog, OpenDocuments, StatusLine, ScreenFontsDialog, DialogFit, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage, SampleFiles;
+  PageNumDialog, PleadingDialog, SpellWords, SpellCheck, Hunspell, SpellDialog, SpecialCharDialog, AboutDialog, LineDialog, DocSettingsDialog, NoteSepDialog, DesktopShortcut, SettingsEditor, UILanguageDialog, OpenDocuments, StatusLine, ScreenFontsDialog, DialogFit, SystemPaper, SystemLocale, ParagraphStyles, StylesDialog, UIStrings, CoreStrings, UITranslation, UILanguage, SampleFiles;
 
 type
   TMainForm = class(TForm)
@@ -199,6 +199,7 @@ type
     procedure DoOpenSample(Sender: TObject);
     procedure DoPageBreak(Sender: TObject);
     procedure DoPageNumbering(Sender: TObject);
+    procedure DoPleading(Sender: TObject);
     procedure DoPageSetupAll(Sender: TObject);
     procedure DoPageSetupHere(Sender: TObject);
     procedure DoPageWidth(Sender: TObject);
@@ -478,6 +479,7 @@ begin
   AddItem(M, rsMenuPageSetupAll, @DoPageSetupAll);
   AddItem(M, rsMenuPageSetupHere, @DoPageSetupHere);
   AddItem(M, rsMenuColumns, @DoColumns);
+  AddItem(M, rsMenuPleading, @DoPleading);
   AddItem(M, '-', nil);
   AddItem(M, rsMenuBlockProtect, @DoBlockProtect);
   AddItem(M, rsMenuMakeItFit, @DoMakeItFit);
@@ -2410,6 +2412,46 @@ begin
   FEditor.InsertPageBreak;
 end;
 
+{ Page > Pleading paper: a [Pleading] code, with the pleading paper in
+  force at the caret filled in (28 lines, 24 points apart, when none). }
+procedure TMainForm.DoPleading(Sender: TObject);
+var
+  P, E: Integer;
+  On, Grid, Whole: Boolean;
+  Lines: Integer;
+  Spacing: Double;
+  El: TInlineElement;
+begin
+  On := True;
+  Lines := PleadingDefaultLines;
+  Spacing := PleadingDefaultSpacing;
+  { The last pleading code before the caret. }
+  for P := 0 to FEditor.Caret.Paragraph do
+    for E := 0 to FDoc.Paragraphs[P].Count - 1 do
+    begin
+      El := FDoc.Paragraphs[P][E];
+      if (P = FEditor.Caret.Paragraph) and (E >= FEditor.Caret.Slot) then
+        Break;
+      if El.Kind = ikPleading then
+      begin
+        On := not TPleadingElement(El).IsOn;   { offer the other choice }
+        if TPleadingElement(El).IsOn then
+        begin
+          Lines := TPleadingElement(El).Lines;
+          Spacing := TPleadingElement(El).Spacing;
+        end;
+      end;
+    end;
+  Grid := True;
+  Whole := (FEditor.Caret.Paragraph = 0) or (FDoc.ParagraphCount = 1);
+  if not AskPleading(On, Lines, Spacing, Grid, Whole, True) then
+    Exit;
+  if On then
+    FEditor.InsertPleading(TPleadingElement.Create(Lines, Spacing), Whole, Grid)
+  else
+    FEditor.InsertPleading(TPleadingElement.Create(0, Spacing), Whole, False);
+end;
+
 procedure TMainForm.DoPageNumbering(Sender: TObject);
 var
   Pos: TPageNumPosition;
@@ -2442,8 +2484,8 @@ end;
 procedure TMainForm.DoParagraph(Sender: TObject);
 var
   St: TFormattingState;
-  Vals: array[0..5] of string;
-  LeftInd, RightInd, FirstInd, Before, After, Line: Double;
+  Vals: array[0..6] of string;
+  LeftInd, RightInd, FirstInd, Before, After, Line, LineH: Double;
 begin
   St := FEditor.ParagraphFormatAtCaret;
   Vals[0] := NumText(St.LeftIndent);
@@ -2452,12 +2494,15 @@ begin
   Vals[3] := NumText(St.SpaceBefore);
   Vals[4] := NumText(St.SpaceAfter);
   Vals[5] := NumText(St.LineSpacing);
+  Vals[6] := NumText(St.LineHeight);
   if not AskFields(rsParagraph, [rsParaLeft, rsParaRight, rsParaFirst, rsParaBefore,
-    rsParaAfter, rsParaLineSpacing], Vals) then
+    rsParaAfter, rsParaLineSpacing, rsParaLineHeight], Vals) then
     Exit;
   if not (ParseNum(Vals[0], LeftInd) and ParseNum(Vals[1], RightInd) and ParseNum(Vals[2], FirstInd) and
-    ParseNum(Vals[3], Before) and ParseNum(Vals[4], After) and ParseNum(Vals[5], Line)) or
-    (LeftInd < 0) or (RightInd < 0) or (Before < 0) or (After < 0) or (Line <= 0) then
+    ParseNum(Vals[3], Before) and ParseNum(Vals[4], After) and ParseNum(Vals[5], Line) and
+    ParseNum(Vals[6], LineH)) or
+    (LeftInd < 0) or (RightInd < 0) or (Before < 0) or (After < 0) or (Line <= 0) or
+    (LineH < 0) then
   begin
     ShowMessage(rsParaBad);
     Exit;
@@ -2466,6 +2511,10 @@ begin
   try
     FEditor.SetIndents(LeftInd, RightInd, FirstInd);
     FEditor.SetSpacing(Before, After, Line);
+    { Only a changed height gets a code, so paragraphs formatted here do not
+      all collect [LINE HEIGHT:AUTO]. }
+    if Abs(LineH - St.LineHeight) > 1e-9 then
+      FEditor.SetLineHeight(LineH);
   finally
     FEditor.EndGroup;
   end;
@@ -2973,6 +3022,9 @@ var
   LScheme: TNumberScheme;
   LineOpt: THorzLineOptions;
   PageValue: TPageSetup;
+  PlOn, PlGrid, PlWhole: Boolean;
+  PlLines: Integer;
+  PlSpacing: Double;
 begin
   E := FDoc.Paragraphs[AParagraph][AElement];
   NewCode := nil;
@@ -3069,6 +3121,17 @@ begin
       end;
     ikIndent, ikSpacing:
       ShowMessage(rsUseFormatMenu);
+    ikLineHeight:
+      begin
+        S := NumText(TLineHeightElement(E).Height);
+        if InputQuery(rsChangeCode, rsLineHeightPrompt, S) then
+        begin
+          if ParseNum(S, DblValue) and (DblValue >= 0) then
+            NewCode := TLineHeightElement.Create(DblValue)
+          else
+            ShowMessage(rsLineHeightBad);
+        end;
+      end;
     ikLanguage:
       begin
         S := U8(TLanguageElement(E).Tag);
@@ -3115,6 +3178,21 @@ begin
       end;
     ikPageNumber:
       ShowMessage(rsPageNumberNothing);
+    ikPleading:
+      begin
+        PlOn := TPleadingElement(E).IsOn;
+        PlLines := TPleadingElement(E).Lines;
+        if PlLines = 0 then
+          PlLines := PleadingDefaultLines;
+        PlSpacing := TPleadingElement(E).Spacing;
+        PlGrid := False;
+        PlWhole := False;
+        if AskPleading(PlOn, PlLines, PlSpacing, PlGrid, PlWhole, False) then
+          if PlOn then
+            NewCode := TPleadingElement.Create(PlLines, PlSpacing)
+          else
+            NewCode := TPleadingElement.Create(0, PlSpacing);
+      end;
     ikPageNumbering:
       case TPageNumberingElement(E).Action of
         pnaFormat:

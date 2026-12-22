@@ -293,6 +293,10 @@ msgstr "Block schü&tzen (auf einer Seite halten)"
 msgid "Make It F&it..."
 msgstr "&Einpassen..."
 
+#: uistrings.rsmenupleading
+msgid "P&leading paper..."
+msgstr "Schriftsatz&papier..."
+
 #: uistrings.rsmenuinsert
 msgctxt "uistrings.rsmenuinsert"
 msgid "&Insert"
@@ -1659,9 +1663,13 @@ msgstr "Abstand nach (Punkt)"
 msgid "Line spacing (1 = single)"
 msgstr "Zeilenabstand (1 = einfach)"
 
+#: uistrings.rsparalineheight
+msgid "Line height (points, 0 = automatic)"
+msgstr "Zeilenhöhe (Punkt, 0 = automatisch)"
+
 #: uistrings.rsparabad
-msgid "Please enter numbers (with a dot for decimals); indents and spacing cannot be negative and line spacing must be above zero."
-msgstr "Bitte Zahlen eingeben (mit Punkt als Dezimaltrennzeichen); Einzüge und Abstände dürfen nicht negativ sein, und der Zeilenabstand muss größer als null sein."
+msgid "Please enter numbers (with a dot for decimals); indents, spacing and line height cannot be negative and line spacing must be above zero."
+msgstr "Bitte Zahlen eingeben (mit Punkt als Dezimaltrennzeichen); Einzüge, Abstände und Zeilenhöhe dürfen nicht negativ sein, und der Zeilenabstand muss größer als null sein."
 
 #: uistrings.rstabset
 msgid "Tab Set"
@@ -2121,6 +2129,14 @@ msgstr "Bei diesem Tabellencode gibt es nichts zu ändern. Verwenden Sie das Men
 msgid "Use Format > Paragraph or Page > Page setup to change this code, or delete it in the Reveal Codes pane."
 msgstr "Verwenden Sie Format > Absatz oder Seite > Seite einrichten, um diesen Code zu ändern, oder löschen Sie ihn im Codebereich."
 
+#: uistrings.rslineheightprompt
+msgid "Line height in points (0 = automatic, the fonts decide):"
+msgstr "Zeilenhöhe in Punkt (0 = automatisch, die Schriften bestimmen sie):"
+
+#: uistrings.rslineheightbad
+msgid "Please enter a number of points, 0 or more (with a dot for decimals)."
+msgstr "Bitte eine Punktzahl von 0 oder mehr eingeben (mit Punkt als Dezimaltrennzeichen)."
+
 #: uistrings.rslanguagetag
 msgid "Language tag:"
 msgstr "Sprachkennung:"
@@ -2472,6 +2488,34 @@ msgstr "Das ganze Dokument (ein Code ganz am Anfang)"
 msgid "From this page on (a code at the cursor)"
 msgstr "Ab dieser Seite (ein Code an der Cursorposition)"
 
+#: uistrings.rspleading
+msgid "Pleading Paper"
+msgstr "Schriftsatzpapier"
+
+#: uistrings.rspleadingon
+msgid "Number the lines down the left margin of every page"
+msgstr "Die Zeilen jeder Seite am linken Rand nummerieren"
+
+#: uistrings.rspleadinglines
+msgid "Numbered lines:"
+msgstr "Nummerierte Zeilen:"
+
+#: uistrings.rspleadingspacing
+msgid "Points between line numbers:"
+msgstr "Punkt zwischen den Zeilennummern:"
+
+#: uistrings.rspleadinghelp
+msgid "A double line runs down the page beside the numbers and a single line right of the text.  Courts usually want 28 lines 24 points apart, a top margin of 1 inch and a left margin of about 1.5 inches."
+msgstr "Neben den Nummern läuft eine Doppellinie die Seite hinunter und rechts vom Text eine einfache Linie.  Gerichte verlangen meist 28 Zeilen im Abstand von 24 Punkt, einen oberen Rand von 1 Zoll und einen linken Rand von etwa 1,5 Zoll."
+
+#: uistrings.rspleadinggrid
+msgid "Set the text on the numbered lines (double spaced, nothing between paragraphs)"
+msgstr "Den Text auf die nummerierten Zeilen setzen (doppelter Zeilenabstand, nichts zwischen den Absätzen)"
+
+#: uistrings.rspleadingbad
+msgid "Please enter a whole number of lines from 1 to 200, and the points between them as a number above zero (with a dot for decimals)."
+msgstr "Bitte eine ganze Zahl von Zeilen von 1 bis 200 eingeben und den Abstand in Punkt als Zahl größer als null (mit Punkt als Dezimaltrennzeichen)."
+
 #: uistrings.rssuppress
 msgid "Suppress"
 msgstr "Unterdrücken"
@@ -2722,6 +2766,10 @@ msgstr "Code einfügen"
 msgid "Page numbering"
 msgstr "Seitennummerierung"
 
+#: corestrings.rsundopleading
+msgid "Pleading paper"
+msgstr "Schriftsatzpapier"
+
 #: corestrings.rsundoinsertgraphic
 msgid "Insert graphic"
 msgstr "Grafik einfügen"
@@ -2957,6 +3005,14 @@ msgstr "Ein negativer Einzug der ersten Zeile darf nicht größer als der linke 
 #: corestrings.rserrinvalidparagraphspacing
 msgid "Invalid paragraph spacing"
 msgstr "Ungültiger Absatzabstand"
+
+#: corestrings.rserrinvalidlineheight
+msgid "Invalid line height"
+msgstr "Ungültige Zeilenhöhe"
+
+#: corestrings.rserrinvalidpleading
+msgid "Invalid pleading paper code"
+msgstr "Ungültiger Schriftsatzpapier-Code"
 
 #: corestrings.rserrabuiltinstylecannotbe
 msgid "A built-in style cannot be deleted"
@@ -3571,6 +3627,10 @@ msgstr "Einzüge"
 #: corestrings.rspropspacing
 msgid "Spacing"
 msgstr "Abstände"
+
+#: corestrings.rsproplineheight
+msgid "Line height"
+msgstr "Zeilenhöhe"
 
 #: corestrings.rsproptabs
 msgid "Tabs"

@@ -646,6 +646,10 @@
         <UnitName Value="PageNumDialog"/>
       </Unit>
       <Unit>
+        <Filename Value="pleadingdialog.pas"/>
+        <UnitName Value="PleadingDialog"/>
+      </Unit>
+      <Unit>
         <Filename Value="graphicdialog.pas"/>
         <UnitName Value="GraphicDialog"/>
       </Unit>

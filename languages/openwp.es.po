@@ -293,6 +293,10 @@ msgstr "P&roteger bloque (en una sola página)"
 msgid "Make It F&it..."
 msgstr "A&justar al tamaño..."
 
+#: uistrings.rsmenupleading
+msgid "P&leading paper..."
+msgstr "Papel numerado (&tribunales)..."
+
 #: uistrings.rsmenuinsert
 msgctxt "uistrings.rsmenuinsert"
 msgid "&Insert"
@@ -1659,9 +1663,13 @@ msgstr "Espacio después (puntos)"
 msgid "Line spacing (1 = single)"
 msgstr "Interlineado (1 = sencillo)"
 
+#: uistrings.rsparalineheight
+msgid "Line height (points, 0 = automatic)"
+msgstr "Altura de línea (puntos, 0 = automática)"
+
 #: uistrings.rsparabad
-msgid "Please enter numbers (with a dot for decimals); indents and spacing cannot be negative and line spacing must be above zero."
-msgstr "Escriba números (con punto para los decimales); las sangrías y los espacios no pueden ser negativos y el interlineado debe ser mayor que cero."
+msgid "Please enter numbers (with a dot for decimals); indents, spacing and line height cannot be negative and line spacing must be above zero."
+msgstr "Escriba números (con punto para los decimales); las sangrías, los espacios y la altura de línea no pueden ser negativos y el interlineado debe ser mayor que cero."
 
 #: uistrings.rstabset
 msgid "Tab Set"
@@ -2121,6 +2129,14 @@ msgstr "Este código de tabla no tiene nada que cambiar. Use el menú Tabla para
 msgid "Use Format > Paragraph or Page > Page setup to change this code, or delete it in the Reveal Codes pane."
 msgstr "Use Formato > Párrafo o Página > Configurar página para cambiar este código, o bórrelo en el panel de códigos."
 
+#: uistrings.rslineheightprompt
+msgid "Line height in points (0 = automatic, the fonts decide):"
+msgstr "Altura de línea en puntos (0 = automática, la deciden las fuentes):"
+
+#: uistrings.rslineheightbad
+msgid "Please enter a number of points, 0 or more (with a dot for decimals)."
+msgstr "Escriba un número de puntos, 0 o más (con punto para los decimales)."
+
 #: uistrings.rslanguagetag
 msgid "Language tag:"
 msgstr "Etiqueta de idioma:"
@@ -2472,6 +2488,34 @@ msgstr "Todo el documento (un código al principio)"
 msgid "From this page on (a code at the cursor)"
 msgstr "Desde esta página (un código en el cursor)"
 
+#: uistrings.rspleading
+msgid "Pleading Paper"
+msgstr "Papel numerado para tribunales"
+
+#: uistrings.rspleadingon
+msgid "Number the lines down the left margin of every page"
+msgstr "Numerar las líneas en el margen izquierdo de cada página"
+
+#: uistrings.rspleadinglines
+msgid "Numbered lines:"
+msgstr "Líneas numeradas:"
+
+#: uistrings.rspleadingspacing
+msgid "Points between line numbers:"
+msgstr "Puntos entre los números de línea:"
+
+#: uistrings.rspleadinghelp
+msgid "A double line runs down the page beside the numbers and a single line right of the text.  Courts usually want 28 lines 24 points apart, a top margin of 1 inch and a left margin of about 1.5 inches."
+msgstr "Una línea doble recorre la página junto a los números y una línea sencilla a la derecha del texto.  Los tribunales suelen pedir 28 líneas separadas 24 puntos, un margen superior de 1 pulgada y un margen izquierdo de unas 1,5 pulgadas."
+
+#: uistrings.rspleadinggrid
+msgid "Set the text on the numbered lines (double spaced, nothing between paragraphs)"
+msgstr "Colocar el texto sobre las líneas numeradas (a doble espacio, nada entre párrafos)"
+
+#: uistrings.rspleadingbad
+msgid "Please enter a whole number of lines from 1 to 200, and the points between them as a number above zero (with a dot for decimals)."
+msgstr "Escriba un número entero de líneas de 1 a 200 y los puntos entre ellas como un número mayor que cero (con punto para los decimales)."
+
 #: uistrings.rssuppress
 msgid "Suppress"
 msgstr "Suprimir"
@@ -2722,6 +2766,10 @@ msgstr "Insertar código"
 msgid "Page numbering"
 msgstr "Numeración de páginas"
 
+#: corestrings.rsundopleading
+msgid "Pleading paper"
+msgstr "Papel numerado para tribunales"
+
 #: corestrings.rsundoinsertgraphic
 msgid "Insert graphic"
 msgstr "Insertar gráfico"
@@ -2957,6 +3005,14 @@ msgstr "Una sangría de primera línea negativa no puede ser mayor que la sangr�
 #: corestrings.rserrinvalidparagraphspacing
 msgid "Invalid paragraph spacing"
 msgstr "Espaciado de párrafo no válido"
+
+#: corestrings.rserrinvalidlineheight
+msgid "Invalid line height"
+msgstr "Altura de línea no válida"
+
+#: corestrings.rserrinvalidpleading
+msgid "Invalid pleading paper code"
+msgstr "Código de papel numerado no válido"
 
 #: corestrings.rserrabuiltinstylecannotbe
 msgid "A built-in style cannot be deleted"
@@ -3571,6 +3627,10 @@ msgstr "Sangrías"
 #: corestrings.rspropspacing
 msgid "Spacing"
 msgstr "Espaciado"
+
+#: corestrings.rsproplineheight
+msgid "Line height"
+msgstr "Altura de línea"
 
 #: corestrings.rsproptabs
 msgid "Tabs"
