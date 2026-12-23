@@ -272,6 +272,7 @@ type
     function OpenFilter: string;
     procedure PageSetupDialog(AWholeDocument: Boolean);
     function PersonalDictionaryFile: string;
+    function OtherWindowActive(out AField: TCustomEdit): Boolean;
     function PopupItem(AParent: TMenuItem; const ACaption: string; AHandler: TNotifyEvent;
       AEnabled: Boolean = True; AKey: Word = 0; AShift: TShiftState = []): TMenuItem;
     procedure QueueUILanguage;
@@ -1591,8 +1592,32 @@ begin
     ShowMessage(Format(rsQuotesChanged, [N]));
 end;
 
-procedure TMainForm.DoCopy(Sender: TObject);
+{ True while a window that leaves this one usable (Find and replace,
+  Spelling) has the keyboard focus; AField is its text field with the focus,
+  or nil.  This window's shortcuts are tried first even then, so Edit's
+  commands must ask: Ctrl+A and Ctrl+V in the Find field used to replace the
+  whole document. }
+function TMainForm.OtherWindowActive(out AField: TCustomEdit): Boolean;
+var
+  F: TCustomForm;
 begin
+  AField := nil;
+  F := Screen.ActiveCustomForm;
+  Result := (F <> nil) and (F <> Self) and F.Active;
+  if Result and (F.ActiveControl is TCustomEdit) then
+    AField := TCustomEdit(F.ActiveControl);
+end;
+
+procedure TMainForm.DoCopy(Sender: TObject);
+var
+  Field: TCustomEdit;
+begin
+  if OtherWindowActive(Field) then
+  begin
+    if Field <> nil then
+      Field.CopyToClipboard;
+    Exit;
+  end;
   FEditor.Copy;
   if FEditor.ClipboardText <> '' then
     Clipboard.AsText := U8(FEditor.ClipboardText);
@@ -1635,7 +1660,15 @@ begin
 end;
 
 procedure TMainForm.DoCut(Sender: TObject);
+var
+  Field: TCustomEdit;
 begin
+  if OtherWindowActive(Field) then
+  begin
+    if Field <> nil then
+      Field.CutToClipboard;
+    Exit;
+  end;
   FEditor.Cut;
   if FEditor.ClipboardText <> '' then
     Clipboard.AsText := U8(FEditor.ClipboardText);
@@ -2482,7 +2515,15 @@ begin
 end;
 
 procedure TMainForm.DoPaste(Sender: TObject);
+var
+  Field: TCustomEdit;
 begin
+  if OtherWindowActive(Field) then
+  begin
+    if Field <> nil then
+      Field.PasteFromClipboard;
+    Exit;
+  end;
   FEditor.PasteExternal(UTF8Decode(Clipboard.AsText));
 end;
 
@@ -2732,7 +2773,12 @@ begin
 end;
 
 procedure TMainForm.DoRedo(Sender: TObject);
+var
+  Field: TCustomEdit;
 begin
+  { Text fields have no redo. }
+  if OtherWindowActive(Field) then
+    Exit;
   FEditor.Redo;
 end;
 
@@ -2802,7 +2848,15 @@ begin
 end;
 
 procedure TMainForm.DoSelectAll(Sender: TObject);
+var
+  Field: TCustomEdit;
 begin
+  if OtherWindowActive(Field) then
+  begin
+    if Field <> nil then
+      Field.SelectAll;
+    Exit;
+  end;
   FEditor.SelectAll;
 end;
 
@@ -2978,7 +3032,15 @@ end;
 { ---- edit and format commands ---- }
 
 procedure TMainForm.DoUndo(Sender: TObject);
+var
+  Field: TCustomEdit;
 begin
+  if OtherWindowActive(Field) then
+  begin
+    if Field <> nil then
+      Field.Undo;
+    Exit;
+  end;
   FEditor.Undo;
 end;
 
