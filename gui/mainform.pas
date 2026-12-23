@@ -270,9 +270,9 @@ type
     procedure OfferShortcut;
     procedure OpenFile(const AFileName: string);
     function OpenFilter: string;
+    function OtherWindowActive(out AField: TCustomEdit): Boolean;
     procedure PageSetupDialog(AWholeDocument: Boolean);
     function PersonalDictionaryFile: string;
-    function OtherWindowActive(out AField: TCustomEdit): Boolean;
     function PopupItem(AParent: TMenuItem; const ACaption: string; AHandler: TNotifyEvent;
       AEnabled: Boolean = True; AKey: Word = 0; AShift: TShiftState = []): TMenuItem;
     procedure QueueUILanguage;
@@ -1590,22 +1590,6 @@ begin
     ShowMessage(rsQuotesNoneChanged)
   else
     ShowMessage(Format(rsQuotesChanged, [N]));
-end;
-
-{ True while a window that leaves this one usable (Find and replace,
-  Spelling) has the keyboard focus; AField is its text field with the focus,
-  or nil.  This window's shortcuts are tried first even then, so Edit's
-  commands must ask: Ctrl+A and Ctrl+V in the Find field used to replace the
-  whole document. }
-function TMainForm.OtherWindowActive(out AField: TCustomEdit): Boolean;
-var
-  F: TCustomForm;
-begin
-  AField := nil;
-  F := Screen.ActiveCustomForm;
-  Result := (F <> nil) and (F <> Self) and F.Active;
-  if Result and (F.ActiveControl is TCustomEdit) then
-    AField := TCustomEdit(F.ActiveControl);
 end;
 
 procedure TMainForm.DoCopy(Sender: TObject);
@@ -3768,6 +3752,22 @@ begin
     '|' + Format(rsFilterText, [TextExtension]) + '|*' + TextExtension +
     '|' + Format(rsFilterPrevious, [PackageExtension]) + '|*' + PackageExtension + '.bk*' +
     '|' + rsFilterAllFiles + '|*';
+end;
+
+{ True while a window that leaves this one usable (Find and replace,
+  Spelling) has the keyboard focus; AField is its text field with the focus,
+  or nil.  This window's shortcuts are tried first even then, so Edit's
+  commands must ask: Ctrl+A and Ctrl+V in the Find field used to replace the
+  whole document. }
+function TMainForm.OtherWindowActive(out AField: TCustomEdit): Boolean;
+var
+  F: TCustomForm;
+begin
+  AField := nil;
+  F := Screen.ActiveCustomForm;
+  Result := (F <> nil) and (F <> Self) and F.Active;
+  if Result and (F.ActiveControl is TCustomEdit) then
+    AField := TCustomEdit(F.ActiveControl);
 end;
 
 procedure TMainForm.PageSetupDialog(AWholeDocument: Boolean);
