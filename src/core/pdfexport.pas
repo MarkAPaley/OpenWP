@@ -79,10 +79,52 @@ uses
 var
   FontCacheReady: Boolean = False;
 
+{$IFDEF DARWIN}
+{ Adds the fonts in AFolder and the folders in it.  Not left to the cache's
+  own search: it would raise, at some later lookup, for any font it cannot
+  read, and Apple's folders hold a few unusual ones.  Those are left out. }
+procedure AddFontsIn(const AFolder: string);
+var
+  SR: TSearchRec;
+  Ext: string;
+  It: TFPFontCacheItem;
+begin
+  if FindFirst(CombinePath(AFolder, '*'), faAnyFile, SR) <> 0 then
+    Exit;
+  try
+    repeat
+      if (SR.Name = '.') or (SR.Name = '..') then
+        Continue;
+      if (SR.Attr and faDirectory) <> 0 then
+      begin
+        AddFontsIn(CombinePath(AFolder, SR.Name));
+        Continue;
+      end;
+      Ext := LowerCase(ExtractFileExt(SR.Name));
+      if (Ext <> '.ttf') and (Ext <> '.otf') then
+        Continue;
+      It := nil;
+      try
+        It := TFPFontCacheItem.Create(CombinePath(AFolder, SR.Name));
+        if It.FamilyName <> '' then     { reads the file }
+        begin
+          gTTFontCache.Add(It);
+          It := nil;
+        end;
+      except
+        { Not a font this program can use. }
+      end;
+      It.Free;
+    until FindNext(SR) <> 0;
+  finally
+    FindClose(SR);
+  end;
+end;
+{$ENDIF}
+
 procedure EnsureFontCache;
 var
-  Dirs: array[0..2] of string = ('/usr/share/fonts/', '/usr/local/share/fonts/',
-    '/Library/Fonts/');
+  Dirs: array[0..1] of string = ('/usr/share/fonts/', '/usr/local/share/fonts/');
   I: Integer;
   Home, Data: string;
 begin
@@ -111,7 +153,15 @@ begin
   if (Data <> '') and DirectoryExists(Data + '\Microsoft\Windows\Fonts') then
     gTTFontCache.SearchPath.Add(Data + '\Microsoft\Windows\Fonts\');
   {$ENDIF}
-  gTTFontCache.BuildFontCache;
+  if gTTFontCache.SearchPath.Count > 0 then
+    gTTFontCache.BuildFontCache;
+  {$IFDEF DARWIN}
+  { The user's own, those for everyone, and Apple's. }
+  if Home <> '' then
+    AddFontsIn(CombinePath(Home, 'Library/Fonts'));
+  AddFontsIn('/Library/Fonts');
+  AddFontsIn('/System/Library/Fonts');
+  {$ENDIF}
   FontCacheReady := True;
 end;
 
@@ -179,6 +229,19 @@ begin
     Name := Substitute(AFont.Family);
     if Name <> '' then
       Result := gTTFontCache.Find(Name, AFont.Bold, AFont.Italic);
+    {$IFDEF DARWIN}
+    { Times and Helvetica are font collections there, which cannot be
+      embedded, and Liberation is seldom installed. }
+    if Result = nil then
+    begin
+      case Name of
+        'Liberation Serif': Name := 'Times New Roman';
+        'Liberation Sans': Name := 'Arial';
+        'Liberation Mono': Name := 'Courier New';
+      end;
+      Result := gTTFontCache.Find(Name, AFont.Bold, AFont.Italic);
+    end;
+    {$ENDIF}
   end;
   I := 0;
   while (Result = nil) and (I <= High(Fallbacks)) do

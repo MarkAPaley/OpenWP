@@ -1,0 +1,83 @@
+# A trial build for macOS: does OpenWP compile, pass its tests and work
+# there? Nothing here signs or publishes anything.
+name: macOS trial
+
+on:
+  push:
+    branches: [macos-trial]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-trial
+  cancel-in-progress: true
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: 1
+  HOMEBREW_NO_INSTALL_CLEANUP: 1
+
+jobs:
+  tests:
+    name: Core tests, ${{ matrix.mac }}
+    # Each on its own: Apple silicon Macs are often all taken.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mac: Apple silicon, runner: macos-15, cpu: aarch64 }
+          - { mac: Intel, runner: macos-15-intel, cpu: x86_64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free Pascal
+        run: |
+          brew install fpc
+          fpc -iV; fpc -iTP; sw_vers; xcodebuild -version
+      - name: Build and run
+        run: FPC=fpc sh build.sh
+
+  gui:
+    name: Cocoa program, ${{ matrix.mac }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mac: Apple silicon, runner: macos-15, cpu: aarch64 }
+          - { mac: Intel, runner: macos-15-intel, cpu: x86_64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free Pascal
+        run: brew install fpc
+      - name: Lazarus
+        run: |
+          git clone -q --depth 1 -b lazarus_4_8 https://gitlab.com/freepascal.org/lazarus/lazarus.git "$RUNNER_TEMP/lazarus"
+          cd "$RUNNER_TEMP/lazarus"
+          make lazbuild LCL_PLATFORM=cocoa > "$RUNNER_TEMP/lazbuild.log" 2>&1 || { tail -60 "$RUNNER_TEMP/lazbuild.log"; exit 1; }
+      - name: Build
+        run: |
+          # The step after linking installs a Linux build; not wanted here.
+          sed -i '' 's/sh $(ProjPath)[^"]*install_local.sh $(TargetFile)//' gui/OpenWP.lpi
+          "$RUNNER_TEMP/lazarus/lazbuild" --lazarusdir="$RUNNER_TEMP/lazarus" --pcp="$RUNNER_TEMP/pcp" \
+            --ws=cocoa --cpu=${{ matrix.cpu }} --os=darwin gui/OpenWP.lpi > gui.log 2>&1 || r=$?
+          grep -E '(Error|Fatal):|lines compiled' gui.log || true
+          tail -30 gui.log
+          exit ${r:-0}
+      - name: Make the bundle
+        run: sh tools/macos_bundle.sh
+      - name: Open, type, save, reopen, export
+        timeout-minutes: 12
+        run: bash tools/macos_check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: openwp-macos-${{ matrix.cpu }}
+          if-no-files-found: ignore
+          path: |
+            OpenWP-macos.zip
+            gui.log
+            check/

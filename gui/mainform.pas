@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, Menus, ComCtrls,
-  ExtCtrls, StdCtrls, LCLType, Clipbrd, DocumentTokens, Formatting, DocumentModel,
+  ExtCtrls, StdCtrls, LCLType, Clipbrd, PlatformKeys, DocumentTokens, Formatting, DocumentModel,
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
@@ -344,7 +344,7 @@ begin
   Result.Caption := ACaption;
   Result.OnClick := AHandler;
   if AKey <> 0 then
-    Result.ShortCut := ShortCut(AKey, AShift);
+    Result.ShortCut := CommandShortCut(AKey, AShift);
   AParent.Add(Result);
 end;
 
@@ -406,8 +406,9 @@ begin
   AddItem(M, rsMenuDocumentSettings, @DoDocumentSettings);
   AddItem(M, rsMenuBackupSettings, @DoBackupSettings);
   { A Store install has its own Start menu entry and no shortcut can start
-    it (DesktopShortcut), so the command is left out there. }
-  if not RunningAsStoreApp then
+    it, and macOS has none (DesktopShortcut), so the command is left out
+    there. }
+  if ShortcutsAvailable then
     AddItem(M, rsMenuDesktopShortcut, @DoDesktopShortcut);
   AddItem(M, '-', nil);
   AddItem(M, rsMenuQuit, @DoQuit, VK_Q, [ssCtrl]);
@@ -1304,7 +1305,7 @@ begin
   FDoc.AppendElement(P, TToggleElement.Create(tgItalic, False));
   FDoc.AppendText(P, UTF8Decode(rsWelcomeClick));
   P := FDoc.AppendParagraph;
-  FDoc.AppendText(P, UTF8Decode(rsWelcomeKeys));
+  FDoc.AppendText(P, UTF8Decode(KeyNames(rsWelcomeKeys)));
   if Mark then
     FDoc.AppendElement(P, TLanguageElement.Create(FDoc.Defaults.Language));
   if Turn then
@@ -4294,13 +4295,13 @@ begin
 end;
 
 { Asked once at start-up when there is no shortcut.  Not in portable mode,
-  which must leave nothing behind on the computer, nor in a Store install,
-  which no shortcut can start; a "No" is remembered. }
+  which must leave nothing behind on the computer, nor where there are no
+  shortcuts (a Store install, macOS); a "No" is remembered. }
 procedure TMainForm.OfferShortcut;
 var
   Report: string;
 begin
-  if IsPortable or RunningAsStoreApp or
+  if IsPortable or not ShortcutsAvailable or
      not FSettings.ReadBool(SecShortcut, 'Offer', True) or HaveShortcut then
     Exit;
   if QuestionDlg(rsDesktopShortcut,

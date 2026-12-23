@@ -602,6 +602,10 @@
         <UnitName Value="DesktopShortcut"/>
       </Unit>
       <Unit>
+        <Filename Value="platformkeys.pas"/>
+        <UnitName Value="PlatformKeys"/>
+      </Unit>
+      <Unit>
         <Filename Value="contentdialog.pas"/>
         <UnitName Value="ContentDialog"/>
       </Unit>

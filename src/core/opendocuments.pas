@@ -27,6 +27,12 @@ function DocumentOpenElsewhere(const AFileName: string): Boolean;
   one before; '' records none. }
 procedure ClaimDocument(const AFileName: string);
 
+{$IFDEF UNIX}
+{ The program file process AProcess is running, or '' when that cannot be
+  read (it has ended, or belongs to another user). }
+function ProgramOfProcess(AProcess: Integer): string;
+{$ENDIF}
+
 { The folder the records are kept in.  Tests point it somewhere else. }
 var
   OpenRecordFolder: string = '';
@@ -36,6 +42,7 @@ implementation
 uses
   {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
+  {$IFDEF DARWIN}CTypes,{$ENDIF}
   Classes, SysUtils, PathUtils;
 
 var
@@ -117,14 +124,31 @@ end;
 {$ENDIF}
 
 {$IFDEF UNIX}
-function ExeLink(const AProc: string): string;
+{$IFDEF DARWIN}
+{ macOS has no /proc; its C library answers instead. }
+function proc_pidpath(pid: cint; buffer: Pointer; buffersize: cuint32): cint;
+  cdecl; external 'c';
+
+function ProgramOfProcess(AProcess: Integer): string;
+var
+  Buf: array[0..4095] of AnsiChar;
+  Len: Integer;
 begin
-  Result := fpReadLink('/proc/' + AProc + '/exe');
+  Result := '';
+  Len := proc_pidpath(AProcess, @Buf[0], SizeOf(Buf));
+  if Len > 0 then
+    SetString(Result, PAnsiChar(@Buf[0]), Len);
 end;
+{$ELSE}
+function ProgramOfProcess(AProcess: Integer): string;
+begin
+  Result := fpReadLink('/proc/' + IntToStr(AProcess) + '/exe');
+end;
+{$ENDIF}
 
 function OwnProgram: string;
 begin
-  Result := ExeLink('self');
+  Result := ProgramOfProcess(OwnId);
 end;
 
 function ProcessState(AProcess: Integer; out AProgram: string): Boolean;
@@ -134,7 +158,7 @@ begin
     under another user. }
   Result := (fpKill(AProcess, 0) = 0) or (fpgeterrno = ESysEPERM);
   if Result then
-    AProgram := ExeLink(IntToStr(AProcess));
+    AProgram := ProgramOfProcess(AProcess);
 end;
 {$ENDIF}
 
