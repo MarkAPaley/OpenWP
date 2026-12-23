@@ -105,7 +105,7 @@ shot 2b-find
 echo "      windows with Find: $(windows)"
 check "Command+C and Command+V work, in a dialog too" \
   bash -c 'grep -q gammabetaword <<< "$0"' \
-  "$(ui 'get value of every text field of window 1')"
+  "$(ui 'get value of (value of attribute "AXFocusedUIElement")')"
 check "the document is not changed by that" test -z "$(windows | grep -F '*')"
 ui 'key code 53' > /dev/null
 sleep 1
