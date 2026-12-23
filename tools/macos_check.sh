@@ -13,6 +13,8 @@ WORK=$(cd "$(mktemp -d)" && pwd -P)
 DOC="$WORK/trial.owp"
 PDF="$WORK/trial.pdf"
 WORDS="Typedonamac"
+FIND="Find and replace"
+FIND_WINDOW="(first window whose name is \"$FIND\")"
 FAILED=0
 mkdir -p "$OUT"
 cp samples/sample.owp "$DOC"
@@ -38,6 +40,8 @@ menu() {
 }
 windows() { ui 'get name of every window'; }
 showing() { windows | grep -q "$1"; }
+# Fails when the windows cannot be read, too: that proves nothing closed.
+not_showing() { local w; w=$(windows) && [ -n "$w" ] && ! grep -q "$1" <<< "$w"; }
 start() { open -n "$APP" --args "$DOC"; within 30 showing trial.owp; }
 in_file() { unzip -p "$DOC" document.xml 2>/dev/null | grep -q "$1"; }
 key() { ui "keystroke \"$1\" using {$2}" > /dev/null; sleep 1; }
@@ -110,8 +114,19 @@ key c "command down"
 echo "      copied from the field: $(pbpaste | head -c 60)"
 check "Command+A, C and V work in a dialog" test "$(pbpaste)" = gammabetaword
 check "the document is not changed by that" test -z "$(windows | grep -F '*')"
+# Two ways to close it.  It must be seen open first, or "closed" means nothing.
+check "the Find window is open" showing "$FIND"
 ui 'key code 53' > /dev/null
-sleep 1
+check "Esc closes the Find window" within 5 not_showing "$FIND"
+not_showing "$FIND" || shot 2c-find-after-esc
+showing "$FIND" || key f "command down"
+check "Command+F opens it again" within 5 showing "$FIND"
+echo "      its buttons: $(ui "get name of every button of $FIND_WINDOW")"
+# Not the red button in the title bar, which always worked.
+ui "click (first button of $FIND_WINDOW whose name is \"Close\" and subrole is not \"AXCloseButton\")" > /dev/null
+check "the Close button closes the Find window" within 5 not_showing "$FIND"
+not_showing "$FIND" || shot 2d-find-after-close
+check "the document stays open" showing trial.owp
 
 key q "command down"
 check "Command+Q quits" within 15 stopped
