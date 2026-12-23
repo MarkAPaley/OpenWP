@@ -1,4 +1,4 @@
-# A trial build for macOS: does OpenWP compile, pass its tests and start
+# A trial build for macOS: does OpenWP compile, pass its tests and work
 # there? Nothing here signs or publishes anything.
 name: macOS trial
 
@@ -56,15 +56,9 @@ jobs:
           exit ${r:-0}
       - name: Make the bundle
         run: sh tools/macos_bundle.sh
-      - name: Start it
-        run: |
-          open -n OpenWP.app --args "$PWD/samples/sample.owp"
-          sleep 12
-          pgrep -lf OpenWP.app || echo "NOT RUNNING"
-          screencapture -x screen.png || true
-          ls ~/Library/Logs/DiagnosticReports 2>/dev/null || true
-          cp ~/Library/Logs/DiagnosticReports/OpenWP* . 2>/dev/null || true
-          pgrep -f OpenWP.app > /dev/null
+      - name: Open, type, save, reopen, export
+        timeout-minutes: 8
+        run: bash tools/macos_check.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -72,6 +66,5 @@ jobs:
           if-no-files-found: ignore
           path: |
             OpenWP-macos.zip
-            screen.png
             gui.log
-            OpenWP*.ips
+            check/

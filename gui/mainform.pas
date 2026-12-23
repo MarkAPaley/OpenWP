@@ -405,8 +405,9 @@ begin
   AddItem(M, rsMenuDocumentSettings, @DoDocumentSettings);
   AddItem(M, rsMenuBackupSettings, @DoBackupSettings);
   { A Store install has its own Start menu entry and no shortcut can start
-    it (DesktopShortcut), so the command is left out there. }
-  if not RunningAsStoreApp then
+    it, and macOS has none (DesktopShortcut), so the command is left out
+    there. }
+  if ShortcutsAvailable then
     AddItem(M, rsMenuDesktopShortcut, @DoDesktopShortcut);
   AddItem(M, '-', nil);
   AddItem(M, rsMenuQuit, @DoQuit, VK_Q, [ssCtrl]);
@@ -4232,13 +4233,13 @@ begin
 end;
 
 { Asked once at start-up when there is no shortcut.  Not in portable mode,
-  which must leave nothing behind on the computer, nor in a Store install,
-  which no shortcut can start; a "No" is remembered. }
+  which must leave nothing behind on the computer, nor where there are no
+  shortcuts (a Store install, macOS); a "No" is remembered. }
 procedure TMainForm.OfferShortcut;
 var
   Report: string;
 begin
-  if IsPortable or RunningAsStoreApp or
+  if IsPortable or not ShortcutsAvailable or
      not FSettings.ReadBool(SecShortcut, 'Offer', True) or HaveShortcut then
     Exit;
   if QuestionDlg(rsDesktopShortcut,

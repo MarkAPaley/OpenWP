@@ -27,6 +27,9 @@ unit DesktopShortcut;
     start it from; Windows gives a Store app its own Start menu entry, which
     can be pinned instead (see RunningAsStoreApp).
 
+  macOS: none either.  The program is kept in the Applications folder and
+    can be put in the Dock.
+
   The icon is the one built into the program (AppIcon), so no icon file has
   to be shipped.  Nothing here raises: failures come back as a message.
 
@@ -43,6 +46,9 @@ type
 { True when this copy runs as a packaged app (installed from the Microsoft
   Store, or any MSIX package).  Then no shortcut is offered or made. }
 function RunningAsStoreApp: Boolean;
+
+{ False where no shortcut is offered or made: a Store install, and macOS. }
+function ShortcutsAvailable: Boolean;
 
 { The program's own file: OpenWP.exe, or the program, or for an AppImage
   the AppImage file (the program itself is inside its temporary mount). }
@@ -394,6 +400,15 @@ begin
   Result := WineFound;
   {$ELSE}
   Result := False;
+  {$ENDIF}
+end;
+
+function ShortcutsAvailable: Boolean;
+begin
+  {$IFDEF DARWIN}
+  Result := False;
+  {$ELSE}
+  Result := not RunningAsStoreApp;
   {$ENDIF}
 end;
 

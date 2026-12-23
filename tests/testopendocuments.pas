@@ -35,11 +35,6 @@ type
 
 implementation
 
-{$IFDEF UNIX}
-uses
-  BaseUnix;
-{$ENDIF}
-
 procedure TOpenDocumentTests.SetUp;
 begin
   FFolder := IncludeTrailingPathDelimiter(GetTempDir(False)) + 'openwp-open-test-' +
@@ -112,11 +107,12 @@ begin
     becomes "sleep": wait until it has. }
   for I := 1 to 200 do
   begin
-    Result := fpReadLink('/proc/' + IntToStr(FChild.ProcessID) + '/exe');
-    if (Result <> '') and (Result <> fpReadLink('/proc/self/exe')) then
+    Result := ProgramOfProcess(FChild.ProcessID);
+    if (Result <> '') and (Result <> ProgramOfProcess(GetProcessID)) then
       Break;
     Sleep(10);
   end;
+  AssertTrue('the child''s program is known', Result <> '');
   {$ELSE}
   Result := FChild.Executable;
   {$ENDIF}
