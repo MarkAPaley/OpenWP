@@ -38,6 +38,13 @@ menu() {
   ui "set frontmost to true
       click (first menu item of menu 1 of menu bar item \"$1\" of menu bar 1 whose name starts with \"$2\")" > /dev/null
 }
+click_at() {
+  osascript -l JavaScript -e 'ObjC.import("CoreGraphics"); function run(a) {
+    const p = {x: Number(a[0]), y: Number(a[1])};
+    for (const t of [$.kCGEventMouseMoved, $.kCGEventLeftMouseDown, $.kCGEventLeftMouseUp]) {
+      $.CGEventPost($.kCGHIDEventTap, $.CGEventCreateMouseEvent($(), t, p, $.kCGMouseButtonLeft));
+      delay(0.2); } }' "$1" "$2" 2>> "$OUT/osascript.log" > /dev/null
+}
 windows() { ui 'get name of every window'; }
 showing() { windows | grep -q "$1"; }
 # Fails when the windows cannot be read, too: that proves nothing closed.
@@ -121,9 +128,14 @@ check "Esc closes the Find window" within 5 not_showing "$FIND"
 not_showing "$FIND" || shot 2c-find-after-esc
 showing "$FIND" || key f "command down"
 check "Command+F opens it again" within 5 showing "$FIND"
-echo "      its buttons: $(ui "get name of every button of $FIND_WINDOW")"
-# Not the red button in the title bar, which always worked.
-ui "click (first button of $FIND_WINDOW whose name is \"Close\" and subrole is not \"AXCloseButton\")" > /dev/null
+# With the mouse: macOS does not name the buttons to a script.  The place is
+# the middle of the lowest button, counted from the window's bottom right.
+AT=$(ui "set {x, y} to position of $FIND_WINDOW
+     set {w, h} to size of $FIND_WINDOW
+     return ((x + w - 80) as text) & \" \" & ((y + h - 26) as text)")
+echo "      clicking Close at $AT"
+shot 2c-find-again
+click_at $AT
 check "the Close button closes the Find window" within 5 not_showing "$FIND"
 not_showing "$FIND" || shot 2d-find-after-close
 check "the document stays open" showing trial.owp
