@@ -352,7 +352,7 @@ begin
     SetCodesShown(not FCodes.Visible);
     Key := 0;
   end
-  else if Shift = [ssCtrl] then
+  else if Shift = [ssModifier] then
     case Key of
       VK_ADD, VK_OEM_PLUS:
         begin

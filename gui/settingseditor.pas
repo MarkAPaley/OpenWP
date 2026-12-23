@@ -10,7 +10,7 @@ unit SettingsEditor;
 interface
 
 uses
-  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, ComCtrls, Dialogs,
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, ComCtrls, Dialogs, PlatformKeys,
   LCLType, Settings, UIStrings;
 
 { Shows AFileName for editing.  True when the user saved a changed file. }
@@ -89,7 +89,7 @@ begin
   Note.BorderSpacing.Around := 8;
   Note.WordWrap := True;
   Note.AutoSize := True;
-  Note.Caption := rsSettingsNote;
+  Note.Caption := KeyNames(rsSettingsNote);
 
   FMemo := TMemo.Create(Self);
   FMemo.Parent := Self;
@@ -127,7 +127,7 @@ end;
 procedure TSettingsEditorForm.FormKeyDown(Sender: TObject; var Key: Word;
   Shift: TShiftState);
 begin
-  if (Key = VK_S) and (Shift = [ssCtrl]) then
+  if (Key = VK_S) and (Shift = [ssModifier]) then
   begin
     Key := 0;
     SaveFile;

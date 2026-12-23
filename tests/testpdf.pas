@@ -23,6 +23,9 @@ type
     procedure HebrewAndFormattingAreEmbedded;
     procedure MeasurerUsesRealFontMetrics;
     procedure UnknownFamilyFallsBack;
+    {$IFDEF DARWIN}
+    procedure AppleFontsAreFound;
+    {$ENDIF}
     procedure FractionalSizesReachThePdf;
     procedure FractionalSizesAreMeasured;
     procedure UnderlineIsDrawn;
@@ -361,6 +364,36 @@ begin
     Prov.Free;
   end;
 end;
+
+{$IFDEF DARWIN}
+procedure TPdfExportTests.AppleFontsAreFound;
+const
+  Names: array[0..3] of string = ('Times New Roman', 'Arial', 'Courier New', 'Georgia');
+var
+  Prov: TPdfFontProvider;
+  F: TFontSpec;
+  I: Integer;
+begin
+  Prov := TPdfFontProvider.Create;
+  try
+    F := Default(TFontSpec);
+    F.Size := 12;
+    for I := 0 to High(Names) do
+    begin
+      F.Family := UTF8Decode(Names[I]);
+      AssertEquals('regular', Names[I], Prov.Item(F).FamilyName);
+      F.Bold := True;
+      AssertTrue(Names[I] + ' bold', Prov.Item(F).IsBold);
+      F.Bold := False;
+    end;
+    { A collection (.ttc), which cannot be embedded. }
+    F.Family := 'Times';
+    AssertEquals('Times New Roman', Prov.Item(F).FamilyName);
+  finally
+    Prov.Free;
+  end;
+end;
+{$ENDIF}
 
 procedure TPdfExportTests.UnknownFamilyFallsBack;
 var

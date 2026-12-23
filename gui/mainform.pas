@@ -9,7 +9,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, Menus, ComCtrls,
-  ExtCtrls, StdCtrls, LCLType, Clipbrd, DocumentTokens, Formatting, DocumentModel,
+  ExtCtrls, StdCtrls, LCLType, Clipbrd, PlatformKeys, DocumentTokens, Formatting, DocumentModel,
   StrUtils, Types, AppInfo, EditCommands, Editor, RevealCodes, DocPackage, EditorViews,
   FieldsDialog, TableDialogs, TextWindow, LegalTexts, ContentDialog, PdfExport, OdfFormat, WpdFormat, SheetForms, WpImage, IntfGraphics, PostNet, BuiltinFonts, FindDialog, Printing, TextFormat, DocxFormat, DocxExport, Settings, PrintDialog, NativePrintDialog, FontDialog, GraphicDialog,
   MakeFit, MakeFitDialog, IndentDialog, TimedBackup, BackupDialog, DocumentInfo,
@@ -343,7 +343,7 @@ begin
   Result.Caption := ACaption;
   Result.OnClick := AHandler;
   if AKey <> 0 then
-    Result.ShortCut := ShortCut(AKey, AShift);
+    Result.ShortCut := CommandShortCut(AKey, AShift);
   AParent.Add(Result);
 end;
 
@@ -1304,7 +1304,7 @@ begin
   FDoc.AppendElement(P, TToggleElement.Create(tgItalic, False));
   FDoc.AppendText(P, UTF8Decode(rsWelcomeClick));
   P := FDoc.AppendParagraph;
-  FDoc.AppendText(P, UTF8Decode(rsWelcomeKeys));
+  FDoc.AppendText(P, UTF8Decode(KeyNames(rsWelcomeKeys)));
   if Mark then
     FDoc.AppendElement(P, TLanguageElement.Create(FDoc.Defaults.Language));
   if Turn then

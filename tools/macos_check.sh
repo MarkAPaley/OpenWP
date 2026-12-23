@@ -39,6 +39,17 @@ menu() {
 windows() { ui 'get name of every window'; }
 showing() { windows | grep -q "$1"; }
 start() { open -n "$APP" --args "$DOC"; within 30 showing trial.owp; }
+in_file() { unzip -p "$DOC" document.xml 2>/dev/null | grep -q "$1"; }
+key() { ui "keystroke \"$1\" using {$2}" > /dev/null; sleep 1; }
+code() { ui "key code $1 using {$2}" > /dev/null; sleep 1; }
+type_text() { ui "keystroke \"$1\"" > /dev/null; sleep 1; }
+# The key of a File or Edit menu item: letter and modifiers (0 Command,
+# 12 Control).
+menu_key() {
+  ui "set i to first menu item of menu 1 of menu bar item \"$1\" of menu bar 1 whose name starts with \"$2\"
+      return (value of attribute \"AXMenuItemCmdChar\" of i) & \" \" & (value of attribute \"AXMenuItemCmdModifiers\" of i)"
+}
+key_is() { local k; k=$(menu_key "$1" "$2"); echo "      $1 > $2: $k"; test "$k" = "$3"; }
 saved() { unzip -p "$DOC" document.xml 2>/dev/null | grep -q "$WORDS"; }
 pdf_text() {
   osascript -l JavaScript -e 'ObjC.import("PDFKit"); function run(a) {
@@ -61,13 +72,46 @@ check "File > Save can be chosen" menu File Save
 check "the typed words are in the file" within 10 saved
 check "the saved file is a sound ZIP" unzip -tq "$DOC"
 
-# For information: which key each command has (0 Command, 4 Control, 12 none
-# but Control on some versions).
-ui 'get {name, value of attribute "AXMenuItemCmdChar", value of attribute "AXMenuItemCmdModifiers"} of every menu item of menu 1 of menu bar item "File" of menu bar 1' \
-  | sed 's/^/      File menu keys: /'
+check "Save is Command+S" key_is File Save "S 0"
+check "Copy is Command+C" key_is Edit Copy "C 0"
+check "Replace stays Control+H" key_is Edit Replace "H 12"
 
-check "File > Quit can be chosen" menu File Quit
-check "quits" within 15 stopped
+# Command+Down: end of the document.  Option+Left: back one word.
+code 125 "command down"
+type_text " alphaword betaword"
+code 123 "option down"
+type_text "gamma"
+key s "command down"
+check "Command+S saves" within 10 in_file betaword
+check "Option+Left goes back a word" in_file "alphaword gammabetaword"
+code 126 "command down"
+type_text "Topword"
+key z "command down"
+key s "command down"
+sleep 2
+check "Command+Z undoes" bash -c '! unzip -p "$0" document.xml | grep -q Topword' "$DOC"
+
+# Copy a word, then paste it into the Find window: it must land there and
+# not in the document.
+code 125 "command down"
+code 123 "option down, shift down"
+key c "command down"
+code 124 "command down"
+key f "command down"
+sleep 1
+key a "command down"
+key v "command down"
+shot 2b-find
+echo "      windows with Find: $(windows)"
+check "Command+C and Command+V work, in a dialog too" \
+  bash -c 'grep -q gammabetaword <<< "$0"' \
+  "$(ui 'get value of every text field of window 1')"
+check "the document is not changed by that" test -z "$(windows | grep -F '*')"
+ui 'key code 53' > /dev/null
+sleep 1
+
+key q "command down"
+check "Command+Q quits" within 15 stopped
 
 check "opens the saved document again" start
 sleep 3
@@ -91,6 +135,8 @@ if [ -s "$PDF" ]; then
   cp "$PDF" "$OUT/"
   pdf_text > "$OUT/pdf.txt" 2>&1
   head -3 "$OUT/pdf.txt"
+  check "the PDF uses Times New Roman" grep -aq TimesNewRoman "$PDF"
+  check "and no substitute" bash -c '! grep -aq LiberationSans "$0"' "$PDF"
   check "the PDF has the typed words" grep -q "$WORDS" "$OUT/pdf.txt"
 else
   echo "      PDFs found: $(find "$HOME" "$WORK" -name 'trial*.pdf' 2>/dev/null)"

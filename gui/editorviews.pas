@@ -18,7 +18,7 @@ unit EditorViews;
 interface
 
 uses
-  Classes, SysUtils, Types, Math, Graphics, Controls, Forms, ExtCtrls, StdCtrls, LCLType, Clipbrd,
+  Classes, SysUtils, Types, Math, Graphics, Controls, Forms, ExtCtrls, StdCtrls, LCLType, Clipbrd, PlatformKeys,
   DocumentTokens, DocumentModel, EditCommands, Editor,
   RevealCodes, UnicodeUtils, Layout, SheetForms, WpImage, FPImage, IntfGraphics, BuiltinFonts;
 
@@ -510,6 +510,7 @@ begin
   inherited KeyDown(Key, Shift);
   Ed := FEditor;
   Ed.Mode := FViewMode;
+  TranslateEditingKey(Key, Shift);
   Extend := ssShift in Shift;
   Ctrl := ssCtrl in Shift;
   case Key of
@@ -928,7 +929,7 @@ function TDocumentView.DoMouseWheel(Shift: TShiftState; WheelDelta: Integer;
 var
   P: TPoint;
 begin
-  if ssCtrl in Shift then
+  if ssModifier in Shift then
   begin
     P := ScreenToClient(MousePos);
     if (P.X < 0) or (P.Y < 0) or (P.X > ClientWidth) or (P.Y > ClientHeight) then
@@ -997,6 +998,7 @@ procedure TDocumentView.KeyDown(var Key: Word; Shift: TShiftState);
 var
   Extend, Ctrl: Boolean;
 begin
+  TranslateEditingKey(Key, Shift);
   Extend := ssShift in Shift;
   Ctrl := ssCtrl in Shift;
   FEditor.Mode := cmContent;
@@ -2425,6 +2427,7 @@ var
   Extend, Ctrl: Boolean;
   N: Integer;
 begin
+  TranslateEditingKey(Key, Shift);
   Extend := ssShift in Shift;
   Ctrl := ssCtrl in Shift;
   FEditor.Mode := cmCodes;
