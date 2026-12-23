@@ -23,6 +23,7 @@ type
     FOnCommand: TFindCommandEvent;
     FStatus: TLabel;
     procedure ButtonClick(Sender: TObject);
+    procedure CloseClick(Sender: TObject);
     function GetNeedle: UnicodeString;
     function GetOptions: TFindOptions;
     function GetReplacement: UnicodeString;
@@ -111,7 +112,7 @@ begin
   CloseBtn.Parent := Self;
   CloseBtn.Caption := rsClose;
   CloseBtn.Cancel := True;
-  CloseBtn.ModalResult := mrCancel;
+  CloseBtn.OnClick := @CloseClick; { not modal, so a ModalResult wouldn't close it }
   CloseBtn.SetBounds(372, 10 + 4 * 32, 136, 28);
   ClientHeight := 10 + 5 * 32 + 8;
   FStatus.Top := ClientHeight - 28;
@@ -123,6 +124,11 @@ begin
   FStatus.Caption := '';
   if Assigned(FOnCommand) then
     FOnCommand(Self, TFindCommand((Sender as TButton).Tag));
+end;
+
+procedure TFindForm.CloseClick(Sender: TObject);
+begin
+  Close;
 end;
 
 function TFindForm.GetNeedle: UnicodeString;
