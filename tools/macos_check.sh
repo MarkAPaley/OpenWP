@@ -103,9 +103,12 @@ key a "command down"
 key v "command down"
 shot 2b-find
 echo "      windows with Find: $(windows)"
-check "Command+C and Command+V work, in a dialog too" \
-  bash -c 'grep -q gammabetaword <<< "$0"' \
-  "$(ui 'get value of (value of attribute "AXFocusedUIElement")')"
+# What the field holds now: copied out of it again, over something else.
+printf other | pbcopy
+key a "command down"
+key c "command down"
+echo "      copied from the field: $(pbpaste | head -c 60)"
+check "Command+A, C and V work in a dialog" test "$(pbpaste)" = gammabetaword
 check "the document is not changed by that" test -z "$(windows | grep -F '*')"
 ui 'key code 53' > /dev/null
 sleep 1
