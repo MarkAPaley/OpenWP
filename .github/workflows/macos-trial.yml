@@ -20,8 +20,15 @@ env:
 
 jobs:
   tests:
-    name: Core tests
-    runs-on: macos-15
+    name: Core tests, ${{ matrix.mac }}
+    # Each on its own: Apple silicon Macs are often all taken.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mac: Apple silicon, runner: macos-15, cpu: aarch64 }
+          - { mac: Intel, runner: macos-15-intel, cpu: x86_64 }
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -33,9 +40,15 @@ jobs:
         run: FPC=fpc sh build.sh
 
   gui:
-    name: Cocoa program
-    runs-on: macos-15
-    timeout-minutes: 40
+    name: Cocoa program, ${{ matrix.mac }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mac: Apple silicon, runner: macos-15, cpu: aarch64 }
+          - { mac: Intel, runner: macos-15-intel, cpu: x86_64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Free Pascal
@@ -50,19 +63,19 @@ jobs:
           # The step after linking installs a Linux build; not wanted here.
           sed -i '' 's/sh $(ProjPath)[^"]*install_local.sh $(TargetFile)//' gui/OpenWP.lpi
           "$RUNNER_TEMP/lazarus/lazbuild" --lazarusdir="$RUNNER_TEMP/lazarus" --pcp="$RUNNER_TEMP/pcp" \
-            --ws=cocoa --cpu=aarch64 --os=darwin gui/OpenWP.lpi > gui.log 2>&1 || r=$?
+            --ws=cocoa --cpu=${{ matrix.cpu }} --os=darwin gui/OpenWP.lpi > gui.log 2>&1 || r=$?
           grep -E '(Error|Fatal):|lines compiled' gui.log || true
           tail -30 gui.log
           exit ${r:-0}
       - name: Make the bundle
         run: sh tools/macos_bundle.sh
       - name: Open, type, save, reopen, export
-        timeout-minutes: 8
+        timeout-minutes: 12
         run: bash tools/macos_check.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: openwp-macos
+          name: openwp-macos-${{ matrix.cpu }}
           if-no-files-found: ignore
           path: |
             OpenWP-macos.zip
