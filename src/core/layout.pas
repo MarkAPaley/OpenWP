@@ -637,6 +637,9 @@ function SeparatorRules(const ADecor: TPageDecor; APage: Integer): TRuleArray;
 
 implementation
 
+uses
+  OwnedObjects;
+
 function DisplayText(const S: UnicodeString): UnicodeString;
 var
   I: Integer;
@@ -1431,6 +1434,7 @@ var
   var
     C: THFCode;
     L: TDocumentLayout;
+    LOwner: specialize TOwned<TDocumentLayout>;
   begin
     C := Default(THFCode);
     C.Line := 0;
@@ -1444,12 +1448,8 @@ var
       C.Slot.ID := 0
     else
     begin
-      L := ContentLayout(H.Content, W, '1');
-      try
-        C.Slot.Height := Max(0, L.TotalHeight - FParaGap);
-      finally
-        L.Free;
-      end;
+      L := LOwner.Own(ContentLayout(H.Content, W, '1'));
+      C.Slot.Height := Max(0, L.TotalHeight - FParaGap);
     end;
     SetLength(Lay.HFCodes, Length(Lay.HFCodes) + 1);
     Lay.HFCodes[High(Lay.HFCodes)] := C;

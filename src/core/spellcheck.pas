@@ -181,7 +181,7 @@ procedure AppendWordToList(const AFileName: string; const AWord: UnicodeString);
 implementation
 
 uses
-  UnicodeUtils, CoreStrings;
+  OwnedObjects, UnicodeUtils, CoreStrings;
 
 { ---- TListSpeller ---- }
 
@@ -286,25 +286,22 @@ end;
 function LoadWordList(const AFileName: string): TWordList;
 var
   L: TStringList;
+  LOwner: specialize TOwned<TStringList>;
   I: Integer;
   S: string;
 begin
   Result := nil;
   if not FileExists(AFileName) then
     Exit;
-  L := TStringList.Create;
-  try
-    L.LoadFromFile(AFileName);
-    for I := 0 to L.Count - 1 do
-    begin
-      S := Trim(L[I]);
-      if (S = '') or (S[1] = '#') then
-        Continue;
-      SetLength(Result, Length(Result) + 1);
-      Result[High(Result)] := UTF8Decode(S);
-    end;
-  finally
-    L.Free;
+  L := LOwner.Own(TStringList.Create);
+  L.LoadFromFile(AFileName);
+  for I := 0 to L.Count - 1 do
+  begin
+    S := Trim(L[I]);
+    if (S = '') or (S[1] = '#') then
+      Continue;
+    SetLength(Result, Length(Result) + 1);
+    Result[High(Result)] := UTF8Decode(S);
   end;
 end;
 

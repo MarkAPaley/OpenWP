@@ -36,6 +36,9 @@ type
 
 implementation
 
+uses
+  OwnedObjects;
+
 const
   { Latin with accents and descenders, Hebrew, Cyrillic and Korean. }
   HeightSample = 'ÉWgjy שלום Жй 한글';
@@ -51,14 +54,11 @@ end;
 procedure TStatusLine.FitHeight;
 var
   B: TBitmap;
+  BOwner: specialize TOwned<TBitmap>;
 begin
-  B := TBitmap.Create;
-  try
-    B.Canvas.Font.Assign(Font);
-    Height := B.Canvas.TextHeight(HeightSample) + Scale96ToFont(8);
-  finally
-    B.Free;
-  end;
+  B := BOwner.Own(TBitmap.Create);
+  B.Canvas.Font.Assign(Font);
+  Height := B.Canvas.TextHeight(HeightSample) + Scale96ToFont(8);
 end;
 
 procedure TStatusLine.FontChanged(Sender: TObject);

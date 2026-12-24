@@ -24,7 +24,7 @@ function CreateAboutForm(const AVersionLine, ADetails: string): TForm;
 implementation
 
 uses
-  Classes, SysUtils, Controls, StdCtrls, ExtCtrls, Buttons, Graphics,
+  OwnedObjects, Classes, SysUtils, Controls, StdCtrls, ExtCtrls, Buttons, Graphics,
   Math, Clipbrd, LCLIntf, DialogFit, AppIcon, AppInfo, LegalTexts, TextWindow,
   UIStrings;
 
@@ -77,35 +77,32 @@ end;
 function BreakLongPaths(ACanvas: TCanvas; const AText: string; AWidth: Integer): string;
 var
   Lines: TStringList;
+  LinesOwner: specialize TOwned<TStringList>;
   I, Cut, K: Integer;
   Line, Rest: string;
 begin
-  Lines := TStringList.Create;
-  try
-    Lines.Text := AText;
-    Result := '';
-    for I := 0 to Lines.Count - 1 do
+  Lines := LinesOwner.Own(TStringList.Create);
+  Lines.Text := AText;
+  Result := '';
+  for I := 0 to Lines.Count - 1 do
+  begin
+    Rest := Lines[I];
+    Line := '';
+    while ACanvas.TextWidth(Rest) > AWidth do
     begin
-      Rest := Lines[I];
-      Line := '';
-      while ACanvas.TextWidth(Rest) > AWidth do
-      begin
-        { The last separator that keeps the first part within the width. }
-        Cut := 0;
-        for K := 1 to Length(Rest) do
-          if (Rest[K] in ['/', '\']) and (ACanvas.TextWidth(Copy(Rest, 1, K)) <= AWidth) then
-            Cut := K;
-        if Cut = 0 then
-          Break;
-        Line := Line + Copy(Rest, 1, Cut) + LineEnding;
-        Delete(Rest, 1, Cut);
-      end;
-      if I > 0 then
-        Result := Result + LineEnding;
-      Result := Result + Line + Rest;
+      { The last separator that keeps the first part within the width. }
+      Cut := 0;
+      for K := 1 to Length(Rest) do
+        if (Rest[K] in ['/', '\']) and (ACanvas.TextWidth(Copy(Rest, 1, K)) <= AWidth) then
+          Cut := K;
+      if Cut = 0 then
+        Break;
+      Line := Line + Copy(Rest, 1, Cut) + LineEnding;
+      Delete(Rest, 1, Cut);
     end;
-  finally
-    Lines.Free;
+    if I > 0 then
+      Result := Result + LineEnding;
+    Result := Result + Line + Rest;
   end;
 end;
 
@@ -113,23 +110,20 @@ procedure LoadIcon(AImage: TImage);
 var
   Bytes: TBytes;
   S: TBytesStream;
+  SOwner: specialize TOwned<TBytesStream>;
   Png: TPortableNetworkGraphic;
+  PngOwner: specialize TOwned<TPortableNetworkGraphic>;
 begin
   Bytes := PngIconBytes;
   if Length(Bytes) = 0 then
     Exit;
-  S := TBytesStream.Create(Bytes);
-  Png := TPortableNetworkGraphic.Create;
+  S := SOwner.Own(TBytesStream.Create(Bytes));
+  Png := PngOwner.Own(TPortableNetworkGraphic.Create);
   try
-    try
-      Png.LoadFromStream(S);
-      AImage.Picture.Assign(Png);
-    except
-      { No picture then: the dialog is complete without it. }
-    end;
-  finally
-    Png.Free;
-    S.Free;
+    Png.LoadFromStream(S);
+    AImage.Picture.Assign(Png);
+  except
+    { No picture then: the dialog is complete without it. }
   end;
 end;
 
@@ -253,13 +247,10 @@ end;
 procedure ShowAbout(const AVersionLine, ADetails: string);
 var
   F: TForm;
+  FormOwner: specialize TOwned<TForm>;
 begin
-  F := CreateAboutForm(AVersionLine, ADetails);
-  try
-    F.ShowModal;
-  finally
-    F.Free;
-  end;
+  F := FormOwner.Own(CreateAboutForm(AVersionLine, ADetails));
+  F.ShowModal;
 end;
 
 end.

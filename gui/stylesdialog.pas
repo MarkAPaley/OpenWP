@@ -22,7 +22,7 @@ function ShowStylesWindow(AEditor: TEditor; ADoc: TDocument): Boolean;
 implementation
 
 uses
-  Math, DialogFit;
+  OwnedObjects, Math, DialogFit;
 
 type
   TStylesWindow = class
@@ -359,13 +359,10 @@ end;
 function ShowStylesWindow(AEditor: TEditor; ADoc: TDocument): Boolean;
 var
   W: TStylesWindow;
+  WOwner: specialize TOwned<TStylesWindow>;
 begin
-  W := TStylesWindow.Create(AEditor, ADoc);
-  try
-    Result := W.Run;
-  finally
-    W.Free;
-  end;
+  W := WOwner.Own(TStylesWindow.Create(AEditor, ADoc));
+  Result := W.Run;
 end;
 
 end.

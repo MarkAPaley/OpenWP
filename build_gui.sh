@@ -25,7 +25,7 @@ if [ ! -d "$L/lcl/units/$T/gtk2" ]; then
   exit 1
 fi
 mkdir -p build bin
-$FPC -Mobjfpc -Sh -vewnh -dLCL -dLCLgtk2 \
+$FPC -Mobjfpc -Sh -vewnh -vm5024 -dLCL -dLCLgtk2 \
   -Fu"$L/lcl/units/$T" -Fu"$L/lcl/units/$T/gtk2" \
   -Fu"$L/components/lazutils/lib/$T" \
   -Fu"$L/components/freetype/lib/$T" \

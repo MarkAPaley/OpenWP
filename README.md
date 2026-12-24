@@ -273,6 +273,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       defines.inc        compiler settings and string policy (objfpc, UTF-8)
       appsetup.pas       SetupUtf8: UTF-8 default code page
       pathutils.pas      CombinePath (never join paths with raw +)
+      ownedobjects.pas   TOwned: frees an object when the routine ends
       unicodeutils.pas   code-point counting, surrogate-safe helpers
       documenttokens.pas inline elements: text, toggles, font, size, language,
                          direction, unknown (preserved verbatim)

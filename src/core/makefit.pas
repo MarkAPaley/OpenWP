@@ -106,7 +106,7 @@ implementation
 
 
 uses
-  CoreStrings;
+  OwnedObjects, CoreStrings;
 const
   MaxShrinkFont = 0.30;        { font x 0.70 at T = 1, x 1.30 at T = -1 }
   MaxShrinkSpacing = 0.10;
@@ -201,18 +201,15 @@ end;
 function PageCountOf(ADoc: TDocument; AMeasurer: TTextMeasurer): Integer;
 var
   L: TDocumentLayout;
+  LOwner: specialize TOwned<TDocumentLayout>;
 begin
-  L := TDocumentLayout.Create(ADoc, AMeasurer, 0, 0);
-  try
-    L.UsePageSetup := True;
-    L.UnitsPerPoint := 1;
-    L.Build;
-    Result := L.PageCount;
-    if Result < 1 then
-      Result := 1;
-  finally
-    L.Free;
-  end;
+  L := LOwner.Own(TDocumentLayout.Create(ADoc, AMeasurer, 0, 0));
+  L.UsePageSetup := True;
+  L.UnitsPerPoint := 1;
+  L.Build;
+  Result := L.PageCount;
+  if Result < 1 then
+    Result := 1;
 end;
 
 function Round1(V: Double): Double;
@@ -559,6 +556,7 @@ function MakeItFit(AEditor: TEditor; AMeasurer: TTextMeasurer;
 var
   Doc: TDocument;
   State: TFitState;
+  StateOwner: specialize TOwned<TFitState>;
   Lo, Hi, Mid, T: Double;
   I, Pages, Limit: Integer;
   Shrinking: Boolean;
@@ -588,119 +586,115 @@ begin
     Result.Outcome := foBadMinimums;
     Exit;
   end;
-  State := TFitState.Create(Doc, AOptions);
-  try
-    if not State.Changes then
-    begin
-      Result.Outcome := foNothingChosen;
-      Result.Message := rsFitNothingChosen;
-      Exit;
-    end;
-    Result.PagesBefore := PageCountOf(Doc, AMeasurer);
+  State := StateOwner.Own(TFitState.Create(Doc, AOptions));
+  if not State.Changes then
+  begin
+    Result.Outcome := foNothingChosen;
+    Result.Message := rsFitNothingChosen;
+    Exit;
+  end;
+  Result.PagesBefore := PageCountOf(Doc, AMeasurer);
+  Result.PagesAfter := Result.PagesBefore;
+  Shrinking := AOptions.Pages < Result.PagesBefore;
+  if (not Shrinking) and not AOptions.AllowEnlarge then
+  begin
+    Result.Message := Format(rsFitAlreadyFits, [Plural(AOptions.Pages),
+      Plural(Result.PagesBefore)]);
+    Exit;
+  end;
+
+  { Direction: +1 shrinks, -1 enlarges. }
+  if Shrinking then
+    Limit := 1
+  else
+    Limit := -1;
+  Pages := PagesAt(State, Doc, AMeasurer, Limit);
+  if Shrinking and (Pages > AOptions.Pages) then
+  begin
+    Result.Outcome := foCannotFit;
+    Result.Amount := 1;
     Result.PagesAfter := Result.PagesBefore;
-    Shrinking := AOptions.Pages < Result.PagesBefore;
-    if (not Shrinking) and not AOptions.AllowEnlarge then
-    begin
-      Result.Message := Format(rsFitAlreadyFits, [Plural(AOptions.Pages),
-        Plural(Result.PagesBefore)]);
-      Exit;
-    end;
+    Result.Message := Format(rsFitCannotFit, [Plural(Pages), Plural(AOptions.Pages)]);
+    Exit;
+  end;
 
-    { Direction: +1 shrinks, -1 enlarges. }
-    if Shrinking then
-      Limit := 1
+  { Bisection on the distance from the original, 0..1.  Shrinking looks for
+    the smallest distance that fits; enlarging for the largest that still
+    fits. }
+  if Shrinking then
+  begin
+    Lo := 0;
+    Hi := 1;
+    for I := 1 to BisectionSteps do
+    begin
+      Mid := (Lo + Hi) / 2;
+      if PagesAt(State, Doc, AMeasurer, Mid) <= AOptions.Pages then
+        Hi := Mid
+      else
+        Lo := Mid;
+    end;
+    T := Hi;
+  end
+  else
+  begin
+    if Pages <= AOptions.Pages then
+      T := -1                                    { the limit still fits }
     else
-      Limit := -1;
-    Pages := PagesAt(State, Doc, AMeasurer, Limit);
-    if Shrinking and (Pages > AOptions.Pages) then
     begin
-      Result.Outcome := foCannotFit;
-      Result.Amount := 1;
-      Result.PagesAfter := Result.PagesBefore;
-      Result.Message := Format(rsFitCannotFit, [Plural(Pages), Plural(AOptions.Pages)]);
-      Exit;
-    end;
-
-    { Bisection on the distance from the original, 0..1.  Shrinking looks for
-      the smallest distance that fits; enlarging for the largest that still
-      fits. }
-    if Shrinking then
-    begin
-      Lo := 0;
-      Hi := 1;
+      Lo := 0;                                   { fits }
+      Hi := 1;                                   { does not fit }
       for I := 1 to BisectionSteps do
       begin
         Mid := (Lo + Hi) / 2;
-        if PagesAt(State, Doc, AMeasurer, Mid) <= AOptions.Pages then
-          Hi := Mid
+        if PagesAt(State, Doc, AMeasurer, -Mid) <= AOptions.Pages then
+          Lo := Mid
         else
-          Lo := Mid;
+          Hi := Mid;
       end;
-      T := Hi;
-    end
-    else
+      T := -Lo;
+    end;
+    if T = 0 then
     begin
-      if Pages <= AOptions.Pages then
-        T := -1                                    { the limit still fits }
-      else
-      begin
-        Lo := 0;                                   { fits }
-        Hi := 1;                                   { does not fit }
-        for I := 1 to BisectionSteps do
-        begin
-          Mid := (Lo + Hi) / 2;
-          if PagesAt(State, Doc, AMeasurer, -Mid) <= AOptions.Pages then
-            Lo := Mid
-          else
-            Hi := Mid;
-        end;
-        T := -Lo;
-      end;
-      if T = 0 then
-      begin
-        Result.Message := Format(rsFitCannotEnlarge, [Plural(AOptions.Pages)]);
-        Exit;
-      end;
+      Result.Message := Format(rsFitCannotEnlarge, [Plural(AOptions.Pages)]);
+      Exit;
     end;
-
-    { Apply it as one undo step. }
-    AEditor.BeginGroup(rsUndoMakeItFit);
-    try
-      AEditor.SetDefaults(State.NewDefaults(T));
-      { Last code first, so that no index changes under the ones still to do. }
-      for I := State.FCount - 1 downto 0 do
-      begin
-        Item := State.FItems[I];
-        PI := Item.Paragraph;
-        EI := Item.Index;
-        case Item.Kind of
-          fkSize:
-            AEditor.ReplaceCode(PI, EI, TFontSizeElement.Create(State.NewSize(Item, T)));
-          fkLine:
-            AEditor.ReplaceCode(PI, EI, TSpacingElement.Create(
-              TSpacingElement(Doc.Paragraphs[PI][EI]).Before,
-              TSpacingElement(Doc.Paragraphs[PI][EI]).After, State.NewLine(Item, T)));
-          fkPaper:
-            AEditor.ReplaceCode(PI, EI, TPageSetupElement.Create(State.NewSetup(Item.Setup, T)));
-        end;
-      end;
-    finally
-      AEditor.EndGroup;
-    end;
-    Result.Outcome := foFitted;
-    Result.Amount := T;
-    Result.Changes := State.Describe(T);
-    Result.PagesAfter := PageCountOf(Doc, AMeasurer);
-    if T > 0 then
-      Result.Message := Format(rsFitDone, [Plural(Result.PagesAfter), Plural(Result.PagesBefore)])
-    else
-      Result.Message := Format(rsFitEnlarged, [Plural(Result.PagesAfter),
-        Plural(Result.PagesBefore)]);
-    if Result.Changes <> '' then
-      Result.Message := Result.Message + LineEnding + LineEnding + Result.Changes;
-  finally
-    State.Free;
   end;
+
+  { Apply it as one undo step. }
+  AEditor.BeginGroup(rsUndoMakeItFit);
+  try
+    AEditor.SetDefaults(State.NewDefaults(T));
+    { Last code first, so that no index changes under the ones still to do. }
+    for I := State.FCount - 1 downto 0 do
+    begin
+      Item := State.FItems[I];
+      PI := Item.Paragraph;
+      EI := Item.Index;
+      case Item.Kind of
+        fkSize:
+          AEditor.ReplaceCode(PI, EI, TFontSizeElement.Create(State.NewSize(Item, T)));
+        fkLine:
+          AEditor.ReplaceCode(PI, EI, TSpacingElement.Create(
+            TSpacingElement(Doc.Paragraphs[PI][EI]).Before,
+            TSpacingElement(Doc.Paragraphs[PI][EI]).After, State.NewLine(Item, T)));
+        fkPaper:
+          AEditor.ReplaceCode(PI, EI, TPageSetupElement.Create(State.NewSetup(Item.Setup, T)));
+      end;
+    end;
+  finally
+    AEditor.EndGroup;
+  end;
+  Result.Outcome := foFitted;
+  Result.Amount := T;
+  Result.Changes := State.Describe(T);
+  Result.PagesAfter := PageCountOf(Doc, AMeasurer);
+  if T > 0 then
+    Result.Message := Format(rsFitDone, [Plural(Result.PagesAfter), Plural(Result.PagesBefore)])
+  else
+    Result.Message := Format(rsFitEnlarged, [Plural(Result.PagesAfter),
+      Plural(Result.PagesBefore)]);
+  if Result.Changes <> '' then
+    Result.Message := Result.Message + LineEnding + LineEnding + Result.Changes;
 end;
 
 end.

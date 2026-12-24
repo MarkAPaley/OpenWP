@@ -91,7 +91,7 @@ function PrintPdfFileEx(const AFileName, APrinter: string; ACopies: Integer;
 implementation
 
 uses
-  Process, Pipes
+  OwnedObjects, Process, Pipes
   {$IFDEF MSWINDOWS}, Windows, ShellApi, Registry{$ENDIF}, CoreStrings;
 
 function BuildLpCommand(const ALp, AFileName, APrinter: string; ACopies: Integer): TPrintJob;
@@ -259,32 +259,29 @@ end;
 procedure ParsePrinterNames(const AText: string; AList: TStrings);
 var
   Lines: TStringList;
+  LinesOwner: specialize TOwned<TStringList>;
   I, P: Integer;
   Line, Name: string;
 begin
-  Lines := TStringList.Create;
-  try
-    Lines.Text := AText;
-    for I := 0 to Lines.Count - 1 do
-    begin
-      Line := Trim(Lines[I]);
-      if Line = '' then
-        Continue;
-      P := Pos(' ', Line);
-      if P = 0 then
-        P := Pos(#9, Line);
-      if P > 0 then
-        Name := Copy(Line, 1, P - 1)
-      else
-        Name := Line;
-      { Messages such as "lpstat: No destinations added." are not printers. }
-      if (Name = '') or (Name[Length(Name)] = ':') then
-        Continue;
-      if AList.IndexOf(Name) < 0 then
-        AList.Add(Name);
-    end;
-  finally
-    Lines.Free;
+  Lines := LinesOwner.Own(TStringList.Create);
+  Lines.Text := AText;
+  for I := 0 to Lines.Count - 1 do
+  begin
+    Line := Trim(Lines[I]);
+    if Line = '' then
+      Continue;
+    P := Pos(' ', Line);
+    if P = 0 then
+      P := Pos(#9, Line);
+    if P > 0 then
+      Name := Copy(Line, 1, P - 1)
+    else
+      Name := Line;
+    { Messages such as "lpstat: No destinations added." are not printers. }
+    if (Name = '') or (Name[Length(Name)] = ':') then
+      Continue;
+    if AList.IndexOf(Name) < 0 then
+      AList.Add(Name);
   end;
 end;
 
@@ -306,28 +303,25 @@ end;
 procedure ParseBrailleQueues(const AText: string; AList: TStrings);
 var
   Lines: TStringList;
+  LinesOwner: specialize TOwned<TStringList>;
   I, P: Integer;
   Line, Name: string;
 begin
-  Lines := TStringList.Create;
-  try
-    Lines.Text := AText;
-    for I := 0 to Lines.Count - 1 do
-    begin
-      Line := Trim(Lines[I]);
-      { The words before the name are translated, so find the URI and take
-        the last word before its ": ". }
-      P := Pos(': cups-brf:', LowerCase(Line));
-      if P = 0 then
-        Continue;
-      Name := Copy(Line, 1, P - 1);
-      while Pos(' ', Name) > 0 do
-        Delete(Name, 1, Pos(' ', Name));
-      if (Name <> '') and (AList.IndexOf(Name) < 0) then
-        AList.Add(Name);
-    end;
-  finally
-    Lines.Free;
+  Lines := LinesOwner.Own(TStringList.Create);
+  Lines.Text := AText;
+  for I := 0 to Lines.Count - 1 do
+  begin
+    Line := Trim(Lines[I]);
+    { The words before the name are translated, so find the URI and take
+      the last word before its ": ". }
+    P := Pos(': cups-brf:', LowerCase(Line));
+    if P = 0 then
+      Continue;
+    Name := Copy(Line, 1, P - 1);
+    while Pos(' ', Name) > 0 do
+      Delete(Name, 1, Pos(' ', Name));
+    if (Name <> '') and (AList.IndexOf(Name) < 0) then
+      AList.Add(Name);
   end;
 end;
 
@@ -356,6 +350,7 @@ type
   TPipeBuf = array[0..1023] of Byte;
 var
   P: TProcess;
+  POwner: specialize TOwned<TProcess>;
   I: Integer;
   Buf: TPipeBuf;
   N: Integer;
@@ -379,49 +374,45 @@ var
   end;
 
 begin
-  P := TProcess.Create(nil);
-  try
-    P.Executable := ACommand;
-    for I := 0 to High(AArgs) do
-      P.Parameters.Add(AArgs[I]);
-    for I := 1 to GetEnvironmentVariableCount do
-    begin
-      Entry := GetEnvironmentString(I);
-      if (Pos('LC_ALL=', Entry) <> 1) and (Pos('LANGUAGE=', Entry) <> 1) then
-        P.Environment.Add(Entry);
-    end;
-    P.Environment.Add('LC_ALL=C');
-    P.Environment.Add('LANGUAGE=C');
-    P.Options := [poUsePipes];
-    if AMergeErrors then
-      P.Options := P.Options + [poStderrToOutput];
-    P.Execute;
-    Text := '';
-    Errors := '';
-    Buf := Default(TPipeBuf);
-    { Read both pipes while it runs: a pipe nobody reads fills up and the
-      program then waits forever.  Unmerged error output is not wanted. }
-    while P.Running do
-      if not TakeAvailable(P.Output, Text) and
-        (AMergeErrors or not TakeAvailable(P.Stderr, Errors)) then
-        Sleep(5);
-    if not AMergeErrors then
-      TakeAvailable(P.Stderr, Errors);
-    { The program has ended: the rest of its output is all there. }
-    repeat
-      N := P.Output.Read(Buf, SizeOf(Buf));
-      if N > 0 then
-      begin
-        SetLength(Text, Length(Text) + N);
-        Move(Buf[0], Text[Length(Text) - N + 1], N);
-      end;
-    until N <= 0;
-    P.WaitOnExit;
-    AOutput := Trim(Text);
-    Result := P.ExitStatus = 0;
-  finally
-    P.Free;
+  P := POwner.Own(TProcess.Create(nil));
+  P.Executable := ACommand;
+  for I := 0 to High(AArgs) do
+    P.Parameters.Add(AArgs[I]);
+  for I := 1 to GetEnvironmentVariableCount do
+  begin
+    Entry := GetEnvironmentString(I);
+    if (Pos('LC_ALL=', Entry) <> 1) and (Pos('LANGUAGE=', Entry) <> 1) then
+      P.Environment.Add(Entry);
   end;
+  P.Environment.Add('LC_ALL=C');
+  P.Environment.Add('LANGUAGE=C');
+  P.Options := [poUsePipes];
+  if AMergeErrors then
+    P.Options := P.Options + [poStderrToOutput];
+  P.Execute;
+  Text := '';
+  Errors := '';
+  Buf := Default(TPipeBuf);
+  { Read both pipes while it runs: a pipe nobody reads fills up and the
+    program then waits forever.  Unmerged error output is not wanted. }
+  while P.Running do
+    if not TakeAvailable(P.Output, Text) and
+      (AMergeErrors or not TakeAvailable(P.Stderr, Errors)) then
+      Sleep(5);
+  if not AMergeErrors then
+    TakeAvailable(P.Stderr, Errors);
+  { The program has ended: the rest of its output is all there. }
+  repeat
+    N := P.Output.Read(Buf, SizeOf(Buf));
+    if N > 0 then
+    begin
+      SetLength(Text, Length(Text) + N);
+      Move(Buf[0], Text[Length(Text) - N + 1], N);
+    end;
+  until N <= 0;
+  P.WaitOnExit;
+  AOutput := Trim(Text);
+  Result := P.ExitStatus = 0;
 end;
 
 {$IFNDEF MSWINDOWS}
@@ -491,6 +482,7 @@ procedure ListPrinters(AList: TStrings; out ADefault: string);
 var
   Lpstat, Text: string;
   Braille: TStringList;
+  BrailleOwner: specialize TOwned<TStringList>;
   I, K: Integer;
 begin
   AList.Clear;
@@ -510,17 +502,13 @@ begin
       { Braille embossers (cups-filters adds one) cannot print a PDF. }
       if (AList.Count > 0) and RunCapture(Lpstat, ['-v'], False, Text) then
       begin
-        Braille := TStringList.Create;
-        try
-          ParseBrailleQueues(Text, Braille);
-          for I := 0 to Braille.Count - 1 do
-          begin
-            K := AList.IndexOf(Braille[I]);
-            if K >= 0 then
-              AList.Delete(K);
-          end;
-        finally
-          Braille.Free;
+        Braille := BrailleOwner.Own(TStringList.Create);
+        ParseBrailleQueues(Text, Braille);
+        for I := 0 to Braille.Count - 1 do
+        begin
+          K := AList.IndexOf(Braille[I]);
+          if K >= 0 then
+            AList.Delete(K);
         end;
       end;
     end;
@@ -537,42 +525,39 @@ end;
 {$ELSE}
 var
   R: TRegistry;
+  ROwner: specialize TOwned<TRegistry>;
   Keys: TStringList;
+  KeysOwner: specialize TOwned<TStringList>;
   I: Integer;
 begin
   AList.Clear;
   ADefault := '';
   try
-    R := TRegistry.Create(KEY_READ);
-    Keys := TStringList.Create;
-    try
-      R.RootKey := HKEY_LOCAL_MACHINE;
-      if R.OpenKeyReadOnly('SYSTEM\CurrentControlSet\Control\Print\Printers') then
-      begin
-        R.GetKeyNames(Keys);
-        R.CloseKey;
-        for I := 0 to Keys.Count - 1 do
-          if AList.IndexOf(Keys[I]) < 0 then
-            AList.Add(Keys[I]);
-      end;
-      R.RootKey := HKEY_CURRENT_USER;
-      Keys.Clear;
-      if R.OpenKeyReadOnly('Printers\Connections') then
-      begin
-        R.GetKeyNames(Keys);
-        R.CloseKey;
-        for I := 0 to Keys.Count - 1 do
-          if AList.IndexOf(WindowsConnectionName(Keys[I])) < 0 then
-            AList.Add(WindowsConnectionName(Keys[I]));
-      end;
-      if R.OpenKeyReadOnly('Software\Microsoft\Windows NT\CurrentVersion\Windows') then
-      begin
-        ADefault := ParseWindowsDevice(R.ReadString('Device'));
-        R.CloseKey;
-      end;
-    finally
-      Keys.Free;
-      R.Free;
+    R := ROwner.Own(TRegistry.Create(KEY_READ));
+    Keys := KeysOwner.Own(TStringList.Create);
+    R.RootKey := HKEY_LOCAL_MACHINE;
+    if R.OpenKeyReadOnly('SYSTEM\CurrentControlSet\Control\Print\Printers') then
+    begin
+      R.GetKeyNames(Keys);
+      R.CloseKey;
+      for I := 0 to Keys.Count - 1 do
+        if AList.IndexOf(Keys[I]) < 0 then
+          AList.Add(Keys[I]);
+    end;
+    R.RootKey := HKEY_CURRENT_USER;
+    Keys.Clear;
+    if R.OpenKeyReadOnly('Printers\Connections') then
+    begin
+      R.GetKeyNames(Keys);
+      R.CloseKey;
+      for I := 0 to Keys.Count - 1 do
+        if AList.IndexOf(WindowsConnectionName(Keys[I])) < 0 then
+          AList.Add(WindowsConnectionName(Keys[I]));
+    end;
+    if R.OpenKeyReadOnly('Software\Microsoft\Windows NT\CurrentVersion\Windows') then
+    begin
+      ADefault := ParseWindowsDevice(R.ReadString('Device'));
+      R.CloseKey;
     end;
   except
   end;

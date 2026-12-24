@@ -42,7 +42,7 @@ procedure SaveDocumentAsText(ADoc: TDocument; const AFileName: string);
 implementation
 
 uses
-  UnicodeUtils, DocumentTokens, Formatting, ListNumbering;
+  OwnedObjects, UnicodeUtils, DocumentTokens, Formatting, ListNumbering;
 
 const
   { Windows-1252 from 0x80 to 0x9F; the five undefined bytes map to themselves. }
@@ -56,31 +56,28 @@ const
 function CleanLine(const S: UnicodeString): UnicodeString;
 var
   SB: TUnicodeStringBuilder;
+  SBOwner: specialize TOwned<TUnicodeStringBuilder>;
   I: Integer;
   C: WideChar;
 begin
-  SB := TUnicodeStringBuilder.Create;
-  try
-    I := 1;
-    while I <= Length(S) do
+  SB := SBOwner.Own(TUnicodeStringBuilder.Create);
+  I := 1;
+  while I <= Length(S) do
+  begin
+    C := S[I];
+    if IsHighSurrogate(C) and (I < Length(S)) and IsLowSurrogate(S[I + 1]) then
     begin
-      C := S[I];
-      if IsHighSurrogate(C) and (I < Length(S)) and IsLowSurrogate(S[I + 1]) then
-      begin
-        SB.Append(C);
-        SB.Append(S[I + 1]);
-        Inc(I);
-      end
-      else if IsHighSurrogate(C) or IsLowSurrogate(C) or (C = WideChar($FFFC)) then
-        SB.Append(WideChar($FFFD))
-      else if (C = #9) or (Ord(C) >= 32) and (C <> WideChar($7F)) and (C <> WideChar($FEFF)) then
-        SB.Append(C);
+      SB.Append(C);
+      SB.Append(S[I + 1]);
       Inc(I);
-    end;
-    Result := SB.ToString;
-  finally
-    SB.Free;
+    end
+    else if IsHighSurrogate(C) or IsLowSurrogate(C) or (C = WideChar($FFFC)) then
+      SB.Append(WideChar($FFFD))
+    else if (C = #9) or (Ord(C) >= 32) and (C <> WideChar($7F)) and (C <> WideChar($FEFF)) then
+      SB.Append(C);
+    Inc(I);
   end;
+  Result := SB.ToString;
 end;
 
 function DocumentToText(ADoc: TDocument; const AEol: string): UnicodeString;
@@ -88,6 +85,7 @@ var
   I, J, EI: Integer;
   T: UnicodeString;
   SB: TUnicodeStringBuilder;
+  SBOwner: specialize TOwned<TUnicodeStringBuilder>;
   E, Marker: UnicodeString;
   State, Fmt: TFormattingState;
   Counters: TListCounters;
@@ -96,46 +94,42 @@ begin
   E := UnicodeString(AEol);
   State := DefaultFormattingState(ADoc.Defaults);
   ResetListCounters(Counters);
-  SB := TUnicodeStringBuilder.Create;
-  try
-    for I := 0 to ADoc.ParagraphCount - 1 do
+  SB := SBOwner.Own(TUnicodeStringBuilder.Create);
+  for I := 0 to ADoc.ParagraphCount - 1 do
+  begin
+    P := ADoc.Paragraphs[I];
+    { A list item starts with its bullet or number, four spaces in for
+      each level below the first; body text in a list is four spaces in
+      for each level. }
+    Fmt := State;
+    for EI := 0 to P.Count - 1 do
+      if P[EI].Kind in [ikList, ikStyle] then
+        ApplyElement(Fmt, P[EI]);
+    for EI := 0 to P.Count - 1 do
+      ApplyElement(State, P[EI]);
+    EndParagraph(State);
+    Marker := NextListMarker(Counters, Fmt.ListStyle, Fmt.ListScheme, Fmt.ListLevel,
+      ParagraphListStart(P));
+    if Marker <> '' then
     begin
-      P := ADoc.Paragraphs[I];
-      { A list item starts with its bullet or number, four spaces in for
-        each level below the first; body text in a list is four spaces in
-        for each level. }
-      Fmt := State;
-      for EI := 0 to P.Count - 1 do
-        if P[EI].Kind in [ikList, ikStyle] then
-          ApplyElement(Fmt, P[EI]);
-      for EI := 0 to P.Count - 1 do
-        ApplyElement(State, P[EI]);
-      EndParagraph(State);
-      Marker := NextListMarker(Counters, Fmt.ListStyle, Fmt.ListScheme, Fmt.ListLevel,
-        ParagraphListStart(P));
-      if Marker <> '' then
-      begin
-        for J := 2 to Fmt.ListLevel do
-          SB.Append(UnicodeString('    '));
-        SB.Append(Marker).Append(WideChar(' '));
-      end
-      else if Fmt.ListStyle = lsBody then
-        for J := 1 to Fmt.ListLevel do
-          SB.Append(UnicodeString('    '));
-      T := P.PlainText;
-      { Plain text has no soft hyphens (they would show up as stray
-        characters) and a hard hyphen is written as an ordinary one. }
-      for J := 1 to Length(T) do
-        if T[J] = WideChar($2011) then
-          SB.Append(WideChar('-'))
-        else if (T[J] <> WideChar($FFFC)) and (T[J] <> WideChar($00AD)) then
-          SB.Append(T[J]);
-      SB.Append(E);
-    end;
-    Result := SB.ToString;
-  finally
-    SB.Free;
+      for J := 2 to Fmt.ListLevel do
+        SB.Append(UnicodeString('    '));
+      SB.Append(Marker).Append(WideChar(' '));
+    end
+    else if Fmt.ListStyle = lsBody then
+      for J := 1 to Fmt.ListLevel do
+        SB.Append(UnicodeString('    '));
+    T := P.PlainText;
+    { Plain text has no soft hyphens (they would show up as stray
+      characters) and a hard hyphen is written as an ordinary one. }
+    for J := 1 to Length(T) do
+      if T[J] = WideChar($2011) then
+        SB.Append(WideChar('-'))
+      else if (T[J] <> WideChar($FFFC)) and (T[J] <> WideChar($00AD)) then
+        SB.Append(T[J]);
+    SB.Append(E);
   end;
+  Result := SB.ToString;
 end;
 
 function IsValidUtf8(const B: TBytes; AStart: Integer): Boolean;
@@ -241,15 +235,12 @@ procedure SaveDocumentAsText(ADoc: TDocument; const AFileName: string);
 var
   S: RawByteString;
   F: TFileStream;
+  FileOwner: specialize TOwned<TFileStream>;
 begin
   S := UTF8Encode(DocumentToText(ADoc, LineEnding));
-  F := TFileStream.Create(AFileName, fmCreate);
-  try
-    if Length(S) > 0 then
-      F.WriteBuffer(S[1], Length(S));
-  finally
-    F.Free;
-  end;
+  F := FileOwner.Own(TFileStream.Create(AFileName, fmCreate));
+  if Length(S) > 0 then
+    F.WriteBuffer(S[1], Length(S));
 end;
 
 function Utf16From(const B: TBytes; AStart: Integer; ABigEndian: Boolean): UnicodeString;

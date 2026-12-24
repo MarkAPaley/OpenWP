@@ -69,7 +69,8 @@ procedure SaveDocumentAsDocx(Doc: TDocument; const AFileName: string);
 implementation
 
 uses
-  XmlHelpers, Math, DocumentTokens, Formatting, WpImage, AppInfo, ListNumbering, PageDesign, Layout,
+  OwnedObjects, XmlHelpers, Math, DocumentTokens, Formatting, WpImage, AppInfo, ListNumbering,
+  PageDesign, Layout,
   ParagraphStyles;
 
 const
@@ -100,17 +101,14 @@ procedure PutPart(Parts: TPackageParts; const AName: string; const AText: Unicod
 var
   U: UTF8String;
   M: TMemoryStream;
+  MOwner: specialize TOwned<TMemoryStream>;
 begin
   U := UTF8Encode(AText);
-  M := TMemoryStream.Create;
-  try
-    if Length(U) > 0 then
-      M.WriteBuffer(U[1], Length(U));
-    M.Position := 0;
-    Parts.SetPart(AName, M);
-  finally
-    M.Free;
-  end;
+  M := MOwner.Own(TMemoryStream.Create);
+  if Length(U) > 0 then
+    M.WriteBuffer(U[1], Length(U));
+  M.Position := 0;
+  Parts.SetPart(AName, M);
 end;
 
 function Twips(V: Double): UnicodeString;
@@ -559,6 +557,7 @@ end;
 function TDocxExporter.DocumentXml: UnicodeString;
 var
   SB: TUnicodeStringBuilder;
+  SBOwner: specialize TOwned<TUnicodeStringBuilder>;
   I, K, SecStart: Integer;
   PPr: UnicodeString;
   NewPaper, NewDesign, NewCols, SecContinuous: Boolean;
@@ -587,51 +586,47 @@ var
   end;
 
 begin
-  SB := TUnicodeStringBuilder.Create;
-  try
-    SB.Append(UnicodeString(XmlHead + '<w:document xmlns:w="' + NsW + '" xmlns:r="' + NsR +
-      '" xmlns:wp="' + NsWp + '" xmlns:a="' + NsA + '" xmlns:pic="' + NsPic + '"><w:body>'));
-    { A Word section ends before a paragraph whose paper differs (a new
-      page) or that begins a design section (continuous). }
-    SecStart := 0;
-    SecContinuous := False;
-    for I := 0 to High(FParas) do
+  SB := SBOwner.Own(TUnicodeStringBuilder.Create);
+  SB.Append(UnicodeString(XmlHead + '<w:document xmlns:w="' + NsW + '" xmlns:r="' + NsR +
+    '" xmlns:wp="' + NsWp + '" xmlns:a="' + NsA + '" xmlns:pic="' + NsPic + '"><w:body>'));
+  { A Word section ends before a paragraph whose paper differs (a new
+    page) or that begins a design section (continuous). }
+  SecStart := 0;
+  SecContinuous := False;
+  for I := 0 to High(FParas) do
+  begin
+    PPr := FParas[I].PPr;
+    { (No section ends inside a table.) }
+    if (I < High(FParas)) and not FParas[I].InTbl and not FParas[I + 1].InTbl then
     begin
-      PPr := FParas[I].PPr;
-      { (No section ends inside a table.) }
-      if (I < High(FParas)) and not FParas[I].InTbl and not FParas[I + 1].InTbl then
+      NewPaper := not PageSetupEquals(FParas[I].Setup, FParas[I + 1].Setup);
+      NewDesign := (Length(FSections) > 0) and StartsSection(FSections, I + 1);
+      NewCols := not ColumnDefEquals(FParas[I].Cols, FParas[I + 1].Cols);
+      if NewPaper or NewDesign or NewCols then
       begin
-        NewPaper := not PageSetupEquals(FParas[I].Setup, FParas[I + 1].Setup);
-        NewDesign := (Length(FSections) > 0) and StartsSection(FSections, I + 1);
-        NewCols := not ColumnDefEquals(FParas[I].Cols, FParas[I + 1].Cols);
-        if NewPaper or NewDesign or NewCols then
-        begin
-          PPr := PPr + WordSection(SecStart, I, SecContinuous);
-          SecStart := I + 1;
-          { A section that only changes the columns goes on on the same page. }
-          SecContinuous := NewCols and not NewPaper;
-        end;
+        PPr := PPr + WordSection(SecStart, I, SecContinuous);
+        SecStart := I + 1;
+        { A section that only changes the columns goes on on the same page. }
+        SecContinuous := NewCols and not NewPaper;
       end;
-      { The section break is the page break of a paragraph that begins a
-        section. }
-      if (I > 0) and (I = SecStart) and not SecContinuous then
-      begin
-        K := Pos(UnicodeString('<w:pageBreakBefore/>'), PPr);
-        if K > 0 then
-          Delete(PPr, K, Length('<w:pageBreakBefore/>'));
-      end;
-      SB.Append(FParas[I].Before);
-      SB.Append(UnicodeString('<w:p><w:pPr>')).Append(PPr).Append(UnicodeString('</w:pPr>')).
-        Append(FParas[I].Content).Append(UnicodeString('</w:p>'));
     end;
-    if FTblTail <> '' then
-      SB.Append(FTblTail).Append(UnicodeString('<w:p/>'));   { Word wants a paragraph after a table }
-    SB.Append(WordSection(SecStart, High(FParas), SecContinuous));
-    SB.Append(UnicodeString('</w:body></w:document>'));
-    Result := SB.ToString;
-  finally
-    SB.Free;
+    { The section break is the page break of a paragraph that begins a
+      section. }
+    if (I > 0) and (I = SecStart) and not SecContinuous then
+    begin
+      K := Pos(UnicodeString('<w:pageBreakBefore/>'), PPr);
+      if K > 0 then
+        Delete(PPr, K, Length('<w:pageBreakBefore/>'));
+    end;
+    SB.Append(FParas[I].Before);
+    SB.Append(UnicodeString('<w:p><w:pPr>')).Append(PPr).Append(UnicodeString('</w:pPr>')).
+      Append(FParas[I].Content).Append(UnicodeString('</w:p>'));
   end;
+  if FTblTail <> '' then
+    SB.Append(FTblTail).Append(UnicodeString('<w:p/>'));   { Word wants a paragraph after a table }
+  SB.Append(WordSection(SecStart, High(FParas), SecContinuous));
+  SB.Append(UnicodeString('</w:body></w:document>'));
+  Result := SB.ToString;
 end;
 
 { A run drawing the picture the state holds. }
@@ -708,6 +703,7 @@ var
   EI: Integer;
   RTL, SawText, HasContent, BreakHere, BreakPending, PendingMark: Boolean;
   Content: TUnicodeStringBuilder;
+  ContentOwner: specialize TOwned<TUnicodeStringBuilder>;
   E: TInlineElement;
   Para: TDxOutPara;
   Marker: UnicodeString;
@@ -808,68 +804,64 @@ begin
   BreakPending := False;
   PendingMark := False;
   HasContent := False;
-  Content := TUnicodeStringBuilder.Create;
-  try
-    if Marker <> '' then
-    begin
-      MarkState := AState;
-      MarkState.Underline := False;
-      MarkState.Superscript := False;
-      Content.Append(TextRunsXml(Marker + #9, False, MarkState));
-      HasContent := True;
-    end;
-    for EI := 0 to P.Count - 1 do
-    begin
-      E := P[EI];
-      case E.Kind of
-        ikText:
-          begin
-            if BreakPending then
-            begin
-              if HasContent then
-                Content.Append(UnicodeString('<w:r><w:br w:type="page"/></w:r>'))
-              else
-                BreakHere := True;
-              BreakPending := False;
-            end;
-            Content.Append(TextRunsXml(TTextElement(E).Text, PendingMark, AState));
-            PendingMark := False;
-            FFirstIsPage := False;
-            FPendingNote := nil;
-            HasContent := True;
-          end;
-        ikPageBreak:
-          BreakPending := True;
-        ikColumnBreak:
-          begin
-            Content.Append(UnicodeString('<w:r><w:br w:type="column"/></w:r>'));
-            HasContent := True;
-          end;
-        ikFootnote:
-          begin
-            PendingMark := True;
-            FFirstIsPage := False;
-            if FInHeader then
-              FPendingNote := nil      { no notes inside headers or notes }
-            else
-              FPendingNote := TFootnoteElement(E);
-          end;
-        ikPageNumber:
-          begin
-            PendingMark := True;
-            FFirstIsPage := True;
-            FPendingNote := nil;
-          end;
-      else
-        ApplyElement(AState, E);
-      end;
-    end;
-    if BreakPending then
-      FPendingBreak := True;
-    Para.Content := Content.ToString;
-  finally
-    Content.Free;
+  Content := ContentOwner.Own(TUnicodeStringBuilder.Create);
+  if Marker <> '' then
+  begin
+    MarkState := AState;
+    MarkState.Underline := False;
+    MarkState.Superscript := False;
+    Content.Append(TextRunsXml(Marker + #9, False, MarkState));
+    HasContent := True;
   end;
+  for EI := 0 to P.Count - 1 do
+  begin
+    E := P[EI];
+    case E.Kind of
+      ikText:
+        begin
+          if BreakPending then
+          begin
+            if HasContent then
+              Content.Append(UnicodeString('<w:r><w:br w:type="page"/></w:r>'))
+            else
+              BreakHere := True;
+            BreakPending := False;
+          end;
+          Content.Append(TextRunsXml(TTextElement(E).Text, PendingMark, AState));
+          PendingMark := False;
+          FFirstIsPage := False;
+          FPendingNote := nil;
+          HasContent := True;
+        end;
+      ikPageBreak:
+        BreakPending := True;
+      ikColumnBreak:
+        begin
+          Content.Append(UnicodeString('<w:r><w:br w:type="column"/></w:r>'));
+          HasContent := True;
+        end;
+      ikFootnote:
+        begin
+          PendingMark := True;
+          FFirstIsPage := False;
+          if FInHeader then
+            FPendingNote := nil      { no notes inside headers or notes }
+          else
+            FPendingNote := TFootnoteElement(E);
+        end;
+      ikPageNumber:
+        begin
+          PendingMark := True;
+          FFirstIsPage := True;
+          FPendingNote := nil;
+        end;
+    else
+      ApplyElement(AState, E);
+    end;
+  end;
+  if BreakPending then
+    FPendingBreak := True;
+  Para.Content := Content.ToString;
   Para.PPr := ParaPropsXml(Fmt, AState, RTL, BreakHere);
   FNumPr := '';
   FParaStyle := nil;
@@ -1114,62 +1106,59 @@ var
   Pre, Suf, Fmt, Txt: UnicodeString;
   Dummy: TListCounters;
   SB: TUnicodeStringBuilder;
+  SBOwner: specialize TOwned<TUnicodeStringBuilder>;
 begin
   ResetListCounters(Dummy);
-  SB := TUnicodeStringBuilder.Create;
-  try
-    SB.Append(XmlHead + '<w:numbering xmlns:w="' + NsW + '">');
-    for N := 0 to High(FNums) do
+  SB := SBOwner.Own(TUnicodeStringBuilder.Create);
+  SB.Append(XmlHead + '<w:numbering xmlns:w="' + NsW + '">');
+  for N := 0 to High(FNums) do
+  begin
+    A := FNums[N].Abs;
+    SB.Append('<w:abstractNum w:abstractNumId="' + UnicodeString(IntToStr(N + 1)) +
+      '"><w:multiLevelType w:val="multilevel"/>');
+    if A = 3 then
+      Scheme := nsParagraph
+    else
+      Scheme := TNumberScheme(A);
+    for I := 1 to MaxListLevel do
     begin
-      A := FNums[N].Abs;
-      SB.Append('<w:abstractNum w:abstractNumId="' + UnicodeString(IntToStr(N + 1)) +
-        '"><w:multiLevelType w:val="multilevel"/>');
       if A = 3 then
-        Scheme := nsParagraph
-      else
-        Scheme := TNumberScheme(A);
-      for I := 1 to MaxListLevel do
       begin
-        if A = 3 then
+        Fmt := 'bullet';
+        Txt := ListMarkerText(lsBullet, nsParagraph, I, Dummy);
+      end
+      else if Scheme = nsLegal then
+      begin
+        Fmt := 'decimal';
+        Txt := '';
+        for K := 1 to I do
         begin
-          Fmt := 'bullet';
-          Txt := ListMarkerText(lsBullet, nsParagraph, I, Dummy);
-        end
-        else if Scheme = nsLegal then
-        begin
-          Fmt := 'decimal';
-          Txt := '';
-          for K := 1 to I do
-          begin
-            if K > 1 then
-              Txt := Txt + '.';
-            Txt := Txt + '%' + UnicodeString(IntToStr(K));
-          end;
-        end
-        else
-        begin
-          ListLevelFormat(Scheme, I, Kind, Pre, Suf);
-          Fmt := FmtName[Kind];
-          Txt := Pre + '%' + UnicodeString(IntToStr(I)) + Suf;
+          if K > 1 then
+            Txt := Txt + '.';
+          Txt := Txt + '%' + UnicodeString(IntToStr(K));
         end;
-        SB.Append('<w:lvl w:ilvl="' + UnicodeString(IntToStr(I - 1)) +
-          '"><w:start w:val="' + UnicodeString(IntToStr(FNums[N].Starts[I - 1])) +
-          '"/><w:numFmt w:val="' + Fmt + '"/><w:lvlText w:val="' +
-          XmlEsc(Txt) + '"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="' +
-          Twips(ListTextIndent(I)) + '" w:hanging="' +
-          Twips(ListTextIndent(I) - ListMarkerIndent(I, Scheme)) +
-          '"/></w:pPr><w:rPr><w:u w:val="none"/><w:vertAlign w:val="baseline"/></w:rPr></w:lvl>');
+      end
+      else
+      begin
+        ListLevelFormat(Scheme, I, Kind, Pre, Suf);
+        Fmt := FmtName[Kind];
+        Txt := Pre + '%' + UnicodeString(IntToStr(I)) + Suf;
       end;
-      SB.Append('</w:abstractNum>');
+      SB.Append('<w:lvl w:ilvl="' + UnicodeString(IntToStr(I - 1)) +
+        '"><w:start w:val="' + UnicodeString(IntToStr(FNums[N].Starts[I - 1])) +
+        '"/><w:numFmt w:val="' + Fmt + '"/><w:lvlText w:val="' +
+        XmlEsc(Txt) + '"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="' +
+        Twips(ListTextIndent(I)) + '" w:hanging="' +
+        Twips(ListTextIndent(I) - ListMarkerIndent(I, Scheme)) +
+        '"/></w:pPr><w:rPr><w:u w:val="none"/><w:vertAlign w:val="baseline"/></w:rPr></w:lvl>');
     end;
-    for N := 0 to High(FNums) do
-      SB.Append('<w:num w:numId="' + UnicodeString(IntToStr(N + 1)) + '"><w:abstractNumId w:val="' +
-        UnicodeString(IntToStr(N + 1)) + '"/></w:num>');
-    SB.Append('</w:numbering>');
-    Result := SB.ToString;
-  finally
-    SB.Free;
+    SB.Append('</w:abstractNum>');
   end;
+  for N := 0 to High(FNums) do
+    SB.Append('<w:num w:numId="' + UnicodeString(IntToStr(N + 1)) + '"><w:abstractNumId w:val="' +
+      UnicodeString(IntToStr(N + 1)) + '"/></w:num>');
+  SB.Append('</w:numbering>');
+  Result := SB.ToString;
 end;
 
 { ---- tables ---- }
@@ -1722,26 +1711,20 @@ end;
 procedure BuildDocxParts(Doc: TDocument; Parts: TPackageParts);
 var
   X: TDocxExporter;
+  XOwner: specialize TOwned<TDocxExporter>;
 begin
-  X := TDocxExporter.Create(Doc);
-  try
-    X.Build(Parts);
-  finally
-    X.Free;
-  end;
+  X := XOwner.Own(TDocxExporter.Create(Doc));
+  X.Build(Parts);
 end;
 
 procedure SaveDocumentAsDocx(Doc: TDocument; const AFileName: string);
 var
   Parts: TPackageParts;
+  PartsOwner: specialize TOwned<TPackageParts>;
 begin
-  Parts := TPackageParts.Create;
-  try
-    BuildDocxParts(Doc, Parts);
-    WritePackageFile(AFileName, Parts);
-  finally
-    Parts.Free;
-  end;
+  Parts := PartsOwner.Own(TPackageParts.Create);
+  BuildDocxParts(Doc, Parts);
+  WritePackageFile(AFileName, Parts);
 end;
 
 end.

@@ -449,7 +449,7 @@ type
 implementation
 
 uses
-  Math, ParagraphStyles, CoreStrings, SmartQuotes;
+  OwnedObjects, Math, ParagraphStyles, CoreStrings, SmartQuotes;
 
 { True when the paragraph holds a table code. }
 function HasTableCode(P: TParagraph): Boolean;
@@ -2268,10 +2268,10 @@ var
 begin
   if (FClip = nil) or FClip.IsEmpty then
     Exit;
-  Frag := CloneFragment(FClip);
   BeginAction(rsUndoPaste, False);
   try
     DeleteSelectionInAction;
+    Frag := CloneFragment(FClip);
     Exec(TInsertFragmentCommand.Create(FDoc, PosOf(FCaret), Frag));
     Last := Frag.ParagraphCount - 1;
     if Last = 0 then
@@ -2553,17 +2553,14 @@ function TEditor.SelectedText: UnicodeString;
 var
   A, B: TCaretPos;
   Frag: TDocumentFragment;
+  FragOwner: specialize TOwned<TDocumentFragment>;
 begin
   Result := '';
   if not HasSelection then
     Exit;
   SelectionBounds(A, B);
-  Frag := FDoc.ExtractFragment(PosOf(A), PosOf(B));
-  try
-    Result := Frag.PlainText;
-  finally
-    Frag.Free;
-  end;
+  Frag := FragOwner.Own(FDoc.ExtractFragment(PosOf(A), PosOf(B)));
+  Result := Frag.PlainText;
 end;
 
 procedure TEditor.SelectionBounds(out AFrom, ATill: TCaretPos);
@@ -3422,45 +3419,38 @@ function SanitizeLine(const S: UnicodeString): UnicodeString;
 var
   I: Integer;
   SB: TUnicodeStringBuilder;
+  SBOwner: specialize TOwned<TUnicodeStringBuilder>;
 begin
   if IsStorableText(S) then
     Exit(S);
-  SB := TUnicodeStringBuilder.Create;
-  try
-    for I := 1 to Length(S) do
-      if (Ord(S[I]) >= $20) or (S[I] = #9) then
-        SB.Append(S[I]);
-    Result := SB.ToString;
-  finally
-    SB.Free;
-  end;
+  SB := SBOwner.Own(TUnicodeStringBuilder.Create);
+  for I := 1 to Length(S) do
+    if (Ord(S[I]) >= $20) or (S[I] = #9) then
+      SB.Append(S[I]);
+  Result := SB.ToString;
   { Drop unpaired surrogates and non-characters that survived. }
   if not IsStorableText(Result) then
   begin
-    SB := TUnicodeStringBuilder.Create;
-    try
-      I := 1;
-      while I <= Length(Result) do
+    SB := SBOwner.Own(TUnicodeStringBuilder.Create);
+    I := 1;
+    while I <= Length(Result) do
+    begin
+      if IsHighSurrogate(Result[I]) and (I < Length(Result)) and
+        IsLowSurrogate(Result[I + 1]) then
       begin
-        if IsHighSurrogate(Result[I]) and (I < Length(Result)) and
-          IsLowSurrogate(Result[I + 1]) then
-        begin
+        SB.Append(Result[I]);
+        SB.Append(Result[I + 1]);
+        Inc(I, 2);
+      end
+      else
+      begin
+        if not (IsHighSurrogate(Result[I]) or IsLowSurrogate(Result[I])) and
+          (Ord(Result[I]) <> $FFFE) and (Ord(Result[I]) <> $FFFF) then
           SB.Append(Result[I]);
-          SB.Append(Result[I + 1]);
-          Inc(I, 2);
-        end
-        else
-        begin
-          if not (IsHighSurrogate(Result[I]) or IsLowSurrogate(Result[I])) and
-            (Ord(Result[I]) <> $FFFE) and (Ord(Result[I]) <> $FFFF) then
-            SB.Append(Result[I]);
-          Inc(I);
-        end;
+        Inc(I);
       end;
-      Result := SB.ToString;
-    finally
-      SB.Free;
     end;
+    Result := SB.ToString;
   end;
 end;
 
@@ -3744,6 +3734,7 @@ function TEditor.FillLabel(ACopies: Integer): Boolean;
 var
   F, L, Skip, EndSlot, K, Last: Integer;
   Frag: TDocumentFragment;
+  FragOwner: specialize TOwned<TDocumentFragment>;
   C: TCaretPos;
 begin
   Result := False;
@@ -3758,41 +3749,37 @@ begin
     Dec(EndSlot);
   if (F = L) and (Skip >= EndSlot) then
     Exit;                                  { nothing to copy }
-  Frag := FDoc.ExtractFragment(FDoc.SlotToPosition(F, Skip), FDoc.SlotToPosition(L, EndSlot));
+  Frag := FragOwner.Own(FDoc.ExtractFragment(FDoc.SlotToPosition(F, Skip), FDoc.SlotToPosition(L, EndSlot)));
+  BeginAction(rsUndoFillLabels, False);
   try
-    BeginAction(rsUndoFillLabels, False);
-    try
-      C.Paragraph := L;
-      C.Slot := EndSlot;
-      for K := 1 to ACopies do
+    C.Paragraph := L;
+    C.Slot := EndSlot;
+    for K := 1 to ACopies do
+    begin
+      InsertCodeAtInAction(C, TPageBreakElement.Create);
+      Inc(C.Slot);
+      Exec(TSplitParagraphCommand.Create(FDoc, PosOf(C)));
+      Inc(C.Paragraph);
+      C.Slot := 0;
+      Exec(TInsertFragmentCommand.Create(FDoc, PosOf(C), CloneFragment(Frag)));
+      Last := Frag.ParagraphCount - 1;
+      if Last = 0 then
+        Inc(C.Slot, FragmentItems(Frag, 0))
+      else
       begin
-        InsertCodeAtInAction(C, TPageBreakElement.Create);
-        Inc(C.Slot);
-        Exec(TSplitParagraphCommand.Create(FDoc, PosOf(C)));
-        Inc(C.Paragraph);
-        C.Slot := 0;
-        Exec(TInsertFragmentCommand.Create(FDoc, PosOf(C), CloneFragment(Frag)));
-        Last := Frag.ParagraphCount - 1;
-        if Last = 0 then
-          Inc(C.Slot, FragmentItems(Frag, 0))
-        else
-        begin
-          Inc(C.Paragraph, Last);
-          C.Slot := FragmentItems(Frag, Last);
-        end;
+        Inc(C.Paragraph, Last);
+        C.Slot := FragmentItems(Frag, Last);
       end;
-      { The caret at the start of the label copied. }
-      FCaret.Paragraph := F;
-      FCaret.Slot := Skip;
-      FAnchor := FCaret;
-      FGoal := -1;
-      EndAction;
-    except
-      AbortAction;
-      raise;
     end;
-  finally
-    Frag.Free;
+    { The caret at the start of the label copied. }
+    FCaret.Paragraph := F;
+    FCaret.Slot := Skip;
+    FAnchor := FCaret;
+    FGoal := -1;
+    EndAction;
+  except
+    AbortAction;
+    raise;
   end;
   Result := True;
 end;

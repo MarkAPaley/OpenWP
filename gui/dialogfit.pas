@@ -76,7 +76,7 @@ function ScaledPt(APoints: Integer): Integer;
 implementation
 
 uses
-  {$IFDEF WINDOWS}Windows,{$ENDIF}
+  OwnedObjects, {$IFDEF WINDOWS}Windows,{$ENDIF}
   Types, Math, Graphics, Controls, StdCtrls, LCLType, LCLIntf;
 
 var
@@ -104,45 +104,42 @@ end;
 procedure FitWrappedLabels(AForm: TForm);
 var
   Labels: TList;
+  LabelsOwner: specialize TOwned<TList>;
   I, J, K, OldBottom, Delta: Integer;
   L: TLabel;
   C: TControl;
 begin
   AForm.HandleNeeded;
-  Labels := TList.Create;
-  try
-    for I := 0 to AForm.ControlCount - 1 do
-      if (AForm.Controls[I] is TLabel) and TLabel(AForm.Controls[I]).WordWrap and
-        not TLabel(AForm.Controls[I]).AutoSize then
-        Labels.Add(AForm.Controls[I]);
-    { Top to bottom, so each move sees the positions left by the ones above. }
-    for I := 1 to Labels.Count - 1 do
+  Labels := LabelsOwner.Own(TList.Create);
+  for I := 0 to AForm.ControlCount - 1 do
+    if (AForm.Controls[I] is TLabel) and TLabel(AForm.Controls[I]).WordWrap and
+      not TLabel(AForm.Controls[I]).AutoSize then
+      Labels.Add(AForm.Controls[I]);
+  { Top to bottom, so each move sees the positions left by the ones above. }
+  for I := 1 to Labels.Count - 1 do
+  begin
+    J := I;
+    while (J > 0) and (TLabel(Labels[J - 1]).Top > TLabel(Labels[J]).Top) do
     begin
-      J := I;
-      while (J > 0) and (TLabel(Labels[J - 1]).Top > TLabel(Labels[J]).Top) do
-      begin
-        Labels.Exchange(J - 1, J);
-        Dec(J);
-      end;
+      Labels.Exchange(J - 1, J);
+      Dec(J);
     end;
-    for I := 0 to Labels.Count - 1 do
+  end;
+  for I := 0 to Labels.Count - 1 do
+  begin
+    L := TLabel(Labels[I]);
+    Delta := NeededHeight(AForm, L) - L.Height;
+    if Delta <= 0 then
+      Continue;
+    OldBottom := L.Top + L.Height;
+    for K := 0 to AForm.ControlCount - 1 do
     begin
-      L := TLabel(Labels[I]);
-      Delta := NeededHeight(AForm, L) - L.Height;
-      if Delta <= 0 then
-        Continue;
-      OldBottom := L.Top + L.Height;
-      for K := 0 to AForm.ControlCount - 1 do
-      begin
-        C := AForm.Controls[K];
-        if (C <> L) and (C.Top >= OldBottom) then
-          C.Top := C.Top + Delta;
-      end;
-      L.Height := L.Height + Delta;
-      AForm.ClientHeight := AForm.ClientHeight + Delta;
+      C := AForm.Controls[K];
+      if (C <> L) and (C.Top >= OldBottom) then
+        C.Top := C.Top + Delta;
     end;
-  finally
-    Labels.Free;
+    L.Height := L.Height + Delta;
+    AForm.ClientHeight := AForm.ClientHeight + Delta;
   end;
 end;
 
@@ -310,6 +307,8 @@ var
   I, J, Delta, OldBottom, Margin: Integer;
   B, C: TControl;
   Below, Moved: TList;
+  MovedOwner: specialize TOwned<TList>;
+  BelowOwner: specialize TOwned<TList>;
 begin
   Delta := 0;
   OldBottom := 0;
@@ -326,35 +325,30 @@ begin
   { What lies below the row moves down: the controls under the row, the
     ones under those, and so on, but not a list beside a column of
     buttons. }
-  Below := TList.Create;
-  Moved := TList.Create;
-  try
-    for I := 0 to AParent.ControlCount - 1 do
-    begin
-      C := AParent.Controls[I];
-      if (ARow.IndexOf(C) < 0) and (C.Align = alNone) and (C.Top >= OldBottom) then
-        Below.Add(C);
-    end;
-    Below.Sort(@CompareTop);
-    for I := 0 to ARow.Count - 1 do
-      Moved.Add(ARow[I]);
-    for I := 0 to Below.Count - 1 do
-    begin
-      C := TControl(Below[I]);
-      for J := 0 to Moved.Count - 1 do
-        if (C.Left < TControl(Moved[J]).Left + TControl(Moved[J]).Width) and
-          (C.Left + C.Width > TControl(Moved[J]).Left) then
-        begin
-          Moved.Add(C);
-          Break;
-        end;
-    end;
-    for I := ARow.Count to Moved.Count - 1 do
-      TControl(Moved[I]).Top := TControl(Moved[I]).Top + Delta;
-  finally
-    Moved.Free;
-    Below.Free;
+  Below := BelowOwner.Own(TList.Create);
+  Moved := MovedOwner.Own(TList.Create);
+  for I := 0 to AParent.ControlCount - 1 do
+  begin
+    C := AParent.Controls[I];
+    if (ARow.IndexOf(C) < 0) and (C.Align = alNone) and (C.Top >= OldBottom) then
+      Below.Add(C);
   end;
+  Below.Sort(@CompareTop);
+  for I := 0 to ARow.Count - 1 do
+    Moved.Add(ARow[I]);
+  for I := 0 to Below.Count - 1 do
+  begin
+    C := TControl(Below[I]);
+    for J := 0 to Moved.Count - 1 do
+      if (C.Left < TControl(Moved[J]).Left + TControl(Moved[J]).Width) and
+        (C.Left + C.Width > TControl(Moved[J]).Left) then
+      begin
+        Moved.Add(C);
+        Break;
+      end;
+  end;
+  for I := ARow.Count to Moved.Count - 1 do
+    TControl(Moved[I]).Top := TControl(Moved[I]).Top + Delta;
   for I := 0 to ARow.Count - 1 do
   begin
     B := TControl(ARow[I]);
@@ -384,40 +378,37 @@ end;
 procedure FitHeightsIn(AParent: TWinControl);
 var
   Buttons, Row: TList;
+  RowOwner: specialize TOwned<TList>;
+  ButtonsOwner: specialize TOwned<TList>;
   I, Top: Integer;
   B: TControl;
 begin
   for I := 0 to AParent.ControlCount - 1 do
     if (AParent.Controls[I] is TWinControl) and not IsButton(AParent.Controls[I]) then
       FitHeightsIn(TWinControl(AParent.Controls[I]));
-  Buttons := TList.Create;
-  Row := TList.Create;
-  try
-    for I := 0 to AParent.ControlCount - 1 do
-      if IsButton(AParent.Controls[I]) and AParent.Controls[I].Visible then
-        Buttons.Add(AParent.Controls[I]);
-    while Buttons.Count > 0 do
+  Buttons := ButtonsOwner.Own(TList.Create);
+  Row := RowOwner.Own(TList.Create);
+  for I := 0 to AParent.ControlCount - 1 do
+    if IsButton(AParent.Controls[I]) and AParent.Controls[I].Visible then
+      Buttons.Add(AParent.Controls[I]);
+  while Buttons.Count > 0 do
+  begin
+    { The highest button left, and the ones level with it.  Their tops are
+      read again each time: a row moves the rows below it. }
+    Top := MaxInt;
+    for I := 0 to Buttons.Count - 1 do
+      Top := Min(Top, TControl(Buttons[I]).Top);
+    Row.Clear;
+    for I := Buttons.Count - 1 downto 0 do
     begin
-      { The highest button left, and the ones level with it.  Their tops are
-        read again each time: a row moves the rows below it. }
-      Top := MaxInt;
-      for I := 0 to Buttons.Count - 1 do
-        Top := Min(Top, TControl(Buttons[I]).Top);
-      Row.Clear;
-      for I := Buttons.Count - 1 downto 0 do
+      B := TControl(Buttons[I]);
+      if B.Top - Top <= Px(4) then
       begin
-        B := TControl(Buttons[I]);
-        if B.Top - Top <= Px(4) then
-        begin
-          Row.Add(B);
-          Buttons.Delete(I);
-        end;
+        Row.Add(B);
+        Buttons.Delete(I);
       end;
-      FitRowHeight(AParent, Row);
     end;
-  finally
-    Row.Free;
-    Buttons.Free;
+    FitRowHeight(AParent, Row);
   end;
 end;
 
@@ -482,6 +473,7 @@ function StockButton(AOwner: TComponent; AKind: TBitBtnKind): TBitBtn;
 var
   Scale: Integer;
   G: TCustomBitmap;
+  GOwner: specialize TOwned<TCustomBitmap>;
 begin
   Result := TBitBtn.Create(AOwner);
   Result.Kind := AKind;
@@ -492,13 +484,9 @@ begin
     Scale := 150
   else
     Scale := 100;
-  G := GetDefaultButtonIcon(BitBtnImages[AKind], Scale);
+  G := GOwner.Own(GetDefaultButtonIcon(BitBtnImages[AKind], Scale));
   if G <> nil then
-    try
-      Result.Glyph.Assign(G);     { this makes the kind bkCustom }
-    finally
-      G.Free;
-    end;
+    Result.Glyph.Assign(G);     { this makes the kind bkCustom }
   { Setting the kind also sets these; each dialog decides them itself. }
   Result.Caption := '';
   Result.ModalResult := mrNone;
@@ -628,6 +616,8 @@ end;
 procedure FitButtonsIn(AForm: TForm; AParent: TWinControl);
 var
   Buttons, Group: TList;
+  GroupOwner: specialize TOwned<TList>;
+  ButtonsOwner: specialize TOwned<TList>;
   I, J: Integer;
   B, O: TControl;
   Used: array of Boolean;
@@ -636,50 +626,45 @@ begin
   for I := 0 to AParent.ControlCount - 1 do
     if (AParent.Controls[I] is TWinControl) and not IsButton(AParent.Controls[I]) then
       FitButtonsIn(AForm, TWinControl(AParent.Controls[I]));
-  Buttons := TList.Create;
-  Group := TList.Create;
-  try
-    for I := 0 to AParent.ControlCount - 1 do
-      if IsButton(AParent.Controls[I]) and AParent.Controls[I].Visible then
-        Buttons.Add(AParent.Controls[I]);
-    SetLength(Used, Buttons.Count);
-    for I := 0 to Buttons.Count - 1 do
+  Buttons := ButtonsOwner.Own(TList.Create);
+  Group := GroupOwner.Own(TList.Create);
+  for I := 0 to AParent.ControlCount - 1 do
+    if IsButton(AParent.Controls[I]) and AParent.Controls[I].Visible then
+      Buttons.Add(AParent.Controls[I]);
+  SetLength(Used, Buttons.Count);
+  for I := 0 to Buttons.Count - 1 do
+  begin
+    if Used[I] then
+      Continue;
+    B := TControl(Buttons[I]);
+    { The buttons level with this one make a row; failing that, the ones
+      lined up under it make a column; failing that, it stands alone. }
+    Group.Clear;
+    for J := I to Buttons.Count - 1 do
+      if not Used[J] and (Abs(TControl(Buttons[J]).Top - B.Top) <= Px(4)) then
+        Group.Add(Buttons[J]);
+    if Group.Count < 2 then
     begin
-      if Used[I] then
-        Continue;
-      B := TControl(Buttons[I]);
-      { The buttons level with this one make a row; failing that, the ones
-        lined up under it make a column; failing that, it stands alone. }
       Group.Clear;
       for J := I to Buttons.Count - 1 do
-        if not Used[J] and (Abs(TControl(Buttons[J]).Top - B.Top) <= Px(4)) then
+        if not Used[J] and (Abs(TControl(Buttons[J]).Left - B.Left) <= Px(4)) then
           Group.Add(Buttons[J]);
-      if Group.Count < 2 then
+    end;
+    for J := 0 to Group.Count - 1 do
+      Used[Buttons.IndexOf(Group[J])] := True;
+    if Group.Count >= 2 then
+    begin
+      O := TControl(Group[0]);
+      if Abs(TControl(Group[1]).Top - O.Top) <= Px(4) then
       begin
-        Group.Clear;
-        for J := I to Buttons.Count - 1 do
-          if not Used[J] and (Abs(TControl(Buttons[J]).Left - B.Left) <= Px(4)) then
-            Group.Add(Buttons[J]);
-      end;
-      for J := 0 to Group.Count - 1 do
-        Used[Buttons.IndexOf(Group[J])] := True;
-      if Group.Count >= 2 then
-      begin
-        O := TControl(Group[0]);
-        if Abs(TControl(Group[1]).Top - O.Top) <= Px(4) then
-        begin
-          Group.Sort(@CompareLeft);
-          FitRow(AForm, AParent, Group);
-        end
-        else
-          FitColumn(AForm, AParent, Group);
+        Group.Sort(@CompareLeft);
+        FitRow(AForm, AParent, Group);
       end
       else
-        FitRow(AForm, AParent, Group);
-    end;
-  finally
-    Group.Free;
-    Buttons.Free;
+        FitColumn(AForm, AParent, Group);
+    end
+    else
+      FitRow(AForm, AParent, Group);
   end;
 end;
 

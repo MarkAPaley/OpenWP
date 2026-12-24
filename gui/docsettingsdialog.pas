@@ -19,12 +19,13 @@ function AskDocumentSettings(var ATitle: UnicodeString; var ALegalFiling: Boolea
 implementation
 
 uses
-  Math, DialogFit;
+  OwnedObjects, Math, DialogFit;
 
 function AskDocumentSettings(var ATitle: UnicodeString; var ALegalFiling: Boolean;
   var AFootnoteStyle, AEndnoteStyle: TPageNumStyle): Boolean;
 var
   F: TForm;
+  FormOwner: specialize TOwned<TForm>;
   Lbl: TLabel;
   EdTitle: TEdit;
   CbLegal: TCheckBox;
@@ -53,74 +54,70 @@ var
 
 begin
   Result := False;
-  F := TForm.CreateNew(nil);
-  try
-    F.Caption := rsDocumentSettings;
-    F.BorderStyle := bsDialog;
-    F.Position := poScreenCenter;
-    { The note labels' width, measured; the dialog widens to fit them. }
-    LabelW := DesignPx(F, Max(F.Canvas.TextWidth(rsFootnoteNumbers),
-      F.Canvas.TextWidth(rsEndnoteNumbers))) + 4;
-    F.ClientWidth := Max(460, LabelW + 192);
-    Y := 14;
+  F := FormOwner.Own(TForm.CreateNew(nil));
+  F.Caption := rsDocumentSettings;
+  F.BorderStyle := bsDialog;
+  F.Position := poScreenCenter;
+  { The note labels' width, measured; the dialog widens to fit them. }
+  LabelW := DesignPx(F, Max(F.Canvas.TextWidth(rsFootnoteNumbers),
+    F.Canvas.TextWidth(rsEndnoteNumbers))) + 4;
+  F.ClientWidth := Max(460, LabelW + 192);
+  Y := 14;
 
-    Lbl := TLabel.Create(F);
-    Lbl.Parent := F;
-    Lbl.Caption := rsTitle;
-    Lbl.SetBounds(12, Y + 4, 60, 20);
-    EdTitle := TEdit.Create(F);
-    EdTitle.Parent := F;
-    EdTitle.Text := string(UTF8Encode(ATitle));
-    EdTitle.SetBounds(76, Y, F.ClientWidth - 88, 24);
-    Inc(Y, 40);
+  Lbl := TLabel.Create(F);
+  Lbl.Parent := F;
+  Lbl.Caption := rsTitle;
+  Lbl.SetBounds(12, Y + 4, 60, 20);
+  EdTitle := TEdit.Create(F);
+  EdTitle.Parent := F;
+  EdTitle.Text := string(UTF8Encode(ATitle));
+  EdTitle.SetBounds(76, Y, F.ClientWidth - 88, 24);
+  Inc(Y, 40);
 
-    CbLegal := TCheckBox.Create(F);
-    CbLegal.Parent := F;
-    CbLegal.Caption := rsLegalFiling;
-    CbLegal.Checked := ALegalFiling;
-    CbLegal.SetBounds(12, Y, 300, 22);
-    Inc(Y, 26);
-    Lbl := TLabel.Create(F);
-    Lbl.Parent := F;
-    Lbl.Caption := rsLegalFilingHelp;
-    Lbl.WordWrap := True;
-    Lbl.AutoSize := False;
-    Lbl.SetBounds(32, Y, F.ClientWidth - 44, 40);
-    Lbl.Font.Size := ScaledPt(8);
-    Inc(Y, 52);
+  CbLegal := TCheckBox.Create(F);
+  CbLegal.Parent := F;
+  CbLegal.Caption := rsLegalFiling;
+  CbLegal.Checked := ALegalFiling;
+  CbLegal.SetBounds(12, Y, 300, 22);
+  Inc(Y, 26);
+  Lbl := TLabel.Create(F);
+  Lbl.Parent := F;
+  Lbl.Caption := rsLegalFilingHelp;
+  Lbl.WordWrap := True;
+  Lbl.AutoSize := False;
+  Lbl.SetBounds(32, Y, F.ClientWidth - 44, 40);
+  Lbl.Font.Size := ScaledPt(8);
+  Inc(Y, 52);
 
-    FootBox := StyleBox(rsFootnoteNumbers, AFootnoteStyle);
-    EndBox := StyleBox(rsEndnoteNumbers, AEndnoteStyle);
-    Inc(Y, 8);
+  FootBox := StyleBox(rsFootnoteNumbers, AFootnoteStyle);
+  EndBox := StyleBox(rsEndnoteNumbers, AEndnoteStyle);
+  Inc(Y, 8);
 
-    Ok := StockButton(F, bkOK);
-    Ok.Parent := F;
-    Ok.Caption := rsOK;
-    Ok.ModalResult := mrOk;
-    Ok.Default := True;
-    Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
-    Cancel := StockButton(F, bkCancel);
-    Cancel.Parent := F;
-    Cancel.Caption := rsCancel;
-    Cancel.ModalResult := mrCancel;
-    Cancel.Cancel := True;
-    Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);
-    F.ClientHeight := Y + 42;
-    F.ActiveControl := EdTitle;
+  Ok := StockButton(F, bkOK);
+  Ok.Parent := F;
+  Ok.Caption := rsOK;
+  Ok.ModalResult := mrOk;
+  Ok.Default := True;
+  Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
+  Cancel := StockButton(F, bkCancel);
+  Cancel.Parent := F;
+  Cancel.Caption := rsCancel;
+  Cancel.ModalResult := mrCancel;
+  Cancel.Cancel := True;
+  Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);
+  F.ClientHeight := Y + 42;
+  F.ActiveControl := EdTitle;
 
-    ScaleToScreen(F);
+  ScaleToScreen(F);
 
-    FitToText(F);
-    if F.ShowModal = mrOk then
-    begin
-      ATitle := UTF8Decode(Trim(EdTitle.Text));
-      ALegalFiling := CbLegal.Checked;
-      AFootnoteStyle := TPageNumStyle(Max(0, FootBox.ItemIndex));
-      AEndnoteStyle := TPageNumStyle(Max(0, EndBox.ItemIndex));
-      Result := True;
-    end;
-  finally
-    F.Free;
+  FitToText(F);
+  if F.ShowModal = mrOk then
+  begin
+    ATitle := UTF8Decode(Trim(EdTitle.Text));
+    ALegalFiling := CbLegal.Checked;
+    AFootnoteStyle := TPageNumStyle(Max(0, FootBox.ItemIndex));
+    AEndnoteStyle := TPageNumStyle(Max(0, EndBox.ItemIndex));
+    Result := True;
   end;
 end;
 

@@ -306,7 +306,7 @@ type
 implementation
 
 uses
-  DialogFit, Formatting, Bidi;
+  OwnedObjects, DialogFit, Formatting, Bidi;
 
 const
   MarginX = 24;
@@ -1744,6 +1744,7 @@ var
   Key: string;
   At: Integer;
   M: TMemoryStream;
+  MOwner: specialize TOwned<TMemoryStream>;
   G: TGraphic;
 begin
   Key := IntToStr(AImage.UniqueID);
@@ -1754,18 +1755,14 @@ begin
     G := TPortableNetworkGraphic.Create
   else
     G := TJPEGImage.Create;
-  M := TMemoryStream.Create;
+  M := MOwner.Own(TMemoryStream.Create);
+  if Length(AImage.Data) > 0 then
+    M.WriteBuffer(AImage.Data[0], Length(AImage.Data));
+  M.Position := 0;
   try
-    if Length(AImage.Data) > 0 then
-      M.WriteBuffer(AImage.Data[0], Length(AImage.Data));
-    M.Position := 0;
-    try
-      G.LoadFromStream(M);
-    except
-      FreeAndNil(G);
-    end;
-  finally
-    M.Free;
+    G.LoadFromStream(M);
+  except
+    FreeAndNil(G);
   end;
   FPictures.AddObject(Key, G);
   Result := G;

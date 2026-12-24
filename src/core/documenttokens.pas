@@ -859,7 +859,7 @@ implementation
 
 
 uses
-  CoreStrings;
+  OwnedObjects, CoreStrings;
 function A4Page: TPageSetup;
 begin
   Result := LetterPage;
@@ -1101,34 +1101,31 @@ const
 var
   I: Integer;
   SB: TUnicodeStringBuilder;
+  SBOwner: specialize TOwned<TUnicodeStringBuilder>;
 begin
   if TabSetIsEmpty(ATabs) then
     Exit('default');
-  SB := TUnicodeStringBuilder.Create;
-  try
-    for I := 0 to High(ATabs.Stops) do
+  SB := SBOwner.Own(TUnicodeStringBuilder.Create);
+  for I := 0 to High(ATabs.Stops) do
+  begin
+    if I > 0 then
+      SB.Append(UnicodeString(' '));
+    SB.Append(TabNumberText(ATabs.Stops[I].Pos, AInches));
+    SB.Append(Letters[ATabs.Stops[I].Kind]);
+    if ATabs.Stops[I].Leader then
     begin
-      if I > 0 then
-        SB.Append(UnicodeString(' '));
-      SB.Append(TabNumberText(ATabs.Stops[I].Pos, AInches));
-      SB.Append(Letters[ATabs.Stops[I].Kind]);
-      if ATabs.Stops[I].Leader then
-      begin
-        if ATabs.Stops[I].Kind = tkLeft then
-          SB.Append(UnicodeString('L'));
-        SB.Append(UnicodeString('.'));
-      end;
+      if ATabs.Stops[I].Kind = tkLeft then
+        SB.Append(UnicodeString('L'));
+      SB.Append(UnicodeString('.'));
     end;
-    if ATabs.RepeatEvery > 0 then
-    begin
-      if Length(ATabs.Stops) > 0 then
-        SB.Append(UnicodeString(' '));
-      SB.Append(UnicodeString('every ')).Append(TabNumberText(ATabs.RepeatEvery, AInches));
-    end;
-    Result := SB.ToString;
-  finally
-    SB.Free;
   end;
+  if ATabs.RepeatEvery > 0 then
+  begin
+    if Length(ATabs.Stops) > 0 then
+      SB.Append(UnicodeString(' '));
+    SB.Append(UnicodeString('every ')).Append(TabNumberText(ATabs.RepeatEvery, AInches));
+  end;
+  Result := SB.ToString;
 end;
 
 function ToggleName(T: TToggleKind): UnicodeString;

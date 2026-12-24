@@ -134,7 +134,7 @@ procedure LoadDocumentFromParts(Doc: TDocument; Parts: TPackageParts);
 implementation
 
 uses
-  md5, zipper, zstream, DOM, XMLRead, XMLWrite, Serialization, RecoveryRecord, Salvage
+  OwnedObjects, md5, zipper, zstream, DOM, XMLRead, XMLWrite, Serialization, RecoveryRecord, Salvage
   {$IFDEF UNIX}, BaseUnix, Unix{$ENDIF}{$IFDEF WINDOWS}, Windows{$ENDIF}, CoreStrings;
 
 { ---- TPackageParts ---- }
@@ -223,6 +223,7 @@ end;
 procedure VerifyManifest(Parts: TPackageParts);
 var
   M: TMemoryStream;
+  MOwner: specialize TOwned<TMemoryStream>;
   XDoc: TXMLDocument;
   Node: TDOMNode;
   PartName, Expected: string;
@@ -231,16 +232,12 @@ var
 begin
   if not Parts.Has(PartManifest) then
     raise EPackageError.Create(rsErrThePackageHasNoManifestXml);
-  M := Parts.OpenPart(PartManifest);
+  M := MOwner.Own(Parts.OpenPart(PartManifest));
   try
-    try
-      ReadXMLFile(XDoc, M);
-    except
-      on E: EXMLReadError do
-        raise EPackageError.CreateFmt(rsErrManifestNotXml, [E.Message]);
-    end;
-  finally
-    M.Free;
+    ReadXMLFile(XDoc, M);
+  except
+    on E: EXMLReadError do
+      raise EPackageError.CreateFmt(rsErrManifestNotXml, [E.Message]);
   end;
   try
     if (XDoc.DocumentElement = nil) or (XDoc.DocumentElement.NodeName <> 'manifest') then
@@ -276,6 +273,7 @@ end;
 procedure LoadDocumentFromParts(Doc: TDocument; Parts: TPackageParts);
 var
   S: TMemoryStream;
+  SOwner: specialize TOwned<TMemoryStream>;
   Names: array[0..2] of string;
   I: Integer;
 begin
@@ -288,24 +286,12 @@ begin
       raise EPackageError.CreateFmt(rsErrThePackageIsMissingS, [Names[I]]);
 
   try
-    S := Parts.OpenPart(PartStyles);
-    try
-      LoadStylesXml(Doc, S);
-    finally
-      S.Free;
-    end;
-    S := Parts.OpenPart(PartMetadata);
-    try
-      LoadMetadataXml(Doc, S);
-    finally
-      S.Free;
-    end;
-    S := Parts.OpenPart(PartDocument);
-    try
-      LoadDocumentXml(Doc, S);
-    finally
-      S.Free;
-    end;
+    S := SOwner.Own(Parts.OpenPart(PartStyles));
+    LoadStylesXml(Doc, S);
+    S := SOwner.Own(Parts.OpenPart(PartMetadata));
+    LoadMetadataXml(Doc, S);
+    S := SOwner.Own(Parts.OpenPart(PartDocument));
+    LoadDocumentXml(Doc, S);
   except
     on E: EDocumentFormatError do
       raise EPackageError.Create(E.Message);
@@ -315,34 +301,31 @@ end;
 procedure WriteManifest(Parts: TPackageParts; AStream: TStream);
 var
   XDoc: TXMLDocument;
+  XDocOwner: specialize TOwned<TXMLDocument>;
   Root, E: TDOMElement;
   I: Integer;
   S: TMemoryStream;
 begin
-  XDoc := TXMLDocument.Create;
-  try
-    Root := XDoc.CreateElement('manifest');
-    Root.SetAttribute('format', UnicodeString(IntToStr(CurrentFormatVersion)));
-    Root.SetAttribute('generator', GeneratorName);
-    XDoc.AppendChild(Root);
-    for I := 0 to Parts.Count - 1 do
-    begin
-      if Parts.Names[I] = PartManifest then
-        Continue;
-      S := Parts.OpenPart(Parts.Names[I]);
-      try
-        E := XDoc.CreateElement('part');
-        E.SetAttribute('name', UnicodeString(Parts.Names[I]));
-        E.SetAttribute('md5', UnicodeString(PartChecksum(S)));
-        Root.AppendChild(E);
-      finally
-        S.Free;
-      end;
+  XDoc := XDocOwner.Own(TXMLDocument.Create);
+  Root := XDoc.CreateElement('manifest');
+  Root.SetAttribute('format', UnicodeString(IntToStr(CurrentFormatVersion)));
+  Root.SetAttribute('generator', GeneratorName);
+  XDoc.AppendChild(Root);
+  for I := 0 to Parts.Count - 1 do
+  begin
+    if Parts.Names[I] = PartManifest then
+      Continue;
+    S := Parts.OpenPart(Parts.Names[I]);
+    try
+      E := XDoc.CreateElement('part');
+      E.SetAttribute('name', UnicodeString(Parts.Names[I]));
+      E.SetAttribute('md5', UnicodeString(PartChecksum(S)));
+      Root.AppendChild(E);
+    finally
+      S.Free;
     end;
-    WriteXMLFile(XDoc, AStream);
-  finally
-    XDoc.Free;
   end;
+  WriteXMLFile(XDoc, AStream);
 end;
 
 { ---- building and loading ---- }
@@ -350,23 +333,20 @@ end;
 procedure BuildPackageParts(Doc: TDocument; Parts: TPackageParts);
 var
   S: TMemoryStream;
+  SOwner: specialize TOwned<TMemoryStream>;
 begin
-  S := TMemoryStream.Create;
-  try
-    SaveDocumentXml(Doc, S);
-    Parts.SetPart(PartDocument, S);
-    S.Clear;
-    SaveStylesXml(Doc, S);
-    Parts.SetPart(PartStyles, S);
-    S.Clear;
-    SaveMetadataXml(Doc, S);
-    Parts.SetPart(PartMetadata, S);
-    S.Clear;
-    WriteManifest(Parts, S);
-    Parts.SetPart(PartManifest, S);
-  finally
-    S.Free;
-  end;
+  S := SOwner.Own(TMemoryStream.Create);
+  SaveDocumentXml(Doc, S);
+  Parts.SetPart(PartDocument, S);
+  S.Clear;
+  SaveStylesXml(Doc, S);
+  Parts.SetPart(PartStyles, S);
+  S.Clear;
+  SaveMetadataXml(Doc, S);
+  Parts.SetPart(PartMetadata, S);
+  S.Clear;
+  WriteManifest(Parts, S);
+  Parts.SetPart(PartManifest, S);
 end;
 
 { ---- ZIP access ---- }
@@ -513,6 +493,7 @@ type
   end;
 var
   Out: TMemoryStream;
+  OutOwner: specialize TOwned<TMemoryStream>;
   Entries: array of TEntry;
   DosTime, DosDate: Integer;
   Y, Mo, D, H, Mi, Se, Ms: Word;
@@ -558,59 +539,55 @@ begin
   DosDate := ((Integer(Y) - 1980) shl 9) or (Integer(Mo) shl 5) or Integer(D);
   DosTime := (H shl 11) or (Mi shl 5) or (Se div 2);
   Entries := nil;
-  Out := TMemoryStream.Create;
-  try
-    for I := 0 to Parts.Count - 1 do
-      if Parts.Names[I] <> PartRecovery then
-      begin
-        M := Parts.OpenPart(Parts.Names[I]);
-        try
-          AddEntry(Parts.Names[I], M.Memory, M.Size);
-        finally
-          M.Free;
-        end;
-      end;
-    { Everything so far is protected by the record that follows. }
-    Record_ := BuildRecoveryRecord(Out.Memory^, Out.Size);
-    AddEntry(PartRecovery, @Record_[0], Length(Record_));
-    CdStart := Out.Position;
-    for I := 0 to High(Entries) do
+  Out := OutOwner.Own(TMemoryStream.Create);
+  for I := 0 to Parts.Count - 1 do
+    if Parts.Names[I] <> PartRecovery then
     begin
-      PutU32(Out, $02014B50);
-      PutU16(Out, $0314);         { made by: Unix, 2.0 }
-      PutU16(Out, 10);
-      PutU16(Out, 0);
-      PutU16(Out, 0);
-      PutU16(Out, DosTime);
-      PutU16(Out, DosDate);
-      PutU32(Out, Entries[I].Crc);
-      PutU32(Out, Entries[I].Size);
-      PutU32(Out, Entries[I].Size);
-      PutU16(Out, Length(Entries[I].Name));
-      PutU16(Out, 0);             { extra }
-      PutU16(Out, 0);             { comment }
-      PutU16(Out, 0);             { disk }
-      PutU16(Out, 0);             { internal attributes }
-      PutU32(Out, Cardinal($81A4) shl 16);   { -rw-r--r-- }
-      PutU32(Out, Entries[I].Offset);
-      Out.WriteBuffer(Entries[I].Name[1], Length(Entries[I].Name));
+      M := Parts.OpenPart(Parts.Names[I]);
+      try
+        AddEntry(Parts.Names[I], M.Memory, M.Size);
+      finally
+        M.Free;
+      end;
     end;
-    CdSize := Out.Position - CdStart;
-    PutU32(Out, $06054B50);
+  { Everything so far is protected by the record that follows. }
+  Record_ := BuildRecoveryRecord(Out.Memory^, Out.Size);
+  AddEntry(PartRecovery, @Record_[0], Length(Record_));
+  CdStart := Out.Position;
+  for I := 0 to High(Entries) do
+  begin
+    PutU32(Out, $02014B50);
+    PutU16(Out, $0314);         { made by: Unix, 2.0 }
+    PutU16(Out, 10);
     PutU16(Out, 0);
     PutU16(Out, 0);
-    PutU16(Out, Length(Entries));
-    PutU16(Out, Length(Entries));
-    PutU32(Out, Cardinal(CdSize));
-    PutU32(Out, Cardinal(CdStart));
-    PutU16(Out, 0);
-    Result := nil;
-    SetLength(Result, Out.Size);
-    if Out.Size > 0 then
-      Move(Out.Memory^, Result[0], Out.Size);
-  finally
-    Out.Free;
+    PutU16(Out, DosTime);
+    PutU16(Out, DosDate);
+    PutU32(Out, Entries[I].Crc);
+    PutU32(Out, Entries[I].Size);
+    PutU32(Out, Entries[I].Size);
+    PutU16(Out, Length(Entries[I].Name));
+    PutU16(Out, 0);             { extra }
+    PutU16(Out, 0);             { comment }
+    PutU16(Out, 0);             { disk }
+    PutU16(Out, 0);             { internal attributes }
+    PutU32(Out, Cardinal($81A4) shl 16);   { -rw-r--r-- }
+    PutU32(Out, Entries[I].Offset);
+    Out.WriteBuffer(Entries[I].Name[1], Length(Entries[I].Name));
   end;
+  CdSize := Out.Position - CdStart;
+  PutU32(Out, $06054B50);
+  PutU16(Out, 0);
+  PutU16(Out, 0);
+  PutU16(Out, Length(Entries));
+  PutU16(Out, Length(Entries));
+  PutU32(Out, Cardinal(CdSize));
+  PutU32(Out, Cardinal(CdStart));
+  PutU16(Out, 0);
+  Result := nil;
+  SetLength(Result, Out.Size);
+  if Out.Size > 0 then
+    Move(Out.Memory^, Result[0], Out.Size);
 end;
 
 procedure ReadLocalEntries(const AData: TBytes; ALength: Int64; Parts: TPackageParts;
@@ -720,25 +697,22 @@ end;
 procedure ReadPackageFile(const AFileName: string; Parts: TPackageParts);
 var
   UZ: TUnZipper;
+  UZOwner: specialize TOwned<TUnZipper>;
   Collector: TPartCollector;
+  CollectorOwner: specialize TOwned<TPartCollector>;
 begin
   if not FileExists(AFileName) then
     raise EPackageError.CreateFmt(rsErrFileNotFoundS, [AFileName]);
-  UZ := TUnZipper.Create;
-  Collector := TPartCollector.Create(Parts);
+  UZ := UZOwner.Own(TUnZipper.Create);
+  Collector := CollectorOwner.Own(TPartCollector.Create(Parts));
+  UZ.FileName := AFileName;
+  UZ.OnCreateStream := @Collector.CreateStream;
+  UZ.OnDoneStream := @Collector.DoneStream;
   try
-    UZ.FileName := AFileName;
-    UZ.OnCreateStream := @Collector.CreateStream;
-    UZ.OnDoneStream := @Collector.DoneStream;
-    try
-      UZ.UnZipAllFiles;
-    except
-      on E: EZipError do
-        raise EPackageError.CreateFmt(rsErrNotAPackage, [E.Message]);
-    end;
-  finally
-    Collector.Free;
-    UZ.Free;
+    UZ.UnZipAllFiles;
+  except
+    on E: EZipError do
+      raise EPackageError.CreateFmt(rsErrNotAPackage, [E.Message]);
   end;
 end;
 
@@ -912,133 +886,111 @@ end;
 function LoadXmlString(Doc: TDocument; const AXml: RawByteString): Boolean;
 var
   S: TStringStream;
+  SOwner: specialize TOwned<TStringStream>;
 begin
-  S := TStringStream.Create(AXml);
+  S := SOwner.Own(TStringStream.Create(AXml));
   try
-    try
-      LoadDocumentXml(Doc, S);
-      Result := True;
-    except
-      Result := False;
-    end;
-  finally
-    S.Free;
+    LoadDocumentXml(Doc, S);
+    Result := True;
+  except
+    Result := False;
   end;
 end;
 
 function PartAsString(Parts: TPackageParts; const AName: string): RawByteString;
 var
   M: TMemoryStream;
+  MOwner: specialize TOwned<TMemoryStream>;
 begin
   Result := '';
   if not Parts.Has(AName) then
     Exit;
-  M := Parts.OpenPart(AName);
-  try
-    SetLength(Result, M.Size);
-    if M.Size > 0 then
-      Move(M.Memory^, Result[1], M.Size);
-  finally
-    M.Free;
-  end;
+  M := MOwner.Own(Parts.OpenPart(AName));
+  SetLength(Result, M.Size);
+  if M.Size > 0 then
+    Move(M.Memory^, Result[1], M.Size);
 end;
 
 function ReadFileBytes(const AFileName: string): TBytes;
 var
   F: TFileStream;
+  FileOwner: specialize TOwned<TFileStream>;
 begin
   if not FileExists(AFileName) then
     raise EPackageError.CreateFmt(rsErrFileNotFoundS, [AFileName]);
-  F := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite);
-  try
-    Result := nil;
-    SetLength(Result, F.Size);
-    if F.Size > 0 then
-      F.ReadBuffer(Result[0], F.Size);
-  finally
-    F.Free;
-  end;
+  F := FileOwner.Own(TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite));
+  Result := nil;
+  SetLength(Result, F.Size);
+  if F.Size > 0 then
+    F.ReadBuffer(Result[0], F.Size);
 end;
 
 { Salvages AData into Doc; False when nothing could be read. }
 function SalvageInto(Doc: TDocument; const AData: TBytes; out ADetail: string): Boolean;
 var
   Parts: TPackageParts;
+  PartsOwner: specialize TOwned<TPackageParts>;
   Raw: RawByteString;
   Lost: Integer;
   S: TMemoryStream;
+  SOwner: specialize TOwned<TMemoryStream>;
   Txt: UnicodeString;
   Lines: TStringList;
+  LinesOwner: specialize TOwned<TStringList>;
   I: Integer;
   P: TParagraph;
 begin
   Result := False;
   ADetail := '';
-  Parts := TPackageParts.Create;
-  try
-    ReadLocalEntries(AData, Length(AData), Parts, True);
-    Raw := PartAsString(Parts, PartDocument);
-    if Pos('<document', Raw) = 0 then
-      Raw := FindDocumentXml(AData);
-    if Raw = '' then
-      Exit;
-    Doc.Reset;
-    { The page settings, the title and the legal filing setting, when they
-      can still be read. }
-    if Parts.Has(PartStyles) then
-    begin
-      S := Parts.OpenPart(PartStyles);
-      try
-        try
-          LoadStylesXml(Doc, S);
-        except
-          Doc.Reset;
-        end;
-      finally
-        S.Free;
-      end;
+  Parts := PartsOwner.Own(TPackageParts.Create);
+  ReadLocalEntries(AData, Length(AData), Parts, True);
+  Raw := PartAsString(Parts, PartDocument);
+  if Pos('<document', Raw) = 0 then
+    Raw := FindDocumentXml(AData);
+  if Raw = '' then
+    Exit;
+  Doc.Reset;
+  { The page settings, the title and the legal filing setting, when they
+    can still be read. }
+  if Parts.Has(PartStyles) then
+  begin
+    S := SOwner.Own(Parts.OpenPart(PartStyles));
+    try
+      LoadStylesXml(Doc, S);
+    except
+      Doc.Reset;
     end;
-    if Parts.Has(PartMetadata) then
-    begin
-      S := Parts.OpenPart(PartMetadata);
-      try
-        try
-          LoadMetadataXml(Doc, S);
-        except
-          { the title and the legal filing setting are lost }
-        end;
-      finally
-        S.Free;
-      end;
-    end;
-    if LoadXmlString(Doc, SalvageDocumentXml(Raw, True, Lost)) then
-      ADetail := Format(rsSalvagedLines, [Lost])
-    else if LoadXmlString(Doc, SalvageDocumentXml(Raw, False, Lost)) then
-      ADetail := Format(rsSalvagedLinesNoPictures, [Lost])
-    else
-    begin
-      Txt := SalvageText(Raw);
-      Lines := TStringList.Create;
-      try
-        Lines.Text := UTF8Encode(Txt);
-        Doc.Reset;
-        for I := 0 to Lines.Count - 1 do
-        begin
-          if I = 0 then
-            P := Doc.Paragraphs[0]
-          else
-            P := Doc.AppendParagraph;
-          Doc.AppendText(P, UTF8Decode(Lines[I]));
-        end;
-      finally
-        Lines.Free;
-      end;
-      ADetail := rsSalvagedTextOnly;
-    end;
-    Result := True;
-  finally
-    Parts.Free;
   end;
+  if Parts.Has(PartMetadata) then
+  begin
+    S := SOwner.Own(Parts.OpenPart(PartMetadata));
+    try
+      LoadMetadataXml(Doc, S);
+    except
+      { the title and the legal filing setting are lost }
+    end;
+  end;
+  if LoadXmlString(Doc, SalvageDocumentXml(Raw, True, Lost)) then
+    ADetail := Format(rsSalvagedLines, [Lost])
+  else if LoadXmlString(Doc, SalvageDocumentXml(Raw, False, Lost)) then
+    ADetail := Format(rsSalvagedLinesNoPictures, [Lost])
+  else
+  begin
+    Txt := SalvageText(Raw);
+    Lines := LinesOwner.Own(TStringList.Create);
+    Lines.Text := UTF8Encode(Txt);
+    Doc.Reset;
+    for I := 0 to Lines.Count - 1 do
+    begin
+      if I = 0 then
+        P := Doc.Paragraphs[0]
+      else
+        P := Doc.AppendParagraph;
+      Doc.AppendText(P, UTF8Decode(Lines[I]));
+    end;
+    ADetail := rsSalvagedTextOnly;
+  end;
+  Result := True;
 end;
 
 procedure LoadDocumentFromFileEx(Doc: TDocument; const AFileName: string;

@@ -57,7 +57,7 @@ function ProcessAlive(APid: Integer): Boolean;
 implementation
 
 uses
-  DocPackage
+  OwnedObjects, DocPackage
   {$IFDEF UNIX}, BaseUnix{$ENDIF}{$IFDEF WINDOWS}, Windows{$ENDIF};
 
 function BackupFolder(const ADataFolder: string): string;
@@ -193,16 +193,13 @@ end;
 procedure WriteInfo(const ABackup, AOriginal: string; ASaved: TDateTime);
 var
   L: TStringList;
+  LOwner: specialize TOwned<TStringList>;
 begin
-  L := TStringList.Create;
-  try
-    L.Values['Original'] := AOriginal;
-    L.Values['Saved'] := FormatDateTime('yyyy-mm-dd hh:nn:ss', ASaved);
-    L.WriteBOM := False;
-    L.SaveToFile(InfoName(ABackup));
-  finally
-    L.Free;
-  end;
+  L := LOwner.Own(TStringList.Create);
+  L.Values['Original'] := AOriginal;
+  L.Values['Saved'] := FormatDateTime('yyyy-mm-dd hh:nn:ss', ASaved);
+  L.WriteBOM := False;
+  L.SaveToFile(InfoName(ABackup));
 end;
 
 procedure WriteTimedBackup(Doc: TDocument; const AFolder, AOriginal: string);

@@ -20,11 +20,12 @@ function AskFirstLineIndent(var APoints: Double; var AFromHere: Boolean): Boolea
 implementation
 
 uses
-  DialogFit;
+  OwnedObjects, DialogFit;
 
 function AskFirstLineIndent(var APoints: Double; var AFromHere: Boolean): Boolean;
 var
   F: TForm;
+  FormOwner: specialize TOwned<TForm>;
   Lbl, Hint: TLabel;
   Amount: TEdit;
   CbHere: TCheckBox;
@@ -32,69 +33,65 @@ var
   Value: Double;
 begin
   Result := False;
-  F := TForm.CreateNew(nil);
-  try
-    F.Caption := rsFirstLineIndentTitle;
-    F.BorderStyle := bsDialog;
-    F.Position := poScreenCenter;
-    F.ClientWidth := 440;
+  F := FormOwner.Own(TForm.CreateNew(nil));
+  F.Caption := rsFirstLineIndentTitle;
+  F.BorderStyle := bsDialog;
+  F.Position := poScreenCenter;
+  F.ClientWidth := 440;
 
-    Lbl := TLabel.Create(F);
-    Lbl.Parent := F;
-    Lbl.Caption := rsFirstLineIndent;
-    Lbl.SetBounds(12, 18, 150, 20);
-    Amount := TEdit.Create(F);
-    Amount.Parent := F;
-    Amount.SetBounds(170, 14, 100, 28);
-    Amount.Text := FormatFloat('0.####', APoints / 72) + '"';
-    Hint := TLabel.Create(F);
-    Hint.Parent := F;
-    Hint.Caption := rsFirstLineIndentHelp;
-    Hint.AutoSize := False;
-    Hint.WordWrap := True;
-    Hint.SetBounds(12, 52, 416, 40);
+  Lbl := TLabel.Create(F);
+  Lbl.Parent := F;
+  Lbl.Caption := rsFirstLineIndent;
+  Lbl.SetBounds(12, 18, 150, 20);
+  Amount := TEdit.Create(F);
+  Amount.Parent := F;
+  Amount.SetBounds(170, 14, 100, 28);
+  Amount.Text := FormatFloat('0.####', APoints / 72) + '"';
+  Hint := TLabel.Create(F);
+  Hint.Parent := F;
+  Hint.Caption := rsFirstLineIndentHelp;
+  Hint.AutoSize := False;
+  Hint.WordWrap := True;
+  Hint.SetBounds(12, 52, 416, 40);
 
-    CbHere := TCheckBox.Create(F);
-    CbHere.Parent := F;
-    CbHere.Caption := rsIndentFromHere;
-    CbHere.Checked := AFromHere;
-    CbHere.SetBounds(12, 100, 416, 22);
+  CbHere := TCheckBox.Create(F);
+  CbHere.Parent := F;
+  CbHere.Caption := rsIndentFromHere;
+  CbHere.Checked := AFromHere;
+  CbHere.SetBounds(12, 100, 416, 22);
 
-    Ok := StockButton(F, bkOK);
-    Ok.Parent := F;
-    Ok.Caption := rsOK;
-    Ok.Default := True;
-    Ok.ModalResult := mrNone;       { set below, after the text is checked }
-    Ok.SetBounds(F.ClientWidth - 180, 140, 80, 28);
-    Cancel := StockButton(F, bkCancel);
-    Cancel.Parent := F;
-    Cancel.Caption := rsCancel;
-    Cancel.ModalResult := mrCancel;
-    Cancel.Cancel := True;
-    Cancel.SetBounds(F.ClientWidth - 92, 140, 80, 28);
-    F.ClientHeight := 182;
-    F.ActiveControl := Amount;
-    Amount.SelectAll;
+  Ok := StockButton(F, bkOK);
+  Ok.Parent := F;
+  Ok.Caption := rsOK;
+  Ok.Default := True;
+  Ok.ModalResult := mrNone;       { set below, after the text is checked }
+  Ok.SetBounds(F.ClientWidth - 180, 140, 80, 28);
+  Cancel := StockButton(F, bkCancel);
+  Cancel.Parent := F;
+  Cancel.Caption := rsCancel;
+  Cancel.ModalResult := mrCancel;
+  Cancel.Cancel := True;
+  Cancel.SetBounds(F.ClientWidth - 92, 140, 80, 28);
+  F.ClientHeight := 182;
+  F.ActiveControl := Amount;
+  Amount.SelectAll;
 
-    ScaleToScreen(F);
+  ScaleToScreen(F);
 
-    FitToText(F);
-    repeat
-      Ok.ModalResult := mrOk;
-      if F.ShowModal <> mrOk then
-        Exit;
-      if TryParseLength(UTF8Decode(Amount.Text), Value) and (Abs(Value) <= 72 * 20) then
-      begin
-        APoints := Value;
-        AFromHere := CbHere.Checked;
-        Result := True;
-        Exit;
-      end;
-      Application.MessageBox(PChar(rsNotALength), PChar(rsFirstLineIndentTitle), 0);
-    until False;
-  finally
-    F.Free;
-  end;
+  FitToText(F);
+  repeat
+    Ok.ModalResult := mrOk;
+    if F.ShowModal <> mrOk then
+      Exit;
+    if TryParseLength(UTF8Decode(Amount.Text), Value) and (Abs(Value) <= 72 * 20) then
+    begin
+      APoints := Value;
+      AFromHere := CbHere.Checked;
+      Result := True;
+      Exit;
+    end;
+    Application.MessageBox(PChar(rsNotALength), PChar(rsFirstLineIndentTitle), 0);
+  until False;
 end;
 
 end.

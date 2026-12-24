@@ -74,7 +74,7 @@ function ExportLayoutPdf(ADoc: TDocument; ALayout: TDocumentLayout;
 implementation
 
 uses
-  fpparsettf, CoreStrings;
+  OwnedObjects, fpparsettf, CoreStrings;
 
 var
   FontCacheReady: Boolean = False;
@@ -456,8 +456,10 @@ function WriteLayoutPdf(ADoc: TDocument; ALayout: TDocumentLayout;
 var
   Sc: Double;
   Pdf: TPdfDocument;
+  PdfOwner: specialize TOwned<TPdfDocument>;
   Pages: array of TPdfPage;
   FontIdx: TStringList;
+  FontIdxOwner: specialize TOwned<TStringList>;
   Geo: TPageGeometry;
   I, J, K, PageNo, NPages: Integer;
   Sec: TPdfSection;
@@ -475,6 +477,7 @@ var
   ImgSeen: array of IWpImage;
   ImgIdx: array of Integer;
   UsedNames: TStringList;
+  UsedNamesOwner: specialize TOwned<TStringList>;
 
   { A page's geometry in points. }
   function GeoOf(APage: Integer): TPageGeometry;
@@ -515,22 +518,19 @@ var
   var
     K: Integer;
     M: TMemoryStream;
+    MOwner: specialize TOwned<TMemoryStream>;
   begin
     for K := 0 to High(ImgSeen) do
       if SameImage(ImgSeen[K], AImage) then
         Exit(ImgIdx[K]);
-    M := TMemoryStream.Create;
-    try
-      if Length(AImage.Data) > 0 then
-        M.WriteBuffer(AImage.Data[0], Length(AImage.Data));
-      M.Position := 0;
-      if AImage.Format = ifJpeg then
-        Result := Pdf.Images.AddJPEGStream(M, AImage.PixelWidth, AImage.PixelHeight)
-      else
-        Result := Pdf.Images.AddFromStream(M, TFPReaderPNG, False);
-    finally
-      M.Free;
-    end;
+    M := MOwner.Own(TMemoryStream.Create);
+    if Length(AImage.Data) > 0 then
+      M.WriteBuffer(AImage.Data[0], Length(AImage.Data));
+    M.Position := 0;
+    if AImage.Format = ifJpeg then
+      Result := Pdf.Images.AddJPEGStream(M, AImage.PixelWidth, AImage.PixelHeight)
+    else
+      Result := Pdf.Images.AddFromStream(M, TFPReaderPNG, False);
     SetLength(ImgSeen, Length(ImgSeen) + 1);
     ImgSeen[High(ImgSeen)] := AImage;
     SetLength(ImgIdx, Length(ImgIdx) + 1);
@@ -671,185 +671,179 @@ begin
   if not ALayout.UsePageSetup or (ALayout.UnitsPerPoint <= 0) then
     raise EPdfExport.Create('The layout has no pages.');
   Sc := 1 / ALayout.UnitsPerPoint;
-  Pdf := TPdfDocument.Create(nil);
-  FontIdx := TStringList.Create;
+  Pdf := PdfOwner.Own(TPdfDocument.Create(nil));
+  FontIdx := FontIdxOwner.Own(TStringList.Create);
   FontIdx.CaseSensitive := True;
-  UsedNames := TStringList.Create;
+  UsedNames := UsedNamesOwner.Own(TStringList.Create);
   UsedNames.CaseSensitive := False;
-  try
-    NPages := ALayout.PageCount;
-    if NPages < 1 then
-      NPages := 1;
-    LogPages := NPages;
-    { Labels and envelopes: one PDF page is a whole sheet and every logical
-      page is a cell on it. }
-    Form := ADoc.Sheet;
-    CellsPer := 1;
-    if Form.Active and SheetFormValid(Form) then
-    begin
-      CellsPer := SheetCellCount(Form);
-      NPages := SheetsForPages(Form, NPages);
-    end
-    else
-      Form := NoSheet;
+  NPages := ALayout.PageCount;
+  if NPages < 1 then
+    NPages := 1;
+  LogPages := NPages;
+  { Labels and envelopes: one PDF page is a whole sheet and every logical
+    page is a cell on it. }
+  Form := ADoc.Sheet;
+  CellsPer := 1;
+  if Form.Active and SheetFormValid(Form) then
+  begin
+    CellsPer := SheetCellCount(Form);
+    NPages := SheetsForPages(Form, NPages);
+  end
+  else
+    Form := NoSheet;
 
-    Pdf.Infos.Title := UTF8Encode(ADoc.Title);
-    Pdf.Infos.Producer := 'OpenWP';
-    Pdf.Options := [poPageOriginAtTop, poSubsetFont, poCompressFonts, poCompressText];
-    Pdf.DefaultUnitOfMeasure := uomPixels;
-    Pdf.StartDocument;
-    Sec := Pdf.Sections.AddSection;
-    Pages := nil;
-    SetLength(Pages, NPages);
-    for I := 0 to NPages - 1 do
+  Pdf.Infos.Title := UTF8Encode(ADoc.Title);
+  Pdf.Infos.Producer := 'OpenWP';
+  Pdf.Options := [poPageOriginAtTop, poSubsetFont, poCompressFonts, poCompressText];
+  Pdf.DefaultUnitOfMeasure := uomPixels;
+  Pdf.StartDocument;
+  Sec := Pdf.Sections.AddSection;
+  Pages := nil;
+  SetLength(Pages, NPages);
+  for I := 0 to NPages - 1 do
+  begin
+    Geo := GeoOf(I);
+    PageW := Geo.PageWidth;
+    PageH := Geo.PageHeight;
+    if Form.Active then
     begin
-      Geo := GeoOf(I);
-      PageW := Geo.PageWidth;
-      PageH := Geo.PageHeight;
-      if Form.Active then
-      begin
-        PageW := Form.SheetWidth;
-        PageH := Form.SheetHeight;
-      end;
-      Pg := Pdf.Pages.AddPage;
-      Pg.UnitOfMeasure := uomPixels;
-      Paper.W := Round(PageW);
-      Paper.H := Round(PageH);
-      Paper.Printable.L := 0;
-      Paper.Printable.T := 0;
-      Paper.Printable.R := 0;
-      Paper.Printable.B := 0;
-      Pg.Paper := Paper;
-      Pg.PaperType := ptCustom;
-      Sec.AddPage(Pg);
-      Pages[I] := Pg;
+      PageW := Form.SheetWidth;
+      PageH := Form.SheetHeight;
     end;
-
-    { Page-anchored pictures go first, so that the text lies over them, then
-      the floating ones (the text is beside those). }
-    for PageNo := 0 to LogPages - 1 do
-    begin
-      Objs := ALayout.PageObjects(PageNo);
-      Floats := ALayout.FloatObjects(PageNo);
-      for K := 0 to High(Floats) do
-      begin
-        SetLength(Objs, Length(Objs) + 1);
-        Objs[High(Objs)] := Floats[K];
-      end;
-      if Objs = nil then
-        Continue;
-      Geo := GeoOf(PageNo);
-      OffX := 0;
-      OffY := 0;
-      Slot := PageNo;
-      if Form.Active then
-      begin
-        Slot := PageNo div CellsPer;
-        Cell := PageNo mod CellsPer;
-        OffX := Form.Cells[Cell].X;
-        OffY := Form.Cells[Cell].Y;
-      end;
-      for K := 0 to High(Objs) do
-        Pages[Slot].DrawImage(OffX + Geo.MarginLeft + Objs[K].X * Sc,
-          OffY + Geo.MarginTop + (Objs[K].Y + Objs[K].H) * Sc, Objs[K].W * Sc, Objs[K].H * Sc,
-          ImageIndexFor(Objs[K].Image));
-    end;
-
-    { Headers, footers and footnotes. }
-    for PageNo := 0 to LogPages - 1 do
-    begin
-      Decor := ALayout.PageDecor(PageNo);
-      if (Length(Decor.Blocks) = 0) and not Decor.HasSeparator and not Decor.HasNumber and
-        (Length(Decor.PleadNums) = 0) and (Length(Decor.PleadRules) = 0) then
-        Continue;
-      Geo := GeoOf(PageNo);
-      OffX := 0;
-      OffY := 0;
-      Slot := PageNo;
-      if Form.Active then
-      begin
-        Slot := PageNo div CellsPer;
-        Cell := PageNo mod CellsPer;
-        OffX := Form.Cells[Cell].X;
-        OffY := Form.Cells[Cell].Y;
-      end;
-      Pg := Pages[Slot];
-      DrawRules(Pg, SeparatorRules(Decor, PageNo), OffX + Geo.MarginLeft, OffY + Geo.MarginTop);
-      for K := 0 to High(Decor.Blocks) do
-      begin
-        DrawBlockLayout(Pg, Decor.Blocks[K].Layout, OffX + Geo.MarginLeft + Decor.Blocks[K].X * Sc,
-          OffY + Geo.MarginTop + Decor.Blocks[K].Y * Sc);
-        if Decor.Blocks[K].Mark <> '' then
-          DrawText(Pg, OffX + Geo.MarginLeft, OffY + Geo.MarginTop + Decor.Blocks[K].MarkBaseline * Sc,
-            Decor.Blocks[K].MarkFont, Decor.Blocks[K].Mark);
-      end;
-      if Decor.HasNumber then
-        DrawText(Pg, OffX + Geo.MarginLeft + Decor.NumberX * Sc,
-          OffY + Geo.MarginTop + Decor.NumberBaseline * Sc, Decor.NumberFont, Decor.NumberText);
-      { Pleading paper's line numbers (its lines are among the rules above). }
-      for K := 0 to High(Decor.PleadNums) do
-        DrawText(Pg, OffX + Geo.MarginLeft + Decor.PleadNums[K].X * Sc,
-          OffY + Geo.MarginTop + Decor.PleadNums[K].Baseline * Sc, Decor.PleadFont,
-          Decor.PleadNums[K].Text);
-    end;
-
-    { The ruled lines of tables (half a point, as WordPerfect's single line
-      is close to). }
-    for PageNo := 0 to LogPages - 1 do
-    begin
-      Rules := ALayout.PageRules(PageNo);
-      if Rules = nil then
-        Continue;
-      Geo := GeoOf(PageNo);
-      OffX := 0;
-      OffY := 0;
-      Slot := PageNo;
-      if Form.Active then
-      begin
-        Slot := PageNo div CellsPer;
-        Cell := PageNo mod CellsPer;
-        OffX := Form.Cells[Cell].X;
-        OffY := Form.Cells[Cell].Y;
-      end;
-      DrawRules(Pages[Slot], Rules, OffX + Geo.MarginLeft, OffY + Geo.MarginTop);
-    end;
-
-    for I := 0 to ALayout.ParagraphCount - 1 do
-    begin
-      Para := ALayout.Paragraphs[I];
-      for J := 0 to High(Para.Lines) do
-      begin
-        Ln := Para.Lines[J];
-        PageNo := Ln.Page;
-        if (PageNo < 0) or (PageNo >= LogPages) then
-          Continue;
-        Geo := GeoOf(PageNo);
-        OffX := 0;
-        OffY := 0;
-        Slot := PageNo;
-        if Form.Active then
-        begin
-          Slot := PageNo div CellsPer;
-          Cell := PageNo mod CellsPer;
-          OffX := Form.Cells[Cell].X;
-          OffY := Form.Cells[Cell].Y;
-        end;
-        DrawLine(Pages[Slot], Ln, OffX + Geo.MarginLeft, OffY + Geo.MarginTop);
-      end;
-    end;
-
-    S := TFileStream.Create(AFileName, fmCreate);
-    try
-      Pdf.SaveToStream(S);
-    finally
-      S.Free;
-    end;
-    Result := NPages;
-  finally
-    UsedNames.Free;
-    FontIdx.Free;
-    Pdf.Free;
+    Pg := Pdf.Pages.AddPage;
+    Pg.UnitOfMeasure := uomPixels;
+    Paper.W := Round(PageW);
+    Paper.H := Round(PageH);
+    Paper.Printable.L := 0;
+    Paper.Printable.T := 0;
+    Paper.Printable.R := 0;
+    Paper.Printable.B := 0;
+    Pg.Paper := Paper;
+    Pg.PaperType := ptCustom;
+    Sec.AddPage(Pg);
+    Pages[I] := Pg;
   end;
+
+  { Page-anchored pictures go first, so that the text lies over them, then
+    the floating ones (the text is beside those). }
+  for PageNo := 0 to LogPages - 1 do
+  begin
+    Objs := ALayout.PageObjects(PageNo);
+    Floats := ALayout.FloatObjects(PageNo);
+    for K := 0 to High(Floats) do
+    begin
+      SetLength(Objs, Length(Objs) + 1);
+      Objs[High(Objs)] := Floats[K];
+    end;
+    if Objs = nil then
+      Continue;
+    Geo := GeoOf(PageNo);
+    OffX := 0;
+    OffY := 0;
+    Slot := PageNo;
+    if Form.Active then
+    begin
+      Slot := PageNo div CellsPer;
+      Cell := PageNo mod CellsPer;
+      OffX := Form.Cells[Cell].X;
+      OffY := Form.Cells[Cell].Y;
+    end;
+    for K := 0 to High(Objs) do
+      Pages[Slot].DrawImage(OffX + Geo.MarginLeft + Objs[K].X * Sc,
+        OffY + Geo.MarginTop + (Objs[K].Y + Objs[K].H) * Sc, Objs[K].W * Sc, Objs[K].H * Sc,
+        ImageIndexFor(Objs[K].Image));
+  end;
+
+  { Headers, footers and footnotes. }
+  for PageNo := 0 to LogPages - 1 do
+  begin
+    Decor := ALayout.PageDecor(PageNo);
+    if (Length(Decor.Blocks) = 0) and not Decor.HasSeparator and not Decor.HasNumber and
+      (Length(Decor.PleadNums) = 0) and (Length(Decor.PleadRules) = 0) then
+      Continue;
+    Geo := GeoOf(PageNo);
+    OffX := 0;
+    OffY := 0;
+    Slot := PageNo;
+    if Form.Active then
+    begin
+      Slot := PageNo div CellsPer;
+      Cell := PageNo mod CellsPer;
+      OffX := Form.Cells[Cell].X;
+      OffY := Form.Cells[Cell].Y;
+    end;
+    Pg := Pages[Slot];
+    DrawRules(Pg, SeparatorRules(Decor, PageNo), OffX + Geo.MarginLeft, OffY + Geo.MarginTop);
+    for K := 0 to High(Decor.Blocks) do
+    begin
+      DrawBlockLayout(Pg, Decor.Blocks[K].Layout, OffX + Geo.MarginLeft + Decor.Blocks[K].X * Sc,
+        OffY + Geo.MarginTop + Decor.Blocks[K].Y * Sc);
+      if Decor.Blocks[K].Mark <> '' then
+        DrawText(Pg, OffX + Geo.MarginLeft, OffY + Geo.MarginTop + Decor.Blocks[K].MarkBaseline * Sc,
+          Decor.Blocks[K].MarkFont, Decor.Blocks[K].Mark);
+    end;
+    if Decor.HasNumber then
+      DrawText(Pg, OffX + Geo.MarginLeft + Decor.NumberX * Sc,
+        OffY + Geo.MarginTop + Decor.NumberBaseline * Sc, Decor.NumberFont, Decor.NumberText);
+    { Pleading paper's line numbers (its lines are among the rules above). }
+    for K := 0 to High(Decor.PleadNums) do
+      DrawText(Pg, OffX + Geo.MarginLeft + Decor.PleadNums[K].X * Sc,
+        OffY + Geo.MarginTop + Decor.PleadNums[K].Baseline * Sc, Decor.PleadFont,
+        Decor.PleadNums[K].Text);
+  end;
+
+  { The ruled lines of tables (half a point, as WordPerfect's single line
+    is close to). }
+  for PageNo := 0 to LogPages - 1 do
+  begin
+    Rules := ALayout.PageRules(PageNo);
+    if Rules = nil then
+      Continue;
+    Geo := GeoOf(PageNo);
+    OffX := 0;
+    OffY := 0;
+    Slot := PageNo;
+    if Form.Active then
+    begin
+      Slot := PageNo div CellsPer;
+      Cell := PageNo mod CellsPer;
+      OffX := Form.Cells[Cell].X;
+      OffY := Form.Cells[Cell].Y;
+    end;
+    DrawRules(Pages[Slot], Rules, OffX + Geo.MarginLeft, OffY + Geo.MarginTop);
+  end;
+
+  for I := 0 to ALayout.ParagraphCount - 1 do
+  begin
+    Para := ALayout.Paragraphs[I];
+    for J := 0 to High(Para.Lines) do
+    begin
+      Ln := Para.Lines[J];
+      PageNo := Ln.Page;
+      if (PageNo < 0) or (PageNo >= LogPages) then
+        Continue;
+      Geo := GeoOf(PageNo);
+      OffX := 0;
+      OffY := 0;
+      Slot := PageNo;
+      if Form.Active then
+      begin
+        Slot := PageNo div CellsPer;
+        Cell := PageNo mod CellsPer;
+        OffX := Form.Cells[Cell].X;
+        OffY := Form.Cells[Cell].Y;
+      end;
+      DrawLine(Pages[Slot], Ln, OffX + Geo.MarginLeft, OffY + Geo.MarginTop);
+    end;
+  end;
+
+  S := TFileStream.Create(AFileName, fmCreate);
+  try
+    Pdf.SaveToStream(S);
+  finally
+    S.Free;
+  end;
+  Result := NPages;
 end;
 
 function ExportLayoutPdf(ADoc: TDocument; ALayout: TDocumentLayout;

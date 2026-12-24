@@ -66,7 +66,7 @@ implementation
 
 
 uses
-  CoreStrings, Bidi;
+  OwnedObjects, CoreStrings, Bidi;
 
 const
   { What a code counts as for the bidi algorithm: any neutral character
@@ -124,39 +124,33 @@ end;
 function RevealCodesLine(P: TParagraph): UnicodeString;
 var
   SB: TUnicodeStringBuilder;
+  SBOwner: specialize TOwned<TUnicodeStringBuilder>;
   I: Integer;
 begin
-  SB := TUnicodeStringBuilder.Create;
-  try
-    for I := 0 to P.Count - 1 do
-      if P[I].IsCode then
-        SB.Append(UnicodeString('[')).Append(P[I].CodeLabel).Append(UnicodeString(']'))
-      else
-        SB.Append(RevealTextForm(P[I].CodeLabel));
-    SB.Append(UnicodeString(RevealParagraphEnd));
-    Result := SB.ToString;
-  finally
-    SB.Free;
-  end;
+  SB := SBOwner.Own(TUnicodeStringBuilder.Create);
+  for I := 0 to P.Count - 1 do
+    if P[I].IsCode then
+      SB.Append(UnicodeString('[')).Append(P[I].CodeLabel).Append(UnicodeString(']'))
+    else
+      SB.Append(RevealTextForm(P[I].CodeLabel));
+  SB.Append(UnicodeString(RevealParagraphEnd));
+  Result := SB.ToString;
 end;
 
 function RevealCodesText(Doc: TDocument): UnicodeString;
 var
   SB: TUnicodeStringBuilder;
+  SBOwner: specialize TOwned<TUnicodeStringBuilder>;
   I: Integer;
 begin
-  SB := TUnicodeStringBuilder.Create;
-  try
-    for I := 0 to Doc.ParagraphCount - 1 do
-    begin
-      if I > 0 then
-        SB.Append(WideChar(#10));
-      SB.Append(RevealCodesLine(Doc.Paragraphs[I]));
-    end;
-    Result := SB.ToString;
-  finally
-    SB.Free;
+  SB := SBOwner.Own(TUnicodeStringBuilder.Create);
+  for I := 0 to Doc.ParagraphCount - 1 do
+  begin
+    if I > 0 then
+      SB.Append(WideChar(#10));
+    SB.Append(RevealCodesLine(Doc.Paragraphs[I]));
   end;
+  Result := SB.ToString;
 end;
 
 function RevealParagraphRTL(P: TParagraph; var AState: TFormattingState): Boolean;

@@ -29,7 +29,7 @@ function HasAttr(El: TDOMElement; const AName: string): Boolean;
 implementation
 
 uses
-  SysUtils;
+  OwnedObjects, SysUtils;
 
 function AttrUtf8(El: TDOMElement; const AName: string): string;
 begin
@@ -46,37 +46,34 @@ var
   I: Integer;
   C: WideChar;
   SB: TUnicodeStringBuilder;
+  SBOwner: specialize TOwned<TUnicodeStringBuilder>;
 begin
-  SB := TUnicodeStringBuilder.Create;
-  try
-    I := 1;
-    while I <= Length(S) do
-    begin
-      C := S[I];
-      case C of
-        '&': SB.Append(UnicodeString('&amp;'));
-        '<': SB.Append(UnicodeString('&lt;'));
-        '>': SB.Append(UnicodeString('&gt;'));
-        '"': SB.Append(UnicodeString('&quot;'));
-        #9, #10, #13: SB.Append(C);
-        #0..#8, #11, #12, #14..#31, #$FFFE, #$FFFF: ;
-        #$D800..#$DBFF:
-          if (I < Length(S)) and (S[I + 1] >= #$DC00) and (S[I + 1] <= #$DFFF) then
-          begin
-            SB.Append(C);
-            SB.Append(S[I + 1]);
-            Inc(I);
-          end;
-        #$DC00..#$DFFF: ;     { a lone low surrogate }
-      else
-        SB.Append(C);
-      end;
-      Inc(I);
+  SB := SBOwner.Own(TUnicodeStringBuilder.Create);
+  I := 1;
+  while I <= Length(S) do
+  begin
+    C := S[I];
+    case C of
+      '&': SB.Append(UnicodeString('&amp;'));
+      '<': SB.Append(UnicodeString('&lt;'));
+      '>': SB.Append(UnicodeString('&gt;'));
+      '"': SB.Append(UnicodeString('&quot;'));
+      #9, #10, #13: SB.Append(C);
+      #0..#8, #11, #12, #14..#31, #$FFFE, #$FFFF: ;
+      #$D800..#$DBFF:
+        if (I < Length(S)) and (S[I + 1] >= #$DC00) and (S[I + 1] <= #$DFFF) then
+        begin
+          SB.Append(C);
+          SB.Append(S[I + 1]);
+          Inc(I);
+        end;
+      #$DC00..#$DFFF: ;     { a lone low surrogate }
+    else
+      SB.Append(C);
     end;
-    Result := SB.ToString;
-  finally
-    SB.Free;
+    Inc(I);
   end;
+  Result := SB.ToString;
 end;
 
 end.

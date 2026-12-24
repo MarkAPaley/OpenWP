@@ -52,7 +52,7 @@ function EditContent(const ACaption: string; AKind: TContentKind;
 implementation
 
 uses
-  Types, Math, DialogFit, Settings;
+  OwnedObjects, Types, Math, DialogFit, Settings;
 
 type
   TContentForm = class(TForm)
@@ -453,26 +453,23 @@ function EditContent(const ACaption: string; AKind: TContentKind;
   var AView: TContentView): Boolean;
 var
   F: TContentForm;
+  FormOwner: specialize TOwned<TContentForm>;
 begin
   AResult := nil;
-  F := TContentForm.CreateFor(ACaption, AKind, AContent, AOccurrence, AView);
-  try
-    FitButtons(F);
-    Result := F.ShowModal = mrOk;
-    AView.Zoom := F.Zoom;
-    AView.ShowCodes := F.CodesShown;
-    AView.Width := F.Width;
-    AView.Height := F.Height;
-    AView.Left := F.Left;
-    AView.Top := F.Top;
-    AView.Placed := True;
-    if Result then
-    begin
-      AOccurrence := F.Occurrence;
-      AResult := F.TakeDocument;
-    end;
-  finally
-    F.Free;
+  F := FormOwner.Own(TContentForm.CreateFor(ACaption, AKind, AContent, AOccurrence, AView));
+  FitButtons(F);
+  Result := F.ShowModal = mrOk;
+  AView.Zoom := F.Zoom;
+  AView.ShowCodes := F.CodesShown;
+  AView.Width := F.Width;
+  AView.Height := F.Height;
+  AView.Left := F.Left;
+  AView.Top := F.Top;
+  AView.Placed := True;
+  if Result then
+  begin
+    AOccurrence := F.Occurrence;
+    AResult := F.TakeDocument;
   end;
 end;
 

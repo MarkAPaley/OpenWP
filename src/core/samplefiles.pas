@@ -71,7 +71,7 @@ implementation
 {$WARN SYMBOL_PLATFORM OFF}
 
 uses
-  Classes, Settings, PathUtils, DesktopEntry
+  OwnedObjects, Classes, Settings, PathUtils, DesktopEntry
   {$IFDEF MSWINDOWS}, Windows, ShlObj{$ENDIF};
 
 { Copies ASource to ADest through a temporary file, so that a copy cut short
@@ -166,6 +166,7 @@ function DocumentsFolder: string;
 var
   Config, UserDirs: string;
   L: TStringList;
+  LOwner: specialize TOwned<TStringList>;
 begin
   Config := GetEnvironmentVariable('XDG_CONFIG_HOME');
   if Config = '' then
@@ -173,16 +174,12 @@ begin
   UserDirs := '';
   if FileExists(CombinePath(Config, 'user-dirs.dirs')) then
   begin
-    L := TStringList.Create;
+    L := LOwner.Own(TStringList.Create);
     try
-      try
-        L.LoadFromFile(CombinePath(Config, 'user-dirs.dirs'));
-        UserDirs := L.Text;
-      except
-        UserDirs := '';
-      end;
-    finally
-      L.Free;
+      L.LoadFromFile(CombinePath(Config, 'user-dirs.dirs'));
+      UserDirs := L.Text;
+    except
+      UserDirs := '';
     end;
   end;
   Result := XdgDocumentsFolder(UserDirs, HomeFolder);

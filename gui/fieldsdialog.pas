@@ -25,59 +25,56 @@ function AskChoice(const ACaption, APrompt: string; AItems: TStrings;
 implementation
 
 uses
-  DialogFit;
+  OwnedObjects, DialogFit;
 
 function AskChoice(const ACaption, APrompt: string; AItems: TStrings;
   var AValue: string): Boolean;
 var
   F: TForm;
+  FormOwner: specialize TOwned<TForm>;
   Lbl: TLabel;
   Box: TComboBox;
   Ok, Cancel: TBitBtn;
 begin
   Result := False;
-  F := TForm.CreateNew(nil);
-  try
-    F.Caption := ACaption;
-    F.BorderStyle := bsDialog;
-    F.Position := poScreenCenter;
-    F.ClientWidth := 400;
-    Lbl := TLabel.Create(F);
-    Lbl.Parent := F;
-    Lbl.Caption := APrompt;
-    Lbl.WordWrap := True;
-    Lbl.SetBounds(12, 14, 376, 36);
-    Box := TComboBox.Create(F);
-    Box.Parent := F;
-    Box.Style := csDropDown;
-    Box.AutoComplete := True;
-    Box.DropDownCount := 16;
-    Box.Items.Assign(AItems);
-    Box.SetBounds(12, 56, 376, 28);
-    Box.Text := AValue;
-    Ok := StockButton(F, bkOK);
-    Ok.Parent := F;
-    Ok.Caption := rsOK;
-    Ok.ModalResult := mrOk;
-    Ok.Default := True;
-    Ok.SetBounds(F.ClientWidth - 180, 100, 80, 28);
-    Cancel := StockButton(F, bkCancel);
-    Cancel.Parent := F;
-    Cancel.Caption := rsCancel;
-    Cancel.ModalResult := mrCancel;
-    Cancel.Cancel := True;
-    Cancel.SetBounds(F.ClientWidth - 92, 100, 80, 28);
-    F.ClientHeight := 140;
-    F.ActiveControl := Box;
-    ScaleToScreen(F);
-    FitToText(F);
-    if F.ShowModal = mrOk then
-    begin
-      AValue := Box.Text;
-      Result := True;
-    end;
-  finally
-    F.Free;
+  F := FormOwner.Own(TForm.CreateNew(nil));
+  F.Caption := ACaption;
+  F.BorderStyle := bsDialog;
+  F.Position := poScreenCenter;
+  F.ClientWidth := 400;
+  Lbl := TLabel.Create(F);
+  Lbl.Parent := F;
+  Lbl.Caption := APrompt;
+  Lbl.WordWrap := True;
+  Lbl.SetBounds(12, 14, 376, 36);
+  Box := TComboBox.Create(F);
+  Box.Parent := F;
+  Box.Style := csDropDown;
+  Box.AutoComplete := True;
+  Box.DropDownCount := 16;
+  Box.Items.Assign(AItems);
+  Box.SetBounds(12, 56, 376, 28);
+  Box.Text := AValue;
+  Ok := StockButton(F, bkOK);
+  Ok.Parent := F;
+  Ok.Caption := rsOK;
+  Ok.ModalResult := mrOk;
+  Ok.Default := True;
+  Ok.SetBounds(F.ClientWidth - 180, 100, 80, 28);
+  Cancel := StockButton(F, bkCancel);
+  Cancel.Parent := F;
+  Cancel.Caption := rsCancel;
+  Cancel.ModalResult := mrCancel;
+  Cancel.Cancel := True;
+  Cancel.SetBounds(F.ClientWidth - 92, 100, 80, 28);
+  F.ClientHeight := 140;
+  F.ActiveControl := Box;
+  ScaleToScreen(F);
+  FitToText(F);
+  if F.ShowModal = mrOk then
+  begin
+    AValue := Box.Text;
+    Result := True;
   end;
 end;
 
@@ -116,69 +113,66 @@ const
   FieldWidth = 466;
 var
   F: TForm;
+  FormOwner: specialize TOwned<TForm>;
   Edits: array of TEdit;
   Lbl: TLabel;
   Ok, Cancel: TBitBtn;
   Bmp: TBitmap;
+  BmpOwner: specialize TOwned<TBitmap>;
   I, Y, H, LineH: Integer;
 begin
   Result := False;
-  F := TForm.CreateNew(nil);
-  Bmp := TBitmap.Create;
-  try
-    F.Caption := ACaption;
-    F.BorderStyle := bsDialog;
-    F.Position := poScreenCenter;
-    F.ClientWidth := FieldWidth + 2 * Margin;
-    Bmp.Canvas.Font.Assign(F.Font);
-    LineH := DesignPx(F, Bmp.Canvas.TextHeight('Ag')) + 2;
-    Y := Margin;
-    Edits := nil;
-    SetLength(Edits, Length(ALabels));
-    for I := 0 to High(ALabels) do
-    begin
-      H := LineH * WrappedLines(Bmp.Canvas, ALabels[I], ScreenPx(F, FieldWidth - 8));
-      Lbl := TLabel.Create(F);
-      Lbl.Parent := F;
-      Lbl.AutoSize := False;
-      Lbl.WordWrap := True;
-      Lbl.Caption := ALabels[I];
-      Lbl.SetBounds(Margin, Y, FieldWidth, H);
-      Inc(Y, H + 2);
-      Edits[I] := TEdit.Create(F);
-      Edits[I].Parent := F;
-      Edits[I].SetBounds(Margin, Y, FieldWidth, 26);
-      Edits[I].Text := AValues[I];
-      Lbl.FocusControl := Edits[I];
-      Inc(Y, 26 + 12);
-    end;
-    Inc(Y, 4);
-    Ok := StockButton(F, bkOK);
-    Ok.Parent := F;
-    Ok.Caption := rsOK;
-    Ok.ModalResult := mrOk;
-    Ok.Default := True;
-    Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
-    Cancel := StockButton(F, bkCancel);
-    Cancel.Parent := F;
-    Cancel.Caption := rsCancel;
-    Cancel.ModalResult := mrCancel;
-    Cancel.Cancel := True;
-    Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);
-    F.ClientHeight := Y + 40;
-    if High(Edits) >= 0 then
-      F.ActiveControl := Edits[0];
-    ScaleToScreen(F);
-    FitToText(F);
-    if F.ShowModal = mrOk then
-    begin
-      for I := 0 to High(Edits) do
-        AValues[I] := Edits[I].Text;
-      Result := True;
-    end;
-  finally
-    Bmp.Free;
-    F.Free;
+  F := FormOwner.Own(TForm.CreateNew(nil));
+  Bmp := BmpOwner.Own(TBitmap.Create);
+  F.Caption := ACaption;
+  F.BorderStyle := bsDialog;
+  F.Position := poScreenCenter;
+  F.ClientWidth := FieldWidth + 2 * Margin;
+  Bmp.Canvas.Font.Assign(F.Font);
+  LineH := DesignPx(F, Bmp.Canvas.TextHeight('Ag')) + 2;
+  Y := Margin;
+  Edits := nil;
+  SetLength(Edits, Length(ALabels));
+  for I := 0 to High(ALabels) do
+  begin
+    H := LineH * WrappedLines(Bmp.Canvas, ALabels[I], ScreenPx(F, FieldWidth - 8));
+    Lbl := TLabel.Create(F);
+    Lbl.Parent := F;
+    Lbl.AutoSize := False;
+    Lbl.WordWrap := True;
+    Lbl.Caption := ALabels[I];
+    Lbl.SetBounds(Margin, Y, FieldWidth, H);
+    Inc(Y, H + 2);
+    Edits[I] := TEdit.Create(F);
+    Edits[I].Parent := F;
+    Edits[I].SetBounds(Margin, Y, FieldWidth, 26);
+    Edits[I].Text := AValues[I];
+    Lbl.FocusControl := Edits[I];
+    Inc(Y, 26 + 12);
+  end;
+  Inc(Y, 4);
+  Ok := StockButton(F, bkOK);
+  Ok.Parent := F;
+  Ok.Caption := rsOK;
+  Ok.ModalResult := mrOk;
+  Ok.Default := True;
+  Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
+  Cancel := StockButton(F, bkCancel);
+  Cancel.Parent := F;
+  Cancel.Caption := rsCancel;
+  Cancel.ModalResult := mrCancel;
+  Cancel.Cancel := True;
+  Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);
+  F.ClientHeight := Y + 40;
+  if High(Edits) >= 0 then
+    F.ActiveControl := Edits[0];
+  ScaleToScreen(F);
+  FitToText(F);
+  if F.ShowModal = mrOk then
+  begin
+    for I := 0 to High(Edits) do
+      AValues[I] := Edits[I].Text;
+    Result := True;
   end;
 end;
 

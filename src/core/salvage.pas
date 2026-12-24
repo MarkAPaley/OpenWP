@@ -36,7 +36,7 @@ function SalvageText(const ARaw: RawByteString): UnicodeString;
 implementation
 
 uses
-  DOM, XMLRead, DocumentModel, Serialization;
+  OwnedObjects, DOM, XMLRead, DocumentModel, Serialization;
 
 { The value of attribute AName in ALine, or ''. }
 function AttrOf(const ALine, AName: RawByteString): RawByteString;
@@ -163,22 +163,19 @@ end;
 function Loads(const AInner: RawByteString): Boolean;
 var
   S: TStringStream;
+  SOwner: specialize TOwned<TStringStream>;
   D: TDocument;
+  DOwner: specialize TOwned<TDocument>;
 begin
   Result := False;
-  D := TDocument.Create;
-  S := TStringStream.Create('<?xml version="1.0" encoding="UTF-8"?>' + LineEnding +
-    '<document format="1">' + AInner + '</document>');
+  D := DOwner.Own(TDocument.Create);
+  S := SOwner.Own(TStringStream.Create('<?xml version="1.0" encoding="UTF-8"?>' + LineEnding +
+    '<document format="1">' + AInner + '</document>'));
   try
-    try
-      LoadDocumentXml(D, S);
-      Result := True;
-    except
-      Result := False;
-    end;
-  finally
-    S.Free;
-    D.Free;
+    LoadDocumentXml(D, S);
+    Result := True;
+  except
+    Result := False;
   end;
 end;
 
@@ -237,12 +234,15 @@ function SalvageDocumentXml(const ARaw: RawByteString; AWithMedia: Boolean;
   out ALost: Integer): RawByteString;
 var
   Lines: TStringList;
+  LinesOwner: specialize TOwned<TStringList>;
   Stack: array of TContainer;
   Out: TStringList;
+  OutOwner: specialize TOwned<TStringList>;
   I: Integer;
   L, T: RawByteString;
   SeenParagraph: Boolean;
   MediaIds: TStringList;
+  MediaIdsOwner: specialize TOwned<TStringList>;
 
   function Top: TContainer;
   begin
@@ -312,105 +312,100 @@ var
 begin
   ALost := 0;
   SeenParagraph := False;
-  Lines := TStringList.Create;
-  Out := TStringList.Create;
-  MediaIds := TStringList.Create;
-  try
-    Lines.Text := ARaw;
-    Out.Add('<?xml version="1.0" encoding="UTF-8"?>');
-    Out.Add('<document format="1">');
-    Stack := nil;
-    SetLength(Stack, 1);
-    Stack[0] := ctDocument;
-    for I := 0 to Lines.Count - 1 do
+  Lines := LinesOwner.Own(TStringList.Create);
+  Out := OutOwner.Own(TStringList.Create);
+  MediaIds := MediaIdsOwner.Own(TStringList.Create);
+  Lines.Text := ARaw;
+  Out.Add('<?xml version="1.0" encoding="UTF-8"?>');
+  Out.Add('<document format="1">');
+  Stack := nil;
+  SetLength(Stack, 1);
+  Stack[0] := ctDocument;
+  for I := 0 to Lines.Count - 1 do
+  begin
+    L := Trim(Lines[I]);
+    if (L = '') or StartsWith(L, '<?xml') or StartsWith(L, '<document') or
+      (L = '</document>') then
+      Continue;
+    if L = '<paragraph>' then
+      NewParagraph
+    else if L = '</paragraph>' then
+      CloseTo(ctParagraph)
+    else if L = '<footnote>' then
     begin
-      L := Trim(Lines[I]);
-      if (L = '') or StartsWith(L, '<?xml') or StartsWith(L, '<document') or
-        (L = '</document>') then
+      NeedParagraph;
+      Push(ctFootnote, L);
+    end
+    else if L = '</footnote>' then
+      CloseTo(ctFootnote)
+    else if (StartsWith(L, '<header ') or StartsWith(L, '<footer ')) and
+      (L[Length(L)] = '>') and (L[Length(L) - 1] <> '/') and
+      Loads('<paragraph>' + L + '<paragraph></paragraph></' + Copy(L, 2, 6) +
+        '></paragraph>') then
+    begin
+      NeedParagraph;
+      if StartsWith(L, '<header ') then
+        Push(ctHeader, L)
+      else
+        Push(ctFooter, L);
+    end
+    else if L = '</header>' then
+      CloseTo(ctHeader)
+    else if L = '</footer>' then
+      CloseTo(ctFooter)
+    else if StartsWith(L, '<media ') then
+    begin
+      { Pictures come first, at the top level. }
+      if AWithMedia and (Top = ctDocument) and not SeenParagraph and
+        Loads(L + '<paragraph></paragraph>') then
+      begin
+        Out.Add(L);
+        MediaIds.Add(AttrOf(L, 'id'));
+      end
+      else
+        Inc(ALost);
+    end
+    else if StartsWith(L, '<image ') then
+    begin
+      { A picture whose data was lost cannot be shown. }
+      if not AWithMedia then
         Continue;
-      if L = '<paragraph>' then
-        NewParagraph
-      else if L = '</paragraph>' then
-        CloseTo(ctParagraph)
-      else if L = '<footnote>' then
-      begin
-        NeedParagraph;
-        Push(ctFootnote, L);
-      end
-      else if L = '</footnote>' then
-        CloseTo(ctFootnote)
-      else if (StartsWith(L, '<header ') or StartsWith(L, '<footer ')) and
-        (L[Length(L)] = '>') and (L[Length(L) - 1] <> '/') and
-        Loads('<paragraph>' + L + '<paragraph></paragraph></' + Copy(L, 2, 6) +
-          '></paragraph>') then
-      begin
-        NeedParagraph;
-        if StartsWith(L, '<header ') then
-          Push(ctHeader, L)
-        else
-          Push(ctFooter, L);
-      end
-      else if L = '</header>' then
-        CloseTo(ctHeader)
-      else if L = '</footer>' then
-        CloseTo(ctFooter)
-      else if StartsWith(L, '<media ') then
-      begin
-        { Pictures come first, at the top level. }
-        if AWithMedia and (Top = ctDocument) and not SeenParagraph and
-          Loads(L + '<paragraph></paragraph>') then
-        begin
-          Out.Add(L);
-          MediaIds.Add(AttrOf(L, 'id'));
-        end
-        else
-          Inc(ALost);
-      end
-      else if StartsWith(L, '<image ') then
-      begin
-        { A picture whose data was lost cannot be shown. }
-        if not AWithMedia then
-          Continue;
-        if WellFormed(L) and (MediaIds.IndexOf(AttrOf(L, 'media')) >= 0) then
-        begin
-          NeedParagraph;
-          Out.Add(L);
-        end
-        else
-          Inc(ALost);
-      end
-      else if Loads('<paragraph>' + L + '</paragraph>') then
+      if WellFormed(L) and (MediaIds.IndexOf(AttrOf(L, 'media')) >= 0) then
       begin
         NeedParagraph;
         Out.Add(L);
       end
       else
-      begin
         Inc(ALost);
-        T := TextOfDamagedLine(L);
-        if T <> '' then
-        begin
-          NeedParagraph;
-          Out.Add(T);
-        end;
+    end
+    else if Loads('<paragraph>' + L + '</paragraph>') then
+    begin
+      NeedParagraph;
+      Out.Add(L);
+    end
+    else
+    begin
+      Inc(ALost);
+      T := TextOfDamagedLine(L);
+      if T <> '' then
+      begin
+        NeedParagraph;
+        Out.Add(T);
       end;
     end;
-    while Length(Stack) > 1 do
-      Pop;
-    if not SeenParagraph then
-      Out.Add('<paragraph>' + LineEnding + '</paragraph>');
-    Out.Add('</document>');
-    Result := Out.Text;
-  finally
-    MediaIds.Free;
-    Out.Free;
-    Lines.Free;
   end;
+  while Length(Stack) > 1 do
+    Pop;
+  if not SeenParagraph then
+    Out.Add('<paragraph>' + LineEnding + '</paragraph>');
+  Out.Add('</document>');
+  Result := Out.Text;
 end;
 
 function SalvageText(const ARaw: RawByteString): UnicodeString;
 var
   Lines: TStringList;
+  LinesOwner: specialize TOwned<TStringList>;
   I: Integer;
   L, T: RawByteString;
   Par: RawByteString;
@@ -419,38 +414,34 @@ begin
   Result := '';
   Par := '';
   First := True;
-  Lines := TStringList.Create;
-  try
-    Lines.Text := ARaw;
-    for I := 0 to Lines.Count - 1 do
+  Lines := LinesOwner.Own(TStringList.Create);
+  Lines.Text := ARaw;
+  for I := 0 to Lines.Count - 1 do
+  begin
+    L := Trim(Lines[I]);
+    if L = '<paragraph>' then
     begin
-      L := Trim(Lines[I]);
-      if L = '<paragraph>' then
+      if not First then
+        Result := Result + UTF8Decode(Par) + #10;
+      First := False;
+      Par := '';
+    end
+    else
+    begin
+      T := TextOfDamagedLine(L);
+      if T <> '' then
       begin
-        if not First then
-          Result := Result + UTF8Decode(Par) + #10;
-        First := False;
-        Par := '';
-      end
-      else
-      begin
-        T := TextOfDamagedLine(L);
-        if T <> '' then
-        begin
-          T := Copy(T, 7, Length(T) - 13);
-          T := StringReplace(T, '&lt;', '<', [rfReplaceAll]);
-          T := StringReplace(T, '&gt;', '>', [rfReplaceAll]);
-          T := StringReplace(T, '&quot;', '"', [rfReplaceAll]);
-          T := StringReplace(T, '&apos;', '''', [rfReplaceAll]);
-          T := StringReplace(T, '&amp;', '&', [rfReplaceAll]);
-          Par := Par + T;
-        end;
+        T := Copy(T, 7, Length(T) - 13);
+        T := StringReplace(T, '&lt;', '<', [rfReplaceAll]);
+        T := StringReplace(T, '&gt;', '>', [rfReplaceAll]);
+        T := StringReplace(T, '&quot;', '"', [rfReplaceAll]);
+        T := StringReplace(T, '&apos;', '''', [rfReplaceAll]);
+        T := StringReplace(T, '&amp;', '&', [rfReplaceAll]);
+        Par := Par + T;
       end;
     end;
-    Result := Result + UTF8Decode(Par);
-  finally
-    Lines.Free;
   end;
+  Result := Result + UTF8Decode(Par);
 end;
 
 end.

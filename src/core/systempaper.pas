@@ -33,7 +33,7 @@ function KnownPaperName(const AName: string): string;
 implementation
 
 uses
-  {$IFDEF MSWINDOWS}Windows,{$ENDIF} SysUtils, Classes;
+  OwnedObjects, {$IFDEF MSWINDOWS}Windows,{$ENDIF} SysUtils, Classes;
 
 const
   { Where Letter is the usual paper.  Every other country uses A4. }
@@ -99,27 +99,24 @@ end;
 function PaperFromFile(const AFileName: string): string;
 var
   L: TStringList;
+  LOwner: specialize TOwned<TStringList>;
   I: Integer;
   S: string;
 begin
   Result := '';
   if not FileExists(AFileName) then
     Exit;
-  L := TStringList.Create;
+  L := LOwner.Own(TStringList.Create);
   try
-    try
-      L.LoadFromFile(AFileName);
-    except
-      Exit;
-    end;
-    for I := 0 to L.Count - 1 do
-    begin
-      S := Trim(L[I]);
-      if (S <> '') and (S[1] <> '#') then
-        Exit(KnownPaperName(S));
-    end;
-  finally
-    L.Free;
+    L.LoadFromFile(AFileName);
+  except
+    Exit;
+  end;
+  for I := 0 to L.Count - 1 do
+  begin
+    S := Trim(L[I]);
+    if (S <> '') and (S[1] <> '#') then
+      Exit(KnownPaperName(S));
   end;
 end;
 

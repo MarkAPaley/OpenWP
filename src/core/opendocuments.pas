@@ -40,7 +40,7 @@ var
 implementation
 
 uses
-  {$IFDEF WINDOWS}Windows,{$ENDIF}
+  OwnedObjects, {$IFDEF WINDOWS}Windows,{$ENDIF}
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
   {$IFDEF DARWIN}CTypes,{$ENDIF}
   Classes, SysUtils, PathUtils;
@@ -184,6 +184,7 @@ function DocumentOpenElsewhere(const AFileName: string): Boolean;
 var
   SR: TSearchRec;
   Lines: TStringList;
+  LinesOwner: specialize TOwned<TStringList>;
   Me, Id: Integer;
   Name, F: string;
 begin
@@ -192,42 +193,39 @@ begin
     Exit;
   Name := NormalName(AFileName);
   Me := OwnId;
-  Lines := TStringList.Create;
-  try
-    if FindFirst(CombinePath(RecordFolder, '*.txt'), faAnyFile, SR) = 0 then
-      try
-        repeat
-          Id := StrToIntDef(ChangeFileExt(SR.Name, ''), 0);
-          if (Id <= 0) or (Id = Me) then
-            Continue;
-          F := CombinePath(RecordFolder, SR.Name);
-          try
-            Lines.LoadFromFile(F);
-          except
-            Continue;
-          end;
-          if Lines.Count = 0 then
-            Continue;
-          if not RecordIsLive(Id, Lines.Values['program']) then
-          begin
-            DeleteFile(F);
-            Continue;
-          end;
-          if SameFileName(Lines.Values['document'], Name) then
-            Exit(True);
-        until FindNext(SR) <> 0;
-      finally
-        FindClose(SR);
-      end;
-  finally
-    Lines.Free;
-  end;
+  Lines := LinesOwner.Own(TStringList.Create);
+  if FindFirst(CombinePath(RecordFolder, '*.txt'), faAnyFile, SR) = 0 then
+    try
+      repeat
+        Id := StrToIntDef(ChangeFileExt(SR.Name, ''), 0);
+        if (Id <= 0) or (Id = Me) then
+          Continue;
+        F := CombinePath(RecordFolder, SR.Name);
+        try
+          Lines.LoadFromFile(F);
+        except
+          Continue;
+        end;
+        if Lines.Count = 0 then
+          Continue;
+        if not RecordIsLive(Id, Lines.Values['program']) then
+        begin
+          DeleteFile(F);
+          Continue;
+        end;
+        if SameFileName(Lines.Values['document'], Name) then
+          Exit(True);
+      until FindNext(SR) <> 0;
+    finally
+      FindClose(SR);
+    end;
 end;
 
 procedure ClaimDocument(const AFileName: string);
 var
   Name: string;
   Lines: TStringList;
+  LinesOwner: specialize TOwned<TStringList>;
 begin
   if AFileName = '' then
     Name := ''
@@ -242,18 +240,14 @@ begin
     DeleteFile(RecordFile(OwnId));
     Exit;
   end;
-  Lines := TStringList.Create;
+  Lines := LinesOwner.Own(TStringList.Create);
+  Lines.Values['document'] := Name;
+  Lines.Values['program'] := OwnProgram;
   try
-    Lines.Values['document'] := Name;
-    Lines.Values['program'] := OwnProgram;
-    try
-      ForceDirectories(RecordFolder);
-      Lines.SaveToFile(RecordFile(OwnId));
-    except
-      { not recorded: other copies just will not know }
-    end;
-  finally
-    Lines.Free;
+    ForceDirectories(RecordFolder);
+    Lines.SaveToFile(RecordFile(OwnId));
+  except
+    { not recorded: other copies just will not know }
   end;
 end;
 

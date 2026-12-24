@@ -45,7 +45,7 @@ implementation
 
 
 uses
-  CoreStrings;
+  OwnedObjects, CoreStrings;
 const
   { Five bars per digit, '1' = tall.  Index = digit. }
   Patterns: array[0..9] of string = ('11000', '00011', '00101', '00110', '01001',
@@ -183,8 +183,11 @@ function RenderPostNet(const ADigits: string; out APixelWidth, APixelHeight: Int
 var
   Bars: string;
   Img: TFPMemoryImage;
+  ImgOwner: specialize TOwned<TFPMemoryImage>;
   W: TFPWriterPNG;
+  WOwner: specialize TOwned<TFPWriterPNG>;
   S: TMemoryStream;
+  SOwner: specialize TOwned<TMemoryStream>;
   I, X, Y, H: Integer;
   Black, White: TFPColor;
 begin
@@ -193,36 +196,30 @@ begin
   APixelHeight := TallHeight;
   Black := FPColor(0, 0, 0, 65535);
   White := FPColor(65535, 65535, 65535, 65535);
-  Img := TFPMemoryImage.Create(APixelWidth, APixelHeight);
-  W := TFPWriterPNG.Create;
-  S := TMemoryStream.Create;
-  try
-    for Y := 0 to APixelHeight - 1 do
-      for X := 0 to APixelWidth - 1 do
-        Img.Colors[X, Y] := White;
-    for I := 1 to Length(Bars) do
-    begin
-      if Bars[I] = '1' then
-        H := TallHeight
-      else
-        H := ShortHeight;
-      for Y := APixelHeight - H to APixelHeight - 1 do
-        for X := (I - 1) * Pitch to (I - 1) * Pitch + BarWidth - 1 do
-          Img.Colors[X, Y] := Black;
-    end;
-    W.UseAlpha := False;
-    W.GrayScale := True;
-    W.WordSized := False;
-    Img.SaveToStream(S, W);
-    Result := nil;
-    SetLength(Result, S.Size);
-    S.Position := 0;
-    S.ReadBuffer(Result[0], S.Size);
-  finally
-    S.Free;
-    W.Free;
-    Img.Free;
+  Img := ImgOwner.Own(TFPMemoryImage.Create(APixelWidth, APixelHeight));
+  W := WOwner.Own(TFPWriterPNG.Create);
+  S := SOwner.Own(TMemoryStream.Create);
+  for Y := 0 to APixelHeight - 1 do
+    for X := 0 to APixelWidth - 1 do
+      Img.Colors[X, Y] := White;
+  for I := 1 to Length(Bars) do
+  begin
+    if Bars[I] = '1' then
+      H := TallHeight
+    else
+      H := ShortHeight;
+    for Y := APixelHeight - H to APixelHeight - 1 do
+      for X := (I - 1) * Pitch to (I - 1) * Pitch + BarWidth - 1 do
+        Img.Colors[X, Y] := Black;
   end;
+  W.UseAlpha := False;
+  W.GrayScale := True;
+  W.WordSized := False;
+  Img.SaveToStream(S, W);
+  Result := nil;
+  SetLength(Result, S.Size);
+  S.Position := 0;
+  S.ReadBuffer(Result[0], S.Size);
 end;
 
 end.

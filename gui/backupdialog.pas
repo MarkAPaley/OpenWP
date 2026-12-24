@@ -21,7 +21,7 @@ function AskBackupSettings(var AMinutes, AVersions: Integer; var ACopyFolder: st
 implementation
 
 uses
-  DialogFit;
+  OwnedObjects, DialogFit;
 
 type
   { Handlers for the folder buttons (event methods need an object). }
@@ -34,17 +34,14 @@ type
 procedure TCopyFolderButtons.Browse(Sender: TObject);
 var
   D: TSelectDirectoryDialog;
+  DOwner: specialize TOwned<TSelectDirectoryDialog>;
 begin
-  D := TSelectDirectoryDialog.Create(nil);
-  try
-    D.Title := rsBackupCopyFolder;
-    if Edit.Text <> '' then
-      D.InitialDir := Edit.Text;
-    if D.Execute then
-      Edit.Text := D.FileName;
-  finally
-    D.Free;
-  end;
+  D := DOwner.Own(TSelectDirectoryDialog.Create(nil));
+  D.Title := rsBackupCopyFolder;
+  if Edit.Text <> '' then
+    D.InitialDir := Edit.Text;
+  if D.Execute then
+    Edit.Text := D.FileName;
 end;
 
 procedure TCopyFolderButtons.Clear(Sender: TObject);

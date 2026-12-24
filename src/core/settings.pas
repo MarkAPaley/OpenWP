@@ -130,10 +130,8 @@ function FitRectToDesktop(const R, ADesktop: TRect; AMinWidth, AMinHeight: Integ
 
 implementation
 
-{$IFDEF UNIX}
 uses
-  BaseUnix;
-{$ENDIF}
+  OwnedObjects{$IFDEF UNIX}, BaseUnix{$ENDIF};
 
 const
   Visible = 80;   { pixels of the window that must stay reachable }
@@ -318,6 +316,7 @@ end;
 constructor TAppSettings.Create(const AFileName: string);
 var
   Lines: TStringList;
+  LinesOwner: specialize TOwned<TStringList>;
 begin
   inherited Create;
   FFileName := AFileName;
@@ -328,17 +327,13 @@ begin
   FIni := TMemIniFile.Create('');
   if not FileExists(AFileName) then
     Exit;
-  Lines := TStringList.Create;
+  Lines := LinesOwner.Own(TStringList.Create);
   try
-    try
-      Lines.LoadFromFile(AFileName);
-      FIni.SetStrings(Lines);
-    except
-      { An unreadable or damaged file: start with the defaults. }
-      FIni.Clear;
-    end;
-  finally
-    Lines.Free;
+    Lines.LoadFromFile(AFileName);
+    FIni.SetStrings(Lines);
+  except
+    { An unreadable or damaged file: start with the defaults. }
+    FIni.Clear;
   end;
 end;
 
@@ -368,17 +363,14 @@ end;
 function TAppSettings.Save: Boolean;
 var
   Lines: TStringList;
+  LinesOwner: specialize TOwned<TStringList>;
 begin
   Result := False;
   if FFileName = '' then
     Exit;
-  Lines := TStringList.Create;
-  try
-    FIni.GetStrings(Lines);
-    Result := WriteTextFileSafely(FFileName, Lines);
-  finally
-    Lines.Free;
-  end;
+  Lines := LinesOwner.Own(TStringList.Create);
+  FIni.GetStrings(Lines);
+  Result := WriteTextFileSafely(FFileName, Lines);
 end;
 
 procedure TAppSettings.WriteBool(const ASection, AKey: string; AValue: Boolean);

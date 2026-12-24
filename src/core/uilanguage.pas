@@ -87,41 +87,38 @@ function FormatArgsMatch(const AOriginal, ATranslation: string): Boolean;
 implementation
 
 uses
-  Classes, Settings, SystemLocale;
+  OwnedObjects, Classes, Settings, SystemLocale;
 
 function AvailableTranslations(const AFolders: TStringArray;
   const ABase: string): TStringArray;
 var
   List: TStringList;
+  ListOwner: specialize TOwned<TStringList>;
   Folder, Name, Suffix: string;
   R: TSearchRec;
 begin
-  List := TStringList.Create;
-  try
-    List.Sorted := True;
-    List.Duplicates := dupIgnore;
-    List.CaseSensitive := False;
-    for Folder in AFolders do
-      if FindFirst(IncludeTrailingPathDelimiter(Folder) + ABase + '.*.po', faAnyFile, R) = 0 then
-      try
-        repeat
-          Name := R.Name;
-          if (R.Attr and faDirectory) <> 0 then
-            Continue;
-          { <base>.<suffix>.po: the suffix is what lies between. }
-          Suffix := Copy(Name, Length(ABase) + 2, Length(Name) - Length(ABase) - 4);
-          if (Suffix <> '') and (Pos('.', Suffix) = 0) and
-            SameText(Copy(Name, 1, Length(ABase) + 1), ABase + '.') and
-            SameText(ExtractFileExt(Name), '.po') then
-            List.Add(Suffix);
-        until FindNext(R) <> 0;
-      finally
-        FindClose(R);
-      end;
-    Result := List.ToStringArray;
-  finally
-    List.Free;
-  end;
+  List := ListOwner.Own(TStringList.Create);
+  List.Sorted := True;
+  List.Duplicates := dupIgnore;
+  List.CaseSensitive := False;
+  for Folder in AFolders do
+    if FindFirst(IncludeTrailingPathDelimiter(Folder) + ABase + '.*.po', faAnyFile, R) = 0 then
+    try
+      repeat
+        Name := R.Name;
+        if (R.Attr and faDirectory) <> 0 then
+          Continue;
+        { <base>.<suffix>.po: the suffix is what lies between. }
+        Suffix := Copy(Name, Length(ABase) + 2, Length(Name) - Length(ABase) - 4);
+        if (Suffix <> '') and (Pos('.', Suffix) = 0) and
+          SameText(Copy(Name, 1, Length(ABase) + 1), ABase + '.') and
+          SameText(ExtractFileExt(Name), '.po') then
+          List.Add(Suffix);
+      until FindNext(R) <> 0;
+    finally
+      FindClose(R);
+    end;
+  Result := List.ToStringArray;
 end;
 
 function FindTranslation(const AFolders: TStringArray; const ABase: string;
@@ -232,6 +229,7 @@ end;
 function FormatArgs(const S: string; out AArgs: string): Boolean;
 var
   List: TStringList;
+  ListOwner: specialize TOwned<TStringList>;
   I, N, Next, Index: Integer;
 
   function Digits: string;
@@ -261,57 +259,53 @@ var
 begin
   Result := True;
   AArgs := '';
-  List := TStringList.Create;
-  try
-    List.Sorted := True;
-    List.Duplicates := dupIgnore;
-    N := Length(S);
-    Next := 0;
-    I := 1;
-    while I <= N do
+  List := ListOwner.Own(TStringList.Create);
+  List.Sorted := True;
+  List.Duplicates := dupIgnore;
+  N := Length(S);
+  Next := 0;
+  I := 1;
+  while I <= N do
+  begin
+    if S[I] <> '%' then
     begin
-      if S[I] <> '%' then
-      begin
-        Inc(I);
-        Continue;
-      end;
       Inc(I);
-      if (I <= N) and (S[I] = '%') then
-      begin
-        Inc(I);
-        Continue;
-      end;
-      Index := -1;
-      D := Digits;
-      if (D <> '') and (I <= N) and (S[I] = ':') then
-      begin
-        Index := StrToInt(D);
-        Inc(I);
-        D := '';
-      end;
-      if D = '' then
-      begin
-        if (I <= N) and (S[I] = '-') then
-          Inc(I);
-        Star;
-      end;
-      if (I <= N) and (S[I] = '.') then
-      begin
-        Inc(I);
-        Star;
-      end;
-      if (I > N) or not (LowerCase(S[I]) in ['d', 'u', 'e', 'f', 'g', 'n', 'm', 'p', 's', 'x']) then
-        Exit(False);
-      if Index >= 0 then
-        Next := Index;
-      List.Add(IntToStr(Next) + ':' + LowerCase(S[I]));
-      Inc(Next);
-      Inc(I);
+      Continue;
     end;
-    AArgs := List.Text;
-  finally
-    List.Free;
+    Inc(I);
+    if (I <= N) and (S[I] = '%') then
+    begin
+      Inc(I);
+      Continue;
+    end;
+    Index := -1;
+    D := Digits;
+    if (D <> '') and (I <= N) and (S[I] = ':') then
+    begin
+      Index := StrToInt(D);
+      Inc(I);
+      D := '';
+    end;
+    if D = '' then
+    begin
+      if (I <= N) and (S[I] = '-') then
+        Inc(I);
+      Star;
+    end;
+    if (I <= N) and (S[I] = '.') then
+    begin
+      Inc(I);
+      Star;
+    end;
+    if (I > N) or not (LowerCase(S[I]) in ['d', 'u', 'e', 'f', 'g', 'n', 'm', 'p', 's', 'x']) then
+      Exit(False);
+    if Index >= 0 then
+      Next := Index;
+    List.Add(IntToStr(Next) + ':' + LowerCase(S[I]));
+    Inc(Next);
+    Inc(I);
   end;
+  AArgs := List.Text;
 end;
 
 function FormatArgsMatch(const AOriginal, ATranslation: string): Boolean;

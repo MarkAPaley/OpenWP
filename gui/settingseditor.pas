@@ -19,7 +19,7 @@ function EditSettingsFile(const AFileName: string): Boolean;
 implementation
 
 uses
-  DialogFit;
+  OwnedObjects, DialogFit;
 
 type
   TSettingsEditorForm = class(TForm)
@@ -171,15 +171,12 @@ end;
 function EditSettingsFile(const AFileName: string): Boolean;
 var
   F: TSettingsEditorForm;
+  FormOwner: specialize TOwned<TSettingsEditorForm>;
 begin
-  F := TSettingsEditorForm.CreateFor(AFileName);
-  try
-    FitButtons(F);
-    F.ShowModal;
-    Result := F.FSaved;
-  finally
-    F.Free;
-  end;
+  F := FormOwner.Own(TSettingsEditorForm.CreateFor(AFileName));
+  FitButtons(F);
+  F.ShowModal;
+  Result := F.FSaved;
 end;
 
 end.

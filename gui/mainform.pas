@@ -310,6 +310,9 @@ type
 
 implementation
 
+uses
+  OwnedObjects;
+
 function U8(const S: UnicodeString): string;
 begin
   Result := string(UTF8Encode(S));
@@ -1784,17 +1787,14 @@ end;
 procedure TMainForm.DoEndnote(Sender: TObject);
 var
   Src, NewDoc: TDocument;
+  SrcOwner: specialize TOwned<TDocument>;
   Occ: THFOccurrence;
 begin
-  Src := NewContentDocument(FDoc.Defaults);
+  Src := SrcOwner.Own(NewContentDocument(FDoc.Defaults));
   Src.ShareStyles(FDoc);
-  try
-    Occ := hoEveryPage;
-    if EditInWindow(rsEndnote, ckFootnote, True, Src, Occ, NewDoc) then
-      FEditor.InsertFootnote(NewDoc, True);
-  finally
-    Src.Free;
-  end;
+  Occ := hoEveryPage;
+  if EditInWindow(rsEndnote, ckFootnote, True, Src, Occ, NewDoc) then
+    FEditor.InsertFootnote(NewDoc, True);
   if FView.CanFocus then
     FView.SetFocus;
 end;
@@ -2048,17 +2048,14 @@ end;
 procedure TMainForm.DoFootnote(Sender: TObject);
 var
   Src, NewDoc: TDocument;
+  SrcOwner: specialize TOwned<TDocument>;
   Occ: THFOccurrence;
 begin
-  Src := NewContentDocument(FDoc.Defaults);
+  Src := SrcOwner.Own(NewContentDocument(FDoc.Defaults));
         Src.ShareStyles(FDoc);
-  try
-    Occ := hoEveryPage;
-    if EditInWindow(rsFootnote, ckFootnote, False, Src, Occ, NewDoc) then
-      FEditor.InsertFootnote(NewDoc);
-  finally
-    Src.Free;
-  end;
+  Occ := hoEveryPage;
+  if EditInWindow(rsFootnote, ckFootnote, False, Src, Occ, NewDoc) then
+    FEditor.InsertFootnote(NewDoc);
   if FView.CanFocus then
     FView.SetFocus;
 end;
@@ -2373,18 +2370,15 @@ end;
 procedure TMainForm.DoOpen(Sender: TObject);
 var
   D: TOpenDialog;
+  DOwner: specialize TOwned<TOpenDialog>;
 begin
   if not ConfirmDiscard then
     Exit;
-  D := TOpenDialog.Create(Self);
-  try
-    D.InitialDir := FLastDir;
-    D.Filter := OpenFilter;
-    if RunDialog(D) then
-      OpenFile(D.FileName);
-  finally
-    D.Free;
-  end;
+  D := DOwner.Own(TOpenDialog.Create(Self));
+  D.InitialDir := FLastDir;
+  D.Filter := OpenFilter;
+  if RunDialog(D) then
+    OpenFile(D.FileName);
 end;
 
 { Help > Open sample document: the samples that come with the program are
@@ -2396,6 +2390,7 @@ var
   Source, Dest: string;
   Copied: Integer;
   D: TOpenDialog;
+  DOwner: specialize TOwned<TOpenDialog>;
 begin
   if not ConfirmDiscard then
     Exit;
@@ -2413,16 +2408,12 @@ begin
     if not DirectoryExists(Dest) then
       Exit;
   end;
-  D := TOpenDialog.Create(Self);
-  try
-    D.Title := rsOpenSampleTitle;
-    D.InitialDir := Dest;
-    D.Filter := OpenFilter;
-    if D.Execute and (D.FileName <> '') then
-      OpenFile(D.FileName);
-  finally
-    D.Free;
-  end;
+  D := DOwner.Own(TOpenDialog.Create(Self));
+  D.Title := rsOpenSampleTitle;
+  D.InitialDir := Dest;
+  D.Filter := OpenFilter;
+  if D.Execute and (D.FileName <> '') then
+    OpenFile(D.FileName);
 end;
 
 procedure TMainForm.DoPageBreak(Sender: TObject);
@@ -2794,26 +2785,23 @@ end;
 procedure TMainForm.DoSaveAs(Sender: TObject);
 var
   D: TSaveDialog;
+  DOwner: specialize TOwned<TSaveDialog>;
   Target: string;
 begin
-  D := TSaveDialog.Create(Self);
-  try
-    D.InitialDir := FLastDir;
-    D.Filter := Format(rsFilterOpenWP, [PackageExtension]) + '|*' + PackageExtension;
-    D.DefaultExt := Copy(PackageExtension, 2, MaxInt);
-    D.Options := D.Options + [ofOverwritePrompt];
-    if FSuggestedName <> '' then
-    begin
-      D.InitialDir := ExtractFileDir(FSuggestedName);
-      D.FileName := ExtractFileName(FSuggestedName);
-    end;
-    if RunDialog(D) then
-    begin
-      Target := D.FileName;
-      SaveTo(Target);
-    end;
-  finally
-    D.Free;
+  D := DOwner.Own(TSaveDialog.Create(Self));
+  D.InitialDir := FLastDir;
+  D.Filter := Format(rsFilterOpenWP, [PackageExtension]) + '|*' + PackageExtension;
+  D.DefaultExt := Copy(PackageExtension, 2, MaxInt);
+  D.Options := D.Options + [ofOverwritePrompt];
+  if FSuggestedName <> '' then
+  begin
+    D.InitialDir := ExtractFileDir(FSuggestedName);
+    D.FileName := ExtractFileName(FSuggestedName);
+  end;
+  if RunDialog(D) then
+  begin
+    Target := D.FileName;
+    SaveTo(Target);
   end;
 end;
 
@@ -2888,6 +2876,7 @@ end;
 procedure TMainForm.DoSpelling(Sender: TObject);
 var
   Names: TStringList;
+  NamesOwner: specialize TOwned<TStringList>;
 begin
   FEditor.Mode := cmContent;
   if not LoadSpeller('') then
@@ -2902,13 +2891,9 @@ begin
     FSpellForm := TSpellForm.Create(Self);
     FSpellForm.OnCommand := @SpellCommand;
   end;
-  Names := TStringList.Create;
-  try
-    ListDictionaries(Names);
-    FSpellForm.SetLanguages(Names, FSpellLanguage);
-  finally
-    Names.Free;
-  end;
+  Names := NamesOwner.Own(TStringList.Create);
+  ListDictionaries(Names);
+  FSpellForm.SetLanguages(Names, FSpellLanguage);
   FSpellForm.SkipCapitals := FSkipCapitals;
   FreeAndNil(FSpellSession);
   FSpellSession := TSpellSession.Create(FEditor, FSpeller, FSpellSkipped, SpellOptions);
@@ -3504,16 +3489,13 @@ end;
 procedure TMainForm.InsertGraphicFile(const APlace: TImagePlacement);
 var
   D: TOpenDialog;
+  DOwner: specialize TOwned<TOpenDialog>;
 begin
-  D := TOpenDialog.Create(Self);
-  try
-    D.InitialDir := FLastDir;
-    D.Filter := rsFilterPictures + '|*.png;*.jpg;*.jpeg;*.gif;*.bmp|' + rsFilterAllFiles + '|*';
-    if RunDialog(D) then
-      InsertGraphicFromFile(D.FileName, APlace);
-  finally
-    D.Free;
-  end;
+  D := DOwner.Own(TOpenDialog.Create(Self));
+  D.InitialDir := FLastDir;
+  D.Filter := rsFilterPictures + '|*.png;*.jpg;*.jpeg;*.gif;*.bmp|' + rsFilterAllFiles + '|*';
+  if RunDialog(D) then
+    InsertGraphicFromFile(D.FileName, APlace);
 end;
 
 { Reads a picture file and inserts it at the caret.  PNG and JPEG are kept
@@ -3576,6 +3558,7 @@ end;
 function TMainForm.LoadSpeller(const AName: string): Boolean;
 var
   Names: TStringList;
+  NamesOwner: specialize TOwned<TStringList>;
   Dict, Err: string;
   NewSpeller: THunspellSpeller;
   W: UnicodeString;
@@ -3586,55 +3569,51 @@ begin
     MessageDlg(rsSpelling, Err, mtInformation, [mbOK], 0);
     Exit;
   end;
-  Names := TStringList.Create;
+  Names := NamesOwner.Own(TStringList.Create);
+  ListDictionaries(Names);
+  if Names.Count = 0 then
+  begin
+    MessageDlg(rsSpelling, {$IFDEF WINDOWS}rsNoDictionaries{$ELSE}rsNoDictionariesUnix{$ENDIF},
+      mtInformation, [mbOK], 0);
+    Exit;
+  end;
+  Dict := AName;
+  if Dict = '' then
+    Dict := FSpellChoice;
+  if Names.IndexOfName(Dict) < 0 then
+    Dict := DictionaryForTag(FLanguage, Names);
+  if Names.IndexOfName(Dict) < 0 then
+    Dict := 'en_US';
+  if Names.IndexOfName(Dict) < 0 then
+    Dict := Names.Names[0];
+  if (FSpeller <> nil) and (FSpeller.Name = Dict) then
+    Exit(True);
   try
-    ListDictionaries(Names);
-    if Names.Count = 0 then
+    NewSpeller := THunspellSpeller.Create(Names.Values[Dict]);
+  except
+    on E: Exception do
     begin
-      MessageDlg(rsSpelling, {$IFDEF WINDOWS}rsNoDictionaries{$ELSE}rsNoDictionariesUnix{$ENDIF},
-        mtInformation, [mbOK], 0);
+      ReportError(rsDictionaryNotLoaded, E);
       Exit;
     end;
-    Dict := AName;
-    if Dict = '' then
-      Dict := FSpellChoice;
-    if Names.IndexOfName(Dict) < 0 then
-      Dict := DictionaryForTag(FLanguage, Names);
-    if Names.IndexOfName(Dict) < 0 then
-      Dict := 'en_US';
-    if Names.IndexOfName(Dict) < 0 then
-      Dict := Names.Names[0];
-    if (FSpeller <> nil) and (FSpeller.Name = Dict) then
-      Exit(True);
-    try
-      NewSpeller := THunspellSpeller.Create(Names.Values[Dict]);
-    except
-      on E: Exception do
-      begin
-        ReportError(rsDictionaryNotLoaded, E);
-        Exit;
-      end;
-    end;
-    try
-      for W in LoadWordList(PersonalDictionaryFile) do
-        NewSpeller.AddWord(W);
-    except
-      on E: Exception do
-        ReportError(Format(rsPersonalNotRead, [PersonalDictionaryFile]), E);
-    end;
-    if FSpellSession <> nil then
-      FSpellSession.SwitchSpeller(NewSpeller);
-    FSpeller.Free;
-    FSpeller := NewSpeller;
-    FSpellLanguage := Dict;
-    if AName <> '' then
-      FSpellChoice := Dict;
-    if FSpellForm <> nil then
-      FSpellForm.SetLanguages(Names, Dict);
-    Result := True;
-  finally
-    Names.Free;
   end;
+  try
+    for W in LoadWordList(PersonalDictionaryFile) do
+      NewSpeller.AddWord(W);
+  except
+    on E: Exception do
+      ReportError(Format(rsPersonalNotRead, [PersonalDictionaryFile]), E);
+  end;
+  if FSpellSession <> nil then
+    FSpellSession.SwitchSpeller(NewSpeller);
+  FSpeller.Free;
+  FSpeller := NewSpeller;
+  FSpellLanguage := Dict;
+  if AName <> '' then
+    FSpellChoice := Dict;
+  if FSpellForm <> nil then
+    FSpellForm.SetLanguages(Names, Dict);
+  Result := True;
 end;
 
 { ---- tables ---- }
@@ -4070,6 +4049,7 @@ var
   Col: Integer;
   Err: string;
   Names: TStringList;
+  NamesOwner: specialize TOwned<TStringList>;
 begin
   Result := False;
   AWord := Default(TSpellWord);
@@ -4093,14 +4073,10 @@ begin
     { LoadSpeller explains what is missing; a right click stays quiet. }
     if not LoadHunspellLibrary(Err) then
       Exit;
-    Names := TStringList.Create;
-    try
-      ListDictionaries(Names);
-      if Names.Count = 0 then
-        Exit;
-    finally
-      Names.Free;
-    end;
+    Names := NamesOwner.Own(TStringList.Create);
+    ListDictionaries(Names);
+    if Names.Count = 0 then
+      Exit;
     if not LoadSpeller('') then
       Exit;
   end;
@@ -4348,6 +4324,7 @@ var
   OldFamily, Family, OldSize, Size: string;
   NewSize: TFontSize;
   Families: TStringList;
+  FamiliesOwner: specialize TOwned<TStringList>;
 begin
   OldFamily := U8(FEditor.FormattingAtCaret.FontFamily);
   OldSize := U8(FontSizeToStr(FEditor.FormattingAtCaret.FontSize));
@@ -4358,14 +4335,10 @@ begin
     Family := FLastFamily;
   if (Size = '') and (FLastSize <> '') then
     Size := FLastSize;
-  Families := TStringList.Create;
-  try
-    CollectFontFamilies(Families);
-    if not AskFont(Families, Family, Size, FFontPlace) then
-      Exit;
-  finally
-    Families.Free;
-  end;
+  Families := FamiliesOwner.Own(TStringList.Create);
+  CollectFontFamilies(Families);
+  if not AskFont(Families, Family, Size, FFontPlace) then
+    Exit;
   FLastFamily := Family;
   FLastSize := Size;
   if (Size <> OldSize) and not TryParseFontSize(UTF8Decode(Size), NewSize) then
@@ -4413,52 +4386,49 @@ var
   I: Integer;
   Doc, Skipped: string;
   Pictures: TStringList;
+  PicturesOwner: specialize TOwned<TStringList>;
   Pt: TPoint;
 begin
   Doc := '';
   Skipped := '';
   Application.BringToFront;
-  Pictures := TStringList.Create;
-  try
-    for I := 0 to High(FileNames) do
-      if not FileExists(FileNames[I]) then
-        Continue
-      else if IsPictureFile(FileNames[I]) then
-        Pictures.Add(FileNames[I])
-      else if IsDocumentFile(FileNames[I]) then
-      begin
-        if Doc = '' then
-          Doc := FileNames[I];
-      end
-      else
-        Skipped := Skipped + LineEnding + ExtractFileName(FileNames[I]);
-    if Skipped <> '' then
-      MessageDlg(AppName, rsCannotOpenFiles + Skipped,
-        mtInformation, [mbOK], 0);
-    if Doc <> '' then
+  Pictures := PicturesOwner.Own(TStringList.Create);
+  for I := 0 to High(FileNames) do
+    if not FileExists(FileNames[I]) then
+      Continue
+    else if IsPictureFile(FileNames[I]) then
+      Pictures.Add(FileNames[I])
+    else if IsDocumentFile(FileNames[I]) then
     begin
-      if not ConfirmDiscard then
-        Exit;
-      RememberFolder(Doc);
-      OpenFile(Doc);
+      if Doc = '' then
+        Doc := FileNames[I];
+    end
+    else
+      Skipped := Skipped + LineEnding + ExtractFileName(FileNames[I]);
+  if Skipped <> '' then
+    MessageDlg(AppName, rsCannotOpenFiles + Skipped,
+      mtInformation, [mbOK], 0);
+  if Doc <> '' then
+  begin
+    if not ConfirmDiscard then
       Exit;
-    end;
-    if Pictures.Count = 0 then
-      Exit;
-    Pt := Mouse.CursorPos;
-    if not FView.PlaceCaretAtScreen(Pt) then
-      FCodes.PlaceCaretAtScreen(Pt);
-    for I := 0 to Pictures.Count - 1 do
-    begin
-      if not InsertGraphicFromFile(Pictures[I], InlinePlacement) then
-        Break;
-      RememberFolder(Pictures[I]);
-    end;
-    if FView.CanFocus then
-      FView.SetFocus;
-  finally
-    Pictures.Free;
+    RememberFolder(Doc);
+    OpenFile(Doc);
+    Exit;
   end;
+  if Pictures.Count = 0 then
+    Exit;
+  Pt := Mouse.CursorPos;
+  if not FView.PlaceCaretAtScreen(Pt) then
+    FCodes.PlaceCaretAtScreen(Pt);
+  for I := 0 to Pictures.Count - 1 do
+  begin
+    if not InsertGraphicFromFile(Pictures[I], InlinePlacement) then
+      Break;
+    RememberFolder(Pictures[I]);
+  end;
+  if FView.CanFocus then
+    FView.SetFocus;
 end;
 
 { ---- the document's right-click menu ---- }
@@ -4520,6 +4490,7 @@ const
 procedure TMainForm.DoHeaderFooter(Sender: TObject);
 var
   Items: TStringList;
+  ItemsOwner: specialize TOwned<TStringList>;
   Choice: string;
   K, Which: THeaderFooterKind;
   P, E: Integer;
@@ -4527,20 +4498,16 @@ var
   Occ: THFOccurrence;
   Src, NewDoc: TDocument;
 begin
-  Items := TStringList.Create;
-  try
-    for K := Low(THeaderFooterKind) to High(THeaderFooterKind) do
-      Items.Add(HFNames[K]);
-    Choice := HFNames[hfHeaderA];
-    if not AskChoice(rsHeaderFooter, rsWhichHeaderFooter, Items, Choice) then
-      Exit;
-    Which := hfHeaderA;
-    for K := Low(THeaderFooterKind) to High(THeaderFooterKind) do
-      if SameText(Trim(Choice), HFNames[K]) then
-        Which := K;
-  finally
-    Items.Free;
-  end;
+  Items := ItemsOwner.Own(TStringList.Create);
+  for K := Low(THeaderFooterKind) to High(THeaderFooterKind) do
+    Items.Add(HFNames[K]);
+  Choice := HFNames[hfHeaderA];
+  if not AskChoice(rsHeaderFooter, rsWhichHeaderFooter, Items, Choice) then
+    Exit;
+  Which := hfHeaderA;
+  for K := Low(THeaderFooterKind) to High(THeaderFooterKind) do
+    if SameText(Trim(Choice), HFNames[K]) then
+      Which := K;
   if FEditor.FindHeaderFooter(Which, P, E) and
     (THeaderFooterElement(FDoc.Paragraphs[P][E]).Occurrence <> hoDiscontinue) then
     R := QuestionDlg(HFNames[Which], Format(rsHFAlready, [HFNames[Which]]),

@@ -39,7 +39,7 @@ function AskFont(AFamilies: TStrings; var AFamily, ASize: string;
 implementation
 
 uses
-  DialogFit;
+  OwnedObjects, DialogFit;
 
 type
   TFontForm = class(TForm)
@@ -360,22 +360,19 @@ function AskFont(AFamilies: TStrings; var AFamily, ASize: string;
   var APlace: TFontDialogPlace): Boolean;
 var
   F: TFontForm;
+  FormOwner: specialize TOwned<TFontForm>;
 begin
   Result := False;
-  F := TFontForm.Make(AFamilies, AFamily, ASize);
-  try
-    F.ApplyPlace(APlace);
-    FitButtons(F);
-    if F.ShowModal = mrOk then
-    begin
-      AFamily := Trim(F.FamilyText.Text);
-      ASize := Trim(F.SizeBox.Text);
-      Result := True;
-    end;
-    F.CapturePlace(APlace);
-  finally
-    F.Free;
+  F := FormOwner.Own(TFontForm.Make(AFamilies, AFamily, ASize));
+  F.ApplyPlace(APlace);
+  FitButtons(F);
+  if F.ShowModal = mrOk then
+  begin
+    AFamily := Trim(F.FamilyText.Text);
+    ASize := Trim(F.SizeBox.Text);
+    Result := True;
   end;
+  F.CapturePlace(APlace);
 end;
 
 end.

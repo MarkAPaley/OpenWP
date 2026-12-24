@@ -19,7 +19,7 @@ if [ -z "$FPC" ]; then
   fi
 fi
 mkdir -p build bin
-FLAGS="-Mobjfpc -Sh -vewnh -Fusrc/core -Fisrc/core -Futests -Fitests -FUbuild -FEbin"
+FLAGS="-Mobjfpc -Sh -vewnh -vm5024 -Fusrc/core -Fisrc/core -Futests -Fitests -FUbuild -FEbin"
 if [ "$1" = "debug" ]; then FLAGS="$FLAGS -gh -gl"; fi
 $FPC $FLAGS tests/TestRunner.lpr
 $FPC $FLAGS demo/RevealDemo.lpr

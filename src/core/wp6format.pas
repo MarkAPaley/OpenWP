@@ -52,7 +52,7 @@ procedure LoadDocumentFromWp6Data(Doc: TDocument; const AData: TBytes);
 implementation
 
 uses
-  Math, DocumentTokens, Formatting, SheetForms, Wp6Charset, WpdFormat, CoreStrings;
+  OwnedObjects, Math, DocumentTokens, Formatting, SheetForms, Wp6Charset, WpdFormat, CoreStrings;
 
 const
   WpuPerInch = 1200;
@@ -1432,21 +1432,18 @@ function TWp6Reader.ReadSubDocument(APid: Integer): TDocument;
 var
   Bytes: TBytes;
   R: TWp6Reader;
+  ROwner: specialize TOwned<TWp6Reader>;
 begin
   Result := nil;
   Bytes := TextPacket(APid);
   if Length(Bytes) = 0 then
     Exit;
   Result := NewContentDocument(FDoc.Defaults);
-  R := TWp6Reader.Create(Result, Bytes);
-  try
-    R.FFile := FFile;
-    R.FPackets := FPackets;
-    R.FSub := True;
-    R.RunSub;
-  finally
-    R.Free;
-  end;
+  R := ROwner.Own(TWp6Reader.Create(Result, Bytes));
+  R.FFile := FFile;
+  R.FPackets := FPackets;
+  R.FSub := True;
+  R.RunSub;
 end;
 
 procedure TWp6Reader.ReadTabSet(ADataStart, ADataEnd: Integer);
@@ -1894,13 +1891,10 @@ end;
 procedure LoadDocumentFromWp6Data(Doc: TDocument; const AData: TBytes);
 var
   R: TWp6Reader;
+  ROwner: specialize TOwned<TWp6Reader>;
 begin
-  R := TWp6Reader.Create(Doc, AData);
-  try
-    R.Run;
-  finally
-    R.Free;
-  end;
+  R := ROwner.Own(TWp6Reader.Create(Doc, AData));
+  R.Run;
 end;
 
 end.

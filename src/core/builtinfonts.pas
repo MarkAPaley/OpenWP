@@ -52,7 +52,7 @@ function ResolveFontFamily(const AFamily: UnicodeString): UnicodeString;
 implementation
 
 uses
-  BuiltinFontData, Settings;
+  OwnedObjects, BuiltinFontData, Settings;
 
 const
   FileNames: array[0..BuiltinFileCount - 1] of string = (
@@ -102,23 +102,20 @@ end;
 function FileMatches(const AFileName: string; AIndex: Integer): Boolean;
 var
   S: TFileStream;
+  SOwner: specialize TOwned<TFileStream>;
   B: array of Byte;
 begin
   Result := False;
   if not FileExists(AFileName) then
     Exit;
   try
-    S := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone);
-    try
-      if S.Size <> BuiltinFontFileSize(AIndex) then
-        Exit;
-      B := nil;
-      SetLength(B, S.Size);
-      S.ReadBuffer(B[0], S.Size);
-      Result := CompareByte(B[0], DataOf(AIndex)^, S.Size) = 0;
-    finally
-      S.Free;
-    end;
+    S := SOwner.Own(TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone));
+    if S.Size <> BuiltinFontFileSize(AIndex) then
+      Exit;
+    B := nil;
+    SetLength(B, S.Size);
+    S.ReadBuffer(B[0], S.Size);
+    Result := CompareByte(B[0], DataOf(AIndex)^, S.Size) = 0;
   except
     Result := False;
   end;

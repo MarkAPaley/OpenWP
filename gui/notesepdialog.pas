@@ -22,7 +22,7 @@ function AskNoteSeparator(var ASep: TNoteSeparator): Boolean;
 implementation
 
 uses
-  Buttons, Classes, SysUtils, Math, Forms, Controls, StdCtrls, DialogFit, UIStrings;
+  OwnedObjects, Buttons, Classes, SysUtils, Math, Forms, Controls, StdCtrls, DialogFit, UIStrings;
 
 const
   { The positions offered, in the order of the list. }
@@ -93,6 +93,7 @@ const
   RowH = 36;
 var
   F: TSepForm;
+  FormOwner: specialize TOwned<TSepForm>;
   Y: Integer;
   Help: TLabel;
   Ok, Cancel: TBitBtn;
@@ -129,112 +130,108 @@ var
 
 begin
   Result := False;
-  F := TSepForm.CreateNew(nil);
-  try
-    F.Caption := rsNoteSepTitle;
-    F.BorderStyle := bsDialog;
-    F.Position := poMainFormCenter;
-    F.ClientWidth := 440;
-    Y := 14;
+  F := FormOwner.Own(TSepForm.CreateNew(nil));
+  F.Caption := rsNoteSepTitle;
+  F.BorderStyle := bsDialog;
+  F.Position := poMainFormCenter;
+  F.ClientWidth := 440;
+  Y := 14;
 
-    F.AlignBox := AddCombo;
-    F.AlignBox.Items.Add(rsLineAlignLeft);
-    F.AlignBox.Items.Add(rsLineAlignCenter);
-    F.AlignBox.Items.Add(rsLineAlignRight);
-    F.AlignBox.Items.Add(rsNoteSepFull);
-    F.AlignBox.OnChange := @F.AlignChanged;
-    AddLabel(rsLinePosition, F.AlignBox);
-    Inc(Y, RowH);
+  F.AlignBox := AddCombo;
+  F.AlignBox.Items.Add(rsLineAlignLeft);
+  F.AlignBox.Items.Add(rsLineAlignCenter);
+  F.AlignBox.Items.Add(rsLineAlignRight);
+  F.AlignBox.Items.Add(rsNoteSepFull);
+  F.AlignBox.OnChange := @F.AlignChanged;
+  AddLabel(rsLinePosition, F.AlignBox);
+  Inc(Y, RowH);
 
-    F.LenEdit := AddEdit;
-    F.LenLabel := AddLabel(rsLineLength, F.LenEdit);
-    Inc(Y, RowH);
+  F.LenEdit := AddEdit;
+  F.LenLabel := AddLabel(rsLineLength, F.LenEdit);
+  Inc(Y, RowH);
 
-    F.StyleBox := AddCombo;
-    F.StyleBox.Items.Add(rsLineStyleSingle);
-    F.StyleBox.Items.Add(rsLineStyleDouble);
-    F.StyleBox.Items.Add(rsLineStyleDashed);
-    F.StyleBox.Items.Add(rsLineStyleDotted);
-    F.StyleBox.Items.Add(rsLineStyleThick);
-    F.StyleBox.Items.Add(rsLineStyleExtraThick);
-    F.StyleBox.Items.Add(rsLineStyleThickThin);
-    F.StyleBox.Items.Add(rsLineStyleThinThick);
-    AddLabel(rsLineStyle, F.StyleBox);
-    Inc(Y, RowH);
+  F.StyleBox := AddCombo;
+  F.StyleBox.Items.Add(rsLineStyleSingle);
+  F.StyleBox.Items.Add(rsLineStyleDouble);
+  F.StyleBox.Items.Add(rsLineStyleDashed);
+  F.StyleBox.Items.Add(rsLineStyleDotted);
+  F.StyleBox.Items.Add(rsLineStyleThick);
+  F.StyleBox.Items.Add(rsLineStyleExtraThick);
+  F.StyleBox.Items.Add(rsLineStyleThickThin);
+  F.StyleBox.Items.Add(rsLineStyleThinThick);
+  AddLabel(rsLineStyle, F.StyleBox);
+  Inc(Y, RowH);
 
-    F.AboveEdit := AddEdit;
-    AddLabel(rsLineSpaceAbove, F.AboveEdit);
-    Inc(Y, RowH);
+  F.AboveEdit := AddEdit;
+  AddLabel(rsLineSpaceAbove, F.AboveEdit);
+  Inc(Y, RowH);
 
-    F.BelowEdit := AddEdit;
-    AddLabel(rsLineSpaceBelow, F.BelowEdit);
-    Inc(Y, RowH);
+  F.BelowEdit := AddEdit;
+  AddLabel(rsLineSpaceBelow, F.BelowEdit);
+  Inc(Y, RowH);
 
-    F.SpacingEdit := AddEdit;
-    AddLabel(rsNoteSepSpacing, F.SpacingEdit);
-    Inc(Y, RowH);
+  F.SpacingEdit := AddEdit;
+  AddLabel(rsNoteSepSpacing, F.SpacingEdit);
+  Inc(Y, RowH);
 
-    Help := TLabel.Create(F);
-    Help.Parent := F;
-    Help.AutoSize := False;
-    Help.WordWrap := True;
-    Help.Caption := rsNoteSepHelp;
-    Help.SetBounds(12, Y, 416, 4);
-    Inc(Y, 4 + 16);
+  Help := TLabel.Create(F);
+  Help.Parent := F;
+  Help.AutoSize := False;
+  Help.WordWrap := True;
+  Help.Caption := rsNoteSepHelp;
+  Help.SetBounds(12, Y, 416, 4);
+  Inc(Y, 4 + 16);
 
-    Defaults := TButton.Create(F);
-    Defaults.Parent := F;
-    Defaults.Caption := rsNoteSepDefaults;
-    Defaults.AutoSize := True;
-    Defaults.OnClick := @F.DefaultsClick;
-    Defaults.SetBounds(12, Y, 80, 28);
-    Ok := StockButton(F, bkOK);
-    Ok.Parent := F;
-    Ok.Caption := rsOK;
-    Ok.Default := True;
-    Ok.ModalResult := mrNone;       { set below, after the boxes are checked }
-    Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
-    Cancel := StockButton(F, bkCancel);
-    Cancel.Parent := F;
-    Cancel.Caption := rsCancel;
-    Cancel.ModalResult := mrCancel;
-    Cancel.Cancel := True;
-    Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);
-    F.ClientHeight := Y + 28 + 14;
-    F.ShowSep(ASep);
-    F.ActiveControl := F.AlignBox;
+  Defaults := TButton.Create(F);
+  Defaults.Parent := F;
+  Defaults.Caption := rsNoteSepDefaults;
+  Defaults.AutoSize := True;
+  Defaults.OnClick := @F.DefaultsClick;
+  Defaults.SetBounds(12, Y, 80, 28);
+  Ok := StockButton(F, bkOK);
+  Ok.Parent := F;
+  Ok.Caption := rsOK;
+  Ok.Default := True;
+  Ok.ModalResult := mrNone;       { set below, after the boxes are checked }
+  Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
+  Cancel := StockButton(F, bkCancel);
+  Cancel.Parent := F;
+  Cancel.Caption := rsCancel;
+  Cancel.ModalResult := mrCancel;
+  Cancel.Cancel := True;
+  Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);
+  F.ClientHeight := Y + 28 + 14;
+  F.ShowSep(ASep);
+  F.ActiveControl := F.AlignBox;
 
-    ScaleToScreen(F);
-    FitToText(F);
-    repeat
-      Ok.ModalResult := mrOk;
-      if F.ShowModal <> mrOk then
-        Exit;
-      S := ASep;
-      S.Align := Aligns[Max(0, F.AlignBox.ItemIndex)];
-      S.Style := TLineStyle(Max(0, F.StyleBox.ItemIndex));
-      Bad := nil;
-      { A full-width line keeps the length it had, for when it is moved
-        back to one side. }
-      if (S.Align <> laFull) and (not ReadLength(F.LenEdit, S.Length) or (S.Length <= 0)) then
-        Bad := F.LenEdit;
-      if not ReadLength(F.AboveEdit, S.SpaceAbove) then
-        Bad := F.AboveEdit;
-      if not ReadLength(F.BelowEdit, S.SpaceBelow) then
-        Bad := F.BelowEdit;
-      if not ReadLength(F.SpacingEdit, S.NoteSpacing) then
-        Bad := F.SpacingEdit;
-      if Bad = nil then
-      begin
-        ASep := S;
-        Exit(True);
-      end;
-      Application.MessageBox(PChar(rsNotALength), PChar(rsNoteSepTitle), 0);
-      F.ActiveControl := Bad;
-    until False;
-  finally
-    F.Free;
-  end;
+  ScaleToScreen(F);
+  FitToText(F);
+  repeat
+    Ok.ModalResult := mrOk;
+    if F.ShowModal <> mrOk then
+      Exit;
+    S := ASep;
+    S.Align := Aligns[Max(0, F.AlignBox.ItemIndex)];
+    S.Style := TLineStyle(Max(0, F.StyleBox.ItemIndex));
+    Bad := nil;
+    { A full-width line keeps the length it had, for when it is moved
+      back to one side. }
+    if (S.Align <> laFull) and (not ReadLength(F.LenEdit, S.Length) or (S.Length <= 0)) then
+      Bad := F.LenEdit;
+    if not ReadLength(F.AboveEdit, S.SpaceAbove) then
+      Bad := F.AboveEdit;
+    if not ReadLength(F.BelowEdit, S.SpaceBelow) then
+      Bad := F.BelowEdit;
+    if not ReadLength(F.SpacingEdit, S.NoteSpacing) then
+      Bad := F.SpacingEdit;
+    if Bad = nil then
+    begin
+      ASep := S;
+      Exit(True);
+    end;
+    Application.MessageBox(PChar(rsNotALength), PChar(rsNoteSepTitle), 0);
+    F.ActiveControl := Bad;
+  until False;
 end;
 
 end.

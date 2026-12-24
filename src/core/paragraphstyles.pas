@@ -64,7 +64,7 @@ function IsStockOdfStyle(const AName: UnicodeString): Boolean;
 implementation
 
 uses
-  SysUtils, CoreStrings;
+  OwnedObjects, SysUtils, CoreStrings;
 
 function OutlineLevelOf(const AStyle: IParagraphStyle): Integer;
 begin
@@ -83,15 +83,12 @@ function StyleState(const AStyle: IParagraphStyle; const ADefaults: TDocumentDef
   out ASet: TFormattingProperties): TFormattingState;
 var
   Code: TStyleElement;
+  CodeOwner: specialize TOwned<TStyleElement>;
   P: TFormattingProperty;
 begin
   Result := DefaultFormattingState(ADefaults);
-  Code := TStyleElement.Create(AStyle);
-  try
-    ApplyElement(Result, Code);
-  finally
-    Code.Free;
-  end;
+  Code := CodeOwner.Own(TStyleElement.Create(AStyle));
+  ApplyElement(Result, Code);
   ASet := [];
   for P := Low(TFormattingProperty) to High(TFormattingProperty) do
     if Result.Sources[P].Origin = poStyle then

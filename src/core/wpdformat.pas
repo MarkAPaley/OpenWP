@@ -71,7 +71,7 @@ function SuppressFromBits(ABits: Integer): TSuppressSet;
 implementation
 
 uses
-  Math, Formatting, WpdCharset, SheetForms, Wp6Format, ListNumbering, CoreStrings;
+  OwnedObjects, Math, Formatting, WpdCharset, SheetForms, Wp6Format, ListNumbering, CoreStrings;
 
 type
   TGroupBytes8 = array[0..7] of Byte;
@@ -397,33 +397,27 @@ end;
 function TWpdWriter.SubDocumentBytes(AContent: TDocument): TBytes;
 var
   M: TMemoryStream;
+  MOwner: specialize TOwned<TMemoryStream>;
   W: TWpdWriter;
+  WOwner: specialize TOwned<TWpdWriter>;
   St: TFormattingState;
 begin
   Result := nil;
-  M := TMemoryStream.Create;
-  try
-    W := TWpdWriter.Create(AContent, M);
-    try
-      W.FSub := True;
-      St := DefaultFormattingState(AContent.Defaults);
-      W.FHavePage := True;
-      W.FPage := St.PageSetup;
-      W.FMarginL := PtToWpu(St.PageSetup.MarginLeft + Max(St.LeftIndent, 0));
-      W.FMarginR := PtToWpu(St.PageSetup.MarginRight + Max(St.RightIndent, 0));
-      W.FLine := St.LineSpacing;
-      W.FTabs := CopyTabSet(St.TabStops);
-      W.Run;
-      Inc(FUnmapped, W.Unmapped);
-    finally
-      W.Free;
-    end;
-    SetLength(Result, M.Size);
-    if M.Size > 0 then
-      Move(M.Memory^, Result[0], M.Size);
-  finally
-    M.Free;
-  end;
+  M := MOwner.Own(TMemoryStream.Create);
+  W := WOwner.Own(TWpdWriter.Create(AContent, M));
+  W.FSub := True;
+  St := DefaultFormattingState(AContent.Defaults);
+  W.FHavePage := True;
+  W.FPage := St.PageSetup;
+  W.FMarginL := PtToWpu(St.PageSetup.MarginLeft + Max(St.LeftIndent, 0));
+  W.FMarginR := PtToWpu(St.PageSetup.MarginRight + Max(St.RightIndent, 0));
+  W.FLine := St.LineSpacing;
+  W.FTabs := CopyTabSet(St.TabStops);
+  W.Run;
+  Inc(FUnmapped, W.Unmapped);
+  SetLength(Result, M.Size);
+  if M.Size > 0 then
+    Move(M.Memory^, Result[0], M.Size);
 end;
 
 procedure TWpdWriter.SyncAttributes(const AState: TFormattingState);
@@ -914,27 +908,21 @@ end;
 function BuildWpdStream(Doc: TDocument; AStream: TStream): Integer;
 var
   W: TWpdWriter;
+  WOwner: specialize TOwned<TWpdWriter>;
 begin
-  W := TWpdWriter.Create(Doc, AStream);
-  try
-    W.Run;
-    Result := W.Unmapped;
-  finally
-    W.Free;
-  end;
+  W := WOwner.Own(TWpdWriter.Create(Doc, AStream));
+  W.Run;
+  Result := W.Unmapped;
 end;
 
 function SaveDocumentAsWpd(Doc: TDocument; const AFileName: string): Integer;
 var
   M: TMemoryStream;
+  MOwner: specialize TOwned<TMemoryStream>;
 begin
-  M := TMemoryStream.Create;
-  try
-    Result := BuildWpdStream(Doc, M);
-    M.SaveToFile(AFileName);
-  finally
-    M.Free;
-  end;
+  M := MOwner.Own(TMemoryStream.Create);
+  Result := BuildWpdStream(Doc, M);
+  M.SaveToFile(AFileName);
 end;
 
 { =================================================================== }
@@ -1495,24 +1483,21 @@ end;
 function TWpdReader.ReadSubDocument(AStart, ALen: Integer): TDocument;
 var
   R: TWpdReader;
+  ROwner: specialize TOwned<TWpdReader>;
 begin
   Result := nil;
   if (ALen <= 0) or (AStart < 0) or (AStart + ALen > FEnd) then
     Exit;
   Result := NewContentDocument(FDoc.Defaults);
-  R := TWpdReader.Create(Result, FData);
-  try
-    R.FSub := True;
-    R.FEnd := AStart + ALen;
-    R.FWant := DefaultFormattingState(Result.Defaults);
-    R.FState := R.FWant;
-    R.FDefaultSize := R.FWant.FontSize;
-    R.FFirst := True;
-    R.Parse(AStart, AStart + ALen);
-    R.Finish;
-  finally
-    R.Free;
-  end;
+  R := ROwner.Own(TWpdReader.Create(Result, FData));
+  R.FSub := True;
+  R.FEnd := AStart + ALen;
+  R.FWant := DefaultFormattingState(Result.Defaults);
+  R.FState := R.FWant;
+  R.FDefaultSize := R.FWant.FontSize;
+  R.FFirst := True;
+  R.Parse(AStart, AStart + ALen);
+  R.Finish;
 end;
 
 procedure TWpdReader.ReadTabSet(ADataStart: Integer);
@@ -1773,19 +1758,17 @@ end;
 procedure LoadDocumentFromWpd(Doc: TDocument; const AFileName: string);
 var
   F: TFileStream;
+  FileOwner: specialize TOwned<TFileStream>;
 begin
-  F := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite);
-  try
-    LoadDocumentFromWpdStream(Doc, F);
-  finally
-    F.Free;
-  end;
+  F := FileOwner.Own(TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite));
+  LoadDocumentFromWpdStream(Doc, F);
 end;
 
 procedure LoadDocumentFromWpdStream(Doc: TDocument; AStream: TStream);
 var
   Data: TBytes;
   R: TWpdReader;
+  ROwner: specialize TOwned<TWpdReader>;
 begin
   Data := nil;
   SetLength(Data, AStream.Size - AStream.Position);
@@ -1805,12 +1788,8 @@ begin
     LoadDocumentFromWp6Data(Doc, Data);
     Exit;
   end;
-  R := TWpdReader.Create(Doc, Data);
-  try
-    R.Run;
-  finally
-    R.Free;
-  end;
+  R := ROwner.Own(TWpdReader.Create(Doc, Data));
+  R.Run;
 end;
 
 end.

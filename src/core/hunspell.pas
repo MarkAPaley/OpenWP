@@ -58,7 +58,7 @@ procedure ListDictionaries(AList: TStrings);
 implementation
 
 uses
-  dynlibs, Math, Settings, SpellWords, CoreStrings;
+  OwnedObjects, dynlibs, Math, Settings, SpellWords, CoreStrings;
 
 const
   AllMask = [exInvalidOp, exDenormalized, exZeroDivide, exOverflow, exUnderflow, exPrecision];
@@ -129,27 +129,24 @@ var
   D, Base, N: string;
   R: TSearchRec;
   Sorted: TStringList;
+  SortedOwner: specialize TOwned<TStringList>;
 begin
-  Sorted := TStringList.Create;
-  try
-    Sorted.Sorted := True;
-    Sorted.Duplicates := dupIgnore;
-    for D in DictionaryFolders do
-      if FindFirst(D + '*.dic', faAnyFile, R) = 0 then
-        try
-          repeat
-            Base := D + ChangeFileExt(R.Name, '');
-            N := ChangeFileExt(R.Name, '');
-            if FileExists(Base + '.aff') and (Sorted.IndexOfName(N) < 0) then
-              Sorted.Add(N + '=' + Base);
-          until FindNext(R) <> 0;
-        finally
-          FindClose(R);
-        end;
-    AList.Assign(Sorted);
-  finally
-    Sorted.Free;
-  end;
+  Sorted := SortedOwner.Own(TStringList.Create);
+  Sorted.Sorted := True;
+  Sorted.Duplicates := dupIgnore;
+  for D in DictionaryFolders do
+    if FindFirst(D + '*.dic', faAnyFile, R) = 0 then
+      try
+        repeat
+          Base := D + ChangeFileExt(R.Name, '');
+          N := ChangeFileExt(R.Name, '');
+          if FileExists(Base + '.aff') and (Sorted.IndexOfName(N) < 0) then
+            Sorted.Add(N + '=' + Base);
+        until FindNext(R) <> 0;
+      finally
+        FindClose(R);
+      end;
+  AList.Assign(Sorted);
 end;
 
 function LoadHunspellLibrary(out AError: string): Boolean;

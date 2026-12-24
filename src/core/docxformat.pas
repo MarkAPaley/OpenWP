@@ -58,7 +58,7 @@ procedure LoadDocumentFromDocx(Doc: TDocument; const AFileName: string);
 implementation
 
 uses
-  XmlHelpers, Math, Types, DOM, XMLRead, DocumentTokens, Formatting, Bidi,
+  OwnedObjects, XmlHelpers, Math, Types, DOM, XMLRead, DocumentTokens, Formatting, Bidi,
   WpImage, ImageImport, ListNumbering, ParagraphStyles, CoreStrings;
 
 const
@@ -1522,6 +1522,7 @@ var
   Data: TDxLevel;
   Counts: array[0..8] of Integer;
   Parts: TStringList;
+  PartsOwner: specialize TOwned<TStringList>;
   I: Integer;
 const
   NoCount = -MaxInt;
@@ -1560,14 +1561,10 @@ begin
   Key := IntToStr(ANumId);
   for I := 0 to 8 do
     Counts[I] := NoCount;
-  Parts := TStringList.Create;
-  try
-    Parts.CommaText := FCounters.Values[Key];
-    for I := 0 to Min(8, Parts.Count - 1) do
-      Counts[I] := StrToIntDef(Parts[I], NoCount);
-  finally
-    Parts.Free;
-  end;
+  Parts := PartsOwner.Own(TStringList.Create);
+  Parts.CommaText := FCounters.Values[Key];
+  for I := 0 to Min(8, Parts.Count - 1) do
+    Counts[I] := StrToIntDef(Parts[I], NoCount);
   for I := 0 to ALevel - 1 do
     if Counts[I] = NoCount then
       Counts[I] := LevelStart(I);
@@ -2020,6 +2017,7 @@ function TDocxImporter.PartImage(const ARelId: string): IWpImage;
 var
   Name: string;
   M: TMemoryStream;
+  MOwner: specialize TOwned<TMemoryStream>;
   Data: TBytes;
 begin
   Result := nil;
@@ -2028,15 +2026,11 @@ begin
   Name := FRels.Values[ARelId];
   if (Name = '') or not FParts.Has(Name) then
     Exit;
-  M := FParts.OpenPart(Name);
-  try
-    Data := nil;
-    SetLength(Data, M.Size);
-    if M.Size > 0 then
-      M.ReadBuffer(Data[0], M.Size);
-  finally
-    M.Free;
-  end;
+  M := MOwner.Own(FParts.OpenPart(Name));
+  Data := nil;
+  SetLength(Data, M.Size);
+  if M.Size > 0 then
+    M.ReadBuffer(Data[0], M.Size);
   Result := ImportImage(Data);
 end;
 
@@ -2796,8 +2790,11 @@ end;
 function ParseXmlPart(Parts: TPackageParts; const AName: string; ARequired: Boolean): TXMLDocument;
 var
   Stream: TMemoryStream;
+  StreamOwner: specialize TOwned<TMemoryStream>;
   Parser: TDOMParser;
+  ParserOwner: specialize TOwned<TDOMParser>;
   Src: TXMLInputSource;
+  SrcOwner: specialize TOwned<TXMLInputSource>;
 begin
     Result := nil;
     if not Parts.Has(AName) then
@@ -2806,31 +2803,22 @@ begin
         raise EDocxError.CreateFmt(rsErrTheFileHasNoS, [AName]);
       Exit;
     end;
-    Stream := Parts.OpenPart(AName);
-    Parser := TDOMParser.Create;
+    Stream := StreamOwner.Own(Parts.OpenPart(AName));
+    Parser := ParserOwner.Own(TDOMParser.Create);
+    Parser.Options.PreserveWhitespace := True;
+    Parser.Options.Namespaces := False;
+    Src := SrcOwner.Own(TXMLInputSource.Create(Stream));
     try
-      Parser.Options.PreserveWhitespace := True;
-      Parser.Options.Namespaces := False;
-      Src := TXMLInputSource.Create(Stream);
-      try
-        try
-          Parser.Parse(Src, Result);
-        except
-          on E: Exception do
-          begin
-            FreeAndNil(Result);
-            if ARequired then
-              raise EDocxError.CreateFmt(rsErrSIsNotValidXMLS, [AName, E.Message])
-            else
-              Exit;
-          end;
-        end;
-      finally
-        Src.Free;
+      Parser.Parse(Src, Result);
+    except
+      on E: Exception do
+      begin
+        FreeAndNil(Result);
+        if ARequired then
+          raise EDocxError.CreateFmt(rsErrSIsNotValidXMLS, [AName, E.Message])
+        else
+          Exit;
       end;
-    finally
-      Parser.Free;
-      Stream.Free;
     end;
 end;
 
@@ -2848,25 +2836,19 @@ end;
 function TDocxImporter.ImportContent(ARoot, ASkip: TDOMNode; const ARelsPart: string): TDocument;
 var
   X: TDocxImporter;
+  XOwner: specialize TOwned<TDocxImporter>;
   R: TXMLDocument;
+  ROwner: specialize TOwned<TXMLDocument>;
 begin
   Result := NewContentDocument(FDoc.Defaults);
   try
-    X := TDocxImporter.CreateChild(Self, Result);
-    try
-      R := ParseXmlPart(FParts, ARelsPart, False);
-      try
-        if R <> nil then
-          X.ReadRels(R.DocumentElement);
-      finally
-        R.Free;
-      end;
-      X.FSkip := ASkip;
-      X.WalkBlocks(ARoot);
-      X.FlushPending;
-    finally
-      X.Free;
-    end;
+    X := XOwner.Own(TDocxImporter.CreateChild(Self, Result));
+    R := ROwner.Own(ParseXmlPart(FParts, ARelsPart, False));
+    if R <> nil then
+      X.ReadRels(R.DocumentElement);
+    X.FSkip := ASkip;
+    X.WalkBlocks(ARoot);
+    X.FlushPending;
     Result.Normalize;
   except
     Result.Free;
@@ -2899,24 +2881,18 @@ var
   function PartIsEmpty(const APart: string): Boolean;
   var
     X: TXMLDocument;
+    XOwner: specialize TOwned<TXMLDocument>;
     D: TDocument;
+    DOwner: specialize TOwned<TDocument>;
   begin
     Result := True;
     if APart = '' then
       Exit;
-    X := ParseXmlPart(FParts, APart, False);
+    X := XOwner.Own(ParseXmlPart(FParts, APart, False));
     if X = nil then
       Exit;
-    try
-      D := ImportContent(X.DocumentElement, nil, RelsPartOf(APart));
-      try
-        Result := ContentIsEmpty(D);
-      finally
-        D.Free;
-      end;
-    finally
-      X.Free;
-    end;
+    D := DOwner.Own(ImportContent(X.DocumentElement, nil, RelsPartOf(APart)));
+    Result := ContentIsEmpty(D);
   end;
 
 begin
@@ -3174,31 +3150,25 @@ end;
 procedure LoadDocumentFromDocx(Doc: TDocument; const AFileName: string);
 var
   Parts: TPackageParts;
+  PartsOwner: specialize TOwned<TPackageParts>;
 begin
-  Parts := TPackageParts.Create;
+  Parts := PartsOwner.Own(TPackageParts.Create);
   try
-    try
-      ReadPackageFile(AFileName, Parts);
-    except
-      on E: EPackageError do
-        raise EDocxError.Create(E.Message);
-    end;
-    LoadDocumentFromDocxParts(Doc, Parts);
-  finally
-    Parts.Free;
+    ReadPackageFile(AFileName, Parts);
+  except
+    on E: EPackageError do
+      raise EDocxError.Create(E.Message);
   end;
+  LoadDocumentFromDocxParts(Doc, Parts);
 end;
 
 procedure LoadDocumentFromDocxParts(Doc: TDocument; Parts: TPackageParts);
 var
   X: TDocxImporter;
+  XOwner: specialize TOwned<TDocxImporter>;
 begin
-  X := TDocxImporter.Create(Doc);
-  try
-    X.Load(Parts);
-  finally
-    X.Free;
-  end;
+  X := XOwner.Own(TDocxImporter.Create(Doc));
+  X.Load(Parts);
 end;
 
 end.

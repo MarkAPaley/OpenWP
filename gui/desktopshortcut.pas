@@ -89,7 +89,7 @@ implementation
 
 uses
   {$IFDEF UNIX}BaseUnix,{$ENDIF}
-  {$IFDEF WINDOWS}Windows, ActiveX, ComObj, ShlObj, ShellApi, Settings,{$ENDIF}
+  {$IFDEF WINDOWS}OwnedObjects, Windows, ActiveX, ComObj, ShlObj, ShellApi, Settings,{$ENDIF}
   Classes, SysUtils, Process, LCLIntf, DesktopEntry, AppIcon, UIStrings;
 
 const
@@ -577,6 +577,7 @@ procedure RunUnix(const AProgram: string; const AArgs: array of string);
 {$IFDEF WINDOWS}
 var
   P: TProcess;
+  POwner: specialize TOwned<TProcess>;
   Exe, A: string;
 begin
   { Wine starts a Linux program given by its Windows name.  Its output must
@@ -584,19 +585,15 @@ begin
   Exe := LocalName(AProgram);
   if (Exe = '') or not FileExists(Exe) then
     Exit;
-  P := TProcess.Create(nil);
+  P := POwner.Own(TProcess.Create(nil));
+  P.Executable := Exe;
+  for A in AArgs do
+    P.Parameters.Add(A);
+  P.Options := [poWaitOnExit, poNoConsole];
   try
-    P.Executable := Exe;
-    for A in AArgs do
-      P.Parameters.Add(A);
-    P.Options := [poWaitOnExit, poNoConsole];
-    try
-      P.Execute;
-    except
-      { not run: the shortcut still works from the menu }
-    end;
-  finally
-    P.Free;
+    P.Execute;
+  except
+    { not run: the shortcut still works from the menu }
   end;
 end;
 {$ELSE}

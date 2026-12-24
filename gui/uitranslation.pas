@@ -35,7 +35,7 @@ procedure LoadUILanguage(const ASetting: string);
 implementation
 
 uses
-  SysUtils, Translations, Settings, UILanguage;
+  OwnedObjects, SysUtils, Translations, Settings, UILanguage;
 
 procedure ApplyUILanguage;
 var
@@ -65,18 +65,15 @@ end;
 function LoadInto(const AFileName: string; const AUnits: array of string): Boolean;
 var
   Po: TPOFile;
+  PoOwner: specialize TOwned<TPOFile>;
   U: string;
 begin
   Result := False;
   try
-    Po := TPOFile.Create(AFileName, True);
-    try
-      for U in AUnits do
-        SetUnitResourceStrings(U, @TranslateChecked, Po);
-      Result := True;
-    finally
-      Po.Free;
-    end;
+    Po := PoOwner.Own(TPOFile.Create(AFileName, True));
+    for U in AUnits do
+      SetUnitResourceStrings(U, @TranslateChecked, Po);
+    Result := True;
   except
     Result := False;   { a damaged file leaves the English }
   end;

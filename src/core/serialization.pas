@@ -54,7 +54,7 @@ procedure LoadMetadataXml(Doc: TDocument; AStream: TStream);
 implementation
 
 uses
-  DOM, XMLRead, XMLWrite, base64, ParagraphStyles, CoreStrings;
+  OwnedObjects, DOM, XMLRead, XMLWrite, base64, ParagraphStyles, CoreStrings;
 
 function BoolToXml(B: Boolean): UnicodeString;
 begin
@@ -89,31 +89,25 @@ end;
 function ReadXmlStream(AStream: TStream): TXMLDocument;
 var
   Parser: TDOMParser;
+  ParserOwner: specialize TOwned<TDOMParser>;
   Source: TXMLInputSource;
+  SourceOwner: specialize TOwned<TXMLInputSource>;
 begin
   Result := nil;
-  Parser := TDOMParser.Create;
+  Parser := ParserOwner.Own(TDOMParser.Create);
+  { Text such as "  indented" or a single space is document content, so
+    whitespace must be preserved exactly. }
+  Parser.Options.PreserveWhitespace := True;
+  Source := SourceOwner.Own(TXMLInputSource.Create(AStream));
   try
-    { Text such as "  indented" or a single space is document content, so
-      whitespace must be preserved exactly. }
-    Parser.Options.PreserveWhitespace := True;
-    Source := TXMLInputSource.Create(AStream);
-    try
-      try
-        Parser.Parse(Source, Result);
-      except
-        on E: EXMLReadError do
-        begin
-          { A failed parse can leave a partial document behind. }
-          FreeAndNil(Result);
-          raise EDocumentFormatError.CreateFmt(rsErrMalformedXml, [AnsiString(UnicodeString(E.Message))]);
-        end;
-      end;
-    finally
-      Source.Free;
+    Parser.Parse(Source, Result);
+  except
+    on E: EXMLReadError do
+    begin
+      { A failed parse can leave a partial document behind. }
+      FreeAndNil(Result);
+      raise EDocumentFormatError.CreateFmt(rsErrMalformedXml, [AnsiString(UnicodeString(E.Message))]);
     end;
-  finally
-    Parser.Free;
   end;
 end;
 
@@ -131,36 +125,33 @@ end;
 function XmlEscape(const S: UnicodeString; AForAttribute: Boolean): UnicodeString;
 var
   SB: TUnicodeStringBuilder;
+  SBOwner: specialize TOwned<TUnicodeStringBuilder>;
   I: Integer;
   C: WideChar;
 begin
-  SB := TUnicodeStringBuilder.Create;
-  try
-    for I := 1 to Length(S) do
-    begin
-      C := S[I];
-      case C of
-        '&': SB.Append(UnicodeString('&amp;'));
-        '<': SB.Append(UnicodeString('&lt;'));
-        '>': SB.Append(UnicodeString('&gt;'));
-        '"':
-          if AForAttribute then
-            SB.Append(UnicodeString('&quot;'))
-          else
-            SB.Append(C);
-        #9:
-          if AForAttribute then
-            SB.Append(UnicodeString('&#9;'))
-          else
-            SB.Append(C);
-      else
-        SB.Append(C);
-      end;
+  SB := SBOwner.Own(TUnicodeStringBuilder.Create);
+  for I := 1 to Length(S) do
+  begin
+    C := S[I];
+    case C of
+      '&': SB.Append(UnicodeString('&amp;'));
+      '<': SB.Append(UnicodeString('&lt;'));
+      '>': SB.Append(UnicodeString('&gt;'));
+      '"':
+        if AForAttribute then
+          SB.Append(UnicodeString('&quot;'))
+        else
+          SB.Append(C);
+      #9:
+        if AForAttribute then
+          SB.Append(UnicodeString('&#9;'))
+        else
+          SB.Append(C);
+    else
+      SB.Append(C);
     end;
-    Result := SB.ToString;
-  finally
-    SB.Free;
   end;
+  Result := SB.ToString;
 end;
 
 const
@@ -194,6 +185,7 @@ end;
 function NodeToXml(Node: TDOMNode): UnicodeString;
 var
   SB: TUnicodeStringBuilder;
+  SBOwner: specialize TOwned<TUnicodeStringBuilder>;
   I: Integer;
   Child: TDOMNode;
 begin
@@ -208,31 +200,27 @@ begin
   else
     Exit('');
   end;
-  SB := TUnicodeStringBuilder.Create;
-  try
-    SB.Append(UnicodeString('<')).Append(Node.NodeName);
-    for I := 0 to Node.Attributes.Length - 1 do
-      SB.Append(UnicodeString(' ')).Append(Node.Attributes[I].NodeName).
-        Append(UnicodeString('="')).
-        Append(XmlEscape(Node.Attributes[I].NodeValue, True)).
-        Append(UnicodeString('"'));
-    Child := Node.FirstChild;
-    if Child = nil then
-      SB.Append(UnicodeString('/>'))
-    else
+  SB := SBOwner.Own(TUnicodeStringBuilder.Create);
+  SB.Append(UnicodeString('<')).Append(Node.NodeName);
+  for I := 0 to Node.Attributes.Length - 1 do
+    SB.Append(UnicodeString(' ')).Append(Node.Attributes[I].NodeName).
+      Append(UnicodeString('="')).
+      Append(XmlEscape(Node.Attributes[I].NodeValue, True)).
+      Append(UnicodeString('"'));
+  Child := Node.FirstChild;
+  if Child = nil then
+    SB.Append(UnicodeString('/>'))
+  else
+  begin
+    SB.Append(UnicodeString('>'));
+    while Child <> nil do
     begin
-      SB.Append(UnicodeString('>'));
-      while Child <> nil do
-      begin
-        SB.Append(NodeToXml(Child));
-        Child := Child.NextSibling;
-      end;
-      SB.Append(UnicodeString('</')).Append(Node.NodeName).Append(UnicodeString('>'));
+      SB.Append(NodeToXml(Child));
+      Child := Child.NextSibling;
     end;
-    Result := SB.ToString;
-  finally
-    SB.Free;
+    SB.Append(UnicodeString('</')).Append(Node.NodeName).Append(UnicodeString('>'));
   end;
+  Result := SB.ToString;
 end;
 
 { A horizontal line's options from its element; what is missing or not
@@ -268,6 +256,7 @@ end;
 procedure LoadDocumentXml(Doc: TDocument; AStream: TStream);
 var
   XDoc: TXMLDocument;
+  XDocOwner: specialize TOwned<TXMLDocument>;
   Node: TDOMNode;
   MediaKeys: array of UnicodeString;
   MediaImages: array of IWpImage;
@@ -618,39 +607,35 @@ var
   end;
 
 begin
-  XDoc := ReadXmlStream(AStream);
-  try
-    CheckRoot(XDoc, 'document');
-    Doc.ClearContent;
-    MediaKeys := nil;
-    MediaImages := nil;
-    Node := XDoc.DocumentElement.FirstChild;
-    while Node <> nil do
+  XDoc := XDocOwner.Own(ReadXmlStream(AStream));
+  CheckRoot(XDoc, 'document');
+  Doc.ClearContent;
+  MediaKeys := nil;
+  MediaImages := nil;
+  Node := XDoc.DocumentElement.FirstChild;
+  while Node <> nil do
+  begin
+    if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'media') then
     begin
-      if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'media') then
-      begin
-        try
-          RawStr := DecodeStringBase64(string(Trim(Node.TextContent)));
-          RawBytes := nil;
-          SetLength(RawBytes, Length(RawStr));
-          if Length(RawStr) > 0 then
-            Move(RawStr[1], RawBytes[0], Length(RawStr));
-          Img := CreateImage(RawBytes);
-        except
-          on E: Exception do
-            raise EDocumentFormatError.Create(rsErrAPictureInTheDocumentCannot);
-        end;
-        SetLength(MediaKeys, Length(MediaKeys) + 1);
-        MediaKeys[High(MediaKeys)] := TDOMElement(Node).GetAttribute('id');
-        SetLength(MediaImages, Length(MediaKeys));
-        MediaImages[High(MediaKeys)] := Img;
+      try
+        RawStr := DecodeStringBase64(string(Trim(Node.TextContent)));
+        RawBytes := nil;
+        SetLength(RawBytes, Length(RawStr));
+        if Length(RawStr) > 0 then
+          Move(RawStr[1], RawBytes[0], Length(RawStr));
+        Img := CreateImage(RawBytes);
+      except
+        on E: Exception do
+          raise EDocumentFormatError.Create(rsErrAPictureInTheDocumentCannot);
       end;
-      Node := Node.NextSibling;
+      SetLength(MediaKeys, Length(MediaKeys) + 1);
+      MediaKeys[High(MediaKeys)] := TDOMElement(Node).GetAttribute('id');
+      SetLength(MediaImages, Length(MediaKeys));
+      MediaImages[High(MediaKeys)] := Img;
     end;
-    ReadParagraphs(Doc, XDoc.DocumentElement);
-  finally
-    XDoc.Free;
+    Node := Node.NextSibling;
   end;
+  ReadParagraphs(Doc, XDoc.DocumentElement);
 end;
 
 function SizeModeName(const S: TFontSize): UnicodeString;
@@ -661,6 +646,7 @@ end;
 procedure SaveDocumentXml(Doc: TDocument; AStream: TStream);
 var
   SB: TUnicodeStringBuilder;
+  SBOwner: specialize TOwned<TUnicodeStringBuilder>;
   Bytes: UTF8String;
   MediaIDs: array of IWpImage;
 
@@ -931,18 +917,14 @@ begin
   { Written directly rather than through a DOM writer so that nothing but
     the structure gets whitespace added: text content is exact, and unknown
     elements are embedded byte for byte. }
-  SB := TUnicodeStringBuilder.Create;
-  try
-    SB.Append(UnicodeString('<?xml version="1.0" encoding="UTF-8"?>' + #10));
-    SB.Append(UnicodeString('<document format="' + IntToStr(CurrentFormatVersion) + '">' + #10));
-    MediaIDs := nil;
-    CollectMedia(Doc);
-    WriteParagraphs(Doc, '');
-    SB.Append(UnicodeString('</document>' + #10));
-    Bytes := UTF8Encode(SB.ToString);
-  finally
-    SB.Free;
-  end;
+  SB := SBOwner.Own(TUnicodeStringBuilder.Create);
+  SB.Append(UnicodeString('<?xml version="1.0" encoding="UTF-8"?>' + #10));
+  SB.Append(UnicodeString('<document format="' + IntToStr(CurrentFormatVersion) + '">' + #10));
+  MediaIDs := nil;
+  CollectMedia(Doc);
+  WriteParagraphs(Doc, '');
+  SB.Append(UnicodeString('</document>' + #10));
+  Bytes := UTF8Encode(SB.ToString);
   if Length(Bytes) > 0 then
     AStream.WriteBuffer(Bytes[1], Length(Bytes));
 end;
@@ -981,40 +963,37 @@ end;
 procedure LoadMetadataXml(Doc: TDocument; AStream: TStream);
 var
   XDoc: TXMLDocument;
+  XDocOwner: specialize TOwned<TXMLDocument>;
   Node: TDOMNode;
   Style: TPageNumStyle;
 begin
-  XDoc := ReadXmlStream(AStream);
-  try
-    CheckRoot(XDoc, 'metadata');
-    Doc.Title := '';
-    Doc.LegalFiling := False;
-    Doc.FootnoteStyle := psArabic;
-    Doc.EndnoteStyle := psLowerRoman;
-    Doc.NoteSeparator := DefaultNoteSeparator;
-    Node := XDoc.DocumentElement.FirstChild;
-    while Node <> nil do
+  XDoc := XDocOwner.Own(ReadXmlStream(AStream));
+  CheckRoot(XDoc, 'metadata');
+  Doc.Title := '';
+  Doc.LegalFiling := False;
+  Doc.FootnoteStyle := psArabic;
+  Doc.EndnoteStyle := psLowerRoman;
+  Doc.NoteSeparator := DefaultNoteSeparator;
+  Node := XDoc.DocumentElement.FirstChild;
+  while Node <> nil do
+  begin
+    if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'title') then
+      Doc.Title := Node.TextContent
+    else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'legal-filing') then
+      Doc.LegalFiling := Trim(Node.TextContent) = 'true'
+    else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'footnote-numbers') then
     begin
-      if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'title') then
-        Doc.Title := Node.TextContent
-      else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'legal-filing') then
-        Doc.LegalFiling := Trim(Node.TextContent) = 'true'
-      else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'footnote-numbers') then
-      begin
-        if TryPageNumStyleFromName(Trim(Node.TextContent), Style) then
-          Doc.FootnoteStyle := Style;
-      end
-      else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'endnote-numbers') then
-      begin
-        if TryPageNumStyleFromName(Trim(Node.TextContent), Style) then
-          Doc.EndnoteStyle := Style;
-      end
-      else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'footnote-separator') then
-        Doc.NoteSeparator := ReadNoteSeparator(TDOMElement(Node));
-      Node := Node.NextSibling;
-    end;
-  finally
-    XDoc.Free;
+      if TryPageNumStyleFromName(Trim(Node.TextContent), Style) then
+        Doc.FootnoteStyle := Style;
+    end
+    else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'endnote-numbers') then
+    begin
+      if TryPageNumStyleFromName(Trim(Node.TextContent), Style) then
+        Doc.EndnoteStyle := Style;
+    end
+    else if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'footnote-separator') then
+      Doc.NoteSeparator := ReadNoteSeparator(TDOMElement(Node));
+    Node := Node.NextSibling;
   end;
 end;
 
@@ -1033,7 +1012,9 @@ end;
 procedure ReadStyleCodes(ANode: TDOMNode; const AStyle: IParagraphStyle);
 var
   Temp: TDocument;
+  TempOwner: specialize TOwned<TDocument>;
   M: TMemoryStream;
+  MOwner: specialize TOwned<TMemoryStream>;
   Child: TDOMNode;
   Codes: array of TInlineElement;
   I: Integer;
@@ -1044,26 +1025,22 @@ begin
     Child := Child.NextSibling;
   if Child = nil then
     Exit;
-  Temp := TDocument.Create;
-  M := TMemoryStream.Create;
-  try
-    WriteXML(Child, M);
-    M.Position := 0;
-    LoadDocumentXml(Temp, M);
-    Codes := nil;
-    SetLength(Codes, Temp.Paragraphs[0].Count);
-    for I := 0 to Temp.Paragraphs[0].Count - 1 do
-      Codes[I] := Temp.Paragraphs[0][I];
-    AStyle.SetCodes(Codes);
-  finally
-    M.Free;
-    Temp.Free;
-  end;
+  Temp := TempOwner.Own(TDocument.Create);
+  M := MOwner.Own(TMemoryStream.Create);
+  WriteXML(Child, M);
+  M.Position := 0;
+  LoadDocumentXml(Temp, M);
+  Codes := nil;
+  SetLength(Codes, Temp.Paragraphs[0].Count);
+  for I := 0 to Temp.Paragraphs[0].Count - 1 do
+    Codes[I] := Temp.Paragraphs[0][I];
+  AStyle.SetCodes(Codes);
 end;
 
 procedure LoadStylesXml(Doc: TDocument; AStream: TStream);
 var
   XDoc: TXMLDocument;
+  XDocOwner: specialize TOwned<TXMLDocument>;
   Node: TDOMNode;
   D: TDocumentDefaults;
   V: Double;
@@ -1076,120 +1053,116 @@ var
   Id, StName: UnicodeString;
   I: Integer;
 begin
-  XDoc := ReadXmlStream(AStream);
-  try
-    CheckRoot(XDoc, 'styles');
-    D := StandardDefaults;
-    Found := False;
-    Node := XDoc.DocumentElement.FirstChild;
-    while Node <> nil do
+  XDoc := XDocOwner.Own(ReadXmlStream(AStream));
+  CheckRoot(XDoc, 'styles');
+  D := StandardDefaults;
+  Found := False;
+  Node := XDoc.DocumentElement.FirstChild;
+  while Node <> nil do
+  begin
+    if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'defaults') then
     begin
-      if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'defaults') then
+      with TDOMElement(Node) do
       begin
-        with TDOMElement(Node) do
-        begin
-          D.FontFamily := GetAttribute('fontFamily');
-          if not StrToNum(GetAttribute('baseFontSize'), V) or (V <= 0) then
-            raise EDocumentFormatError.Create(rsErrInvalidBaseFontSize);
-          D.BaseFontSize := V;
-          D.Language := GetAttribute('language');
-          if not TryDirectionFromName(GetAttribute('direction'), Dir) then
-            raise EDocumentFormatError.Create(rsErrInvalidDefaultDirection);
-          D.Direction := Dir;
-          { Paragraph and page defaults are optional (older files lack them). }
-          if HasAttribute('alignment') and not TryAlignmentFromName(GetAttribute('alignment'), D.Alignment) then
-            raise EDocumentFormatError.Create(rsErrInvalidDefaultAlignment);
-          ReadNum(TDOMElement(Node), 'leftIndent', D.LeftIndent);
-          ReadNum(TDOMElement(Node), 'rightIndent', D.RightIndent);
-          ReadNum(TDOMElement(Node), 'firstLineIndent', D.FirstLineIndent);
-          ReadNum(TDOMElement(Node), 'spaceBefore', D.SpaceBefore);
-          ReadNum(TDOMElement(Node), 'spaceAfter', D.SpaceAfter);
-          ReadNum(TDOMElement(Node), 'lineSpacing', D.LineSpacing);
-          ReadNum(TDOMElement(Node), 'defaultTabInterval', D.DefaultTabInterval);
-          if HasAttribute('tabStops') and not TryParseTabSet(GetAttribute('tabStops'), False, D.TabStops) then
-            raise EDocumentFormatError.Create(rsErrInvalidDefaultTabStops);
-          ReadNum(TDOMElement(Node), 'pageWidth', D.PageSetup.Width);
-          ReadNum(TDOMElement(Node), 'pageHeight', D.PageSetup.Height);
-          ReadNum(TDOMElement(Node), 'marginLeft', D.PageSetup.MarginLeft);
-          ReadNum(TDOMElement(Node), 'marginRight', D.PageSetup.MarginRight);
-          ReadNum(TDOMElement(Node), 'marginTop', D.PageSetup.MarginTop);
-          ReadNum(TDOMElement(Node), 'marginBottom', D.PageSetup.MarginBottom);
-          if (D.LineSpacing <= 0) or (D.DefaultTabInterval <= 0) or
-            (D.LeftIndent < 0) or (D.RightIndent < 0) or (D.SpaceBefore < 0) or
-            (D.SpaceAfter < 0) or not PageSetupValid(D.PageSetup) then
-            raise EDocumentFormatError.Create(rsErrInvalidParagraphOrPageDefaults);
-        end;
-        Found := True;
+        D.FontFamily := GetAttribute('fontFamily');
+        if not StrToNum(GetAttribute('baseFontSize'), V) or (V <= 0) then
+          raise EDocumentFormatError.Create(rsErrInvalidBaseFontSize);
+        D.BaseFontSize := V;
+        D.Language := GetAttribute('language');
+        if not TryDirectionFromName(GetAttribute('direction'), Dir) then
+          raise EDocumentFormatError.Create(rsErrInvalidDefaultDirection);
+        D.Direction := Dir;
+        { Paragraph and page defaults are optional (older files lack them). }
+        if HasAttribute('alignment') and not TryAlignmentFromName(GetAttribute('alignment'), D.Alignment) then
+          raise EDocumentFormatError.Create(rsErrInvalidDefaultAlignment);
+        ReadNum(TDOMElement(Node), 'leftIndent', D.LeftIndent);
+        ReadNum(TDOMElement(Node), 'rightIndent', D.RightIndent);
+        ReadNum(TDOMElement(Node), 'firstLineIndent', D.FirstLineIndent);
+        ReadNum(TDOMElement(Node), 'spaceBefore', D.SpaceBefore);
+        ReadNum(TDOMElement(Node), 'spaceAfter', D.SpaceAfter);
+        ReadNum(TDOMElement(Node), 'lineSpacing', D.LineSpacing);
+        ReadNum(TDOMElement(Node), 'defaultTabInterval', D.DefaultTabInterval);
+        if HasAttribute('tabStops') and not TryParseTabSet(GetAttribute('tabStops'), False, D.TabStops) then
+          raise EDocumentFormatError.Create(rsErrInvalidDefaultTabStops);
+        ReadNum(TDOMElement(Node), 'pageWidth', D.PageSetup.Width);
+        ReadNum(TDOMElement(Node), 'pageHeight', D.PageSetup.Height);
+        ReadNum(TDOMElement(Node), 'marginLeft', D.PageSetup.MarginLeft);
+        ReadNum(TDOMElement(Node), 'marginRight', D.PageSetup.MarginRight);
+        ReadNum(TDOMElement(Node), 'marginTop', D.PageSetup.MarginTop);
+        ReadNum(TDOMElement(Node), 'marginBottom', D.PageSetup.MarginBottom);
+        if (D.LineSpacing <= 0) or (D.DefaultTabInterval <= 0) or
+          (D.LeftIndent < 0) or (D.RightIndent < 0) or (D.SpaceBefore < 0) or
+          (D.SpaceAfter < 0) or not PageSetupValid(D.PageSetup) then
+          raise EDocumentFormatError.Create(rsErrInvalidParagraphOrPageDefaults);
       end;
-      Node := Node.NextSibling;
+      Found := True;
     end;
-    if not Found then
-      raise EDocumentFormatError.Create(rsErrStylesXmlHasNoDefaultsElement);
-    Doc.Defaults := D;
-    Form := NoSheet;
-    Node := XDoc.DocumentElement.FirstChild;
-    while Node <> nil do
-    begin
-      if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'sheet') then
-      begin
-        Form.Active := True;
-        Form.Name := TDOMElement(Node).GetAttribute('name');
-        Form.Title := TDOMElement(Node).GetAttribute('title');
-        ReadNum(TDOMElement(Node), 'sheetWidth', Form.SheetWidth);
-        ReadNum(TDOMElement(Node), 'sheetHeight', Form.SheetHeight);
-        ReadNum(TDOMElement(Node), 'cellWidth', Form.CellWidth);
-        ReadNum(TDOMElement(Node), 'cellHeight', Form.CellHeight);
-        ReadNum(TDOMElement(Node), 'innerMargin', Form.InnerMargin);
-        Cell := Node.FirstChild;
-        while Cell <> nil do
-        begin
-          if (Cell.NodeType = ELEMENT_NODE) and (Cell.NodeName = 'cell') then
-          begin
-            SetLength(Form.Cells, Length(Form.Cells) + 1);
-            Form.Cells[High(Form.Cells)].X := 0;
-            Form.Cells[High(Form.Cells)].Y := 0;
-            ReadNum(TDOMElement(Cell), 'x', Form.Cells[High(Form.Cells)].X);
-            ReadNum(TDOMElement(Cell), 'y', Form.Cells[High(Form.Cells)].Y);
-            Form.Cells[High(Form.Cells)].Name := TDOMElement(Cell).GetAttribute('name');
-          end;
-          Cell := Cell.NextSibling;
-        end;
-        if not SheetFormValid(Form) then
-          raise EDocumentFormatError.Create(rsErrInvalidLabelOrEnvelopeDefinition);
-      end;
-      Node := Node.NextSibling;
-    end;
-    Doc.Sheet := Form;
-    { Paragraph styles; older files have none.  The built-in ones are always
-      there (they cannot be deleted). }
-    Styles := nil;
-    Node := XDoc.DocumentElement.FirstChild;
-    while Node <> nil do
-    begin
-      if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'paragraph-style') then
-      begin
-        Id := TDOMElement(Node).GetAttribute('id');
-        if Id = '' then
-          raise EDocumentFormatError.Create(rsErrParagraphStyleWithoutAnId);
-        StName := TDOMElement(Node).GetAttribute('name');
-        if StName = '' then
-          StName := Id;
-        St := TParagraphStyle.Create(Id, StName,
-          TDOMElement(Node).GetAttribute('builtin') = 'true');
-        ReadStyleCodes(Node, St);
-        SetLength(Styles, Length(Styles) + 1);
-        Styles[High(Styles)] := St;
-      end;
-      Node := Node.NextSibling;
-    end;
-    Doc.SetStyles(Styles);
-    Builtins := NewBuiltinStyles;
-    for I := 0 to High(Builtins) do
-      if Doc.FindStyle(Builtins[I].Id) = nil then
-        Doc.AddStyle(Builtins[I]);
-  finally
-    XDoc.Free;
+    Node := Node.NextSibling;
   end;
+  if not Found then
+    raise EDocumentFormatError.Create(rsErrStylesXmlHasNoDefaultsElement);
+  Doc.Defaults := D;
+  Form := NoSheet;
+  Node := XDoc.DocumentElement.FirstChild;
+  while Node <> nil do
+  begin
+    if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'sheet') then
+    begin
+      Form.Active := True;
+      Form.Name := TDOMElement(Node).GetAttribute('name');
+      Form.Title := TDOMElement(Node).GetAttribute('title');
+      ReadNum(TDOMElement(Node), 'sheetWidth', Form.SheetWidth);
+      ReadNum(TDOMElement(Node), 'sheetHeight', Form.SheetHeight);
+      ReadNum(TDOMElement(Node), 'cellWidth', Form.CellWidth);
+      ReadNum(TDOMElement(Node), 'cellHeight', Form.CellHeight);
+      ReadNum(TDOMElement(Node), 'innerMargin', Form.InnerMargin);
+      Cell := Node.FirstChild;
+      while Cell <> nil do
+      begin
+        if (Cell.NodeType = ELEMENT_NODE) and (Cell.NodeName = 'cell') then
+        begin
+          SetLength(Form.Cells, Length(Form.Cells) + 1);
+          Form.Cells[High(Form.Cells)].X := 0;
+          Form.Cells[High(Form.Cells)].Y := 0;
+          ReadNum(TDOMElement(Cell), 'x', Form.Cells[High(Form.Cells)].X);
+          ReadNum(TDOMElement(Cell), 'y', Form.Cells[High(Form.Cells)].Y);
+          Form.Cells[High(Form.Cells)].Name := TDOMElement(Cell).GetAttribute('name');
+        end;
+        Cell := Cell.NextSibling;
+      end;
+      if not SheetFormValid(Form) then
+        raise EDocumentFormatError.Create(rsErrInvalidLabelOrEnvelopeDefinition);
+    end;
+    Node := Node.NextSibling;
+  end;
+  Doc.Sheet := Form;
+  { Paragraph styles; older files have none.  The built-in ones are always
+    there (they cannot be deleted). }
+  Styles := nil;
+  Node := XDoc.DocumentElement.FirstChild;
+  while Node <> nil do
+  begin
+    if (Node.NodeType = ELEMENT_NODE) and (Node.NodeName = 'paragraph-style') then
+    begin
+      Id := TDOMElement(Node).GetAttribute('id');
+      if Id = '' then
+        raise EDocumentFormatError.Create(rsErrParagraphStyleWithoutAnId);
+      StName := TDOMElement(Node).GetAttribute('name');
+      if StName = '' then
+        StName := Id;
+      St := TParagraphStyle.Create(Id, StName,
+        TDOMElement(Node).GetAttribute('builtin') = 'true');
+      ReadStyleCodes(Node, St);
+      SetLength(Styles, Length(Styles) + 1);
+      Styles[High(Styles)] := St;
+    end;
+    Node := Node.NextSibling;
+  end;
+  Doc.SetStyles(Styles);
+  Builtins := NewBuiltinStyles;
+  for I := 0 to High(Builtins) do
+    if Doc.FindStyle(Builtins[I].Id) = nil then
+      Doc.AddStyle(Builtins[I]);
 end;
 
 { ---- metadata.xml ---- }
@@ -1197,56 +1170,53 @@ end;
 procedure SaveMetadataXml(Doc: TDocument; AStream: TStream);
 var
   XDoc: TXMLDocument;
+  XDocOwner: specialize TOwned<TXMLDocument>;
   Root, T, G, L: TDOMElement;
 begin
-  XDoc := TXMLDocument.Create;
-  try
-    Root := XDoc.CreateElement('metadata');
-    Root.SetAttribute('format', UnicodeString(IntToStr(CurrentFormatVersion)));
-    XDoc.AppendChild(Root);
-    T := XDoc.CreateElement('title');
-    T.AppendChild(XDoc.CreateTextNode(Doc.Title));
-    Root.AppendChild(T);
-    { Only when set, so other documents are saved as before. }
-    if Doc.LegalFiling then
-    begin
-      L := XDoc.CreateElement('legal-filing');
-      L.AppendChild(XDoc.CreateTextNode('true'));
-      Root.AppendChild(L);
-    end;
-    { Note numbers, only when not 1, 2, 3 and i, ii, iii. }
-    if Doc.FootnoteStyle <> psArabic then
-    begin
-      L := XDoc.CreateElement('footnote-numbers');
-      L.AppendChild(XDoc.CreateTextNode(PageNumStyleName(Doc.FootnoteStyle)));
-      Root.AppendChild(L);
-    end;
-    if Doc.EndnoteStyle <> psLowerRoman then
-    begin
-      L := XDoc.CreateElement('endnote-numbers');
-      L.AppendChild(XDoc.CreateTextNode(PageNumStyleName(Doc.EndnoteStyle)));
-      Root.AppendChild(L);
-    end;
-    { The footnote separator, only when not the default; every value then,
-      so a later default cannot change it. }
-    if not NoteSeparatorEqual(Doc.NoteSeparator, DefaultNoteSeparator) then
-    begin
-      L := XDoc.CreateElement('footnote-separator');
-      L.SetAttribute('align', LineAlignNames[Doc.NoteSeparator.Align]);
-      L.SetAttribute('length', NumToStr(Doc.NoteSeparator.Length));
-      L.SetAttribute('style', LineStyleNames[Doc.NoteSeparator.Style]);
-      L.SetAttribute('above', NumToStr(Doc.NoteSeparator.SpaceAbove));
-      L.SetAttribute('below', NumToStr(Doc.NoteSeparator.SpaceBelow));
-      L.SetAttribute('spacing', NumToStr(Doc.NoteSeparator.NoteSpacing));
-      Root.AppendChild(L);
-    end;
-    G := XDoc.CreateElement('generator');
-    G.AppendChild(XDoc.CreateTextNode(GeneratorName));
-    Root.AppendChild(G);
-    WriteXMLFile(XDoc, AStream);
-  finally
-    XDoc.Free;
+  XDoc := XDocOwner.Own(TXMLDocument.Create);
+  Root := XDoc.CreateElement('metadata');
+  Root.SetAttribute('format', UnicodeString(IntToStr(CurrentFormatVersion)));
+  XDoc.AppendChild(Root);
+  T := XDoc.CreateElement('title');
+  T.AppendChild(XDoc.CreateTextNode(Doc.Title));
+  Root.AppendChild(T);
+  { Only when set, so other documents are saved as before. }
+  if Doc.LegalFiling then
+  begin
+    L := XDoc.CreateElement('legal-filing');
+    L.AppendChild(XDoc.CreateTextNode('true'));
+    Root.AppendChild(L);
   end;
+  { Note numbers, only when not 1, 2, 3 and i, ii, iii. }
+  if Doc.FootnoteStyle <> psArabic then
+  begin
+    L := XDoc.CreateElement('footnote-numbers');
+    L.AppendChild(XDoc.CreateTextNode(PageNumStyleName(Doc.FootnoteStyle)));
+    Root.AppendChild(L);
+  end;
+  if Doc.EndnoteStyle <> psLowerRoman then
+  begin
+    L := XDoc.CreateElement('endnote-numbers');
+    L.AppendChild(XDoc.CreateTextNode(PageNumStyleName(Doc.EndnoteStyle)));
+    Root.AppendChild(L);
+  end;
+  { The footnote separator, only when not the default; every value then,
+    so a later default cannot change it. }
+  if not NoteSeparatorEqual(Doc.NoteSeparator, DefaultNoteSeparator) then
+  begin
+    L := XDoc.CreateElement('footnote-separator');
+    L.SetAttribute('align', LineAlignNames[Doc.NoteSeparator.Align]);
+    L.SetAttribute('length', NumToStr(Doc.NoteSeparator.Length));
+    L.SetAttribute('style', LineStyleNames[Doc.NoteSeparator.Style]);
+    L.SetAttribute('above', NumToStr(Doc.NoteSeparator.SpaceAbove));
+    L.SetAttribute('below', NumToStr(Doc.NoteSeparator.SpaceBelow));
+    L.SetAttribute('spacing', NumToStr(Doc.NoteSeparator.NoteSpacing));
+    Root.AppendChild(L);
+  end;
+  G := XDoc.CreateElement('generator');
+  G.AppendChild(XDoc.CreateTextNode(GeneratorName));
+  Root.AppendChild(G);
+  WriteXMLFile(XDoc, AStream);
 end;
 
 { A style's codes as a <document> of one paragraph, written by the same code
@@ -1254,98 +1224,89 @@ end;
 function StyleCodesNode(XDoc: TXMLDocument; const AStyle: IParagraphStyle): TDOMNode;
 var
   Temp: TDocument;
+  TempOwner: specialize TOwned<TDocument>;
   M: TMemoryStream;
+  MOwner: specialize TOwned<TMemoryStream>;
   X: TXMLDocument;
+  XOwner: specialize TOwned<TXMLDocument>;
   I: Integer;
 begin
-  Temp := TDocument.Create;
-  M := TMemoryStream.Create;
-  try
-    for I := 0 to AStyle.CodeCount - 1 do
-      Temp.AppendElement(Temp.Paragraphs[0], AStyle.Codes[I].Clone);
-    SaveDocumentXml(Temp, M);
-    M.Position := 0;
-    X := ReadXmlStream(M);
-    try
-      Result := XDoc.ImportNode(X.DocumentElement, True);
-    finally
-      X.Free;
-    end;
-  finally
-    M.Free;
-    Temp.Free;
-  end;
+  Temp := TempOwner.Own(TDocument.Create);
+  M := MOwner.Own(TMemoryStream.Create);
+  for I := 0 to AStyle.CodeCount - 1 do
+    Temp.AppendElement(Temp.Paragraphs[0], AStyle.Codes[I].Clone);
+  SaveDocumentXml(Temp, M);
+  M.Position := 0;
+  X := XOwner.Own(ReadXmlStream(M));
+  Result := XDoc.ImportNode(X.DocumentElement, True);
 end;
 
 procedure SaveStylesXml(Doc: TDocument; AStream: TStream);
 var
   XDoc: TXMLDocument;
+  XDocOwner: specialize TOwned<TXMLDocument>;
   Root, D, Sh, C: TDOMElement;
   I: Integer;
   St: IParagraphStyle;
 begin
-  XDoc := TXMLDocument.Create;
-  try
-    Root := XDoc.CreateElement('styles');
-    Root.SetAttribute('format', UnicodeString(IntToStr(CurrentFormatVersion)));
-    XDoc.AppendChild(Root);
-    D := XDoc.CreateElement('defaults');
-    D.SetAttribute('fontFamily', Doc.Defaults.FontFamily);
-    D.SetAttribute('baseFontSize', NumToStr(Doc.Defaults.BaseFontSize));
-    D.SetAttribute('language', Doc.Defaults.Language);
-    D.SetAttribute('direction', DirectionName(Doc.Defaults.Direction));
-    D.SetAttribute('alignment', AlignmentName(Doc.Defaults.Alignment));
-    D.SetAttribute('leftIndent', NumToStr(Doc.Defaults.LeftIndent));
-    D.SetAttribute('rightIndent', NumToStr(Doc.Defaults.RightIndent));
-    D.SetAttribute('firstLineIndent', NumToStr(Doc.Defaults.FirstLineIndent));
-    D.SetAttribute('spaceBefore', NumToStr(Doc.Defaults.SpaceBefore));
-    D.SetAttribute('spaceAfter', NumToStr(Doc.Defaults.SpaceAfter));
-    D.SetAttribute('lineSpacing', NumToStr(Doc.Defaults.LineSpacing));
-    D.SetAttribute('tabStops', TabSetToText(Doc.Defaults.TabStops, False));
-    D.SetAttribute('defaultTabInterval', NumToStr(Doc.Defaults.DefaultTabInterval));
-    D.SetAttribute('pageWidth', NumToStr(Doc.Defaults.PageSetup.Width));
-    D.SetAttribute('pageHeight', NumToStr(Doc.Defaults.PageSetup.Height));
-    D.SetAttribute('marginLeft', NumToStr(Doc.Defaults.PageSetup.MarginLeft));
-    D.SetAttribute('marginRight', NumToStr(Doc.Defaults.PageSetup.MarginRight));
-    D.SetAttribute('marginTop', NumToStr(Doc.Defaults.PageSetup.MarginTop));
-    D.SetAttribute('marginBottom', NumToStr(Doc.Defaults.PageSetup.MarginBottom));
-    Root.AppendChild(D);
-    if Doc.Sheet.Active then
+  XDoc := XDocOwner.Own(TXMLDocument.Create);
+  Root := XDoc.CreateElement('styles');
+  Root.SetAttribute('format', UnicodeString(IntToStr(CurrentFormatVersion)));
+  XDoc.AppendChild(Root);
+  D := XDoc.CreateElement('defaults');
+  D.SetAttribute('fontFamily', Doc.Defaults.FontFamily);
+  D.SetAttribute('baseFontSize', NumToStr(Doc.Defaults.BaseFontSize));
+  D.SetAttribute('language', Doc.Defaults.Language);
+  D.SetAttribute('direction', DirectionName(Doc.Defaults.Direction));
+  D.SetAttribute('alignment', AlignmentName(Doc.Defaults.Alignment));
+  D.SetAttribute('leftIndent', NumToStr(Doc.Defaults.LeftIndent));
+  D.SetAttribute('rightIndent', NumToStr(Doc.Defaults.RightIndent));
+  D.SetAttribute('firstLineIndent', NumToStr(Doc.Defaults.FirstLineIndent));
+  D.SetAttribute('spaceBefore', NumToStr(Doc.Defaults.SpaceBefore));
+  D.SetAttribute('spaceAfter', NumToStr(Doc.Defaults.SpaceAfter));
+  D.SetAttribute('lineSpacing', NumToStr(Doc.Defaults.LineSpacing));
+  D.SetAttribute('tabStops', TabSetToText(Doc.Defaults.TabStops, False));
+  D.SetAttribute('defaultTabInterval', NumToStr(Doc.Defaults.DefaultTabInterval));
+  D.SetAttribute('pageWidth', NumToStr(Doc.Defaults.PageSetup.Width));
+  D.SetAttribute('pageHeight', NumToStr(Doc.Defaults.PageSetup.Height));
+  D.SetAttribute('marginLeft', NumToStr(Doc.Defaults.PageSetup.MarginLeft));
+  D.SetAttribute('marginRight', NumToStr(Doc.Defaults.PageSetup.MarginRight));
+  D.SetAttribute('marginTop', NumToStr(Doc.Defaults.PageSetup.MarginTop));
+  D.SetAttribute('marginBottom', NumToStr(Doc.Defaults.PageSetup.MarginBottom));
+  Root.AppendChild(D);
+  if Doc.Sheet.Active then
+  begin
+    Sh := XDoc.CreateElement('sheet');
+    Sh.SetAttribute('name', Doc.Sheet.Name);
+    Sh.SetAttribute('title', Doc.Sheet.Title);
+    Sh.SetAttribute('sheetWidth', NumToStr(Doc.Sheet.SheetWidth));
+    Sh.SetAttribute('sheetHeight', NumToStr(Doc.Sheet.SheetHeight));
+    Sh.SetAttribute('cellWidth', NumToStr(Doc.Sheet.CellWidth));
+    Sh.SetAttribute('cellHeight', NumToStr(Doc.Sheet.CellHeight));
+    Sh.SetAttribute('innerMargin', NumToStr(Doc.Sheet.InnerMargin));
+    for I := 0 to High(Doc.Sheet.Cells) do
     begin
-      Sh := XDoc.CreateElement('sheet');
-      Sh.SetAttribute('name', Doc.Sheet.Name);
-      Sh.SetAttribute('title', Doc.Sheet.Title);
-      Sh.SetAttribute('sheetWidth', NumToStr(Doc.Sheet.SheetWidth));
-      Sh.SetAttribute('sheetHeight', NumToStr(Doc.Sheet.SheetHeight));
-      Sh.SetAttribute('cellWidth', NumToStr(Doc.Sheet.CellWidth));
-      Sh.SetAttribute('cellHeight', NumToStr(Doc.Sheet.CellHeight));
-      Sh.SetAttribute('innerMargin', NumToStr(Doc.Sheet.InnerMargin));
-      for I := 0 to High(Doc.Sheet.Cells) do
-      begin
-        C := XDoc.CreateElement('cell');
-        C.SetAttribute('x', NumToStr(Doc.Sheet.Cells[I].X));
-        C.SetAttribute('y', NumToStr(Doc.Sheet.Cells[I].Y));
-        if Doc.Sheet.Cells[I].Name <> '' then
-          C.SetAttribute('name', Doc.Sheet.Cells[I].Name);
-        Sh.AppendChild(C);
-      end;
-      Root.AppendChild(Sh);
+      C := XDoc.CreateElement('cell');
+      C.SetAttribute('x', NumToStr(Doc.Sheet.Cells[I].X));
+      C.SetAttribute('y', NumToStr(Doc.Sheet.Cells[I].Y));
+      if Doc.Sheet.Cells[I].Name <> '' then
+        C.SetAttribute('name', Doc.Sheet.Cells[I].Name);
+      Sh.AppendChild(C);
     end;
-    for I := 0 to Doc.StyleCount - 1 do
-    begin
-      St := Doc.Styles[I];
-      C := XDoc.CreateElement('paragraph-style');
-      C.SetAttribute('id', St.Id);
-      C.SetAttribute('name', St.Name);
-      if St.Builtin then
-        C.SetAttribute('builtin', 'true');
-      C.AppendChild(StyleCodesNode(XDoc, St));
-      Root.AppendChild(C);
-    end;
-    WriteXMLFile(XDoc, AStream);
-  finally
-    XDoc.Free;
+    Root.AppendChild(Sh);
   end;
+  for I := 0 to Doc.StyleCount - 1 do
+  begin
+    St := Doc.Styles[I];
+    C := XDoc.CreateElement('paragraph-style');
+    C.SetAttribute('id', St.Id);
+    C.SetAttribute('name', St.Name);
+    if St.Builtin then
+      C.SetAttribute('builtin', 'true');
+    C.AppendChild(StyleCodesNode(XDoc, St));
+    Root.AppendChild(C);
+  end;
+  WriteXMLFile(XDoc, AStream);
 end;
 
 end.

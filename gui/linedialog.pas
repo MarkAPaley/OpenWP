@@ -20,7 +20,7 @@ function AskHorzLine(var AOptions: THorzLineOptions): Boolean;
 implementation
 
 uses
-  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, DialogFit, UIStrings;
+  OwnedObjects, Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, DialogFit, UIStrings;
 
 type
   TLineForm = class(TForm)
@@ -69,6 +69,7 @@ const
   RowH = 36;
 var
   F: TLineForm;
+  FormOwner: specialize TOwned<TLineForm>;
   Y: Integer;
   Help: TLabel;
   ThickEdit, AboveEdit, BelowEdit: TEdit;
@@ -106,120 +107,116 @@ var
 
 begin
   Result := False;
-  F := TLineForm.CreateNew(nil);
-  try
-    F.Caption := rsLineTitle;
-    F.BorderStyle := bsDialog;
-    F.Position := poMainFormCenter;
-    F.ClientWidth := 440;
-    Y := 14;
+  F := FormOwner.Own(TLineForm.CreateNew(nil));
+  F.Caption := rsLineTitle;
+  F.BorderStyle := bsDialog;
+  F.Position := poMainFormCenter;
+  F.ClientWidth := 440;
+  Y := 14;
 
-    F.AlignBox := AddCombo;
-    F.AlignBox.Items.Add(rsLineAlignFull);
-    F.AlignBox.Items.Add(rsLineAlignLeft);
-    F.AlignBox.Items.Add(rsLineAlignRight);
-    F.AlignBox.Items.Add(rsLineAlignCenter);
-    F.AlignBox.Items.Add(rsLineAlignSet);
-    F.AlignBox.ItemIndex := Ord(AOptions.Align);
-    F.AlignBox.OnChange := @F.AlignChanged;
-    AddLabel(rsLinePosition, F.AlignBox);
-    Inc(Y, RowH);
+  F.AlignBox := AddCombo;
+  F.AlignBox.Items.Add(rsLineAlignFull);
+  F.AlignBox.Items.Add(rsLineAlignLeft);
+  F.AlignBox.Items.Add(rsLineAlignRight);
+  F.AlignBox.Items.Add(rsLineAlignCenter);
+  F.AlignBox.Items.Add(rsLineAlignSet);
+  F.AlignBox.ItemIndex := Ord(AOptions.Align);
+  F.AlignBox.OnChange := @F.AlignChanged;
+  AddLabel(rsLinePosition, F.AlignBox);
+  Inc(Y, RowH);
 
-    F.PosEdit := AddEdit(LengthText(AOptions.Position, AOptions.Align = laSet));
-    F.PosLabel := AddLabel(rsLineSetPosition, F.PosEdit);
-    Inc(Y, RowH);
+  F.PosEdit := AddEdit(LengthText(AOptions.Position, AOptions.Align = laSet));
+  F.PosLabel := AddLabel(rsLineSetPosition, F.PosEdit);
+  Inc(Y, RowH);
 
-    F.LenEdit := AddEdit(LengthText(AOptions.Length, AOptions.Length > 0));
-    F.LenLabel := AddLabel(rsLineLength, F.LenEdit);
-    Inc(Y, RowH);
+  F.LenEdit := AddEdit(LengthText(AOptions.Length, AOptions.Length > 0));
+  F.LenLabel := AddLabel(rsLineLength, F.LenEdit);
+  Inc(Y, RowH);
 
-    F.StyleBox := AddCombo;
-    F.StyleBox.Items.Add(rsLineStyleSingle);
-    F.StyleBox.Items.Add(rsLineStyleDouble);
-    F.StyleBox.Items.Add(rsLineStyleDashed);
-    F.StyleBox.Items.Add(rsLineStyleDotted);
-    F.StyleBox.Items.Add(rsLineStyleThick);
-    F.StyleBox.Items.Add(rsLineStyleExtraThick);
-    F.StyleBox.Items.Add(rsLineStyleThickThin);
-    F.StyleBox.Items.Add(rsLineStyleThinThick);
-    F.StyleBox.ItemIndex := Ord(AOptions.Style);
-    AddLabel(rsLineStyle, F.StyleBox);
-    Inc(Y, RowH);
+  F.StyleBox := AddCombo;
+  F.StyleBox.Items.Add(rsLineStyleSingle);
+  F.StyleBox.Items.Add(rsLineStyleDouble);
+  F.StyleBox.Items.Add(rsLineStyleDashed);
+  F.StyleBox.Items.Add(rsLineStyleDotted);
+  F.StyleBox.Items.Add(rsLineStyleThick);
+  F.StyleBox.Items.Add(rsLineStyleExtraThick);
+  F.StyleBox.Items.Add(rsLineStyleThickThin);
+  F.StyleBox.Items.Add(rsLineStyleThinThick);
+  F.StyleBox.ItemIndex := Ord(AOptions.Style);
+  AddLabel(rsLineStyle, F.StyleBox);
+  Inc(Y, RowH);
 
-    ThickEdit := AddEdit(LengthText(AOptions.Thickness, AOptions.Thickness > 0));
-    AddLabel(rsLineThickness, ThickEdit);
-    Inc(Y, RowH);
+  ThickEdit := AddEdit(LengthText(AOptions.Thickness, AOptions.Thickness > 0));
+  AddLabel(rsLineThickness, ThickEdit);
+  Inc(Y, RowH);
 
-    AboveEdit := AddEdit(LengthText(AOptions.SpaceAbove, AOptions.SpaceAbove >= 0));
-    AddLabel(rsLineSpaceAbove, AboveEdit);
-    Inc(Y, RowH);
+  AboveEdit := AddEdit(LengthText(AOptions.SpaceAbove, AOptions.SpaceAbove >= 0));
+  AddLabel(rsLineSpaceAbove, AboveEdit);
+  Inc(Y, RowH);
 
-    BelowEdit := AddEdit(LengthText(AOptions.SpaceBelow, AOptions.SpaceBelow >= 0));
-    AddLabel(rsLineSpaceBelow, BelowEdit);
-    Inc(Y, RowH);
+  BelowEdit := AddEdit(LengthText(AOptions.SpaceBelow, AOptions.SpaceBelow >= 0));
+  AddLabel(rsLineSpaceBelow, BelowEdit);
+  Inc(Y, RowH);
 
-    Help := TLabel.Create(F);
-    Help.Parent := F;
-    Help.AutoSize := False;
-    Help.WordWrap := True;
-    Help.Caption := rsLineHelp;
-    Help.SetBounds(12, Y, 416, 4);
-    Inc(Y, 4 + 16);
+  Help := TLabel.Create(F);
+  Help.Parent := F;
+  Help.AutoSize := False;
+  Help.WordWrap := True;
+  Help.Caption := rsLineHelp;
+  Help.SetBounds(12, Y, 416, 4);
+  Inc(Y, 4 + 16);
 
-    Ok := StockButton(F, bkOK);
-    Ok.Parent := F;
-    Ok.Caption := rsOK;
-    Ok.Default := True;
-    Ok.ModalResult := mrNone;       { set below, after the boxes are checked }
-    Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
-    Cancel := StockButton(F, bkCancel);
-    Cancel.Parent := F;
-    Cancel.Caption := rsCancel;
-    Cancel.ModalResult := mrCancel;
-    Cancel.Cancel := True;
-    Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);
-    F.ClientHeight := Y + 28 + 14;
-    F.AlignChanged(nil);
-    F.ActiveControl := F.AlignBox;
+  Ok := StockButton(F, bkOK);
+  Ok.Parent := F;
+  Ok.Caption := rsOK;
+  Ok.Default := True;
+  Ok.ModalResult := mrNone;       { set below, after the boxes are checked }
+  Ok.SetBounds(F.ClientWidth - 180, Y, 80, 28);
+  Cancel := StockButton(F, bkCancel);
+  Cancel.Parent := F;
+  Cancel.Caption := rsCancel;
+  Cancel.ModalResult := mrCancel;
+  Cancel.Cancel := True;
+  Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);
+  F.ClientHeight := Y + 28 + 14;
+  F.AlignChanged(nil);
+  F.ActiveControl := F.AlignBox;
 
-    ScaleToScreen(F);
-    FitToText(F);
-    repeat
-      Ok.ModalResult := mrOk;
-      if F.ShowModal <> mrOk then
-        Exit;
-      O := AOptions;
-      O.Align := TLineAlign(F.AlignBox.ItemIndex);
-      O.Style := TLineStyle(F.StyleBox.ItemIndex);
-      Bad := nil;
-      if O.Align = laSet then
-      begin
-        if (Trim(F.PosEdit.Text) = '') or not ReadLength(F.PosEdit, 0, O.Position) then
-          Bad := F.PosEdit;
-      end
-      else
-        O.Position := 0;
-      if O.Align = laFull then
-        O.Length := 0
-      else if not ReadLength(F.LenEdit, 0, O.Length) then
-        Bad := F.LenEdit;
-      if not ReadLength(ThickEdit, 0, O.Thickness) then
-        Bad := ThickEdit;
-      if not ReadLength(AboveEdit, -1, O.SpaceAbove) then
-        Bad := AboveEdit;
-      if not ReadLength(BelowEdit, -1, O.SpaceBelow) then
-        Bad := BelowEdit;
-      if Bad = nil then
-      begin
-        AOptions := O;
-        Exit(True);
-      end;
-      Application.MessageBox(PChar(rsNotALength), PChar(rsLineTitle), 0);
-      F.ActiveControl := Bad;
-    until False;
-  finally
-    F.Free;
-  end;
+  ScaleToScreen(F);
+  FitToText(F);
+  repeat
+    Ok.ModalResult := mrOk;
+    if F.ShowModal <> mrOk then
+      Exit;
+    O := AOptions;
+    O.Align := TLineAlign(F.AlignBox.ItemIndex);
+    O.Style := TLineStyle(F.StyleBox.ItemIndex);
+    Bad := nil;
+    if O.Align = laSet then
+    begin
+      if (Trim(F.PosEdit.Text) = '') or not ReadLength(F.PosEdit, 0, O.Position) then
+        Bad := F.PosEdit;
+    end
+    else
+      O.Position := 0;
+    if O.Align = laFull then
+      O.Length := 0
+    else if not ReadLength(F.LenEdit, 0, O.Length) then
+      Bad := F.LenEdit;
+    if not ReadLength(ThickEdit, 0, O.Thickness) then
+      Bad := ThickEdit;
+    if not ReadLength(AboveEdit, -1, O.SpaceAbove) then
+      Bad := AboveEdit;
+    if not ReadLength(BelowEdit, -1, O.SpaceBelow) then
+      Bad := BelowEdit;
+    if Bad = nil then
+    begin
+      AOptions := O;
+      Exit(True);
+    end;
+    Application.MessageBox(PChar(rsNotALength), PChar(rsLineTitle), 0);
+    F.ActiveControl := Bad;
+  until False;
 end;
 
 end.

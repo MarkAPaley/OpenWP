@@ -871,6 +871,10 @@
         <Filename Value="docsettingsdialog.pas"/>
         <UnitName Value="DocSettingsDialog"/>
       </Unit>
+      <Unit>
+        <Filename Value="../src/core/ownedobjects.pas"/>
+        <UnitName Value="OwnedObjects"/>
+      </Unit>
     </Units>
   </ProjectOptions>
   <CompilerOptions>
