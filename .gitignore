@@ -25,3 +25,4 @@ backup/
 *.log
 heaptrc*.txt
 graphify-out/
+claude_graphify.sh
