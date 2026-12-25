@@ -33,7 +33,7 @@ function KnownPaperName(const AName: string): string;
 implementation
 
 uses
-  OwnedObjects, {$IFDEF MSWINDOWS}Windows,{$ENDIF} SysUtils, Classes;
+  {$IFDEF MSWINDOWS}Windows,{$ELSE}OwnedObjects,{$ENDIF} SysUtils, Classes;
 
 const
   { Where Letter is the usual paper.  Every other country uses A4. }

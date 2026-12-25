@@ -315,7 +315,7 @@ On Windows without the shell scripts, the equivalent for the tests is
       statusline.pas     the status bar, drawn in any chosen font
       dialogfit.pas      buttons fitted to their text, text-size scaling
       OpenWP.lpr / .lpi  program and Lazarus project
-    tests/               FPCUnit suite (863 tests)
+    tests/               FPCUnit suite (888 tests)
     languages/           translations: openwp.pot (template), openwp.xx.po,
                          lclstrconsts.xx.po (the LCL's, from Lazarus)
     tools/make_pot.py    writes languages/openwp.pot from the .rsj files

@@ -25,7 +25,7 @@ function AskUILanguage(var ASetting: string): Boolean;
 implementation
 
 uses
-  Types, Graphics, LCLType, AppInfo, DialogFit, UILanguage;
+  Types, Graphics, LCLType, DialogFit, UILanguage;
 
 type
   { The list's events: drawing a row, and double-clicking a language to

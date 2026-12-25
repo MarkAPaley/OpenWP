@@ -71,8 +71,8 @@ implementation
 {$WARN SYMBOL_PLATFORM OFF}
 
 uses
-  OwnedObjects, Classes, Settings, PathUtils, DesktopEntry
-  {$IFDEF MSWINDOWS}, Windows, ShlObj{$ENDIF};
+  Classes, Settings, PathUtils,
+  {$IFDEF MSWINDOWS}Windows, ShlObj{$ELSE}DesktopEntry, OwnedObjects{$ENDIF};
 
 { Copies ASource to ADest through a temporary file, so that a copy cut short
   does not leave a file that would count as already there next time. }
