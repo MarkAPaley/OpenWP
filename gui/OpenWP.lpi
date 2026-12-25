@@ -62,7 +62,7 @@
               <ShowHintsForSenderNotUsed Value="True"/>
             </Verbosity>
             <CompilerMessages>
-              <IgnoredMessages idx3124="True" idx3123="True"/>
+              <IgnoredMessages idx5024="True" idx3124="True" idx3123="True"/>
             </CompilerMessages>
             <CustomOptions Value="-dDEBUG"/>
             <ExecuteAfter>
@@ -165,7 +165,7 @@
               <ShowHintsForSenderNotUsed Value="True"/>
             </Verbosity>
             <CompilerMessages>
-              <IgnoredMessages idx6060="True" idx5043="True" idx5028="True" idx5027="True" idx5025="True" idx5024="True" idx5023="True" idx3124="True" idx3123="True"/>
+              <IgnoredMessages idx5024="True" idx3124="True" idx3123="True"/>
             </CompilerMessages>
             <CustomOptions Value="-dDEBUG"/>
           </Other>
