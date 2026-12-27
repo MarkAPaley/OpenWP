@@ -16,7 +16,8 @@ unit EditCommands;
 interface
 
 uses
-  SysUtils, Classes, Contnrs, DocumentTokens, Formatting, DocumentModel, UnicodeUtils;
+  SysUtils, Classes, Contnrs, DocumentTokens, Formatting,
+  DocumentModel, UnicodeUtils;
 
 type
   { A caret address that survives structural edits: paragraph index and slot
@@ -39,10 +40,10 @@ type
   TInsertTextCommand = class(TEditCommand)
   private
     FPos, FStart, FEnd: TDocumentPosition;
-    FText: UnicodeString;
+    FText: unicodestring;
   public
     constructor Create(ADoc: TDocument; const APos: TDocumentPosition;
-      const AText: UnicodeString);
+      const AText: unicodestring);
     procedure Redo; override;
     procedure Undo; override;
   end;
@@ -102,10 +103,10 @@ type
   private
     FOldFoot, FNewFoot, FOldEnd, FNewEnd: TPageNumStyle;
     FOldLegal, FNewLegal: Boolean;
-    FOldTitle, FNewTitle: UnicodeString;
+    FOldTitle, FNewTitle: unicodestring;
 
   public
-    constructor Create(ADoc: TDocument; const ATitle: UnicodeString;
+    constructor Create(ADoc: TDocument; const ATitle: unicodestring;
       ALegalFiling: Boolean; AFootnoteStyle, AEndnoteStyle: TPageNumStyle);
     procedure Redo; override;
     procedure Undo; override;
@@ -128,13 +129,14 @@ type
   TSetStyleCommand = class(TEditCommand)
   private
     FOldCodes, FNewCodes: TInlineElementArray;
-    FOldName, FNewName: UnicodeString;
+    FOldName, FNewName: unicodestring;
     FStyle: IParagraphStyle;
-    procedure Put(const AName: UnicodeString; const ACodes: array of TInlineElement);
+    procedure Put(const AName: unicodestring;
+      const ACodes: array of TInlineElement);
 
   public
     constructor Create(ADoc: TDocument; const AStyle: IParagraphStyle;
-      const AName: UnicodeString; const ACodes: array of TInlineElement);
+      const AName: unicodestring; const ACodes: array of TInlineElement);
     procedure Redo; override;
     procedure Undo; override;
     destructor Destroy; override;
@@ -151,7 +153,8 @@ type
     procedure DoRemove;
 
   public
-    constructor Create(ADoc: TDocument; const AStyle: IParagraphStyle; ARemove: Boolean);
+    constructor Create(ADoc: TDocument; const AStyle: IParagraphStyle;
+      ARemove: Boolean);
     procedure Redo; override;
     procedure Undo; override;
   end;
@@ -192,20 +195,20 @@ type
   TTransaction = class
   private
     FCommands: TObjectList;
-    FName: string;
+    FName: String;
     FTyping: Boolean;
 
   public
     CaretAfter, AnchorAfter: TCaretPos;
     CaretBefore, AnchorBefore: TCaretPos;
-    constructor Create(const AName: string; ATyping: Boolean);
+    constructor Create(const AName: String; ATyping: Boolean);
     function Count: Integer;
     { Runs ACmd now and records it; takes ownership. }
     procedure Execute(ACmd: TEditCommand);
     procedure Redo;
     procedure Undo;
     destructor Destroy; override;
-    property Name: string read FName;
+    property Name: String read FName;
     property Typing: Boolean read FTyping;
   end;
 
@@ -226,12 +229,12 @@ type
       ownership.  Empty transactions are discarded. }
     procedure Push(T: TTransaction);
     function Redo: TTransaction;
-    function RedoName: string;
+    function RedoName: String;
     { Moves the transaction between stacks and returns it so the caller can
       restore the caret; nil when there is nothing to do. }
     function Undo: TTransaction;
     function UndoCount: Integer;
-    function UndoName: string;
+    function UndoName: String;
     destructor Destroy; override;
   end;
 
@@ -248,7 +251,7 @@ end;
 { TInsertTextCommand }
 
 constructor TInsertTextCommand.Create(ADoc: TDocument;
-  const APos: TDocumentPosition; const AText: UnicodeString);
+  const APos: TDocumentPosition; const AText: unicodestring);
 begin
   inherited Create(ADoc);
   FPos := APos;
@@ -303,7 +306,8 @@ end;
 
 { TDeleteRangeCommand }
 
-constructor TDeleteRangeCommand.Create(ADoc: TDocument; const A, B: TDocumentPosition);
+constructor TDeleteRangeCommand.Create(ADoc: TDocument;
+  const A, B: TDocumentPosition);
 begin
   inherited Create(ADoc);
   FFrom := A;
@@ -312,8 +316,7 @@ end;
 
 procedure TDeleteRangeCommand.Redo;
 begin
-  if FFragment = nil then
-    FFragment := FDoc.ExtractFragment(FFrom, FTill);
+  if FFragment = nil then FFragment := FDoc.ExtractFragment(FFrom, FTill);
   FJoin := FDoc.DeleteRange(FFrom, FTill);
 end;
 
@@ -337,7 +340,8 @@ end;
 
 { TRemoveElementCommand }
 
-constructor TRemoveElementCommand.Create(ADoc: TDocument; AParagraph, AIndex: Integer);
+constructor TRemoveElementCommand.Create(ADoc: TDocument;
+  AParagraph, AIndex: Integer);
 begin
   inherited Create(ADoc);
   FParagraph := AParagraph;
@@ -346,8 +350,7 @@ end;
 
 procedure TRemoveElementCommand.Redo;
 begin
-  if FRemoved = nil then
-    FRemoved := FDoc.Paragraphs[FParagraph][FIndex].Clone;
+  if FRemoved = nil then FRemoved := FDoc.Paragraphs[FParagraph][FIndex].Clone;
   FJoin := FDoc.RemoveElement(FParagraph, FIndex);
 end;
 
@@ -364,7 +367,8 @@ end;
 
 { TSetDefaultsCommand }
 
-constructor TSetDefaultsCommand.Create(ADoc: TDocument; const ANew: TDocumentDefaults);
+constructor TSetDefaultsCommand.Create(ADoc: TDocument;
+  const ANew: TDocumentDefaults);
 begin
   inherited Create(ADoc);
   FNew := ANew;
@@ -384,7 +388,8 @@ end;
 { TSetDocumentSettingsCommand }
 
 constructor TSetDocumentSettingsCommand.Create(ADoc: TDocument;
-  const ATitle: UnicodeString; ALegalFiling: Boolean; AFootnoteStyle, AEndnoteStyle: TPageNumStyle);
+  const ATitle: unicodestring; ALegalFiling: Boolean;
+  AFootnoteStyle, AEndnoteStyle: TPageNumStyle);
 begin
   inherited Create(ADoc);
   FNewTitle := ATitle;
@@ -415,7 +420,8 @@ end;
 
 { TSetNoteSeparatorCommand }
 
-constructor TSetNoteSeparatorCommand.Create(ADoc: TDocument; const ANew: TNoteSeparator);
+constructor TSetNoteSeparatorCommand.Create(ADoc: TDocument;
+  const ANew: TNoteSeparator);
 begin
   inherited Create(ADoc);
   FNew := ANew;
@@ -440,12 +446,12 @@ var
 begin
   Result := nil;
   SetLength(Result, Length(ACodes));
-  for I := 0 to High(ACodes) do
-    Result[I] := ACodes[I].Clone;
+  for I := 0 to High(ACodes) do Result[I] := ACodes[I].Clone;
 end;
 
-constructor TSetStyleCommand.Create(ADoc: TDocument; const AStyle: IParagraphStyle;
-  const AName: UnicodeString; const ACodes: array of TInlineElement);
+constructor TSetStyleCommand.Create(ADoc: TDocument;
+  const AStyle: IParagraphStyle; const AName: unicodestring;
+  const ACodes: array of TInlineElement);
 var
   I: Integer;
 begin
@@ -455,11 +461,10 @@ begin
   FNewCodes := CopyCodes(ACodes);
   FOldName := AStyle.Name;
   SetLength(FOldCodes, AStyle.CodeCount);
-  for I := 0 to AStyle.CodeCount - 1 do
-    FOldCodes[I] := AStyle.Codes[I].Clone;
+  for I := 0 to AStyle.CodeCount - 1 do FOldCodes[I] := AStyle.Codes[I].Clone;
 end;
 
-procedure TSetStyleCommand.Put(const AName: UnicodeString;
+procedure TSetStyleCommand.Put(const AName: unicodestring;
   const ACodes: array of TInlineElement);
 begin
   FStyle.Name := AName;
@@ -481,17 +486,15 @@ destructor TSetStyleCommand.Destroy;
 var
   I: Integer;
 begin
-  for I := 0 to High(FOldCodes) do
-    FOldCodes[I].Free;
-  for I := 0 to High(FNewCodes) do
-    FNewCodes[I].Free;
+  for I := 0 to High(FOldCodes) do FOldCodes[I].Free;
+  for I := 0 to High(FNewCodes) do FNewCodes[I].Free;
   inherited Destroy;
 end;
 
 { TStyleListCommand }
 
-constructor TStyleListCommand.Create(ADoc: TDocument; const AStyle: IParagraphStyle;
-  ARemove: Boolean);
+constructor TStyleListCommand.Create(ADoc: TDocument;
+  const AStyle: IParagraphStyle; ARemove: Boolean);
 begin
   inherited Create(ADoc);
   FStyle := AStyle;
@@ -506,32 +509,30 @@ end;
 
 procedure TStyleListCommand.DoRemove;
 begin
-  FIndex := FDoc.IndexOfStyle(FStyle.Id);
-  if FIndex >= 0 then
-    FDoc.RemoveStyle(FStyle.Id)
+  FIndex := FDoc.IndexOfStyle(FStyle.ID);
+  if FIndex >= 0 then FDoc.RemoveStyle(FStyle.ID)
   else
     FIndex := FDoc.StyleCount;
 end;
 
 procedure TStyleListCommand.Redo;
 begin
-  if FRemove then
-    DoRemove
+  if FRemove then DoRemove
   else
     DoAdd;
 end;
 
 procedure TStyleListCommand.Undo;
 begin
-  if FRemove then
-    DoAdd
+  if FRemove then DoAdd
   else
     DoRemove;
 end;
 
 { TSplitParagraphCommand }
 
-constructor TSplitParagraphCommand.Create(ADoc: TDocument; const APos: TDocumentPosition);
+constructor TSplitParagraphCommand.Create(ADoc: TDocument;
+  const APos: TDocumentPosition);
 begin
   inherited Create(ADoc);
   FPos := APos;
@@ -599,7 +600,7 @@ end;
 
 { TTransaction }
 
-constructor TTransaction.Create(const AName: string; ATyping: Boolean);
+constructor TTransaction.Create(const AName: String; ATyping: Boolean);
 begin
   inherited Create;
   FCommands := TObjectList.Create(True);
@@ -627,16 +628,14 @@ procedure TTransaction.Redo;
 var
   I: Integer;
 begin
-  for I := 0 to FCommands.Count - 1 do
-    TEditCommand(FCommands[I]).Redo;
+  for I := 0 to FCommands.Count - 1 do TEditCommand(FCommands[I]).Redo;
 end;
 
 procedure TTransaction.Undo;
 var
   I: Integer;
 begin
-  for I := FCommands.Count - 1 downto 0 do
-    TEditCommand(FCommands[I]).Undo;
+  for I := FCommands.Count - 1 downto 0 do TEditCommand(FCommands[I]).Undo;
 end;
 
 destructor TTransaction.Destroy;
@@ -673,8 +672,7 @@ end;
 
 function TUndoManager.Last: TTransaction;
 begin
-  if FUndo.Count = 0 then
-    Result := nil
+  if FUndo.Count = 0 then Result := nil
   else
     Result := TTransaction(FUndo[FUndo.Count - 1]);
 end;
@@ -688,24 +686,21 @@ begin
   end;
   FRedo.Clear;
   FUndo.Add(T);
-  while (FLimit > 0) and (FUndo.Count > FLimit) do
-    FUndo.Delete(0);
+  while (FLimit > 0) and (FUndo.Count > FLimit) do FUndo.Delete(0);
 end;
 
 function TUndoManager.Redo: TTransaction;
 begin
   Result := nil;
-  if not CanRedo then
-    Exit;
+  if not CanRedo then Exit;
   Result := TTransaction(FRedo.Extract(FRedo[FRedo.Count - 1]));
   Result.Redo;
   FUndo.Add(Result);
 end;
 
-function TUndoManager.RedoName: string;
+function TUndoManager.RedoName: String;
 begin
-  if CanRedo then
-    Result := TTransaction(FRedo[FRedo.Count - 1]).Name
+  if CanRedo then Result := TTransaction(FRedo[FRedo.Count - 1]).Name
   else
     Result := '';
 end;
@@ -713,8 +708,7 @@ end;
 function TUndoManager.Undo: TTransaction;
 begin
   Result := nil;
-  if not CanUndo then
-    Exit;
+  if not CanUndo then Exit;
   Result := TTransaction(FUndo.Extract(FUndo[FUndo.Count - 1]));
   Result.Undo;
   FRedo.Add(Result);
@@ -725,7 +719,7 @@ begin
   Result := FUndo.Count;
 end;
 
-function TUndoManager.UndoName: string;
+function TUndoManager.UndoName: String;
 begin
   if CanUndo then Result := Last.Name else Result := '';
 end;

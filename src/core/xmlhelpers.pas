@@ -18,33 +18,33 @@ uses
   escaped, and characters XML 1.0 cannot hold (control characters other
   than tab, line feed and carriage return, U+FFFE, U+FFFF and unpaired
   surrogates) dropped, so the part always stays well-formed. }
-function XmlEsc(const S: UnicodeString): UnicodeString;
+function XmlEsc(const S: unicodestring): unicodestring;
 
 { An attribute of an element as a UTF-8 string ('' when it is missing). }
-function AttrUtf8(El: TDOMElement; const AName: string): string;
+function AttrUtf8(El: TDOMElement; const AName: String): String;
 
 { Whether the element has the attribute (even an empty one). }
-function HasAttr(El: TDOMElement; const AName: string): Boolean;
+function HasAttr(El: TDOMElement; const AName: String): Boolean;
 
 implementation
 
 uses
   OwnedObjects, SysUtils;
 
-function AttrUtf8(El: TDOMElement; const AName: string): string;
+function AttrUtf8(El: TDOMElement; const AName: String): String;
 begin
-  Result := string(UTF8Encode(El.GetAttribute(UnicodeString(AName))));
+  Result := string(UTF8Encode(El.GetAttribute(unicodestring(AName))));
 end;
 
-function HasAttr(El: TDOMElement; const AName: string): Boolean;
+function HasAttr(El: TDOMElement; const AName: String): Boolean;
 begin
-  Result := El.hasAttribute(UnicodeString(AName));
+  Result := El.hasAttribute(unicodestring(AName));
 end;
 
-function XmlEsc(const S: UnicodeString): UnicodeString;
+function XmlEsc(const S: unicodestring): unicodestring;
 var
   I: Integer;
-  C: WideChar;
+  C: widechar;
   SB: TUnicodeStringBuilder;
   SBOwner: specialize TOwned<TUnicodeStringBuilder>;
 begin
@@ -54,22 +54,23 @@ begin
   begin
     C := S[I];
     case C of
-      '&': SB.Append(UnicodeString('&amp;'));
-      '<': SB.Append(UnicodeString('&lt;'));
-      '>': SB.Append(UnicodeString('&gt;'));
-      '"': SB.Append(UnicodeString('&quot;'));
+      '&': SB.Append(unicodestring('&amp;'));
+      '<': SB.Append(unicodestring('&lt;'));
+      '>': SB.Append(unicodestring('&gt;'));
+      '"': SB.Append(unicodestring('&quot;'));
       #9, #10, #13: SB.Append(C);
       #0..#8, #11, #12, #14..#31, #$FFFE, #$FFFF: ;
       #$D800..#$DBFF:
-        if (I < Length(S)) and (S[I + 1] >= #$DC00) and (S[I + 1] <= #$DFFF) then
+        if (I < Length(S)) and (S[I + 1] >= #$DC00) and
+          (S[I + 1] <= #$DFFF) then
         begin
           SB.Append(C);
           SB.Append(S[I + 1]);
           Inc(I);
         end;
       #$DC00..#$DFFF: ;     { a lone low surrogate }
-    else
-      SB.Append(C);
+      else
+        SB.Append(C);
     end;
     Inc(I);
   end;

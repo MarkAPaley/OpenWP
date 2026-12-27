@@ -10,7 +10,7 @@ uses
 var
   Main: TMainForm;
 
-{$R *.res}
+  {$R *.res}
 
 begin
   SetupUtf8;
@@ -24,7 +24,6 @@ begin
   InstallEditMenuFix;
   ApplyAppIcon;
   Application.CreateForm(TMainForm, Main);
-  if ParamCount > 0 then
-    Main.OpenOnStart(ParamStr(1));
+  if ParamCount > 0 then Main.OpenOnStart(ParamStr(1));
   Application.Run;
 end.

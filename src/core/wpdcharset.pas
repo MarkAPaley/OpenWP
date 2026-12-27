@@ -9,10 +9,11 @@ unit wpdcharset;
 interface
 
 type
-  TWpCharSet = array[0..255] of Cardinal;
+  TWpCharSet = array[0..255] of cardinal;
 
-function WpExtendedToUnicode(ASet, AChar: Integer): Cardinal;
-function UnicodeToWpExtended(ACodePoint: Cardinal; out ASet, AChar: Integer): Boolean;
+function WpExtendedToUnicode(ASet, AChar: Integer): cardinal;
+function UnicodeToWpExtended(ACodePoint: cardinal;
+  out ASet, AChar: Integer): Boolean;
 
 implementation
 
@@ -300,12 +301,13 @@ begin
     8: Result := @Set8;
     9: Result := @Set9;
     10: Result := @Set10;
-  else
-    Result := nil;
+    else
+      Result := nil;
   end;
 end;
 
-function UnicodeToWpExtended(ACodePoint: Cardinal; out ASet, AChar: Integer): Boolean;
+function UnicodeToWpExtended(ACodePoint: cardinal;
+  out ASet, AChar: Integer): Boolean;
 const
   Preferred: array[0..7] of Integer = (1, 4, 2, 8, 9, 10, 6, 3);
 var
@@ -315,13 +317,11 @@ begin
   Result := False;
   ASet := 0;
   AChar := 0;
-  if ACodePoint < $80 then
-    Exit;
+  if ACodePoint < $80 then Exit;
   for I := Low(Preferred) to High(Preferred) do
   begin
     T := SetTable(Preferred[I]);
-    for C := 0 to 255 do
-      if T^[C] = ACodePoint then
+    for C := 0 to 255 do if T^[C] = ACodePoint then
       begin
         ASet := Preferred[I];
         AChar := C;
@@ -330,22 +330,19 @@ begin
   end;
 end;
 
-function WpExtendedToUnicode(ASet, AChar: Integer): Cardinal;
+function WpExtendedToUnicode(ASet, AChar: Integer): cardinal;
 var
   T: ^TWpCharSet;
 begin
   Result := 0;
-  if (AChar < 0) or (AChar > 255) then
-    Exit;
+  if (AChar < 0) or (AChar > 255) then Exit;
   if ASet = 0 then
   begin
-    if (AChar >= $20) and (AChar < $7F) then
-      Result := AChar;
+    if (AChar >= $20) and (AChar < $7F) then Result := AChar;
     Exit;
   end;
   T := SetTable(ASet);
-  if T <> nil then
-    Result := T^[AChar];
+  if T <> nil then Result := T^[AChar];
 end;
 
 end.

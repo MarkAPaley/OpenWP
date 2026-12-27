@@ -25,15 +25,17 @@ type
   TBidiClass = (bcL, bcR, bcAL, bcEN, bcES, bcET, bcAN, bcCS, bcNSM, bcBN,
     bcWS, bcON);
 
-function BidiClassOf(CP: Cardinal): TBidiClass;
+function BidiClassOf(CP: cardinal): TBidiClass;
 
 { UTF-16 string to code points and back. }
-function ToCodePoints(const S: UnicodeString): TCardinalDynArray;
-function CodePointsToString(const CPs: TCardinalDynArray; First, Count: Integer): UnicodeString;
+function ToCodePoints(const S: unicodestring): TCardinalDynArray;
+function CodePointsToString(const CPs: TCardinalDynArray;
+  First, Count: Integer): unicodestring;
 
 { Embedding level of every code point.  BaseRTL gives the paragraph level
   (False: 0, True: 1).  Even levels run left to right, odd right to left. }
-function ResolveLevels(const CPs: TCardinalDynArray; BaseRTL: Boolean): TByteDynArray;
+function ResolveLevels(const CPs: TCardinalDynArray;
+  BaseRTL: Boolean): TByteDynArray;
 
 { Rule L2.  Order[i] is the index (into Levels) of the item shown at visual
   position i.  Works for characters and for whole runs alike. }
@@ -46,13 +48,13 @@ function VisualOrder(const Levels: TByteDynArray): TIntegerDynArray;
   character comes back unchanged.  Only text drawn without the system's
   own bidi needs this (the PDF, single characters); the system's text
   drawing mirrors by itself. }
-function MirroredCodePoint(CP: Cardinal): Cardinal;
+function MirroredCodePoint(CP: cardinal): cardinal;
 
 implementation
 
-function BidiClassOf(CP: Cardinal): TBidiClass;
+function BidiClassOf(CP: cardinal): TBidiClass;
 
-  function Within(ALow, AHigh: Cardinal): Boolean; inline;
+  function Within(ALow, AHigh: cardinal): Boolean; inline;
   begin
     Result := (CP >= ALow) and (CP <= AHigh);
   end;
@@ -62,29 +64,30 @@ begin
   if (CP = $0020) or (CP = $0009) then Exit(bcWS);
   if Within($0030, $0039) then Exit(bcEN);
   if (CP = $002B) or (CP = $002D) then Exit(bcES);
-  if Within($0023, $0025) or Within($00A2, $00A5) or (CP = $00B0) or (CP = $00B1) or
-    Within($20A0, $20CF) then Exit(bcET);
-  if (CP = $002C) or (CP = $002E) or (CP = $002F) or (CP = $003A) or (CP = $00A0) then
-    Exit(bcCS);
-  if Within($0021, $0022) or Within($0026, $002A) or Within($003B, $0040) or
-    Within($005B, $0060) or Within($007B, $007E) or (CP = $00A1) or
-    Within($00A6, $00AF) or Within($00B2, $00BF) or (CP = $00D7) or (CP = $00F7) or
-    Within($2010, $2027) or Within($2030, $205E) or Within($3000, $3004) then
-    Exit(bcON);
+  if Within($0023, $0025) or Within($00A2, $00A5) or (CP = $00B0) or
+    (CP = $00B1) or Within($20A0, $20CF) then Exit(bcET);
+  if (CP = $002C) or (CP = $002E) or (CP = $002F) or (CP = $003A) or
+    (CP = $00A0) then Exit(bcCS);
+  if Within($0021, $0022) or Within($0026, $002A) or
+    Within($003B, $0040) or Within($005B, $0060) or Within($007B, $007E) or
+    (CP = $00A1) or Within($00A6, $00AF) or Within($00B2, $00BF) or
+    (CP = $00D7) or (CP = $00F7) or Within($2010, $2027) or
+    Within($2030, $205E) or Within($3000, $3004) then Exit(bcON);
   if Within($0300, $036F) then Exit(bcNSM);
   if CP = $200E then Exit(bcL);
   if (CP = $200F) or (CP = $061C) then Exit(bcR);
   if Within($202A, $202E) or Within($2066, $2069) or Within($200B, $200D) then
     Exit(bcBN);
   { Hebrew }
-  if Within($0591, $05BD) or (CP = $05BF) or (CP = $05C1) or (CP = $05C2) or
-    (CP = $05C4) or (CP = $05C5) or (CP = $05C7) then Exit(bcNSM);
+  if Within($0591, $05BD) or (CP = $05BF) or (CP = $05C1) or
+    (CP = $05C2) or (CP = $05C4) or (CP = $05C5) or (CP = $05C7) then
+    Exit(bcNSM);
   if Within($0590, $05FF) then Exit(bcR);
   { Arabic }
   if Within($0660, $0669) or (CP = $066B) or (CP = $066C) then Exit(bcAN);
   if Within($064B, $065F) or (CP = $0670) or Within($06D6, $06DC) or
-    Within($06DF, $06E4) or (CP = $06E7) or (CP = $06E8) or Within($06EA, $06ED) then
-    Exit(bcNSM);
+    Within($06DF, $06E4) or (CP = $06E7) or (CP = $06E8) or
+    Within($06EA, $06ED) then Exit(bcNSM);
   if Within($0600, $07BF) then Exit(bcAL);
   if Within($07C0, $085F) then Exit(bcR);
   if Within($0860, $08FF) then Exit(bcAL);
@@ -95,10 +98,11 @@ begin
   Result := bcL;
 end;
 
-function CodePointsToString(const CPs: TCardinalDynArray; First, Count: Integer): UnicodeString;
+function CodePointsToString(const CPs: TCardinalDynArray;
+  First, Count: Integer): unicodestring;
 var
   I: Integer;
-  C: Cardinal;
+  C: cardinal;
 begin
   Result := '';
   for I := First to First + Count - 1 do
@@ -107,11 +111,11 @@ begin
     if C >= $10000 then
     begin
       Dec(C, $10000);
-      Result := Result + UnicodeString(WideChar($D800 + (C shr 10))) +
-        UnicodeString(WideChar($DC00 + (C and $3FF)));
+      Result := Result + unicodestring(widechar($D800 + (C shr 10))) +
+        unicodestring(widechar($DC00 + (C and $3FF)));
     end
     else
-      Result := Result + UnicodeString(WideChar(C));
+      Result := Result + unicodestring(widechar(C));
   end;
 end;
 
@@ -120,9 +124,9 @@ begin
   Result := T in [bcWS, bcON, bcBN];
 end;
 
-function MirroredCodePoint(CP: Cardinal): Cardinal;
+function MirroredCodePoint(CP: cardinal): cardinal;
 const
-  Pairs: array[0..24, 0..1] of Cardinal = (
+  Pairs: array[0..24, 0..1] of cardinal = (
     ($0028, $0029), ($003C, $003E), ($005B, $005D), ($007B, $007D),
     ($00AB, $00BB), ($2039, $203A), ($2045, $2046), ($207D, $207E),
     ($208D, $208E), ($2208, $220B), ($2264, $2265), ($226A, $226B),
@@ -133,19 +137,18 @@ const
 var
   I: Integer;
 begin
-  for I := Low(Pairs) to High(Pairs) do
-    if CP = Pairs[I, 0] then
+  for I := Low(Pairs) to High(Pairs) do if CP = Pairs[I, 0] then
       Exit(Pairs[I, 1])
-    else if CP = Pairs[I, 1] then
-      Exit(Pairs[I, 0]);
+    else if CP = Pairs[I, 1] then Exit(Pairs[I, 0]);
   Result := CP;
 end;
 
-function ResolveLevels(const CPs: TCardinalDynArray; BaseRTL: Boolean): TByteDynArray;
+function ResolveLevels(const CPs: TCardinalDynArray;
+  BaseRTL: Boolean): TByteDynArray;
 var
   N, I, J, K: Integer;
   T: array of TBidiClass;
-  Base: Byte;
+  Base: byte;
   SOR, Prev, Next, Strong: TBidiClass;
   Embed: TBidiClass;
 
@@ -153,9 +156,7 @@ var
   var
     Q: Integer;
   begin
-    for Q := Idx - 1 downto 0 do
-      if T[Q] in [bcL, bcR, bcAL] then
-        Exit(T[Q]);
+    for Q := Idx - 1 downto 0 do if T[Q] in [bcL, bcR, bcAL] then Exit(T[Q]);
     Result := SOR;
   end;
 
@@ -163,8 +164,7 @@ begin
   N := Length(CPs);
   Result := nil;
   SetLength(Result, N);
-  if N = 0 then
-    Exit;
+  if N = 0 then Exit;
   T := nil;
   SetLength(T, N);
   if BaseRTL then
@@ -179,23 +179,18 @@ begin
     SOR := bcL;
     Embed := bcL;
   end;
-  for I := 0 to N - 1 do
-    T[I] := BidiClassOf(CPs[I]);
+  for I := 0 to N - 1 do T[I] := BidiClassOf(CPs[I]);
 
   { W1: a non-spacing mark takes the type of the character before it. }
-  for I := 0 to N - 1 do
-    if T[I] = bcNSM then
-      if I = 0 then T[I] := SOR else T[I] := T[I - 1];
+  for I := 0 to N - 1 do if T[I] = bcNSM then if I = 0 then
+        T[I] := SOR else T[I] := T[I - 1];
 
   { W2: European number after Arabic letter becomes Arabic number. }
-  for I := 0 to N - 1 do
-    if (T[I] = bcEN) and (StrongBefore(I) = bcAL) then
+  for I := 0 to N - 1 do if (T[I] = bcEN) and (StrongBefore(I) = bcAL) then
       T[I] := bcAN;
 
   { W3: Arabic letters become R. }
-  for I := 0 to N - 1 do
-    if T[I] = bcAL then
-      T[I] := bcR;
+  for I := 0 to N - 1 do if T[I] = bcAL then T[I] := bcR;
 
   { W4: a single separator between two numbers of the same type joins them. }
   for I := 1 to N - 2 do
@@ -215,11 +210,9 @@ begin
     if T[I] = bcET then
     begin
       J := I;
-      while (J < N) and (T[J] = bcET) do
-        Inc(J);
+      while (J < N) and (T[J] = bcET) do Inc(J);
       if ((I > 0) and (T[I - 1] = bcEN)) or ((J < N) and (T[J] = bcEN)) then
-        for K := I to J - 1 do
-          T[K] := bcEN;
+        for K := I to J - 1 do T[K] := bcEN;
       I := J;
     end
     else
@@ -227,13 +220,10 @@ begin
   end;
 
   { W6: remaining separators and terminators become neutral. }
-  for I := 0 to N - 1 do
-    if T[I] in [bcES, bcET, bcCS] then
-      T[I] := bcON;
+  for I := 0 to N - 1 do if T[I] in [bcES, bcET, bcCS] then T[I] := bcON;
 
   { W7: European number after L becomes L. }
-  for I := 0 to N - 1 do
-    if (T[I] = bcEN) and (StrongBefore(I) = bcL) then
+  for I := 0 to N - 1 do if (T[I] = bcEN) and (StrongBefore(I) = bcL) then
       T[I] := bcL;
 
   { N1 and N2: neutrals between two strong characters of the same direction
@@ -244,8 +234,7 @@ begin
     if IsNeutral(T[I]) then
     begin
       J := I;
-      while (J < N) and IsNeutral(T[J]) do
-        Inc(J);
+      while (J < N) and IsNeutral(T[J]) do Inc(J);
       if I = 0 then Prev := SOR
       else if T[I - 1] = bcL then Prev := bcL
       else Prev := bcR;
@@ -253,8 +242,7 @@ begin
       else if T[J] = bcL then Next := bcL
       else Next := bcR;
       if Prev = Next then Strong := Prev else Strong := Embed;
-      for K := I to J - 1 do
-        T[K] := Strong;
+      for K := I to J - 1 do T[K] := Strong;
       I := J;
     end
     else
@@ -269,25 +257,25 @@ begin
       case T[I] of
         bcR: Result[I] := Base + 1;
         bcAN, bcEN: Result[I] := Base + 2;
-      else
-        Result[I] := Base;
+        else
+          Result[I] := Base;
       end;
     end
     else
     begin
       case T[I] of
         bcL, bcEN, bcAN: Result[I] := Base + 1;
-      else
-        Result[I] := Base;
+        else
+          Result[I] := Base;
       end;
     end;
   end;
 end;
 
-function ToCodePoints(const S: UnicodeString): TCardinalDynArray;
+function ToCodePoints(const S: unicodestring): TCardinalDynArray;
 var
   I, N, K: Integer;
-  C, D: Cardinal;
+  C, D: cardinal;
 begin
   Result := nil;
   SetLength(Result, Length(S));
@@ -320,10 +308,8 @@ begin
   N := Length(Levels);
   Result := nil;
   SetLength(Result, N);
-  for I := 0 to N - 1 do
-    Result[I] := I;
-  if N = 0 then
-    Exit;
+  for I := 0 to N - 1 do Result[I] := I;
+  if N = 0 then Exit;
   Hi := 0;
   Lo := 255;
   for I := 0 to N - 1 do
@@ -331,8 +317,7 @@ begin
     if Levels[I] > Hi then Hi := Levels[I];
     if (Levels[I] and 1 = 1) and (Levels[I] < Lo) then Lo := Levels[I];
   end;
-  if Lo = 255 then
-    Exit;                       { no right-to-left items }
+  if Lo = 255 then Exit;                       { no right-to-left items }
   for Lev := Hi downto Lo do
   begin
     I := 0;
@@ -341,8 +326,7 @@ begin
       if Levels[Result[I]] >= Lev then
       begin
         J := I;
-        while (J + 1 < N) and (Levels[Result[J + 1]] >= Lev) do
-          Inc(J);
+        while (J + 1 < N) and (Levels[Result[J + 1]] >= Lev) do Inc(J);
         { reverse Result[I..J] }
         Lft := I;
         Rgt := J;

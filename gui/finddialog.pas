@@ -9,12 +9,14 @@ unit FindDialog;
 interface
 
 uses
-  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, Graphics, LCLType, TextSearch, UIStrings;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, Graphics,
+  LCLType, TextSearch, UIStrings;
 
 type
   TFindCommand = (fcFindNext, fcFindPrevious, fcReplace, fcReplaceAll);
 
-  TFindCommandEvent = procedure(Sender: TObject; ACommand: TFindCommand) of object;
+  TFindCommandEvent = procedure(Sender: TObject;
+    ACommand: TFindCommand) of object;
 
   TFindForm = class(TForm)
   private
@@ -24,22 +26,23 @@ type
     FStatus: TLabel;
     procedure ButtonClick(Sender: TObject);
     procedure CloseClick(Sender: TObject);
-    function GetNeedle: UnicodeString;
+    function GetNeedle: unicodestring;
     function GetOptions: TFindOptions;
-    function GetReplacement: UnicodeString;
-    procedure SetNeedle(const AValue: UnicodeString);
+    function GetReplacement: unicodestring;
+    procedure SetNeedle(const AValue: unicodestring);
     procedure SetOptions(const AValue: TFindOptions);
-    procedure SetReplacement(const AValue: UnicodeString);
+    procedure SetReplacement(const AValue: unicodestring);
 
   public
     constructor Create(AOwner: TComponent); override;
     { Shows the window with the Find box focused (and the text selected). }
-    procedure Open(const ASeed: UnicodeString);
-    procedure SetStatus(const AText: string);
-    property Needle: UnicodeString read GetNeedle write SetNeedle;
+    procedure Open(const ASeed: unicodestring);
+    procedure SetStatus(const AText: String);
+    property Needle: unicodestring read GetNeedle write SetNeedle;
     property OnCommand: TFindCommandEvent read FOnCommand write FOnCommand;
     property Options: TFindOptions read GetOptions write SetOptions;
-    property Replacement: UnicodeString read GetReplacement write SetReplacement;
+    property Replacement: unicodestring read GetReplacement
+      write SetReplacement;
   end;
 
 implementation
@@ -48,7 +51,7 @@ uses
   DialogFit;
 
 const
-  Captions: array[TFindCommand] of string = (rsFindNext, rsFindPrevious,
+  Captions: array[TFindCommand] of String = (rsFindNext, rsFindPrevious,
     rsFindReplaceBtn, rsFindReplaceAll);
 
 constructor TFindForm.Create(AOwner: TComponent);
@@ -105,14 +108,14 @@ begin
     B.Tag := Ord(C);
     B.SetBounds(372, 10 + Ord(C) * 32, 136, 28);
     B.OnClick := @ButtonClick;
-    if C = fcFindNext then
-      B.Default := True;
+    if C = fcFindNext then B.Default := True;
   end;
   CloseBtn := StockButton(Self, bkClose);
   CloseBtn.Parent := Self;
   CloseBtn.Caption := rsClose;
   CloseBtn.Cancel := True;
-  CloseBtn.OnClick := @CloseClick; { not modal, so a ModalResult wouldn't close it }
+  CloseBtn.OnClick := @CloseClick;
+  { not modal, so a ModalResult wouldn't close it }
   CloseBtn.SetBounds(372, 10 + 4 * 32, 136, 28);
   ClientHeight := 10 + 5 * 32 + 8;
   FStatus.Top := ClientHeight - 28;
@@ -131,7 +134,7 @@ begin
   Close;
 end;
 
-function TFindForm.GetNeedle: UnicodeString;
+function TFindForm.GetNeedle: unicodestring;
 begin
   Result := UTF8Decode(FFind.Text);
 end;
@@ -142,15 +145,14 @@ begin
   Result.WholeWord := FWord.Checked;
 end;
 
-function TFindForm.GetReplacement: UnicodeString;
+function TFindForm.GetReplacement: unicodestring;
 begin
   Result := UTF8Decode(FReplace.Text);
 end;
 
-procedure TFindForm.Open(const ASeed: UnicodeString);
+procedure TFindForm.Open(const ASeed: unicodestring);
 begin
-  if ASeed <> '' then
-    SetNeedle(ASeed);
+  if ASeed <> '' then SetNeedle(ASeed);
   FStatus.Caption := '';
   Show;
   BringToFront;
@@ -158,7 +160,7 @@ begin
   FFind.SelectAll;
 end;
 
-procedure TFindForm.SetNeedle(const AValue: UnicodeString);
+procedure TFindForm.SetNeedle(const AValue: unicodestring);
 begin
   FFind.Text := UTF8Encode(AValue);
 end;
@@ -169,12 +171,12 @@ begin
   FWord.Checked := AValue.WholeWord;
 end;
 
-procedure TFindForm.SetReplacement(const AValue: UnicodeString);
+procedure TFindForm.SetReplacement(const AValue: unicodestring);
 begin
   FReplace.Text := UTF8Encode(AValue);
 end;
 
-procedure TFindForm.SetStatus(const AText: string);
+procedure TFindForm.SetStatus(const AText: String);
 begin
   FStatus.Caption := AText;
 end;

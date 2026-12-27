@@ -18,8 +18,8 @@ uses
 type
   TStatusLine = class(TCustomControl)
   private
-    FText: string;
-    procedure SetText(const AValue: string);
+    FText: String;
+    procedure SetText(const AValue: String);
 
   protected
     procedure FontChanged(Sender: TObject); override;
@@ -31,7 +31,7 @@ type
     procedure FitHeight;
     property Font;
     { The text shown (the name kept from TStatusBar). }
-    property SimpleText: string read FText write SetText;
+    property SimpleText: String read FText write SetText;
   end;
 
 implementation
@@ -89,10 +89,9 @@ begin
   Canvas.TextRect(R, R.Left, R.Top, FText, Style);
 end;
 
-procedure TStatusLine.SetText(const AValue: string);
+procedure TStatusLine.SetText(const AValue: String);
 begin
-  if FText = AValue then
-    Exit;
+  if FText = AValue then Exit;
   FText := AValue;
   Invalidate;
 end;

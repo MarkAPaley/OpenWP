@@ -12,23 +12,23 @@ uses
 
 { Shows one labelled edit box per label.  AValues holds the initial values and
   receives the edited ones.  Returns True on OK. }
-function AskFields(const ACaption: string; const ALabels: array of string;
-  var AValues: array of string): Boolean;
+function AskFields(const ACaption: String; const ALabels: array of String;
+  var AValues: array of String): Boolean;
 
 { Shows a drop-down list of AItems that can also be typed into: as the user
   types, the first matching item is filled in (typeahead).  AValue holds the
   initial text and receives the text on OK; it need not be in the list.
   Returns True on OK. }
-function AskChoice(const ACaption, APrompt: string; AItems: TStrings;
-  var AValue: string): Boolean;
+function AskChoice(const ACaption, APrompt: String; AItems: TStrings;
+  var AValue: String): Boolean;
 
 implementation
 
 uses
   OwnedObjects, DialogFit;
 
-function AskChoice(const ACaption, APrompt: string; AItems: TStrings;
-  var AValue: string): Boolean;
+function AskChoice(const ACaption, APrompt: String; AItems: TStrings;
+  var AValue: String): Boolean;
 var
   F: TForm;
   FormOwner: specialize TOwned<TForm>;
@@ -79,10 +79,11 @@ begin
 end;
 
 { How many lines AText takes when wrapped at spaces to AWidth pixels. }
-function WrappedLines(ACanvas: TCanvas; const AText: string; AWidth: Integer): Integer;
+function WrappedLines(ACanvas: TCanvas; const AText: String;
+  AWidth: Integer): Integer;
 var
   Words: TStringArray;
-  Line, Trial: string;
+  Line, Trial: String;
   I: Integer;
 begin
   Result := 1;
@@ -90,8 +91,7 @@ begin
   Words := AText.Split([' ']);
   for I := 0 to High(Words) do
   begin
-    if Line = '' then
-      Trial := Words[I]
+    if Line = '' then Trial := Words[I]
     else
       Trial := Line + ' ' + Words[I];
     if (Line <> '') and (ACanvas.TextWidth(Trial) > AWidth) then
@@ -106,8 +106,8 @@ end;
 
 { Each label stands above its edit box, wrapped to the dialog's width, so a
   label of any length can be read. }
-function AskFields(const ACaption: string; const ALabels: array of string;
-  var AValues: array of string): Boolean;
+function AskFields(const ACaption: String; const ALabels: array of String;
+  var AValues: array of String): Boolean;
 const
   Margin = 12;
   FieldWidth = 466;
@@ -135,7 +135,8 @@ begin
   SetLength(Edits, Length(ALabels));
   for I := 0 to High(ALabels) do
   begin
-    H := LineH * WrappedLines(Bmp.Canvas, ALabels[I], ScreenPx(F, FieldWidth - 8));
+    H := LineH * WrappedLines(Bmp.Canvas, ALabels[I],
+      ScreenPx(F, FieldWidth - 8));
     Lbl := TLabel.Create(F);
     Lbl.Parent := F;
     Lbl.AutoSize := False;
@@ -164,14 +165,12 @@ begin
   Cancel.Cancel := True;
   Cancel.SetBounds(F.ClientWidth - 92, Y, 80, 28);
   F.ClientHeight := Y + 40;
-  if High(Edits) >= 0 then
-    F.ActiveControl := Edits[0];
+  if High(Edits) >= 0 then F.ActiveControl := Edits[0];
   ScaleToScreen(F);
   FitToText(F);
   if F.ShowModal = mrOk then
   begin
-    for I := 0 to High(Edits) do
-      AValues[I] := Edits[I].Text;
+    for I := 0 to High(Edits) do AValues[I] := Edits[I].Text;
     Result := True;
   end;
 end;

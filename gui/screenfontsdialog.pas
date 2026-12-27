@@ -19,7 +19,7 @@ uses
 type
   { Name '' and Size 0 mean the default. }
   TScreenFont = record
-    Name: string;
+    Name: String;
     Size: Integer;
     Bold: Boolean;
   end;
@@ -43,7 +43,7 @@ const
   { What a percentage is of when the default's size is not known. }
   UnknownSize = 10;
   { Accents above, descenders below: with the caption, the sample's height. }
-  TallText: string = 'ÉWgjy';
+  TallText: String = 'ÉWgjy';
 
 type
   TFontRow = class
@@ -70,17 +70,14 @@ procedure TFontRow.ChangeClick(Sender: TObject);
 var
   Families: TStringList;
   FamiliesOwner: specialize TOwned<TStringList>;
-  Family, SizeText: string;
+  Family, SizeText: String;
   S: TFontSize;
   I: Integer;
 begin
   Family := Font.Name;
-  if Family = '' then
-    Family := Default.Name;
-  if Font.Size > 0 then
-    SizeText := IntToStr(Font.Size) + 'pt'
-  else if Default.Size > 0 then
-    SizeText := IntToStr(Default.Size) + 'pt'
+  if Family = '' then Family := Default.Name;
+  if Font.Size > 0 then SizeText := IntToStr(Font.Size) + 'pt'
+  else if Default.Size > 0 then SizeText := IntToStr(Default.Size) + 'pt'
   else
     SizeText := '';
   Families := FamiliesOwner.Own(TStringList.Create);
@@ -90,10 +87,8 @@ begin
   for I := 0 to Screen.Fonts.Count - 1 do
     if (Trim(Screen.Fonts[I]) <> '') and (Screen.Fonts[I][1] <> '@') then
       Families.Add(Trim(Screen.Fonts[I]));
-  if not AskFont(Families, Family, SizeText, Place^) then
-    Exit;
-  if Trim(Family) <> '' then
-    Font.Name := Trim(Family);
+  if not AskFont(Families, Family, SizeText, Place^) then Exit;
+  if Trim(Family) <> '' then Font.Name := Trim(Family);
   { A size in points; a percentage is of the default size. }
   if TryParseFontSize(UTF8Decode(SizeText), S) then
   begin
@@ -101,8 +96,7 @@ begin
       Font.Size := EnsureRange(Round(S.Value), MinSize, MaxSize)
     else
     begin
-      if Default.Size > 0 then
-        I := Default.Size
+      if Default.Size > 0 then I := Default.Size
       else
         I := UnknownSize;
       Font.Size := EnsureRange(Round(I * S.Value / 100), MinSize, MaxSize);
@@ -131,24 +125,21 @@ var
   F: TWinControl;
   C: TControl;
 begin
-  if MinHeight <= 0 then
-    Exit;
+  if MinHeight <= 0 then Exit;
   B := BOwner.Own(TBitmap.Create);
   B.Canvas.Font.Assign(Sample.Font);
   Need := B.Canvas.TextHeight(TallText + string(Sample.Caption)) +
     Sample.Scale96ToFont(12);
   Need := Max(Need, MinHeight);
   Delta := Need - Sample.Height;
-  if Delta = 0 then
-    Exit;
+  if Delta = 0 then Exit;
   F := Sample.Parent;
   F.DisableAlign;
   try
     for I := 0 to F.ControlCount - 1 do
     begin
       C := F.Controls[I];
-      if (C <> Sample) and (C.Top > Sample.Top) then
-        C.Top := C.Top + Delta;
+      if (C <> Sample) and (C.Top > Sample.Top) then C.Top := C.Top + Delta;
     end;
     Sample.Height := Need;
     F.ClientHeight := F.ClientHeight + Delta;
@@ -162,30 +153,25 @@ end;
   called only "(default)". }
 procedure TFontRow.Show;
 var
-  Name: string;
+  Name: String;
   Size: Integer;
 begin
   Name := Font.Name;
-  if Name = '' then
-    Name := Default.Name;
+  if Name = '' then Name := Default.Name;
   Size := Font.Size;
-  if Size <= 0 then
-    Size := Default.Size;
-  if Name <> '' then
-    Sample.Font.Name := Name
+  if Size <= 0 then Size := Default.Size;
+  if Name <> '' then Sample.Font.Name := Name
   else
     Sample.Font.Name := 'default';
   Sample.Font.Size := Max(Size, 0);
-  if Font.Bold then
-    Sample.Font.Style := [fsBold]
+  if Font.Bold then Sample.Font.Style := [fsBold]
   else
     Sample.Font.Style := [];
   if (Name <> '') and (Size > 0) then
     Sample.Caption := Format(rsScreenFontSample, [Name, Size])
-  else if Name <> '' then
-    Sample.Caption := Name
-  else if Size > 0 then
-    Sample.Caption := Format(rsScreenFontSample, [rsScreenFontIsDefault, Size])
+  else if Name <> '' then Sample.Caption := Name
+  else if Size > 0 then Sample.Caption :=
+      Format(rsScreenFontSample, [rsScreenFontIsDefault, Size])
   else
     Sample.Caption := '';
   if (Font.Name = '') and (Font.Size <= 0) then
@@ -235,8 +221,7 @@ begin
       Rows[I].Place := @APlace;
       Lbl := TLabel.Create(F);
       Lbl.Parent := F;
-      if I = 0 then
-        Lbl.Caption := rsScreenFontReveal
+      if I = 0 then Lbl.Caption := rsScreenFontReveal
       else
         Lbl.Caption := rsScreenFontStatus;
       Lbl.Font.Style := [fsBold];

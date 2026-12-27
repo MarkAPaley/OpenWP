@@ -10,11 +10,12 @@ unit SettingsEditor;
 interface
 
 uses
-  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, ComCtrls, Dialogs, PlatformKeys,
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls,
+  ComCtrls, Dialogs, PlatformKeys,
   LCLType, Settings, UIStrings;
 
 { Shows AFileName for editing.  True when the user saved a changed file. }
-function EditSettingsFile(const AFileName: string): Boolean;
+function EditSettingsFile(const AFileName: String): Boolean;
 
 implementation
 
@@ -24,22 +25,22 @@ uses
 type
   TSettingsEditorForm = class(TForm)
   private
-    FFileName: string;
+    FFileName: String;
     FMemo: TMemo;
     FSaved: Boolean;
     FStatus: TStatusBar;
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
-    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure FormKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
     procedure MemoChange(Sender: TObject);
     procedure SaveClick(Sender: TObject);
     function SaveFile: Boolean;
     procedure UpdateStatus;
 
   public
-    constructor CreateFor(const AFileName: string);
+    constructor CreateFor(const AFileName: String);
   end;
 
-constructor TSettingsEditorForm.CreateFor(const AFileName: string);
+constructor TSettingsEditorForm.CreateFor(const AFileName: String);
 var
   Note: TLabel;
   Bar: TPanel;
@@ -103,29 +104,28 @@ begin
   {$ELSE}
   FMemo.Font.Name := 'Monospace';
   {$ENDIF}
-  if FileExists(AFileName) then
-    FMemo.Lines.LoadFromFile(AFileName);
+  if FileExists(AFileName) then FMemo.Lines.LoadFromFile(AFileName);
   FMemo.Modified := False;
   FMemo.OnChange := @MemoChange;
   ActiveControl := FMemo;
   UpdateStatus;
 end;
 
-procedure TSettingsEditorForm.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+procedure TSettingsEditorForm.FormCloseQuery(Sender: TObject;
+  var CanClose: Boolean);
 begin
-  if not FMemo.Modified then
-    Exit;
-  case MessageDlg(rsSettingsFile, rsSettingsSaveAsk,
-    mtConfirmation, [mbYes, mbNo, mbCancel], 0) of
+  if not FMemo.Modified then Exit;
+  case MessageDlg(rsSettingsFile, rsSettingsSaveAsk, mtConfirmation,
+      [mbYes, mbNo, mbCancel], 0) of
     mrYes: CanClose := SaveFile;
     mrNo: CanClose := True;
-  else
-    CanClose := False;
+    else
+      CanClose := False;
   end;
 end;
 
-procedure TSettingsEditorForm.FormKeyDown(Sender: TObject; var Key: Word;
-  Shift: TShiftState);
+procedure TSettingsEditorForm.FormKeyDown(Sender: TObject;
+  var Key: word; Shift: TShiftState);
 begin
   if (Key = VK_S) and (Shift = [ssModifier]) then
   begin
@@ -141,8 +141,7 @@ end;
 
 procedure TSettingsEditorForm.SaveClick(Sender: TObject);
 begin
-  if SaveFile then
-    ModalResult := mrOk;
+  if SaveFile then ModalResult := mrOk;
 end;
 
 function TSettingsEditorForm.SaveFile: Boolean;
@@ -155,20 +154,20 @@ begin
     UpdateStatus;
   end
   else
-    MessageDlg(rsSettingsFile, rsSettingsNotSaved +
-      LineEnding + FFileName, mtError, [mbOK], 0);
+    MessageDlg(rsSettingsFile, rsSettingsNotSaved + LineEnding +
+      FFileName, mtError, [mbOK], 0);
 end;
 
 procedure TSettingsEditorForm.UpdateStatus;
 begin
   { The mark goes first: a long path is cut off at the right. }
-  if FMemo.Modified then
-    FStatus.SimpleText := Format(rsSettingsChanged, [FFileName])
+  if FMemo.Modified then FStatus.SimpleText :=
+      Format(rsSettingsChanged, [FFileName])
   else
     FStatus.SimpleText := FFileName;
 end;
 
-function EditSettingsFile(const AFileName: string): Boolean;
+function EditSettingsFile(const AFileName: String): Boolean;
 var
   F: TSettingsEditorForm;
   FormOwner: specialize TOwned<TSettingsEditorForm>;

@@ -14,47 +14,46 @@ interface
 
 { The text of source AIndex (see LegalSourceNames), lines joined by
   LineEnding. }
-function LegalSourceText(AIndex: Integer): UnicodeString;
+function LegalSourceText(AIndex: Integer): unicodestring;
 
 { OpenWP's license (MPL 2.0), then the notices of the parts from others. }
-function LicenseText: UnicodeString;
+function LicenseText: unicodestring;
 
-function PrivacyText: UnicodeString;
+function PrivacyText: unicodestring;
 
 implementation
 
 uses
   SysUtils;
 
-function LegalSourceText(AIndex: Integer): UnicodeString;
+function LegalSourceText(AIndex: Integer): unicodestring;
 var
   I: Integer;
 begin
   Result := '';
-  if (AIndex < 0) or (AIndex >= LegalSourceCount) then
-    Exit;
+  if (AIndex < 0) or (AIndex >= LegalSourceCount) then Exit;
   for I := LegalStarts[AIndex] to LegalStarts[AIndex + 1] - 1 do
   begin
-    if I > LegalStarts[AIndex] then
-      Result := Result + LineEnding;
+    if I > LegalStarts[AIndex] then Result := Result + LineEnding;
     Result := Result + LegalLines[I];
   end;
 end;
 
-function LicenseText: UnicodeString;
+function LicenseText: unicodestring;
 var
   I: Integer;
 begin
-  Result := 'OpenWP is free software under the Mozilla Public License 2.0, below.' +
-    LineEnding + 'It includes parts made by others, under their own licenses; ' +
-    'their notices follow the MPL.' + LineEnding + LineEnding + LegalSourceText(0);
+  Result := 'OpenWP is free software under the Mozilla Public License 2.0, below.'
+    + LineEnding + 'It includes parts made by others, under their own licenses; '
+    + 'their notices follow the MPL.' + LineEnding + LineEnding +
+    LegalSourceText(0);
   for I := 1 to LegalSourceCount - 2 do
     Result := Result + LineEnding + LineEnding +
-      '------------------------------------------------------------------------' +
-      LineEnding + LineEnding + LegalSourceText(I);
+      '------------------------------------------------------------------------'
+      + LineEnding + LineEnding + LegalSourceText(I);
 end;
 
-function PrivacyText: UnicodeString;
+function PrivacyText: unicodestring;
 begin
   Result := LegalSourceText(LegalSourceCount - 1);
 end;

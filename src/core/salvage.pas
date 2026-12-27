@@ -26,12 +26,12 @@ uses
   the number of lines that had to be dropped or patched.  AWithMedia False
   leaves out pictures (for a second try when a damaged picture spoils the
   document). }
-function SalvageDocumentXml(const ARaw: RawByteString; AWithMedia: Boolean;
-  out ALost: Integer): RawByteString;
+function SalvageDocumentXml(const ARaw: rawbytestring;
+  AWithMedia: Boolean; out ALost: Integer): rawbytestring;
 
 { The readable text of ARaw, for when even the salvaged XML cannot be read:
   the contents of the <text> lines, a paragraph per <paragraph>. }
-function SalvageText(const ARaw: RawByteString): UnicodeString;
+function SalvageText(const ARaw: rawbytestring): unicodestring;
 
 implementation
 
@@ -39,29 +39,27 @@ uses
   OwnedObjects, DOM, XMLRead, DocumentModel, Serialization;
 
 { The value of attribute AName in ALine, or ''. }
-function AttrOf(const ALine, AName: RawByteString): RawByteString;
+function AttrOf(const ALine, AName: rawbytestring): rawbytestring;
 var
   A, B: Integer;
 begin
   Result := '';
   A := Pos(' ' + AName + '="', ALine);
-  if A = 0 then
-    Exit;
+  if A = 0 then Exit;
   A := A + Length(AName) + 3;
   B := A;
-  while (B <= Length(ALine)) and (ALine[B] <> '"') do
-    Inc(B);
+  while (B <= Length(ALine)) and (ALine[B] <> '"') do Inc(B);
   Result := Copy(ALine, A, B - A);
 end;
 
 { The valid UTF-8 of S, with U+FFFD for each run of bad bytes and without
   control characters. }
-function CleanUtf8(const S: RawByteString): RawByteString;
+function CleanUtf8(const S: rawbytestring): rawbytestring;
 const
   Replacement = #$EF#$BF#$BD;
 var
   I, N, K: Integer;
-  B: Byte;
+  B: byte;
   Ok, LastBad: Boolean;
 begin
   Result := '';
@@ -76,12 +74,9 @@ begin
     else if (B and $F8) = $F0 then N := 4
     else N := 0;
     Ok := (N > 0) and (I + N - 1 <= Length(S));
-    if Ok then
-      for K := 1 to N - 1 do
-        if (Ord(S[I + K]) and $C0) <> $80 then
+    if Ok then for K := 1 to N - 1 do if (Ord(S[I + K]) and $C0) <> $80 then
           Ok := False;
-    if Ok and (N = 1) and (B < 32) and (B <> 9) then
-      Ok := False;
+    if Ok and (N = 1) and (B < 32) and (B <> 9) then Ok := False;
     if Ok then
     begin
       Result := Result + Copy(S, I, N);
@@ -90,8 +85,7 @@ begin
     end
     else
     begin
-      if not LastBad then
-        Result := Result + Replacement;
+      if not LastBad then Result := Result + Replacement;
       LastBad := True;
       Inc(I);
     end;
@@ -100,9 +94,10 @@ end;
 
 { Text with entities and markup characters made safe: known entities are
   kept, any other & < > becomes its entity. }
-function EscapeLoose(const S: RawByteString): RawByteString;
+function EscapeLoose(const S: rawbytestring): rawbytestring;
 const
-  Entities: array[0..4] of string = ('&amp;', '&lt;', '&gt;', '&quot;', '&apos;');
+  Entities: array[0..4] of String =
+    ('&amp;', '&lt;', '&gt;', '&quot;', '&apos;');
 var
   I, K, J: Integer;
   Done: Boolean;
@@ -125,8 +120,8 @@ begin
       if not Done and (Copy(S, I, 2) = '&#') then
       begin
         J := I + 2;
-        while (J <= Length(S)) and (S[J] in ['0'..'9', 'x', 'a'..'f', 'A'..'F']) do
-          Inc(J);
+        while (J <= Length(S)) and
+          (S[J] in ['0'..'9', 'x', 'a'..'f', 'A'..'F']) do Inc(J);
         if (J <= Length(S)) and (S[J] = ';') and (J > I + 2) then
         begin
           Result := Result + Copy(S, I, J - I + 1);
@@ -160,7 +155,7 @@ end;
 
 { True when AInner, put in a document, loads: the line is well-formed and its
   values make sense. }
-function Loads(const AInner: RawByteString): Boolean;
+function Loads(const AInner: rawbytestring): Boolean;
 var
   S: TStringStream;
   SOwner: specialize TOwned<TStringStream>;
@@ -169,7 +164,8 @@ var
 begin
   Result := False;
   D := DOwner.Own(TDocument.Create);
-  S := SOwner.Own(TStringStream.Create('<?xml version="1.0" encoding="UTF-8"?>' + LineEnding +
+  S := SOwner.Own(TStringStream.Create(
+    '<?xml version="1.0" encoding="UTF-8"?>' + LineEnding +
     '<document format="1">' + AInner + '</document>'));
   try
     LoadDocumentXml(D, S);
@@ -179,34 +175,32 @@ begin
   end;
 end;
 
-function StartsWith(const S, APrefix: RawByteString): Boolean;
+function StartsWith(const S, APrefix: rawbytestring): Boolean;
 begin
   Result := Copy(S, 1, Length(APrefix)) = APrefix;
 end;
 
 { The text of a damaged <text> line, or '' when the line does not look like
   one. }
-function TextOfDamagedLine(const ALine: RawByteString): RawByteString;
+function TextOfDamagedLine(const ALine: rawbytestring): rawbytestring;
 var
   A, B: Integer;
 begin
   Result := '';
   A := Pos('<text>', ALine);
-  if A > 0 then
-    A := A + 6
-  else if (Pos('</text>', ALine) > 0) and (Pos('>', ALine) < Pos('</text>', ALine)) then
-    A := Pos('>', ALine) + 1
+  if A > 0 then A := A + 6
+  else if (Pos('</text>', ALine) > 0) and (Pos('>', ALine) <
+    Pos('</text>', ALine)) then A := Pos('>', ALine) + 1
   else
     Exit;
   B := Pos('</text>', ALine);
-  if B < A then
-    B := Length(ALine) + 1;
+  if B < A then B := Length(ALine) + 1;
   Result := Copy(ALine, A, B - A);
-  if Result <> '' then
-    Result := '<text>' + EscapeLoose(CleanUtf8(Result)) + '</text>';
+  if Result <> '' then Result :=
+      '<text>' + EscapeLoose(CleanUtf8(Result)) + '</text>';
 end;
 
-function WellFormed(const ALine: RawByteString): Boolean;
+function WellFormed(const ALine: rawbytestring): Boolean;
 var
   S: TStringStream;
   X: TXMLDocument;
@@ -230,8 +224,8 @@ end;
 type
   TContainer = (ctDocument, ctParagraph, ctHeader, ctFooter, ctFootnote);
 
-function SalvageDocumentXml(const ARaw: RawByteString; AWithMedia: Boolean;
-  out ALost: Integer): RawByteString;
+function SalvageDocumentXml(const ARaw: rawbytestring;
+  AWithMedia: Boolean; out ALost: Integer): rawbytestring;
 var
   Lines: TStringList;
   LinesOwner: specialize TOwned<TStringList>;
@@ -239,7 +233,7 @@ var
   Out: TStringList;
   OutOwner: specialize TOwned<TStringList>;
   I: Integer;
-  L, T: RawByteString;
+  L, T: rawbytestring;
   SeenParagraph: Boolean;
   MediaIds: TStringList;
   MediaIdsOwner: specialize TOwned<TStringList>;
@@ -249,7 +243,7 @@ var
     Result := Stack[High(Stack)];
   end;
 
-  procedure Push(C: TContainer; const ALine: RawByteString);
+  procedure Push(C: TContainer; const ALine: rawbytestring);
   begin
     SetLength(Stack, Length(Stack) + 1);
     Stack[High(Stack)] := C;
@@ -263,8 +257,8 @@ var
       ctHeader: Out.Add('</header>');
       ctFooter: Out.Add('</footer>');
       ctFootnote: Out.Add('</footnote>');
-    else
-      ;   { the document itself is closed at the end }
+      else
+        ;   { the document itself is closed at the end }
     end;
     SetLength(Stack, Length(Stack) - 1);
   end;
@@ -276,24 +270,20 @@ var
     Found: Boolean;
   begin
     Found := False;
-    for K := High(Stack) downto 1 do
-      if Stack[K] = C then
-        Found := True;
+    for K := High(Stack) downto 1 do if Stack[K] = C then Found := True;
     if not Found then
     begin
       Inc(ALost);
       Exit;
     end;
-    while Top <> C do
-      Pop;
+    while Top <> C do Pop;
     Pop;
   end;
 
   { Content goes inside a paragraph: start one if none is open. }
   procedure NeedParagraph;
   begin
-    if Top <> ctParagraph then
-      Push(ctParagraph, '<paragraph>');
+    if Top <> ctParagraph then Push(ctParagraph, '<paragraph>');
     SeenParagraph := True;
   end;
 
@@ -325,34 +315,27 @@ begin
   begin
     L := Trim(Lines[I]);
     if (L = '') or StartsWith(L, '<?xml') or StartsWith(L, '<document') or
-      (L = '</document>') then
-      Continue;
-    if L = '<paragraph>' then
-      NewParagraph
-    else if L = '</paragraph>' then
-      CloseTo(ctParagraph)
+      (L = '</document>') then Continue;
+    if L = '<paragraph>' then NewParagraph
+    else if L = '</paragraph>' then CloseTo(ctParagraph)
     else if L = '<footnote>' then
     begin
       NeedParagraph;
       Push(ctFootnote, L);
     end
-    else if L = '</footnote>' then
-      CloseTo(ctFootnote)
+    else if L = '</footnote>' then CloseTo(ctFootnote)
     else if (StartsWith(L, '<header ') or StartsWith(L, '<footer ')) and
       (L[Length(L)] = '>') and (L[Length(L) - 1] <> '/') and
-      Loads('<paragraph>' + L + '<paragraph></paragraph></' + Copy(L, 2, 6) +
-        '></paragraph>') then
+      Loads('<paragraph>' + L + '<paragraph></paragraph></' +
+      Copy(L, 2, 6) + '></paragraph>') then
     begin
       NeedParagraph;
-      if StartsWith(L, '<header ') then
-        Push(ctHeader, L)
+      if StartsWith(L, '<header ') then Push(ctHeader, L)
       else
         Push(ctFooter, L);
     end
-    else if L = '</header>' then
-      CloseTo(ctHeader)
-    else if L = '</footer>' then
-      CloseTo(ctFooter)
+    else if L = '</header>' then CloseTo(ctHeader)
+    else if L = '</footer>' then CloseTo(ctFooter)
     else if StartsWith(L, '<media ') then
     begin
       { Pictures come first, at the top level. }
@@ -368,8 +351,7 @@ begin
     else if StartsWith(L, '<image ') then
     begin
       { A picture whose data was lost cannot be shown. }
-      if not AWithMedia then
-        Continue;
+      if not AWithMedia then Continue;
       if WellFormed(L) and (MediaIds.IndexOf(AttrOf(L, 'media')) >= 0) then
       begin
         NeedParagraph;
@@ -394,21 +376,20 @@ begin
       end;
     end;
   end;
-  while Length(Stack) > 1 do
-    Pop;
+  while Length(Stack) > 1 do Pop;
   if not SeenParagraph then
     Out.Add('<paragraph>' + LineEnding + '</paragraph>');
   Out.Add('</document>');
   Result := Out.Text;
 end;
 
-function SalvageText(const ARaw: RawByteString): UnicodeString;
+function SalvageText(const ARaw: rawbytestring): unicodestring;
 var
   Lines: TStringList;
   LinesOwner: specialize TOwned<TStringList>;
   I: Integer;
-  L, T: RawByteString;
-  Par: RawByteString;
+  L, T: rawbytestring;
+  Par: rawbytestring;
   First: Boolean;
 begin
   Result := '';
@@ -421,8 +402,7 @@ begin
     L := Trim(Lines[I]);
     if L = '<paragraph>' then
     begin
-      if not First then
-        Result := Result + UTF8Decode(Par) + #10;
+      if not First then Result := Result + UTF8Decode(Par) + #10;
       First := False;
       Par := '';
     end

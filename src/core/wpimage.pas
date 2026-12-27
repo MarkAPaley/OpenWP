@@ -48,13 +48,14 @@ function SniffImage(const AData: TBytes; out AFormat: TImageFormat;
 function SameImage(const A, B: IWpImage): Boolean;
 
 { File extension for a format, with the dot. }
-function ImageExtension(AFormat: TImageFormat): string;
+function ImageExtension(AFormat: TImageFormat): String;
 
 implementation
 
 
 uses
   CoreStrings;
+
 type
   TWpImage = class(TInterfacedObject, IWpImage)
   private
@@ -64,7 +65,8 @@ type
     FW, FH: Integer;
 
   public
-    constructor Create(const AData: TBytes; AFormat: TImageFormat; AW, AH: Integer);
+    constructor Create(const AData: TBytes; AFormat: TImageFormat;
+      AW, AH: Integer);
     function GetData: TBytes;
     function GetFormat: TImageFormat;
     function GetPixelHeight: Integer;
@@ -75,7 +77,8 @@ type
 var
   NextID: QWord = 0;
 
-constructor TWpImage.Create(const AData: TBytes; AFormat: TImageFormat; AW, AH: Integer);
+constructor TWpImage.Create(const AData: TBytes; AFormat: TImageFormat;
+  AW, AH: Integer);
 begin
   inherited Create;
   FData := AData;
@@ -111,10 +114,10 @@ begin
   Result := FID;
 end;
 
-function Be32(const D: TBytes; I: Integer): Cardinal;
+function Be32(const D: TBytes; I: Integer): cardinal;
 begin
-  Result := (Cardinal(D[I]) shl 24) or (Cardinal(D[I + 1]) shl 16) or
-    (Cardinal(D[I + 2]) shl 8) or Cardinal(D[I + 3]);
+  Result := (cardinal(D[I]) shl 24) or (cardinal(D[I + 1]) shl 16) or
+    (cardinal(D[I + 2]) shl 8) or cardinal(D[I + 3]);
 end;
 
 function CreateImage(const AData: TBytes): IWpImage;
@@ -127,48 +130,45 @@ begin
   Result := TWpImage.Create(AData, F, W, H);
 end;
 
-function ImageExtension(AFormat: TImageFormat): string;
+function ImageExtension(AFormat: TImageFormat): String;
 begin
-  if AFormat = ifPng then
-    Result := '.png'
+  if AFormat = ifPng then Result := '.png'
   else
     Result := '.jpg';
 end;
 
 function SameImage(const A, B: IWpImage): Boolean;
 begin
-  if A = B then
-    Exit(True);
-  if (A = nil) or (B = nil) then
-    Exit(False);
+  if A = B then Exit(True);
+  if (A = nil) or (B = nil) then Exit(False);
   Result := (A.Format = B.Format) and (Length(A.Data) = Length(B.Data)) and
-    ((Length(A.Data) = 0) or (CompareByte(A.Data[0], B.Data[0], Length(A.Data)) = 0));
+    ((Length(A.Data) = 0) or
+    (CompareByte(A.Data[0], B.Data[0], Length(A.Data)) = 0));
 end;
 
 function SniffImage(const AData: TBytes; out AFormat: TImageFormat;
   out AWidth, AHeight: Integer): Boolean;
 const
-  PngSig: array[0..7] of Byte = ($89, $50, $4E, $47, $0D, $0A, $1A, $0A);
+  PngSig: array[0..7] of byte = ($89, $50, $4E, $47, $0D, $0A, $1A, $0A);
 var
   N, I, Len: Integer;
-  M: Byte;
+  M: byte;
 begin
   Result := False;
   AWidth := 0;
   AHeight := 0;
   N := Length(AData);
-  if N < 24 then
-    Exit;
+  if N < 24 then Exit;
   { PNG: signature, then the IHDR chunk with width and height. }
-  if CompareByte(AData[0], PByte(@PngSig)^, 8) = 0 then
+  if CompareByte(AData[0], pbyte(@PngSig)^, 8) = 0 then
   begin
-    if (AData[12] <> Ord('I')) or (AData[13] <> Ord('H')) or (AData[14] <> Ord('D')) or
-      (AData[15] <> Ord('R')) then
-      Exit;
+    if (AData[12] <> Ord('I')) or (AData[13] <> Ord('H')) or
+      (AData[14] <> Ord('D')) or (AData[15] <> Ord('R')) then Exit;
     AFormat := ifPng;
-    AWidth := Integer(Be32(AData, 16));
-    AHeight := Integer(Be32(AData, 20));
-    Result := (AWidth > 0) and (AHeight > 0) and (AWidth < 65536 * 4) and (AHeight < 65536 * 4);
+    AWidth := integer(Be32(AData, 16));
+    AHeight := integer(Be32(AData, 20));
+    Result := (AWidth > 0) and (AHeight > 0) and (AWidth < 65536 * 4) and
+      (AHeight < 65536 * 4);
     Exit;
   end;
   { JPEG: walk the markers up to a start-of-frame segment. }
@@ -194,16 +194,16 @@ begin
         Inc(I, 2);
         Continue;
       end;
-      Len := (Integer(AData[I + 2]) shl 8) or AData[I + 3];
-      if (M >= $C0) and (M <= $CF) and (M <> $C4) and (M <> $C8) and (M <> $CC) then
+      Len := (integer(AData[I + 2]) shl 8) or AData[I + 3];
+      if (M >= $C0) and (M <= $CF) and (M <> $C4) and (M <> $C8) and
+        (M <> $CC) then
       begin
-        AHeight := (Integer(AData[I + 5]) shl 8) or AData[I + 6];
-        AWidth := (Integer(AData[I + 7]) shl 8) or AData[I + 8];
+        AHeight := (integer(AData[I + 5]) shl 8) or AData[I + 6];
+        AWidth := (integer(AData[I + 7]) shl 8) or AData[I + 8];
         Result := (AWidth > 0) and (AHeight > 0);
         Exit;
       end;
-      if Len < 2 then
-        Exit;
+      if Len < 2 then Exit;
       Inc(I, 2 + Len);
     end;
   end;

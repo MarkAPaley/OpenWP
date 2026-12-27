@@ -59,8 +59,7 @@ end;
 
 function TOwned.Own(AValue: T): T;
 begin
-  if FInstance <> AValue then
-    FreeInstance;
+  if FInstance <> AValue then FreeInstance;
   FInstance := AValue;
   Result := AValue;
 end;

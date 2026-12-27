@@ -15,8 +15,8 @@ uses
 { AMinutes (0 = no timed backup), AVersions (0 = none kept) and ACopyFolder
   ('' = no copy) are shown and receive the new values.  AFolder is where
   timed backups go, shown for information.  Returns True on OK. }
-function AskBackupSettings(var AMinutes, AVersions: Integer; var ACopyFolder: string;
-  const AFolder: string): Boolean;
+function AskBackupSettings(var AMinutes, AVersions: Integer;
+  var ACopyFolder: String; const AFolder: String): Boolean;
 
 implementation
 
@@ -38,10 +38,8 @@ var
 begin
   D := DOwner.Own(TSelectDirectoryDialog.Create(nil));
   D.Title := rsBackupCopyFolder;
-  if Edit.Text <> '' then
-    D.InitialDir := Edit.Text;
-  if D.Execute then
-    Edit.Text := D.FileName;
+  if Edit.Text <> '' then D.InitialDir := Edit.Text;
+  if D.Execute then Edit.Text := D.FileName;
 end;
 
 procedure TCopyFolderButtons.Clear(Sender: TObject);
@@ -49,8 +47,8 @@ begin
   Edit.Text := '';
 end;
 
-function AskBackupSettings(var AMinutes, AVersions: Integer; var ACopyFolder: string;
-  const AFolder: string): Boolean;
+function AskBackupSettings(var AMinutes, AVersions: Integer;
+  var ACopyFolder: String; const AFolder: String): Boolean;
 var
   F: TForm;
   L1, L2, L3, H1, H2, H3: TLabel;

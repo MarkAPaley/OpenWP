@@ -14,20 +14,20 @@ unit PathUtils;
 
 interface
 
-function CombinePath(const ADir, AName: string): string;
-function CombinePath(const AParts: array of string): string;
+function CombinePath(const ADir, AName: String): String;
+function CombinePath(const AParts: array of String): String;
 
 implementation
 
 uses
   SysUtils;
 
-function CombinePath(const ADir, AName: string): string;
+function CombinePath(const ADir, AName: String): String;
 begin
   Result := ConcatPaths([ADir, AName]);
 end;
 
-function CombinePath(const AParts: array of string): string;
+function CombinePath(const AParts: array of String): String;
 begin
   Result := ConcatPaths(AParts);
 end;

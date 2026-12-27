@@ -12,34 +12,35 @@ unit UnicodeUtils;
 
 interface
 
-function IsHighSurrogate(C: WideChar): Boolean;
-function IsLowSurrogate(C: WideChar): Boolean;
+function IsHighSurrogate(C: widechar): Boolean;
+function IsLowSurrogate(C: widechar): Boolean;
 
 { Number of Unicode code points in S. }
-function CodePointLength(const S: UnicodeString): SizeInt;
+function CodePointLength(const S: unicodestring): SizeInt;
 
 { 1-based UTF-16 index at which code point number CP (0-based) starts.
   CP = CodePointLength(S) yields Length(S) + 1.  Raises ERangeError if CP is
   outside 0..CodePointLength(S). }
-function CodePointToIndex(const S: UnicodeString; CP: SizeInt): SizeInt;
+function CodePointToIndex(const S: unicodestring; CP: SizeInt): SizeInt;
 
 { Substring by code points (0-based start). }
-function CopyCodePoints(const S: UnicodeString; StartCP, CountCP: SizeInt): UnicodeString;
+function CopyCodePoints(const S: unicodestring;
+  StartCP, CountCP: SizeInt): unicodestring;
 
 { True when S is well-formed UTF-16 (no unpaired surrogates). }
-function IsWellFormedUtf16(const S: UnicodeString): Boolean;
+function IsWellFormedUtf16(const S: unicodestring): Boolean;
 
 { True when every character of S may be stored in an XML 1.0 document and
   in a paragraph (tab is allowed; other control characters, including line
   breaks, are not: paragraph breaks are structure, not characters). }
-function IsStorableText(const S: UnicodeString): Boolean;
+function IsStorableText(const S: unicodestring): Boolean;
 
 implementation
 
 uses
   SysUtils;
 
-function CodePointLength(const S: UnicodeString): SizeInt;
+function CodePointLength(const S: unicodestring): SizeInt;
 var
   I, N: SizeInt;
 begin
@@ -56,12 +57,12 @@ begin
   end;
 end;
 
-function CodePointToIndex(const S: UnicodeString; CP: SizeInt): SizeInt;
+function CodePointToIndex(const S: unicodestring; CP: SizeInt): SizeInt;
 var
   I, N, Count: SizeInt;
 begin
-  if CP < 0 then
-    raise ERangeError.CreateFmt('Negative code point offset: %d', [CP]);
+  if CP < 0 then raise ERangeError.CreateFmt(
+      'Negative code point offset: %d', [CP]);
   I := 1;
   N := Length(S);
   Count := 0;
@@ -73,51 +74,48 @@ begin
       Inc(I);
     Inc(Count);
   end;
-  if Count < CP then
-    raise ERangeError.CreateFmt('Code point offset %d is beyond the text', [CP]);
+  if Count < CP then raise ERangeError.CreateFmt(
+      'Code point offset %d is beyond the text', [CP]);
   Result := I;
 end;
 
-function CopyCodePoints(const S: UnicodeString; StartCP, CountCP: SizeInt): UnicodeString;
+function CopyCodePoints(const S: unicodestring;
+  StartCP, CountCP: SizeInt): unicodestring;
 var
   FirstIdx, LastIdx: SizeInt;
 begin
-  if CountCP <= 0 then
-    Exit('');
+  if CountCP <= 0 then Exit('');
   FirstIdx := CodePointToIndex(S, StartCP);
   LastIdx := CodePointToIndex(S, StartCP + CountCP);
   Result := Copy(S, FirstIdx, LastIdx - FirstIdx);
 end;
 
-function IsHighSurrogate(C: WideChar): Boolean;
+function IsHighSurrogate(C: widechar): Boolean;
 begin
   Result := (Ord(C) >= $D800) and (Ord(C) <= $DBFF);
 end;
 
-function IsLowSurrogate(C: WideChar): Boolean;
+function IsLowSurrogate(C: widechar): Boolean;
 begin
   Result := (Ord(C) >= $DC00) and (Ord(C) <= $DFFF);
 end;
 
-function IsStorableText(const S: UnicodeString): Boolean;
+function IsStorableText(const S: unicodestring): Boolean;
 var
   I: SizeInt;
-  C: Word;
+  C: word;
 begin
-  if not IsWellFormedUtf16(S) then
-    Exit(False);
+  if not IsWellFormedUtf16(S) then Exit(False);
   for I := 1 to Length(S) do
   begin
     C := Ord(S[I]);
-    if (C < $20) and (C <> 9) then
-      Exit(False);
-    if (C = $FFFE) or (C = $FFFF) then
-      Exit(False);
+    if (C < $20) and (C <> 9) then Exit(False);
+    if (C = $FFFE) or (C = $FFFF) then Exit(False);
   end;
   Result := True;
 end;
 
-function IsWellFormedUtf16(const S: UnicodeString): Boolean;
+function IsWellFormedUtf16(const S: unicodestring): Boolean;
 var
   I, N: SizeInt;
 begin
@@ -128,13 +126,11 @@ begin
   begin
     if IsHighSurrogate(S[I]) then
     begin
-      if (I < N) and IsLowSurrogate(S[I + 1]) then
-        Inc(I, 2)
+      if (I < N) and IsLowSurrogate(S[I + 1]) then Inc(I, 2)
       else
         Exit(False);
     end
-    else if IsLowSurrogate(S[I]) then
-      Exit(False)
+    else if IsLowSurrogate(S[I]) then Exit(False)
     else
       Inc(I);
   end;

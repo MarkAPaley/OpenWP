@@ -15,7 +15,7 @@ uses
 { The shortcut for a menu command.  On macOS Ctrl becomes Command, except
   with H, M and Space, which with Command mean Hide, Minimise and Spotlight
   there: those stay with Ctrl. }
-function CommandShortCut(AKey: Word; AShift: TShiftState): TShortCut;
+function CommandShortCut(AKey: word; AShift: TShiftState): TShortCut;
 
 { A key pressed in an editor, as the editor knows it.  On macOS:
     Command+Left, Right     start and end of the line (Home, End)
@@ -24,15 +24,15 @@ function CommandShortCut(AKey: Word; AShift: TShiftState): TShortCut;
     Command+anything else   Ctrl
   A key already translated is left as it is, so a control may do this again
   before passing the key to its ancestor. }
-procedure TranslateEditingKey(var AKey: Word; var AShift: TShiftState);
+procedure TranslateEditingKey(var AKey: word; var AShift: TShiftState);
 
 { AText, which names keys as "Ctrl+S", with the Mac's Command sign in place
   of Ctrl on macOS. }
-function KeyNames(const AText: string): string;
+function KeyNames(const AText: String): String;
 
 implementation
 
-function CommandShortCut(AKey: Word; AShift: TShiftState): TShortCut;
+function CommandShortCut(AKey: word; AShift: TShiftState): TShortCut;
 begin
   {$IFDEF DARWIN}
   if (ssCtrl in AShift) and not (AKey in [VK_H, VK_M, VK_SPACE]) then
@@ -41,7 +41,7 @@ begin
   Result := ShortCut(AKey, AShift);
 end;
 
-function KeyNames(const AText: string): string;
+function KeyNames(const AText: String): String;
 begin
   Result := AText;
   {$IFDEF DARWIN}
@@ -51,7 +51,7 @@ begin
   {$ENDIF}
 end;
 
-procedure TranslateEditingKey(var AKey: Word; var AShift: TShiftState);
+procedure TranslateEditingKey(var AKey: word; var AShift: TShiftState);
 begin
   {$IFDEF DARWIN}
   if ssMeta in AShift then

@@ -22,34 +22,34 @@ uses
 
 type
   TOrphanBackup = record
-    FileName: string;       { the backup itself }
-    Original: string;       { the document's own file, '' when untitled }
+    FileName: String;       { the backup itself }
+    Original: String;       { the document's own file, '' when untitled }
     Saved: TDateTime;
   end;
   TOrphanBackups = array of TOrphanBackup;
 
 { The folder backups are kept in, with a trailing separator. }
-function BackupFolder(const ADataFolder: string): string;
+function BackupFolder(const ADataFolder: String): String;
 
 { This process's backup file in AFolder. }
-function OwnBackupName(const AFolder: string): string;
+function OwnBackupName(const AFolder: String): String;
 
 { Writes Doc as this process's backup (safely, see DocPackage), noting
   AOriginal as the document's file name. }
-procedure WriteTimedBackup(Doc: TDocument; const AFolder, AOriginal: string);
+procedure WriteTimedBackup(Doc: TDocument; const AFolder, AOriginal: String);
 
 { Removes this process's backup, if there is one. }
-procedure RemoveOwnBackup(const AFolder: string);
+procedure RemoveOwnBackup(const AFolder: String);
 
 { Removes the backup AFileName and its notes. }
-procedure RemoveBackup(const AFileName: string);
+procedure RemoveBackup(const AFileName: String);
 
 { Backups in AFolder left by sessions that are no longer running. }
-function FindOrphanBackups(const AFolder: string): TOrphanBackups;
+function FindOrphanBackups(const AFolder: String): TOrphanBackups;
 
 { Makes the orphan AFileName this process's own backup (after it has been
   opened), so that it is removed when the document is saved or closed. }
-procedure AdoptBackup(const AFileName, AFolder: string);
+procedure AdoptBackup(const AFileName, AFolder: String);
 
 { True when a process with that id is running. }
 function ProcessAlive(APid: Integer): Boolean;
@@ -60,37 +60,36 @@ uses
   OwnedObjects, DocPackage
   {$IFDEF UNIX}, BaseUnix{$ENDIF}{$IFDEF WINDOWS}, Windows{$ENDIF};
 
-function BackupFolder(const ADataFolder: string): string;
+function BackupFolder(const ADataFolder: String): String;
 begin
   Result := IncludeTrailingPathDelimiter(ADataFolder) + 'backup' + PathDelim;
 end;
 
-function InfoName(const ABackup: string): string;
+function InfoName(const ABackup: String): String;
 begin
   Result := ChangeFileExt(ABackup, '.info');
 end;
 
-procedure AdoptBackup(const AFileName, AFolder: string);
+procedure AdoptBackup(const AFileName, AFolder: String);
 var
-  Own: string;
+  Own: String;
 begin
   Own := OwnBackupName(AFolder);
-  if AFileName = Own then
-    Exit;
+  if AFileName = Own then Exit;
   RemoveOwnBackup(AFolder);
   RenameFile(AFileName, Own);
   if FileExists(InfoName(AFileName)) then
     RenameFile(InfoName(AFileName), InfoName(Own));
 end;
 
-function OwnBackupName(const AFolder: string): string;
+function OwnBackupName(const AFolder: String): String;
 begin
-  Result := IncludeTrailingPathDelimiter(AFolder) + 'backup-' + IntToStr(GetProcessID) +
-    PackageExtension;
+  Result := IncludeTrailingPathDelimiter(AFolder) + 'backup-' +
+    IntToStr(GetProcessID) + PackageExtension;
 end;
 
 { A time written by WriteInfo, or ADefault. }
-function ParseStamp(const S: string; ADefault: TDateTime): TDateTime;
+function ParseStamp(const S: String; ADefault: TDateTime): TDateTime;
 var
   F: TFormatSettings;
 begin
@@ -103,30 +102,28 @@ begin
 end;
 
 { The process id in a backup's name, or 0. }
-function PidOf(const AFileName: string): Integer;
+function PidOf(const AFileName: String): Integer;
 var
-  N: string;
+  N: String;
 begin
   N := ChangeFileExt(ExtractFileName(AFileName), '');
-  if Copy(N, 1, 7) <> 'backup-' then
-    Exit(0);
+  if Copy(N, 1, 7) <> 'backup-' then Exit(0);
   Result := StrToIntDef(Copy(N, 8, MaxInt), 0);
 end;
 
-function FindOrphanBackups(const AFolder: string): TOrphanBackups;
+function FindOrphanBackups(const AFolder: String): TOrphanBackups;
 var
   SR: TSearchRec;
   B: TOrphanBackup;
   L: TStringList;
-  Folder: string;
+  Folder: String;
 begin
   Result := nil;
   Folder := IncludeTrailingPathDelimiter(AFolder);
   if FindFirst(Folder + 'backup-*' + PackageExtension, faAnyFile, SR) = 0 then
   try
     repeat
-      if ProcessAlive(PidOf(SR.Name)) then
-        Continue;
+      if ProcessAlive(PidOf(SR.Name)) then Continue;
       B.FileName := Folder + SR.Name;
       B.Original := '';
       B.Saved := SR.TimeStamp;
@@ -154,16 +151,14 @@ begin
 end;
 
 function ProcessAlive(APid: Integer): Boolean;
-{$IFDEF WINDOWS}
+  {$IFDEF WINDOWS}
 var
   H: THandle;
   Code: DWORD;
-{$ENDIF}
+  {$ENDIF}
 begin
-  if APid <= 0 then
-    Exit(False);
-  if APid = Integer(GetProcessID) then
-    Exit(True);
+  if APid <= 0 then Exit(False);
+  if APid = integer(GetProcessID) then Exit(True);
   {$IFDEF UNIX}
   Result := (FpKill(APid, 0) = 0) or (FpGetErrno = ESysEPERM);
   {$ENDIF}
@@ -179,18 +174,18 @@ begin
   {$ENDIF}
 end;
 
-procedure RemoveBackup(const AFileName: string);
+procedure RemoveBackup(const AFileName: String);
 begin
   SysUtils.DeleteFile(AFileName);
   SysUtils.DeleteFile(InfoName(AFileName));
 end;
 
-procedure RemoveOwnBackup(const AFolder: string);
+procedure RemoveOwnBackup(const AFolder: String);
 begin
   RemoveBackup(OwnBackupName(AFolder));
 end;
 
-procedure WriteInfo(const ABackup, AOriginal: string; ASaved: TDateTime);
+procedure WriteInfo(const ABackup, AOriginal: String; ASaved: TDateTime);
 var
   L: TStringList;
   LOwner: specialize TOwned<TStringList>;
@@ -202,9 +197,9 @@ begin
   L.SaveToFile(InfoName(ABackup));
 end;
 
-procedure WriteTimedBackup(Doc: TDocument; const AFolder, AOriginal: string);
+procedure WriteTimedBackup(Doc: TDocument; const AFolder, AOriginal: String);
 var
-  Name: string;
+  Name: String;
 begin
   ForceDirectories(AFolder);
   Name := OwnBackupName(AFolder);

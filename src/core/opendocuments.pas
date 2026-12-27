@@ -21,21 +21,21 @@ unit OpenDocuments;
 interface
 
 { True when another running OpenWP has AFileName open. }
-function DocumentOpenElsewhere(const AFileName: string): Boolean;
+function DocumentOpenElsewhere(const AFileName: String): Boolean;
 
 { Records AFileName as the document this OpenWP has open, in place of the
   one before; '' records none. }
-procedure ClaimDocument(const AFileName: string);
+procedure ClaimDocument(const AFileName: String);
 
 {$IFDEF UNIX}
 { The program file process AProcess is running, or '' when that cannot be
   read (it has ended, or belongs to another user). }
-function ProgramOfProcess(AProcess: Integer): string;
+function ProgramOfProcess(AProcess: Integer): String;
 {$ENDIF}
 
 { The folder the records are kept in.  Tests point it somewhere else. }
 var
-  OpenRecordFolder: string = '';
+  OpenRecordFolder: String = '';
 
 implementation
 
@@ -46,77 +46,74 @@ uses
   Classes, SysUtils, PathUtils;
 
 var
-  Claimed: string = '';
+  Claimed: String = '';
   ClaimMade: Boolean = False;
 
-function RecordFolder: string;
+function RecordFolder: String;
 begin
-  if OpenRecordFolder <> '' then
-    Exit(OpenRecordFolder);
+  if OpenRecordFolder <> '' then Exit(OpenRecordFolder);
   {$IFDEF UNIX}
   { /tmp is shared by every user: each gets a folder of their own. }
-  Result := CombinePath(GetTempDir(False), 'OpenWP-open-' + IntToStr(fpgetuid));
-  {$ELSE}
+  Result := CombinePath(GetTempDir(False), 'OpenWP-open-' +
+    IntToStr(fpgetuid));
+{$ELSE}
   Result := CombinePath(GetTempDir(False), 'OpenWP-open');
-  {$ENDIF}
+{$ENDIF}
 end;
 
 function OwnId: Integer;
 begin
-  Result := Integer(GetProcessID);
+  Result := integer(GetProcessID);
 end;
 
-function RecordFile(AProcess: Integer): string;
+function RecordFile(AProcess: Integer): String;
 begin
   Result := CombinePath(RecordFolder, IntToStr(AProcess) + '.txt');
 end;
 
 {$IFDEF WINDOWS}
 type
-  TQueryFullProcessImageName = function(AProcess: THandle; AFlags: DWORD;
-    AName: PWideChar; var ASize: DWORD): BOOL; stdcall;
+  TQueryFullProcessImageName = function(AProcess: THandle;
+    AFlags: DWORD; AName: pwidechar; var ASize: DWORD): BOOL; stdcall;
 
 const
   PROCESS_QUERY_LIMITED_INFORMATION = $1000;
 
 { The program file of process AHandle, or '' when Windows will not say
   (Windows XP has no QueryFullProcessImageNameW). }
-function ImageOf(AHandle: THandle): string;
+function ImageOf(AHandle: THandle): String;
 var
   Query: TQueryFullProcessImageName;
-  Buf: array[0..1023] of WideChar;
+  Buf: array[0..1023] of widechar;
   Size: DWORD;
 begin
   Result := '';
   Pointer(Query) := GetProcAddress(GetModuleHandle('kernel32.dll'),
     'QueryFullProcessImageNameW');
-  if not Assigned(Query) then
-    Exit;
+  if not Assigned(Query) then Exit;
   Size := Length(Buf);
   if Query(AHandle, 0, @Buf[0], Size) then
-    Result := UTF8Encode(UnicodeString(Copy(Buf, 0, Size)));
+    Result := UTF8Encode(unicodestring(Copy(Buf, 0, Size)));
 end;
 
-function OwnProgram: string;
+function OwnProgram: String;
 begin
   Result := ImageOf(GetCurrentProcess);
 end;
 
 { alive: still running; AProgram: its program file, '' when unknown. }
-function ProcessState(AProcess: Integer; out AProgram: string): Boolean;
+function ProcessState(AProcess: Integer; out AProgram: String): Boolean;
 var
   H: THandle;
   Code: DWORD;
 begin
   AProgram := '';
   H := OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, DWORD(AProcess));
-  if H = 0 then
-    { Running but not ours to look at, or gone. }
+  if H = 0 then { Running but not ours to look at, or gone. }
     Exit(GetLastError = ERROR_ACCESS_DENIED);
   try
     Result := GetExitCodeProcess(H, @Code) and (Code = STILL_ACTIVE);
-    if Result then
-      AProgram := ImageOf(H);
+    if Result then AProgram := ImageOf(H);
   finally
     CloseHandle(H);
   end;
@@ -140,99 +137,91 @@ begin
     SetString(Result, PAnsiChar(@Buf[0]), Len);
 end;
 {$ELSE}
-function ProgramOfProcess(AProcess: Integer): string;
+function ProgramOfProcess(AProcess: Integer): String;
 begin
   Result := fpReadLink('/proc/' + IntToStr(AProcess) + '/exe');
 end;
 {$ENDIF}
 
-function OwnProgram: string;
+function OwnProgram: String;
 begin
   Result := ProgramOfProcess(OwnId);
 end;
 
-function ProcessState(AProcess: Integer; out AProgram: string): Boolean;
+function ProcessState(AProcess: Integer; out AProgram: String): Boolean;
 begin
   AProgram := '';
   { Signal 0 only asks whether the process is there; EPERM means it is,
     under another user. }
   Result := (fpKill(AProcess, 0) = 0) or (fpgeterrno = ESysEPERM);
-  if Result then
-    AProgram := ProgramOfProcess(AProcess);
+  if Result then AProgram := ProgramOfProcess(AProcess);
 end;
 {$ENDIF}
 
 { True when the record of process AProcess, made by program AProgram, is
   still believed. }
-function RecordIsLive(AProcess: Integer; const AProgram: string): Boolean;
+function RecordIsLive(AProcess: Integer; const AProgram: String): Boolean;
 var
-  Running: string;
+  Running: String;
 begin
-  if not ProcessState(AProcess, Running) then
-    Exit(False);
+  if not ProcessState(AProcess, Running) then Exit(False);
   { Its program cannot be read (another user's process, say): the benefit
     of the doubt.  A different program: the id has been handed on. }
-  Result := (Running = '') or (AProgram = '') or SameFileName(Running, AProgram);
+  Result := (Running = '') or (AProgram = '') or
+    SameFileName(Running, AProgram);
 end;
 
-function NormalName(const AFileName: string): string;
+function NormalName(const AFileName: String): String;
 begin
   Result := ExpandFileName(AFileName);
 end;
 
-function DocumentOpenElsewhere(const AFileName: string): Boolean;
+function DocumentOpenElsewhere(const AFileName: String): Boolean;
 var
   SR: TSearchRec;
   Lines: TStringList;
   LinesOwner: specialize TOwned<TStringList>;
   Me, Id: Integer;
-  Name, F: string;
+  Name, F: String;
 begin
   Result := False;
-  if AFileName = '' then
-    Exit;
+  if AFileName = '' then Exit;
   Name := NormalName(AFileName);
   Me := OwnId;
   Lines := LinesOwner.Own(TStringList.Create);
-  if FindFirst(CombinePath(RecordFolder, '*.txt'), faAnyFile, SR) = 0 then
+  if FindFirst(CombinePath(RecordFolder, '*.txt'), faAnyFile, SR) = 0 then try
+    repeat
+      Id := StrToIntDef(ChangeFileExt(SR.Name, ''), 0);
+      if (Id <= 0) or (Id = Me) then Continue;
+      F := CombinePath(RecordFolder, SR.Name);
     try
-      repeat
-        Id := StrToIntDef(ChangeFileExt(SR.Name, ''), 0);
-        if (Id <= 0) or (Id = Me) then
-          Continue;
-        F := CombinePath(RecordFolder, SR.Name);
-        try
-          Lines.LoadFromFile(F);
-        except
-          Continue;
-        end;
-        if Lines.Count = 0 then
-          Continue;
-        if not RecordIsLive(Id, Lines.Values['program']) then
-        begin
-          DeleteFile(F);
-          Continue;
-        end;
-        if SameFileName(Lines.Values['document'], Name) then
-          Exit(True);
-      until FindNext(SR) <> 0;
-    finally
-      FindClose(SR);
+      Lines.LoadFromFile(F);
+    except
+      Continue;
     end;
+      if Lines.Count = 0 then Continue;
+      if not RecordIsLive(Id, Lines.Values['program']) then
+      begin
+        DeleteFile(F);
+        Continue;
+      end;
+      if SameFileName(Lines.Values['document'], Name) then Exit(True);
+    until FindNext(SR) <> 0;
+  finally
+    FindClose(SR);
+  end;
 end;
 
-procedure ClaimDocument(const AFileName: string);
+procedure ClaimDocument(const AFileName: String);
 var
-  Name: string;
+  Name: String;
   Lines: TStringList;
   LinesOwner: specialize TOwned<TStringList>;
 begin
-  if AFileName = '' then
-    Name := ''
+  if AFileName = '' then Name := ''
   else
     Name := NormalName(AFileName);
-  if ClaimMade and (Name = Claimed) then
-    Exit;
+  if ClaimMade and (Name = Claimed) then Exit;
   Claimed := Name;
   ClaimMade := True;
   if Name = '' then
@@ -252,6 +241,5 @@ begin
 end;
 
 finalization
-  if ClaimMade and (Claimed <> '') then
-    DeleteFile(RecordFile(OwnId));
+  if ClaimMade and (Claimed <> '') then DeleteFile(RecordFile(OwnId));
 end.

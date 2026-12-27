@@ -15,16 +15,17 @@ uses
 
 { AVersionLine is the name, version and build ("OpenWP 0.24"); ADetails the
   lines about the build, the settings file and memory. }
-procedure ShowAbout(const AVersionLine, ADetails: string);
+procedure ShowAbout(const AVersionLine, ADetails: String);
 
 { The dialog built and fitted but not shown, owning its helper; for
   ShowAbout, and for checking the layout. }
-function CreateAboutForm(const AVersionLine, ADetails: string): TForm;
+function CreateAboutForm(const AVersionLine, ADetails: String): TForm;
 
 implementation
 
 uses
-  OwnedObjects, Classes, SysUtils, Controls, StdCtrls, ExtCtrls, Buttons, Graphics,
+  OwnedObjects, Classes, SysUtils, Controls, StdCtrls, ExtCtrls,
+  Buttons, Graphics,
   Math, Clipbrd, LCLIntf, DialogFit, AppIcon, AppInfo, LegalTexts, TextWindow,
   UIStrings;
 
@@ -36,7 +37,7 @@ type
   TAboutHelper = class(TComponent)
   public
     CopyBtn: TBitBtn;
-    VersionLine, Details: string;
+    VersionLine, Details: String;
     procedure CopyClick(Sender: TObject);
     procedure LicenseClick(Sender: TObject);
     procedure LinkClick(Sender: TObject);
@@ -44,7 +45,8 @@ type
 
 procedure TAboutHelper.CopyClick(Sender: TObject);
 begin
-  Clipboard.AsText := VersionLine + LineEnding + ProjectURL + LineEnding + Details;
+  Clipboard.AsText := VersionLine + LineEnding + ProjectURL +
+    LineEnding + Details;
   CopyBtn.Caption := rsAboutCopied;
 end;
 
@@ -59,7 +61,8 @@ begin
 end;
 
 { A label that wraps; FitWrappedLabels makes it as tall as its text. }
-function AddText(F: TForm; const ACaption: string; ALeft, ATop, AWidth: Integer): TLabel;
+function AddText(F: TForm; const ACaption: String;
+  ALeft, ATop, AWidth: Integer): TLabel;
 begin
   Result := TLabel.Create(F);
   Result.Parent := F;
@@ -74,12 +77,13 @@ end;
   a folder separator, so that a long path, which has no spaces for word
   wrapping, still fits.  A line with no separator to break at is left as it
   is. }
-function BreakLongPaths(ACanvas: TCanvas; const AText: string; AWidth: Integer): string;
+function BreakLongPaths(ACanvas: TCanvas; const AText: String;
+  AWidth: Integer): String;
 var
   Lines: TStringList;
   LinesOwner: specialize TOwned<TStringList>;
   I, Cut, K: Integer;
-  Line, Rest: string;
+  Line, Rest: String;
 begin
   Lines := LinesOwner.Own(TStringList.Create);
   Lines.Text := AText;
@@ -93,15 +97,13 @@ begin
       { The last separator that keeps the first part within the width. }
       Cut := 0;
       for K := 1 to Length(Rest) do
-        if (Rest[K] in ['/', '\']) and (ACanvas.TextWidth(Copy(Rest, 1, K)) <= AWidth) then
-          Cut := K;
-      if Cut = 0 then
-        Break;
+        if (Rest[K] in ['/', '\']) and (ACanvas.TextWidth(Copy(Rest, 1, K)) <= AWidth)
+        then Cut := K;
+      if Cut = 0 then Break;
       Line := Line + Copy(Rest, 1, Cut) + LineEnding;
       Delete(Rest, 1, Cut);
     end;
-    if I > 0 then
-      Result := Result + LineEnding;
+    if I > 0 then Result := Result + LineEnding;
     Result := Result + Line + Rest;
   end;
 end;
@@ -115,8 +117,7 @@ var
   PngOwner: specialize TOwned<TPortableNetworkGraphic>;
 begin
   Bytes := PngIconBytes;
-  if Length(Bytes) = 0 then
-    Exit;
+  if Length(Bytes) = 0 then Exit;
   S := SOwner.Own(TBytesStream.Create(Bytes));
   Png := PngOwner.Own(TPortableNetworkGraphic.Create);
   try
@@ -127,7 +128,7 @@ begin
   end;
 end;
 
-function CreateAboutForm(const AVersionLine, ADetails: string): TForm;
+function CreateAboutForm(const AVersionLine, ADetails: String): TForm;
 const
   W = 520;           { client width, design pixels }
   M = 16;            { margin }
@@ -162,7 +163,8 @@ begin
     { The text runs down in wrapped labels a Gap apart, each 4 pixels tall
       here: FitWrappedLabels grows them and moves what is below. }
     Title := AddText(F, AVersionLine, TextX, M, W - TextX - M);
-    Sub := AddText(F, StoreName + LineEnding + AppTagline, TextX, M + 4 + 4, W - TextX - M);
+    Sub := AddText(F, StoreName + LineEnding + AppTagline, TextX,
+      M + 4 + 4, W - TextX - M);
     { Right under the subtitle for now; moved below the icon once the
       title's height is known. }
     Y := M + 4 + 4 + 4 + Gap;
@@ -183,7 +185,8 @@ begin
     Link.SetBounds(M, Y, 300, 20);
     Inc(Y, 20 + Gap);
 
-    AddText(F, rsAboutInspired + ' ' + Format(rsAboutTrademark, [AppName]), M, Y, W - 2 * M);
+    AddText(F, rsAboutInspired + ' ' + Format(rsAboutTrademark, [AppName]),
+      M, Y, W - 2 * M);
     Inc(Y, 4 + Gap);
     AddText(F, rsAboutIncludes, M, Y, W - 2 * M);
     Inc(Y, 4 + Gap);
@@ -230,8 +233,7 @@ begin
     if Need > 0 then
     begin
       Y := First.Top;
-      for I := 0 to F.ControlCount - 1 do
-        if F.Controls[I].Top >= Y then
+      for I := 0 to F.ControlCount - 1 do if F.Controls[I].Top >= Y then
           F.Controls[I].Top := F.Controls[I].Top + Need;
       F.ClientHeight := F.ClientHeight + Need;
     end;
@@ -244,7 +246,7 @@ begin
   Result := F;
 end;
 
-procedure ShowAbout(const AVersionLine, ADetails: string);
+procedure ShowAbout(const AVersionLine, ADetails: String);
 var
   F: TForm;
   FormOwner: specialize TOwned<TForm>;

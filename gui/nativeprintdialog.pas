@@ -26,19 +26,20 @@ type
     npFile);       { print to AFile in AFormat ('pdf' or 'ps') }
 
   TNativePrintChoice = record
-    Printer: string;
+    Printer: String;
     Copies: Integer;
     Options: TStringList;   { CUPS job options, "name=value"; owned by caller }
-    FileName: string;
-    Format: string;
-    PageRanges: string;     { '' for all pages, else "1-3,5" }
+    FileName: String;
+    Format: String;
+    PageRanges: String;     { '' for all pages, else "1-3,5" }
   end;
 
 { Shows the native Print dialog.  ADocName names the default output file
   ("Letter.wpd" -> "Letter.pdf"); ASettingsFile is where the dialog's choices
   are kept between runs.  AChoice.Options must be created by the caller. }
-function RunNativePrintDialog(AParent: TCustomForm; const ADocName,
-  ASettingsFile: string; var AChoice: TNativePrintChoice): TNativePrintResult;
+function RunNativePrintDialog(AParent: TCustomForm;
+  const ADocName, ASettingsFile: String;
+  var AChoice: TNativePrintChoice): TNativePrintResult;
 
 implementation
 
@@ -292,8 +293,9 @@ end;
 
 {$ELSE}
 
-function RunNativePrintDialog(AParent: TCustomForm; const ADocName,
-  ASettingsFile: string; var AChoice: TNativePrintChoice): TNativePrintResult;
+function RunNativePrintDialog(AParent: TCustomForm;
+  const ADocName, ASettingsFile: String;
+  var AChoice: TNativePrintChoice): TNativePrintResult;
 begin
   Result := npUnavailable;
 end;

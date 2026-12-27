@@ -10,13 +10,15 @@ unit SpellDialog;
 interface
 
 uses
-  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, Graphics, LCLType, SpellCheck, UIStrings;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, Graphics,
+  LCLType, SpellCheck, UIStrings;
 
 type
   TSpellCommand = (scChange, scChangeAll, scSkip, scSkipAll, scAdd, scLanguage,
     scCapitals, scClose);
 
-  TSpellCommandEvent = procedure(Sender: TObject; ACommand: TSpellCommand) of object;
+  TSpellCommandEvent = procedure(Sender: TObject;
+    ACommand: TSpellCommand) of object;
 
   TSpellForm = class(TForm)
   private
@@ -33,8 +35,8 @@ type
     procedure CapitalsClick(Sender: TObject);
     procedure CloseClick(Sender: TObject);
     procedure FormClosed(Sender: TObject; var CloseAction: TCloseAction);
-    function GetChangeTo: UnicodeString;
-    function GetLanguage: string;
+    function GetChangeTo: unicodestring;
+    function GetLanguage: String;
     function GetSkipCapitals: Boolean;
     procedure LanguageChange(Sender: TObject);
     procedure ListClick(Sender: TObject);
@@ -47,15 +49,15 @@ type
     procedure Open;
     { ANames holds Name=path pairs as ListDictionaries gives them (nil keeps
       the list); ACurrent is selected. }
-    procedure SetLanguages(ANames: TStrings; const ACurrent: string);
-    procedure SetStatus(const AText: string);
+    procedure SetLanguages(ANames: TStrings; const ACurrent: String);
+    procedure SetStatus(const AText: String);
     { The check is complete (or cannot go on): the buttons are disabled. }
-    procedure ShowDone(const AText: string);
+    procedure ShowDone(const AText: String);
     { AWhere is '' in the body, else 'Header A', 'Footnote 2' and so on. }
-    procedure ShowWord(const AWord: UnicodeString; const ASuggestions: TWordList;
-      const AWhere: string);
-    property ChangeTo: UnicodeString read GetChangeTo;
-    property Language: string read GetLanguage;
+    procedure ShowWord(const AWord: unicodestring;
+      const ASuggestions: TWordList; const AWhere: String);
+    property ChangeTo: unicodestring read GetChangeTo;
+    property Language: String read GetLanguage;
     property OnCommand: TSpellCommandEvent read FOnCommand write FOnCommand;
     property SkipCapitals: Boolean read GetSkipCapitals write SetSkipCapitals;
   end;
@@ -66,8 +68,9 @@ uses
   DialogFit;
 
 const
-  Captions: array[scChange..scAdd] of string = (rsSpellChange, rsSpellChangeAll, rsSpellSkip,
-    rsSpellSkipAll, rsSpellAdd);
+  Captions: array[scChange..scAdd] of String =
+    (rsSpellChange, rsSpellChangeAll, rsSpellSkip, rsSpellSkipAll,
+    rsSpellAdd);
 
 constructor TSpellForm.Create(AOwner: TComponent);
 var
@@ -122,8 +125,7 @@ begin
     B.Tag := Ord(C);
     B.SetBounds(372, 10 + Ord(C) * 32, 136, 28);
     B.OnClick := @ButtonClick;
-    if C = scChange then
-      B.Default := True;
+    if C = scChange then B.Default := True;
     FButtons[C] := B;
   end;
   CloseBtn := StockButton(Self, bkClose);
@@ -166,8 +168,7 @@ end;
 
 procedure TSpellForm.CapitalsClick(Sender: TObject);
 begin
-  if not FFilling then
-    Send(scCapitals);
+  if not FFilling then Send(scCapitals);
 end;
 
 procedure TSpellForm.CloseClick(Sender: TObject);
@@ -175,21 +176,21 @@ begin
   Close;
 end;
 
-procedure TSpellForm.FormClosed(Sender: TObject; var CloseAction: TCloseAction);
+procedure TSpellForm.FormClosed(Sender: TObject;
+  var CloseAction: TCloseAction);
 begin
   CloseAction := caHide;
   Send(scClose);
 end;
 
-function TSpellForm.GetChangeTo: UnicodeString;
+function TSpellForm.GetChangeTo: unicodestring;
 begin
   Result := UTF8Decode(FChangeTo.Text);
 end;
 
-function TSpellForm.GetLanguage: string;
+function TSpellForm.GetLanguage: String;
 begin
-  if FLanguage.ItemIndex < 0 then
-    Result := ''
+  if FLanguage.ItemIndex < 0 then Result := ''
   else
     Result := FLanguage.Items[FLanguage.ItemIndex];
 end;
@@ -201,14 +202,12 @@ end;
 
 procedure TSpellForm.LanguageChange(Sender: TObject);
 begin
-  if not FFilling then
-    Send(scLanguage);
+  if not FFilling then Send(scLanguage);
 end;
 
 procedure TSpellForm.ListClick(Sender: TObject);
 begin
-  if FList.ItemIndex >= 0 then
-    FChangeTo.Text := FList.Items[FList.ItemIndex];
+  if FList.ItemIndex >= 0 then FChangeTo.Text := FList.Items[FList.ItemIndex];
 end;
 
 procedure TSpellForm.ListDblClick(Sender: TObject);
@@ -229,11 +228,10 @@ end;
 
 procedure TSpellForm.Send(ACommand: TSpellCommand);
 begin
-  if Assigned(FOnCommand) then
-    FOnCommand(Self, ACommand);
+  if Assigned(FOnCommand) then FOnCommand(Self, ACommand);
 end;
 
-procedure TSpellForm.SetLanguages(ANames: TStrings; const ACurrent: string);
+procedure TSpellForm.SetLanguages(ANames: TStrings; const ACurrent: String);
 var
   I: Integer;
 begin
@@ -242,8 +240,7 @@ begin
     if ANames <> nil then
     begin
       FLanguage.Items.Clear;
-      for I := 0 to ANames.Count - 1 do
-        FLanguage.Items.Add(ANames.Names[I]);
+      for I := 0 to ANames.Count - 1 do FLanguage.Items.Add(ANames.Names[I]);
     end;
     FLanguage.ItemIndex := FLanguage.Items.IndexOf(ACurrent);
   finally
@@ -261,12 +258,12 @@ begin
   end;
 end;
 
-procedure TSpellForm.SetStatus(const AText: string);
+procedure TSpellForm.SetStatus(const AText: String);
 begin
   FStatus.Caption := AText;
 end;
 
-procedure TSpellForm.ShowDone(const AText: string);
+procedure TSpellForm.ShowDone(const AText: String);
 var
   C: TSpellCommand;
 begin
@@ -274,27 +271,24 @@ begin
   FWord.Caption := '';
   FChangeTo.Text := '';
   FList.Items.Clear;
-  for C := Low(FButtons) to High(FButtons) do
-    FButtons[C].Enabled := False;
+  for C := Low(FButtons) to High(FButtons) do FButtons[C].Enabled := False;
   FStatus.Caption := AText;
 end;
 
-procedure TSpellForm.ShowWord(const AWord: UnicodeString; const ASuggestions: TWordList;
-  const AWhere: string);
+procedure TSpellForm.ShowWord(const AWord: unicodestring;
+  const ASuggestions: TWordList; const AWhere: String);
 var
-  S: UnicodeString;
+  S: unicodestring;
   C: TSpellCommand;
 begin
-  if AWhere = '' then
-    FWordLabel.Caption := rsNotInDictionary
+  if AWhere = '' then FWordLabel.Caption := rsNotInDictionary
   else
     FWordLabel.Caption := Format(rsSpellIn, [AWhere]);
   FWord.Caption := UTF8Encode(AWord);
   FList.Items.BeginUpdate;
   try
     FList.Items.Clear;
-    for S in ASuggestions do
-      FList.Items.Add(UTF8Encode(S));
+    for S in ASuggestions do FList.Items.Add(UTF8Encode(S));
   finally
     FList.Items.EndUpdate;
   end;
@@ -305,8 +299,7 @@ begin
   end
   else
     FChangeTo.Text := UTF8Encode(AWord);
-  for C := Low(FButtons) to High(FButtons) do
-    FButtons[C].Enabled := True;
+  for C := Low(FButtons) to High(FButtons) do FButtons[C].Enabled := True;
   if Visible and FChangeTo.CanFocus then
   begin
     FChangeTo.SetFocus;

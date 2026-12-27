@@ -43,7 +43,8 @@ type
     Odd, Even: TPageLook;         { pages 1, 3, 5 ... and 2, 4, 6 ... }
     HasFirst: Boolean;            { its first page has a look of its own }
     First: TPageLook;             { ... that one (a suppress code's) }
-    Start: Integer;               { number of its first page if it restarts, else 0 }
+    Start: Integer;
+    { number of its first page if it restarts, else 0 }
     FirstNumber: Integer;         { the number of its first page }
     Style: TPageNumStyle;
   end;
@@ -71,14 +72,15 @@ function EvenNumberLook(const S: TDesignSection): TPageLook;
 function NeedsEvenPages(const S: TDesignSections): Boolean;
 
 { The index of the section paragraph AParagraph belongs to. }
-function SectionOfParagraph(const S: TDesignSections; AParagraph: Integer): Integer;
+function SectionOfParagraph(const S: TDesignSections;
+  AParagraph: Integer): Integer;
 
 { True when AParagraph begins a section other than the first. }
 function StartsSection(const S: TDesignSections; AParagraph: Integer): Boolean;
 
 { A string that is the same for looks that print the same in a header
   (AFooter False) or footer. }
-function LookKey(const L: TPageLook; AFooter: Boolean): string;
+function LookKey(const L: TPageLook; AFooter: Boolean): String;
 
 { Whether the page number is printed at the top (in the header) or bottom. }
 function NumberAtTop(P: TPageNumPosition): Boolean;
@@ -91,8 +93,7 @@ uses
 
 function EvenLook(const S: TDesignSection): TPageLook;
 begin
-  if S.Even.Known then
-    Result := S.Even
+  if S.Even.Known then Result := S.Even
   else
     Result := S.Odd;
 end;
@@ -106,22 +107,21 @@ begin
   begin
     P := Doc.Paragraphs[I];
     for J := 0 to P.Count - 1 do
-      if P[J].Kind in [ikHeaderFooter, ikPageNumbering] then
-        Exit(True);
+      if P[J].Kind in [ikHeaderFooter, ikPageNumbering] then Exit(True);
   end;
   Result := False;
 end;
 
-function LookKey(const L: TPageLook; AFooter: Boolean): string;
+function LookKey(const L: TPageLook; AFooter: Boolean): String;
 var
   I: Integer;
   List: THeaderFooterArray;
 begin
   if AFooter then List := L.Footers else List := L.Headers;
   Result := '';
-  for I := 0 to High(List) do
-    Result := Result + IntToStr(List[I].ID) + ',';
-  if (AFooter and NumberAtBottom(L.NumPos)) or (not AFooter and NumberAtTop(L.NumPos)) then
+  for I := 0 to High(List) do Result := Result + IntToStr(List[I].ID) + ',';
+  if (AFooter and NumberAtBottom(L.NumPos)) or
+    (not AFooter and NumberAtTop(L.NumPos)) then
     Result := Result + 'n' + IntToStr(Ord(L.NumPos));
 end;
 
@@ -130,14 +130,15 @@ var
   I: Integer;
 begin
   for I := 0 to High(S) do
-    if S[I].Even.Known and S[I].Odd.Known and not LooksEqual(S[I].Odd, S[I].Even) then
-      Exit(True);
+    if S[I].Even.Known and S[I].Odd.Known and not LooksEqual(S[I].Odd, S[I].Even)
+    then Exit(True);
   Result := False;
 end;
 
 function NumberAtBottom(P: TPageNumPosition): Boolean;
 begin
-  Result := P in [ppBottomLeft, ppBottomCenter, ppBottomRight, ppBottomOutside];
+  Result := P in [ppBottomLeft, ppBottomCenter, ppBottomRight,
+    ppBottomOutside];
 end;
 
 function NumberAtTop(P: TPageNumPosition): Boolean;
@@ -147,7 +148,8 @@ end;
 
 { What is printed around a page's text; with AWithSuppressed what would be
   but for a suppress code. }
-function PageLook(L: TDocumentLayout; APage: Integer; AWithSuppressed: Boolean = False): TPageLook;
+function PageLook(L: TDocumentLayout; APage: Integer;
+  AWithSuppressed: Boolean = False): TPageLook;
 var
   N: TPageNumInfo;
 begin
@@ -155,15 +157,14 @@ begin
   Result.Headers := L.PageHeaderFooters(APage, False, AWithSuppressed);
   Result.Footers := L.PageHeaderFooters(APage, True, AWithSuppressed);
   N := L.PageNumInfo(APage);
-  if N.Suppressed and not AWithSuppressed then
-    Result.NumPos := ppNone
+  if N.Suppressed and not AWithSuppressed then Result.NumPos := ppNone
   else
     Result.NumPos := N.Position;
   { The outside corner: right on odd pages, left on even ones. }
-  if Result.NumPos = ppTopOutside then
-    if Odd(APage) then Result.NumPos := ppTopLeft else Result.NumPos := ppTopRight;
-  if Result.NumPos = ppBottomOutside then
-    if Odd(APage) then Result.NumPos := ppBottomLeft else Result.NumPos := ppBottomRight;
+  if Result.NumPos = ppTopOutside then if Odd(APage) then
+      Result.NumPos := ppTopLeft else Result.NumPos := ppTopRight;
+  if Result.NumPos = ppBottomOutside then if Odd(APage) then
+      Result.NumPos := ppBottomLeft else Result.NumPos := ppBottomRight;
 end;
 
 function DesignSections(Doc: TDocument): TDesignSections;
@@ -181,7 +182,8 @@ var
   Cur: Integer;
   FirstNumber: Integer;
 
-  procedure NewSection(APage: Integer; const AInfo: TPageNumInfo; AExpected: Integer);
+  procedure NewSection(APage: Integer; const AInfo: TPageNumInfo;
+    AExpected: Integer);
   begin
     SetLength(Secs, Length(Secs) + 1);
     Cur := High(Secs);
@@ -191,8 +193,7 @@ var
     Secs[Cur].Even.Known := False;
     Secs[Cur].HasFirst := False;
     Secs[Cur].Style := AInfo.Style;
-    if AInfo.Number <> AExpected then
-      Secs[Cur].Start := AInfo.Number
+    if AInfo.Number <> AExpected then Secs[Cur].Start := AInfo.Number
     else
       Secs[Cur].Start := 0;
     FirstNumber := AInfo.Number;
@@ -200,21 +201,18 @@ var
   end;
 
   { Records the look for the page's parity; False when it conflicts. }
-  function Fits(APage: Integer; const ALook: TPageLook; ARecord: Boolean): Boolean;
+  function Fits(APage: Integer; const ALook: TPageLook;
+    ARecord: Boolean): Boolean;
   begin
     if not Odd(APage) then
     begin
-      if Secs[Cur].Odd.Known then
-        Exit(LooksEqual(Secs[Cur].Odd, ALook));
-      if ARecord then
-        Secs[Cur].Odd := ALook;
+      if Secs[Cur].Odd.Known then Exit(LooksEqual(Secs[Cur].Odd, ALook));
+      if ARecord then Secs[Cur].Odd := ALook;
     end
     else
     begin
-      if Secs[Cur].Even.Known then
-        Exit(LooksEqual(Secs[Cur].Even, ALook));
-      if ARecord then
-        Secs[Cur].Even := ALook;
+      if Secs[Cur].Even.Known then Exit(LooksEqual(Secs[Cur].Even, ALook));
+      if ARecord then Secs[Cur].Even := ALook;
     end;
     Result := True;
   end;
@@ -243,8 +241,7 @@ var
 begin
   Result := nil;
   Secs := nil;
-  if (not HasPageDesign(Doc)) or Doc.Sheet.Active then
-    Exit;
+  if (not HasPageDesign(Doc)) or Doc.Sheet.Active then Exit;
   Provider := TPdfFontProvider.Create;
   Measurer := TPdfMeasurer.Create(Provider);
   L := TDocumentLayout.Create(Doc, Measurer, 0, 0);
@@ -253,24 +250,20 @@ begin
     L.UnitsPerPoint := 1;
     L.Build;
     N := L.PageCount;
-    if N < 1 then
-      Exit;
+    if N < 1 then Exit;
     { The paragraph that begins each page, if one does. }
     Anchor := nil;
     SetLength(Anchor, N);
-    for Pg := 0 to N - 1 do
-      Anchor[Pg] := -1;
+    for Pg := 0 to N - 1 do Anchor[Pg] := -1;
     for I := 0 to L.ParagraphCount - 1 do
     begin
       Para := L.Paragraphs[I];
-      if Length(Para.Lines) = 0 then
-        Continue;
+      if Length(Para.Lines) = 0 then Continue;
       Pg := Para.Lines[0].Page;
-      if (Pg < 0) or (Pg >= N) or (Anchor[Pg] >= 0) then
-        Continue;
+      if (Pg < 0) or (Pg >= N) or (Anchor[Pg] >= 0) then Continue;
       if (I = 0) or (Length(L.Paragraphs[I - 1].Lines) = 0) or
-        (L.Paragraphs[I - 1].Lines[High(L.Paragraphs[I - 1].Lines)].Page < Pg) then
-        Anchor[Pg] := I;
+        (L.Paragraphs[I - 1].Lines[High(L.Paragraphs[I - 1].Lines)].Page < Pg)
+      then Anchor[Pg] := I;
     end;
     Anchor[0] := 0;
 
@@ -283,8 +276,8 @@ begin
       Info := L.PageNumInfo(Pg);
       Look := PageLook(L, Pg);
       Expected := FirstNumber + (Pg - Secs[Cur].FirstPage);
-      Change := Pending or (Info.Style <> Secs[Cur].Style) or (Info.Number <> Expected) or
-        not Fits(Pg, Look, False);
+      Change := Pending or (Info.Style <> Secs[Cur].Style) or
+        (Info.Number <> Expected) or not Fits(Pg, Look, False);
       if Change then
       begin
         if Anchor[Pg] >= 0 then
@@ -302,8 +295,7 @@ begin
     { A section that only ever had even pages (it cannot: it starts on a
       page of either parity, and the next page has the other) still needs
       an odd look. }
-    for I := 0 to High(Secs) do
-      if not Secs[I].Odd.Known then
+    for I := 0 to High(Secs) do if not Secs[I].Odd.Known then
       begin
         Secs[I].Odd := Secs[I].Even;
         Secs[I].Odd.Known := True;
@@ -320,37 +312,31 @@ function SameList(const A, B: THeaderFooterArray): Boolean;
 var
   I: Integer;
 begin
-  if Length(A) <> Length(B) then
-    Exit(False);
-  for I := 0 to High(A) do
-    if A[I] <> B[I] then
-      Exit(False);
+  if Length(A) <> Length(B) then Exit(False);
+  for I := 0 to High(A) do if A[I] <> B[I] then Exit(False);
   Result := True;
 end;
 
 function LooksEqual(const A, B: TPageLook): Boolean;
 begin
-  Result := SameList(A.Headers, B.Headers) and SameList(A.Footers, B.Footers) and
-    (A.NumPos = B.NumPos);
+  Result := SameList(A.Headers, B.Headers) and
+    SameList(A.Footers, B.Footers) and (A.NumPos = B.NumPos);
 end;
 
-function SectionOfParagraph(const S: TDesignSections; AParagraph: Integer): Integer;
+function SectionOfParagraph(const S: TDesignSections;
+  AParagraph: Integer): Integer;
 var
   I: Integer;
 begin
   Result := 0;
-  for I := 0 to High(S) do
-    if S[I].Paragraph <= AParagraph then
-      Result := I;
+  for I := 0 to High(S) do if S[I].Paragraph <= AParagraph then Result := I;
 end;
 
 function StartsSection(const S: TDesignSections; AParagraph: Integer): Boolean;
 var
   I: Integer;
 begin
-  for I := 1 to High(S) do
-    if S[I].Paragraph = AParagraph then
-      Exit(True);
+  for I := 1 to High(S) do if S[I].Paragraph = AParagraph then Exit(True);
   Result := False;
 end;
 
@@ -361,16 +347,14 @@ end;
 
 function EvenNumberLook(const S: TDesignSection): TPageLook;
 begin
-  if Swapped(S) then
-    Result := S.Odd
+  if Swapped(S) then Result := S.Odd
   else
     Result := EvenLook(S);
 end;
 
 function OddNumberLook(const S: TDesignSection): TPageLook;
 begin
-  if Swapped(S) then
-    Result := EvenLook(S)
+  if Swapped(S) then Result := EvenLook(S)
   else
     Result := S.Odd;
 end;

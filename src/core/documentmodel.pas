@@ -29,7 +29,8 @@ unit DocumentModel;
 interface
 
 uses
-  SysUtils, Classes, Contnrs, Types, DocumentTokens, Formatting, SheetForms, WpImage;
+  SysUtils, Classes, Contnrs, Types, DocumentTokens, Formatting,
+  SheetForms, WpImage;
 
 type
   EDocumentError = class(Exception);
@@ -64,10 +65,11 @@ type
     function AddParagraph: Integer;
     function IsEmpty: Boolean;
     { Text only, paragraphs separated by LF. }
-    function PlainText: UnicodeString;
+    function PlainText: unicodestring;
     destructor Destroy; override;
     property ElementCount[AParagraph: Integer]: Integer read GetElementCount;
-    property Elements[AParagraph, AIndex: Integer]: TInlineElement read GetElement;
+    property Elements[AParagraph, AIndex: Integer]: TInlineElement
+      read GetElement;
     property ParagraphCount: Integer read GetParagraphCount;
   end;
 
@@ -85,7 +87,7 @@ type
       directly. }
     constructor Create(AOwner: TDocument);
     { All text of the paragraph, codes excluded. }
-    function PlainText: UnicodeString;
+    function PlainText: unicodestring;
     { Number of code points of text in the paragraph. }
     function TextLength: Integer;
     destructor Destroy; override;
@@ -111,7 +113,7 @@ type
     FSheet: TSheetForm;
     FStyles: TParagraphStyleArray;
     FStylesRevision: Integer;
-    FTitle: UnicodeString;
+    FTitle: unicodestring;
     procedure Adopt(E: TInlineElement);
     function BoundaryIndex(P: TParagraph; const Pos: TDocumentPosition;
       out Split: Boolean): Integer;
@@ -142,7 +144,7 @@ type
     procedure AppendElement(P: TParagraph; E: TInlineElement);
     { Adds an empty paragraph at the end. }
     function AppendParagraph: TParagraph;
-    procedure AppendText(P: TParagraph; const AText: UnicodeString);
+    procedure AppendText(P: TParagraph; const AText: unicodestring);
     procedure CheckPosition(const Pos: TDocumentPosition);
     { Removes all content but keeps defaults, title and the legal filing
       setting: one empty paragraph. }
@@ -155,14 +157,14 @@ type
     { Copies the range between two positions without changing the document. }
     function ExtractFragment(const A, B: TDocumentPosition): TDocumentFragment;
     { The style with this Id, or nil. }
-    function FindStyle(const AId: UnicodeString): IParagraphStyle;
+    function FindStyle(const AId: unicodestring): IParagraphStyle;
     { The style with this name, ignoring case, or nil. }
-    function FindStyleByName(const AName: UnicodeString): IParagraphStyle;
+    function FindStyleByName(const AName: unicodestring): IParagraphStyle;
     { Effective formatting at Pos: all codes before Pos applied in
       document order over the document defaults. }
     function GetFormattingAt(const Pos: TDocumentPosition): TFormattingState;
     { The position of the style with this Id in the list, or -1. }
-    function IndexOfStyle(const AId: UnicodeString): Integer;
+    function IndexOfStyle(const AId: unicodestring): Integer;
     { Inserts a formatting code; takes ownership; returns the position just
       after it. }
     function InsertCode(const Pos: TDocumentPosition;
@@ -177,7 +179,7 @@ type
       storable (no line breaks or control characters: a paragraph break is
       SplitParagraph). }
     function InsertText(const Pos: TDocumentPosition;
-      const AText: UnicodeString): TDocumentPosition;
+      const AText: unicodestring): TDocumentPosition;
     function IsValidPosition(const Pos: TDocumentPosition): Boolean;
     { True for each item that is a code, False for each text code point. }
     function ItemIsCode(AParagraph: Integer): TBooleanDynArray;
@@ -185,7 +187,7 @@ type
       join. }
     function MergeWithNext(AIndex: Integer): TDocumentPosition;
     { An Id no style has yet, for a style the user makes: "User1", "User2"... }
-    function NewStyleId: UnicodeString;
+    function NewStyleId: unicodestring;
     { Removes codes that change nothing, empty text, and merges adjacent
       text.  Returns the number of codes removed.  Never changes how the
       document looks. }
@@ -200,7 +202,7 @@ type
     { Removes one inline element (usually a code). }
     function RemoveElement(AParagraph, AElement: Integer): TDocumentPosition;
     { Removes the style with this Id (codes that use it keep it alive). }
-    procedure RemoveStyle(const AId: UnicodeString);
+    procedure RemoveStyle(const AId: unicodestring);
     { Back to a single empty paragraph, standard defaults, no title, not a
       legal filing. }
     procedure Reset;
@@ -231,15 +233,18 @@ type
     property Defaults: TDocumentDefaults read GetDefaults write SetDefaults;
     { Increases whenever the defaults change. }
     property DefaultsRevision: Integer read FDefaultsRevision;
-    property EndnoteStyle: TPageNumStyle read FEndnoteStyle write FEndnoteStyle;
+    property EndnoteStyle: TPageNumStyle read FEndnoteStyle
+      write FEndnoteStyle;
     { How footnotes and endnotes are numbered (1, i, I, a, A); by default
       1, 2, 3 and i, ii, iii. }
-    property FootnoteStyle: TPageNumStyle read FFootnoteStyle write FFootnoteStyle;
+    property FootnoteStyle: TPageNumStyle
+      read FFootnoteStyle write FFootnoteStyle;
     { A filing for a court, whose rules may fix the font, sizes, spacing,
       margins and word count: Make It Fit refuses to change it. }
     property LegalFiling: Boolean read FLegalFiling write FLegalFiling;
     { The line above the footnotes and the spacing of the notes. }
-    property NoteSeparator: TNoteSeparator read FNoteSeparator write FNoteSeparator;
+    property NoteSeparator: TNoteSeparator
+      read FNoteSeparator write FNoteSeparator;
     property ParagraphCount: Integer read GetParagraphCount;
     property Paragraphs[AIndex: Integer]: TParagraph read GetParagraph;
     { Label sheet or envelope form; Active is False for ordinary pages. }
@@ -249,7 +254,7 @@ type
     property Styles[AIndex: Integer]: IParagraphStyle read GetStyle;
     { Increases whenever the styles change. }
     property StylesRevision: Integer read FStylesRevision;
-    property Title: UnicodeString read FTitle write FTitle;
+    property Title: unicodestring read FTitle write FTitle;
   end;
 
   { Headers, footers and footnotes (WordPerfect style): a code in the text
@@ -270,10 +275,10 @@ type
 
   public
     { Takes ownership of AContent (nil gives an empty one). }
-    constructor Create(AWhich: THeaderFooterKind; AOccurrence: THFOccurrence;
-      AContent: TDocument);
+    constructor Create(AWhich: THeaderFooterKind;
+      AOccurrence: THFOccurrence; AContent: TDocument);
     function Clone: TInlineElement; override;
-    function CodeLabel: UnicodeString; override;
+    function CodeLabel: unicodestring; override;
     function IsHeader: Boolean;
     function Kind: TInlineKind; override;
     destructor Destroy; override;
@@ -295,7 +300,7 @@ type
   public
     constructor Create(AContent: TDocument; AEndnote: Boolean = False);
     function Clone: TInlineElement; override;
-    function CodeLabel: UnicodeString; override;
+    function CodeLabel: unicodestring; override;
     function Kind: TInlineKind; override;
     destructor Destroy; override;
     property Content: TDocument read FContent;
@@ -347,7 +352,8 @@ begin
   Result := FParagraphs.Add(TObjectList.Create(True));
 end;
 
-function TDocumentFragment.GetElement(AParagraph, AIndex: Integer): TInlineElement;
+function TDocumentFragment.GetElement(AParagraph, AIndex:
+  Integer): TInlineElement;
 begin
   Result := TInlineElement(TObjectList(FParagraphs[AParagraph])[AIndex]);
 end;
@@ -364,18 +370,18 @@ end;
 
 function TDocumentFragment.IsEmpty: Boolean;
 begin
-  Result := (ParagraphCount <= 1) and ((ParagraphCount = 0) or (ElementCount[0] = 0));
+  Result := (ParagraphCount <= 1) and ((ParagraphCount = 0) or
+    (ElementCount[0] = 0));
 end;
 
-function TDocumentFragment.PlainText: UnicodeString;
+function TDocumentFragment.PlainText: unicodestring;
 var
   PI, EI: Integer;
 begin
   Result := '';
   for PI := 0 to ParagraphCount - 1 do
   begin
-    if PI > 0 then
-      Result := Result + #10;
+    if PI > 0 then Result := Result + #10;
     for EI := 0 to ElementCount[PI] - 1 do
       if Elements[PI, EI].Kind = ikText then
         Result := Result + TTextElement(Elements[PI, EI]).Text;
@@ -407,13 +413,12 @@ begin
   Result := TInlineElement(FElements[AIndex]);
 end;
 
-function TParagraph.PlainText: UnicodeString;
+function TParagraph.PlainText: unicodestring;
 var
   I: Integer;
 begin
   Result := '';
-  for I := 0 to Count - 1 do
-    if Items[I].Kind = ikText then
+  for I := 0 to Count - 1 do if Items[I].Kind = ikText then
       Result := Result + TTextElement(Items[I]).Text;
 end;
 
@@ -422,8 +427,7 @@ var
   I: Integer;
 begin
   Result := 0;
-  for I := 0 to Count - 1 do
-    if Items[I].Kind = ikText then
+  for I := 0 to Count - 1 do if Items[I].Kind = ikText then
       Inc(Result, CodePointLength(TTextElement(Items[I]).Text));
 end;
 
@@ -451,8 +455,7 @@ procedure TDocument.AddStyle(const AStyle: IParagraphStyle);
 var
   I: Integer;
 begin
-  for I := 0 to High(FStyles) do
-    if FStyles[I].Id = AStyle.Id then
+  for I := 0 to High(FStyles) do if FStyles[I].ID = AStyle.ID then
     begin
       FStyles[I] := AStyle;
       StylesChanged;
@@ -470,8 +473,7 @@ begin
     E.ID := FNextID;
     Inc(FNextID);
   end
-  else if E.ID >= FNextID then
-    FNextID := E.ID + 1;
+  else if E.ID >= FNextID then FNextID := E.ID + 1;
 end;
 
 procedure TDocument.AppendElement(P: TParagraph; E: TInlineElement);
@@ -492,17 +494,15 @@ begin
   FParagraphs.Add(Result);
 end;
 
-procedure TDocument.AppendText(P: TParagraph; const AText: UnicodeString);
+procedure TDocument.AppendText(P: TParagraph; const AText: unicodestring);
 var
   Last: TInlineElement;
   T: TTextElement;
 begin
-  if AText = '' then
-    Exit;
+  if AText = '' then Exit;
   if not IsStorableText(AText) then
     raise EDocumentError.Create('Text contains characters that cannot be stored');
-  if P.Count > 0 then
-    Last := P[P.Count - 1]
+  if P.Count > 0 then Last := P[P.Count - 1]
   else
     Last := nil;
   if (Last <> nil) and (Last.Kind = ikText) then
@@ -531,30 +531,27 @@ end;
 
 function TDocument.ElementTextLength(E: TInlineElement): Integer;
 begin
-  if E.Kind = ikText then
-    Result := CodePointLength(TTextElement(E).Text)
+  if E.Kind = ikText then Result := CodePointLength(TTextElement(E).Text)
   else
     Result := 0;
 end;
 
-function TDocument.FindStyle(const AId: UnicodeString): IParagraphStyle;
+function TDocument.FindStyle(const AId: unicodestring): IParagraphStyle;
 var
   I: Integer;
 begin
-  for I := 0 to High(FStyles) do
-    if FStyles[I].Id = AId then
-      Exit(FStyles[I]);
+  for I := 0 to High(FStyles) do if FStyles[I].ID = AId then Exit(FStyles[I]);
   Result := nil;
 end;
 
-function TDocument.FindStyleByName(const AName: UnicodeString): IParagraphStyle;
+function TDocument.FindStyleByName(
+  const AName: unicodestring): IParagraphStyle;
 var
   I: Integer;
-  N: UnicodeString;
+  N: unicodestring;
 begin
   N := WideLowerCase(Trim(AName));
-  for I := 0 to High(FStyles) do
-    if WideLowerCase(FStyles[I].Name) = N then
+  for I := 0 to High(FStyles) do if WideLowerCase(FStyles[I].Name) = N then
       Exit(FStyles[I]);
   Result := nil;
 end;
@@ -587,25 +584,21 @@ begin
   Result := Length(FStyles);
 end;
 
-function TDocument.IndexOfStyle(const AId: UnicodeString): Integer;
+function TDocument.IndexOfStyle(const AId: unicodestring): Integer;
 begin
-  for Result := 0 to High(FStyles) do
-    if FStyles[Result].Id = AId then
-      Exit;
+  for Result := 0 to High(FStyles) do if FStyles[Result].ID = AId then Exit;
   Result := -1;
 end;
 
-procedure TDocument.InsertStyle(AIndex: Integer; const AStyle: IParagraphStyle);
+procedure TDocument.InsertStyle(AIndex: Integer;
+  const AStyle: IParagraphStyle);
 var
   J: Integer;
 begin
-  if AIndex < 0 then
-    AIndex := 0;
-  if AIndex > Length(FStyles) then
-    AIndex := Length(FStyles);
+  if AIndex < 0 then AIndex := 0;
+  if AIndex > Length(FStyles) then AIndex := Length(FStyles);
   SetLength(FStyles, Length(FStyles) + 1);
-  for J := High(FStyles) downto AIndex + 1 do
-    FStyles[J] := FStyles[J - 1];
+  for J := High(FStyles) downto AIndex + 1 do FStyles[J] := FStyles[J - 1];
   FStyles[AIndex] := AStyle;
   StylesChanged;
 end;
@@ -617,25 +610,22 @@ begin
   Result.FID := FNextParagraphID;
 end;
 
-function TDocument.NewStyleId: UnicodeString;
+function TDocument.NewStyleId: unicodestring;
 var
   N: Integer;
 begin
   N := 1;
-  while FindStyle('User' + UnicodeString(IntToStr(N))) <> nil do
-    Inc(N);
-  Result := 'User' + UnicodeString(IntToStr(N));
+  while FindStyle('User' + unicodestring(IntToStr(N))) <> nil do Inc(N);
+  Result := 'User' + unicodestring(IntToStr(N));
 end;
 
-procedure TDocument.RemoveStyle(const AId: UnicodeString);
+procedure TDocument.RemoveStyle(const AId: unicodestring);
 var
   I, J: Integer;
 begin
-  for I := 0 to High(FStyles) do
-    if FStyles[I].Id = AId then
+  for I := 0 to High(FStyles) do if FStyles[I].ID = AId then
     begin
-      for J := I to High(FStyles) - 1 do
-        FStyles[J] := FStyles[J + 1];
+      for J := I to High(FStyles) - 1 do FStyles[J] := FStyles[J + 1];
       SetLength(FStyles, Length(FStyles) - 1);
       StylesChanged;
       Exit;
@@ -704,16 +694,12 @@ var
   L, CutIdx: Integer;
 begin
   Split := False;
-  if Pos.Element >= P.Count then
-    Exit(P.Count);
+  if Pos.Element >= P.Count then Exit(P.Count);
   E := P[Pos.Element];
-  if E.Kind <> ikText then
-    Exit(Pos.Element);
+  if E.Kind <> ikText then Exit(Pos.Element);
   L := ElementTextLength(E);
-  if Pos.Offset = 0 then
-    Exit(Pos.Element);
-  if Pos.Offset >= L then
-    Exit(Pos.Element + 1);
+  if Pos.Offset = 0 then Exit(Pos.Element);
+  if Pos.Offset >= L then Exit(Pos.Element + 1);
   T := TTextElement(E);
   CutIdx := CodePointToIndex(T.Text, Pos.Offset);
   Tail := TTextElement.Create(Copy(T.Text, CutIdx, MaxInt));
@@ -751,10 +737,8 @@ function TDocument.ComparePositions(const A, B: TDocumentPosition): Integer;
       Exit;
     end;
     L := ElementTextLength(P[Pos.Element]);
-    if Pos.Offset = 0 then
-      AKey := Pos.Element * 2
-    else if Pos.Offset >= L then
-      AKey := (Pos.Element + 1) * 2
+    if Pos.Offset = 0 then AKey := Pos.Element * 2
+    else if Pos.Offset >= L then AKey := (Pos.Element + 1) * 2
     else
     begin
       AKey := Pos.Element * 2 + 1;
@@ -787,15 +771,13 @@ var
   P: TParagraph;
 begin
   Result := False;
-  if (Pos.Paragraph < 0) or (Pos.Paragraph >= FParagraphs.Count) then
-    Exit;
+  if (Pos.Paragraph < 0) or (Pos.Paragraph >= FParagraphs.Count) then Exit;
   P := TParagraph(FParagraphs[Pos.Paragraph]);
-  if (Pos.Element < 0) or (Pos.Element > P.Count) then
-    Exit;
-  if Pos.Element = P.Count then
-    Result := Pos.Offset = 0
+  if (Pos.Element < 0) or (Pos.Element > P.Count) then Exit;
+  if Pos.Element = P.Count then Result := Pos.Offset = 0
   else
-    Result := (Pos.Offset >= 0) and (Pos.Offset <= ElementTextLength(P[Pos.Element]));
+    Result := (Pos.Offset >= 0) and (Pos.Offset <=
+      ElementTextLength(P[Pos.Element]));
 end;
 
 { Restores the "no adjacent text, no empty text" invariant around the
@@ -816,7 +798,8 @@ begin
     if (Prev.Kind = ikText) and (Next.Kind = ikText) then
     begin
       PrevLen := ElementTextLength(Prev);
-      TTextElement(Prev).Text := TTextElement(Prev).Text + TTextElement(Next).Text;
+      TTextElement(Prev).Text :=
+        TTextElement(Prev).Text + TTextElement(Next).Text;
       P.FElements.Delete(AIndex);
       Result.Element := AIndex - 1;
       Result.Offset := PrevLen;
@@ -834,7 +817,8 @@ begin
   begin
     if (P[I].Kind = ikText) and (P[I - 1].Kind = ikText) then
     begin
-      TTextElement(P[I - 1]).Text := TTextElement(P[I - 1]).Text + TTextElement(P[I]).Text;
+      TTextElement(P[I - 1]).Text :=
+        TTextElement(P[I - 1]).Text + TTextElement(P[I]).Text;
       P.FElements.Delete(I);
     end;
     Dec(I);
@@ -846,7 +830,8 @@ end;
 
 { Editing }
 
-function TDocument.DeleteRange(const A, B: TDocumentPosition): TDocumentPosition;
+function TDocument.DeleteRange(const A, B: TDocumentPosition):
+TDocumentPosition;
 var
   From, Till: TDocumentPosition;
   P1, P2: TParagraph;
@@ -856,9 +841,8 @@ begin
   CheckPosition(A);
   CheckPosition(B);
   case ComparePositions(A, B) of
-    0: Exit(A);
-    -1: begin From := A; Till := B; end;
-  else
+    0: Exit(A); -1: begin From := A; Till := B; end;
+    else
     begin From := B; Till := A; end;
   end;
 
@@ -873,24 +857,20 @@ begin
       shift the later boundary by one. }
     B2 := BoundaryIndex(P2, Till, Split);
     B1 := BoundaryIndex(P1, From, Split);
-    if Split then
-      Inc(B2);
-    for I := B2 - 1 downto B1 do
-      P1.FElements.Delete(I);
+    if Split then Inc(B2);
+    for I := B2 - 1 downto B1 do P1.FElements.Delete(I);
     Exit(JoinAt(P1, B1));
   end;
 
   B2 := BoundaryIndex(P2, Till, Split);
   B1 := BoundaryIndex(P1, From, Split);
   { Tail of the first paragraph. }
-  for I := P1.Count - 1 downto B1 do
-    P1.FElements.Delete(I);
+  for I := P1.Count - 1 downto B1 do P1.FElements.Delete(I);
   { Whole paragraphs in between. }
   for I := Till.Paragraph - 1 downto From.Paragraph + 1 do
     FParagraphs.Delete(I);
   { Head of the last paragraph. }
-  for I := B2 - 1 downto 0 do
-    P2.FElements.Delete(I);
+  for I := B2 - 1 downto 0 do P2.FElements.Delete(I);
   { Move what is left of the last paragraph onto the first. }
   while P2.Count > 0 do
   begin
@@ -910,7 +890,8 @@ begin
   if ACode.IsCode = False then
   begin
     ACode.Free;
-    raise EDocumentError.Create('InsertCode needs a formatting code; use InsertText for text');
+    raise EDocumentError.Create(
+      'InsertCode needs a formatting code; use InsertText for text');
   end;
   try
     CheckPosition(Pos);
@@ -927,7 +908,7 @@ begin
 end;
 
 function TDocument.InsertText(const Pos: TDocumentPosition;
-  const AText: UnicodeString): TDocumentPosition;
+  const AText: unicodestring): TDocumentPosition;
 var
   P: TParagraph;
   T: TTextElement;
@@ -938,8 +919,7 @@ begin
   if not IsStorableText(AText) then
     raise EDocumentError.Create('Text contains line breaks, control characters ' +
       'or malformed UTF-16; use SplitParagraph for paragraph breaks');
-  if AText = '' then
-    Exit(Pos);
+  if AText = '' then Exit(Pos);
   P := TParagraph(FParagraphs[Pos.Paragraph]);
   Touch(P);
 
@@ -947,13 +927,14 @@ begin
   begin
     T := TTextElement(P[Pos.Element]);
     CutIdx := CodePointToIndex(T.Text, Pos.Offset);
-    T.Text := Copy(T.Text, 1, CutIdx - 1) + AText + Copy(T.Text, CutIdx, MaxInt);
-    Exit(DocPos(Pos.Paragraph, Pos.Element, Pos.Offset + CodePointLength(AText)));
+    T.Text := Copy(T.Text, 1, CutIdx - 1) + AText +
+      Copy(T.Text, CutIdx, MaxInt);
+    Exit(DocPos(Pos.Paragraph, Pos.Element, Pos.Offset +
+      CodePointLength(AText)));
   end;
 
   { Before a code, or at the end of the paragraph. }
-  if Pos.Element > 0 then
-    PrevElem := P[Pos.Element - 1]
+  if Pos.Element > 0 then PrevElem := P[Pos.Element - 1]
   else
     PrevElem := nil;
   if (PrevElem <> nil) and (PrevElem.Kind = ikText) then
@@ -961,7 +942,8 @@ begin
     T := TTextElement(PrevElem);
     OldLen := CodePointLength(T.Text);
     T.Text := T.Text + AText;
-    Exit(DocPos(Pos.Paragraph, Pos.Element - 1, OldLen + CodePointLength(AText)));
+    Exit(DocPos(Pos.Paragraph, Pos.Element - 1, OldLen +
+      CodePointLength(AText)));
   end;
   T := TTextElement.Create(AText);
   Adopt(T);
@@ -981,26 +963,28 @@ begin
   NP := TParagraph(FParagraphs[AIndex + 1]);
   JoinIdx := P.Count;
   Touch(P);
-  while NP.Count > 0 do
-    P.FElements.Add(NP.FElements.Extract(NP.FElements[0]));
+  while NP.Count > 0 do P.FElements.Add(NP.FElements.Extract(NP.FElements[0]));
   FParagraphs.Delete(AIndex + 1);
   Result := JoinAt(P, JoinIdx);
 end;
 
-function TDocument.RemoveElement(AParagraph, AElement: Integer): TDocumentPosition;
+function TDocument.RemoveElement(AParagraph, AElement:
+  Integer): TDocumentPosition;
 var
   P: TParagraph;
 begin
   CheckParagraphIndex(AParagraph);
   P := TParagraph(FParagraphs[AParagraph]);
   if (AElement < 0) or (AElement >= P.Count) then
-    raise EDocumentError.CreateFmt('Element index %d is out of range', [AElement]);
+    raise EDocumentError.CreateFmt('Element index %d is out of range',
+      [AElement]);
   P.FElements.Delete(AElement);
   Touch(P);
   Result := JoinAt(P, AElement);
 end;
 
-function TDocument.SplitParagraph(const Pos: TDocumentPosition): TDocumentPosition;
+function TDocument.SplitParagraph(const Pos: TDocumentPosition):
+TDocumentPosition;
 var
   P, NP: TParagraph;
   Idx: Integer;
@@ -1019,7 +1003,8 @@ end;
 
 { Fragments }
 
-function TDocument.ExtractFragment(const A, B: TDocumentPosition): TDocumentFragment;
+function TDocument.ExtractFragment(const A, B: TDocumentPosition):
+TDocumentFragment;
 var
   From, Till: TDocumentPosition;
   PI, EI, Fi, Lo, Hi: Integer;
@@ -1051,10 +1036,8 @@ begin
       P := TParagraph(FParagraphs[PI]);
       for EI := 0 to P.Count - 1 do
       begin
-        if (PI = From.Paragraph) and (EI < From.Element) then
-          Continue;
-        if (PI = Till.Paragraph) and (EI > Till.Element) then
-          Break;
+        if (PI = From.Paragraph) and (EI < From.Element) then Continue;
+        if (PI = Till.Paragraph) and (EI > Till.Element) then Break;
         E := P[EI];
         if E.Kind = ikText then
         begin
@@ -1094,18 +1077,15 @@ begin
   Cur := Pos;
   for PI := 0 to AFragment.ParagraphCount - 1 do
   begin
-    if PI > 0 then
-      Cur := SplitParagraph(Cur);
+    if PI > 0 then Cur := SplitParagraph(Cur);
     for EI := 0 to AFragment.ElementCount[PI] - 1 do
     begin
       E := AFragment.Elements[PI, EI];
-      if E.Kind = ikText then
-        Cur := InsertText(Cur, TTextElement(E).Text)
+      if E.Kind = ikText then Cur := InsertText(Cur, TTextElement(E).Text)
       else
       begin
         C := E.Clone;
-        if not KeepIDs then
-          C.ID := 0;
+        if not KeepIDs then C.ID := 0;
         Cur := InsertCode(Cur, C);
       end;
     end;
@@ -1125,8 +1105,7 @@ begin
   Result := nil;
   SetLength(Result, SlotCount(AParagraph));
   K := 0;
-  for I := 0 to P.Count - 1 do
-    if P[I].Kind = ikText then
+  for I := 0 to P.Count - 1 do if P[I].Kind = ikText then
     begin
       N := CodePointLength(TTextElement(P[I]).Text);
       for J := 1 to N do
@@ -1150,8 +1129,7 @@ begin
   CheckPosition(Pos);
   P := TParagraph(FParagraphs[Pos.Paragraph]);
   Result := 0;
-  for I := 0 to Pos.Element - 1 do
-    if P[I].Kind = ikText then
+  for I := 0 to Pos.Element - 1 do if P[I].Kind = ikText then
       Inc(Result, CodePointLength(TTextElement(P[I]).Text))
     else
       Inc(Result);
@@ -1167,14 +1145,14 @@ begin
   CheckParagraphIndex(AParagraph);
   P := TParagraph(FParagraphs[AParagraph]);
   Result := 0;
-  for I := 0 to P.Count - 1 do
-    if P[I].Kind = ikText then
+  for I := 0 to P.Count - 1 do if P[I].Kind = ikText then
       Inc(Result, CodePointLength(TTextElement(P[I]).Text))
     else
       Inc(Result);
 end;
 
-function TDocument.SlotToPosition(AParagraph, ASlot: Integer): TDocumentPosition;
+function TDocument.SlotToPosition(AParagraph, ASlot: Integer):
+TDocumentPosition;
 var
   P: TParagraph;
   I, Acc, N: Integer;
@@ -1187,14 +1165,11 @@ begin
   Acc := 0;
   for I := 0 to P.Count - 1 do
   begin
-    if Acc = ASlot then
-      Exit(DocPos(AParagraph, I, 0));
-    if P[I].Kind = ikText then
-      N := CodePointLength(TTextElement(P[I]).Text)
+    if Acc = ASlot then Exit(DocPos(AParagraph, I, 0));
+    if P[I].Kind = ikText then N := CodePointLength(TTextElement(P[I]).Text)
     else
       N := 1;
-    if ASlot < Acc + N then
-      Exit(DocPos(AParagraph, I, ASlot - Acc));
+    if ASlot < Acc + N then Exit(DocPos(AParagraph, I, ASlot - Acc));
     Inc(Acc, N);
   end;
   Result := DocPos(AParagraph, P.Count, 0);
@@ -1202,7 +1177,8 @@ end;
 
 { Formatting }
 
-function TDocument.GetFormattingAt(const Pos: TDocumentPosition): TFormattingState;
+function TDocument.GetFormattingAt(const Pos: TDocumentPosition):
+TFormattingState;
 var
   PI, EI: Integer;
   P: TParagraph;
@@ -1214,12 +1190,10 @@ begin
     P := TParagraph(FParagraphs[PI]);
     for EI := 0 to P.Count - 1 do
     begin
-      if (PI = Pos.Paragraph) and (EI >= Pos.Element) then
-        Break;
+      if (PI = Pos.Paragraph) and (EI >= Pos.Element) then Break;
       ApplyElement(Result, P[EI]);
     end;
-    if PI < Pos.Paragraph then
-      EndParagraph(Result);
+    if PI < Pos.Paragraph then EndParagraph(Result);
   end;
 end;
 
@@ -1255,8 +1229,7 @@ var
   begin
     for Prop := Low(TFormattingProperty) to High(TFormattingProperty) do
       if (Trial.Sources[Prop].ElementID = E.ID) and
-        (State.Sources[Prop].Origin = poStyle) then
-        Exit(True);
+        (State.Sources[Prop].Origin = poStyle) then Exit(True);
     Result := False;
   end;
 
@@ -1275,8 +1248,7 @@ begin
       else if E.IsCode and not IsStructuralCode(E.Kind) then
       begin
         Trial := State;
-        if ApplyElement(Trial, E) or OverridesStyle then
-          State := Trial
+        if ApplyElement(Trial, E) or OverridesStyle then State := Trial
         else
         begin
           SetLength(Result, Length(Result) + 1);
@@ -1292,27 +1264,23 @@ end;
 { Equality }
 
 { The first words of a content document, for Reveal Codes. }
-function ContentPreview(ADoc: TDocument): UnicodeString;
+function ContentPreview(ADoc: TDocument): unicodestring;
 const
   MaxLen = 40;
 var
   PI: Integer;
-  T: UnicodeString;
+  T: unicodestring;
 begin
   Result := '';
-  if ADoc = nil then
-    Exit;
+  if ADoc = nil then Exit;
   for PI := 0 to ADoc.ParagraphCount - 1 do
   begin
     T := Trim(ADoc.Paragraphs[PI].PlainText);
-    T := UnicodeStringReplace(T, WideChar($FFFC), '', [rfReplaceAll]);
-    if T = '' then
-      Continue;
-    if Result <> '' then
-      Result := Result + ' ';
+    T := UnicodeStringReplace(T, widechar($FFFC), '', [rfReplaceAll]);
+    if T = '' then Continue;
+    if Result <> '' then Result := Result + ' ';
     Result := Result + T;
-    if Length(Result) > MaxLen then
-      Break;
+    if Length(Result) > MaxLen then Break;
   end;
   if Length(Result) > MaxLen then
     Result := Copy(Result, 1, MaxLen - 3) + '...';
@@ -1337,15 +1305,13 @@ begin
     Result.ShareStyles(ASource);
     for PI := 0 to ASource.ParagraphCount - 1 do
     begin
-      if PI = 0 then
-        P := Result.Paragraphs[0]
+      if PI = 0 then P := Result.Paragraphs[0]
       else
         P := Result.AppendParagraph;
       for EI := 0 to ASource.Paragraphs[PI].Count - 1 do
       begin
         E := ASource.Paragraphs[PI][EI];
-        if E.Kind = ikText then
-          Result.AppendText(P, TTextElement(E).Text)
+        if E.Kind = ikText then Result.AppendText(P, TTextElement(E).Text)
         else
           Result.AppendElement(P, E.Clone);
       end;
@@ -1359,62 +1325,83 @@ end;
 function ElementsEqual(A, B: TInlineElement): Boolean;
 begin
   Result := False;
-  if A.Kind <> B.Kind then
-    Exit;
+  if A.Kind <> B.Kind then Exit;
   case A.Kind of
     ikText: Result := TTextElement(A).Text = TTextElement(B).Text;
-    ikToggle: Result := (TToggleElement(A).Toggle = TToggleElement(B).Toggle) and
-      (TToggleElement(A).IsOn = TToggleElement(B).IsOn);
-    ikFontFamily: Result := TFontFamilyElement(A).Family = TFontFamilyElement(B).Family;
-    ikFontSize: Result := FontSizeEquals(TFontSizeElement(A).Size, TFontSizeElement(B).Size);
+    ikToggle: Result := (TToggleElement(A).Toggle =
+        TToggleElement(B).Toggle) and (TToggleElement(A).IsOn =
+        TToggleElement(B).IsOn);
+    ikFontFamily: Result :=
+        TFontFamilyElement(A).Family = TFontFamilyElement(B).Family;
+    ikFontSize: Result := FontSizeEquals(TFontSizeElement(A).Size,
+        TFontSizeElement(B).Size);
     ikLanguage: Result := TLanguageElement(A).Tag = TLanguageElement(B).Tag;
     ikStyle: Result := TStyleElement(A).Style = TStyleElement(B).Style;
-    ikDirection: Result := TDirectionElement(A).Direction = TDirectionElement(B).Direction;
-    ikAlignment: Result := TAlignmentElement(A).Align = TAlignmentElement(B).Align;
+    ikDirection: Result := TDirectionElement(A).Direction =
+        TDirectionElement(B).Direction;
+    ikAlignment: Result := TAlignmentElement(A).Align =
+        TAlignmentElement(B).Align;
     ikIndent: Result := (TIndentElement(A).Left = TIndentElement(B).Left) and
-      (TIndentElement(A).Right = TIndentElement(B).Right) and
-      (TIndentElement(A).First = TIndentElement(B).First);
-    ikSpacing: Result := (TSpacingElement(A).Before = TSpacingElement(B).Before) and
-      (TSpacingElement(A).After = TSpacingElement(B).After) and
-      (TSpacingElement(A).Line = TSpacingElement(B).Line);
-    ikLineHeight: Result := TLineHeightElement(A).Height = TLineHeightElement(B).Height;
-    ikPleading: Result := (TPleadingElement(A).Lines = TPleadingElement(B).Lines) and
-      (TPleadingElement(A).Spacing = TPleadingElement(B).Spacing);
-    ikTabSet: Result := TabSetEqual(TTabSetElement(A).Tabs, TTabSetElement(B).Tabs);
-    ikPageSetup: Result := PageSetupEquals(TPageSetupElement(A).Setup, TPageSetupElement(B).Setup);
+        (TIndentElement(A).Right = TIndentElement(B).Right) and
+        (TIndentElement(A).First = TIndentElement(B).First);
+    ikSpacing: Result := (TSpacingElement(A).Before =
+        TSpacingElement(B).Before) and (TSpacingElement(A).After =
+        TSpacingElement(B).After) and (TSpacingElement(A).Line =
+        TSpacingElement(B).Line);
+    ikLineHeight: Result :=
+        TLineHeightElement(A).Height = TLineHeightElement(B).Height;
+    ikPleading: Result := (TPleadingElement(A).Lines =
+        TPleadingElement(B).Lines) and
+        (TPleadingElement(A).Spacing = TPleadingElement(B).Spacing);
+    ikTabSet: Result := TabSetEqual(TTabSetElement(A).Tabs,
+        TTabSetElement(B).Tabs);
+    ikPageSetup: Result :=
+        PageSetupEquals(TPageSetupElement(A).Setup,
+        TPageSetupElement(B).Setup);
     ikPageBreak: Result := True;
-    ikColumns: Result := ColumnDefEquals(TColumnsElement(A).Def, TColumnsElement(B).Def);
+    ikColumns: Result := ColumnDefEquals(TColumnsElement(A).Def,
+        TColumnsElement(B).Def);
     ikColumnBreak: Result := True;
     ikHorzLine: Result := LineOptionsEqual(THorzLineElement(A).Options,
-      THorzLineElement(B).Options);
-    ikEndnotePlace: Result := TEndnotePlaceElement(A).Restart = TEndnotePlaceElement(B).Restart;
-    ikTableDef: Result := TableDefEquals(TTableDefElement(A).Def, TTableDefElement(B).Def);
+        THorzLineElement(B).Options);
+    ikEndnotePlace: Result :=
+        TEndnotePlaceElement(A).Restart = TEndnotePlaceElement(B).Restart;
+    ikTableDef: Result := TableDefEquals(TTableDefElement(A).Def,
+        TTableDefElement(B).Def);
     ikTableRow, ikTableOff: Result := True;
-    ikTableCell: Result := (TTableCellElement(A).OwnLines = TTableCellElement(B).OwnLines) and
-      (TTableCellElement(A).Lines = TTableCellElement(B).Lines) and
-      (TTableCellElement(A).Span = TTableCellElement(B).Span);
-    ikImage: Result := SameImage(TImageElement(A).Image, TImageElement(B).Image) and
-      (TImageElement(A).Width = TImageElement(B).Width) and
-      PlacementEquals(TImageElement(A).Placement, TImageElement(B).Placement);
+    ikTableCell: Result := (TTableCellElement(A).OwnLines =
+        TTableCellElement(B).OwnLines) and
+        (TTableCellElement(A).Lines = TTableCellElement(B).Lines) and
+        (TTableCellElement(A).Span = TTableCellElement(B).Span);
+    ikImage: Result := SameImage(TImageElement(A).Image,
+        TImageElement(B).Image) and (TImageElement(A).Width =
+        TImageElement(B).Width) and PlacementEquals(
+        TImageElement(A).Placement, TImageElement(B).Placement);
     ikHeaderFooter: Result :=
-      (THeaderFooterElement(A).Which = THeaderFooterElement(B).Which) and
-      (THeaderFooterElement(A).Occurrence = THeaderFooterElement(B).Occurrence) and
-      ContentsEqual(THeaderFooterElement(A).Content, THeaderFooterElement(B).Content);
-    ikFootnote: Result := (TFootnoteElement(A).Endnote = TFootnoteElement(B).Endnote) and
-      ContentsEqual(TFootnoteElement(A).Content, TFootnoteElement(B).Content);
+        (THeaderFooterElement(A).Which = THeaderFooterElement(B).Which) and
+        (THeaderFooterElement(A).Occurrence =
+        THeaderFooterElement(B).Occurrence) and ContentsEqual(
+        THeaderFooterElement(A).Content, THeaderFooterElement(B).Content);
+    ikFootnote: Result := (TFootnoteElement(A).Endnote =
+        TFootnoteElement(B).Endnote) and
+        ContentsEqual(TFootnoteElement(A).Content,
+        TFootnoteElement(B).Content);
     ikPageNumber: Result := True;
     ikPageNumbering: Result :=
-      (TPageNumberingElement(A).Action = TPageNumberingElement(B).Action) and
-      (TPageNumberingElement(A).Position = TPageNumberingElement(B).Position) and
-      (TPageNumberingElement(A).Style = TPageNumberingElement(B).Style) and
-      (TPageNumberingElement(A).Number = TPageNumberingElement(B).Number) and
-      (TPageNumberingElement(A).Suppress = TPageNumberingElement(B).Suppress);
+        (TPageNumberingElement(A).Action = TPageNumberingElement(B).Action) and
+        (TPageNumberingElement(A).Position =
+        TPageNumberingElement(B).Position) and
+        (TPageNumberingElement(A).Style = TPageNumberingElement(B).Style) and
+        (TPageNumberingElement(A).Number = TPageNumberingElement(B).Number) and
+        (TPageNumberingElement(A).Suppress =
+        TPageNumberingElement(B).Suppress);
     ikList: Result := (TListElement(A).Style = TListElement(B).Style) and
-      (TListElement(A).Level = TListElement(B).Level) and
-      (TListElement(A).Start = TListElement(B).Start) and
-      (TListElement(A).Scheme = TListElement(B).Scheme);
-    ikUnknown: Result := (TUnknownElement(A).Name = TUnknownElement(B).Name) and
-      (TUnknownElement(A).RawXml = TUnknownElement(B).RawXml);
+        (TListElement(A).Level = TListElement(B).Level) and
+        (TListElement(A).Start = TListElement(B).Start) and
+        (TListElement(A).Scheme = TListElement(B).Scheme);
+    ikUnknown: Result := (TUnknownElement(A).Name =
+        TUnknownElement(B).Name) and (TUnknownElement(A).RawXml =
+        TUnknownElement(B).RawXml);
   end;
 end;
 
@@ -1423,15 +1410,12 @@ var
   PI, EI: Integer;
 begin
   Result := False;
-  if A.ParagraphCount <> B.ParagraphCount then
-    Exit;
+  if A.ParagraphCount <> B.ParagraphCount then Exit;
   for PI := 0 to A.ParagraphCount - 1 do
   begin
-    if A.Paragraphs[PI].Count <> B.Paragraphs[PI].Count then
-      Exit;
+    if A.Paragraphs[PI].Count <> B.Paragraphs[PI].Count then Exit;
     for EI := 0 to A.Paragraphs[PI].Count - 1 do
-      if not ElementsEqual(A.Paragraphs[PI][EI], B.Paragraphs[PI][EI]) then
-        Exit;
+      if not ElementsEqual(A.Paragraphs[PI][EI], B.Paragraphs[PI][EI]) then Exit;
   end;
   Result := True;
 end;
@@ -1440,9 +1424,10 @@ function IsStructuralCode(AKind: TInlineKind): Boolean;
 begin
   { A style code is kept even where it changes nothing: it says what the
     paragraph is (a heading), which exports and later style edits need. }
-  Result := AKind in [ikUnknown, ikPageBreak, ikColumnBreak, ikHeaderFooter, ikFootnote, ikPageNumber,
-    ikPageNumbering, ikTableDef, ikTableRow, ikTableCell, ikTableOff, ikStyle, ikEndnotePlace,
-    ikHorzLine, ikPleading];
+  Result := AKind in [ikUnknown, ikPageBreak, ikColumnBreak,
+    ikHeaderFooter, ikFootnote, ikPageNumber, ikPageNumbering,
+    ikTableDef, ikTableRow, ikTableCell, ikTableOff, ikStyle,
+    ikEndnotePlace, ikHorzLine, ikPleading];
 end;
 
 function NewContentDocument(const ADefaults: TDocumentDefaults): TDocument;
@@ -1460,31 +1445,30 @@ begin
   FWhich := AWhich;
   FOccurrence := AOccurrence;
   FContent := AContent;
-  if FContent = nil then
-    FContent := TDocument.Create;
+  if FContent = nil then FContent := TDocument.Create;
 end;
 
 function THeaderFooterElement.Clone: TInlineElement;
 begin
-  Result := THeaderFooterElement.Create(FWhich, FOccurrence, CopyDocument(FContent));
+  Result := THeaderFooterElement.Create(FWhich, FOccurrence,
+    CopyDocument(FContent));
   Result.ID := ID;
 end;
 
-function THeaderFooterElement.CodeLabel: UnicodeString;
+function THeaderFooterElement.CodeLabel: unicodestring;
 const
-  Names: array[THeaderFooterKind] of UnicodeString = ('HEADER A', 'HEADER B',
+  Names: array[THeaderFooterKind] of unicodestring = ('HEADER A', 'HEADER B',
     'FOOTER A', 'FOOTER B');
-  Occ: array[THFOccurrence] of UnicodeString = ('every page', 'odd pages',
+  Occ: array[THFOccurrence] of unicodestring = ('every page', 'odd pages',
     'even pages', 'discontinue');
 var
-  Pre: UnicodeString;
+  Pre: unicodestring;
 begin
   Result := Names[FWhich] + ': ' + Occ[FOccurrence];
   if FOccurrence <> hoDiscontinue then
   begin
     Pre := ContentPreview(FContent);
-    if Pre <> '' then
-      Result := Result + ' "' + Pre + '"';
+    if Pre <> '' then Result := Result + ' "' + Pre + '"';
   end;
 end;
 
@@ -1511,8 +1495,7 @@ begin
   inherited Create;
   FEndnote := AEndnote;
   FContent := AContent;
-  if FContent = nil then
-    FContent := TDocument.Create;
+  if FContent = nil then FContent := TDocument.Create;
 end;
 
 function TFootnoteElement.Clone: TInlineElement;
@@ -1521,17 +1504,15 @@ begin
   Result.ID := ID;
 end;
 
-function TFootnoteElement.CodeLabel: UnicodeString;
+function TFootnoteElement.CodeLabel: unicodestring;
 var
-  Pre: UnicodeString;
+  Pre: unicodestring;
 begin
-  if FEndnote then
-    Result := 'ENDNOTE'
+  if FEndnote then Result := 'ENDNOTE'
   else
     Result := 'FOOTNOTE';
   Pre := ContentPreview(FContent);
-  if Pre <> '' then
-    Result := Result + ': "' + Pre + '"';
+  if Pre <> '' then Result := Result + ': "' + Pre + '"';
 end;
 
 function TFootnoteElement.Kind: TInlineKind;
@@ -1551,20 +1532,16 @@ var
 begin
   Result := False;
   if (A.Title <> B.Title) or (A.LegalFiling <> B.LegalFiling) or
-    (A.FootnoteStyle <> B.FootnoteStyle) or (A.EndnoteStyle <> B.EndnoteStyle) or
-    not NoteSeparatorEqual(A.NoteSeparator, B.NoteSeparator) or
-    not DefaultsEqual(A.Defaults, B.Defaults) or
-    not SheetFormEqual(A.Sheet, B.Sheet) then
-    Exit;
-  if A.ParagraphCount <> B.ParagraphCount then
-    Exit;
+    (A.FootnoteStyle <> B.FootnoteStyle) or (A.EndnoteStyle <>
+    B.EndnoteStyle) or not NoteSeparatorEqual(A.NoteSeparator,
+    B.NoteSeparator) or not DefaultsEqual(A.Defaults, B.Defaults) or
+    not SheetFormEqual(A.Sheet, B.Sheet) then Exit;
+  if A.ParagraphCount <> B.ParagraphCount then Exit;
   for PI := 0 to A.ParagraphCount - 1 do
   begin
-    if A.Paragraphs[PI].Count <> B.Paragraphs[PI].Count then
-      Exit;
+    if A.Paragraphs[PI].Count <> B.Paragraphs[PI].Count then Exit;
     for EI := 0 to A.Paragraphs[PI].Count - 1 do
-      if not ElementsEqual(A.Paragraphs[PI][EI], B.Paragraphs[PI][EI]) then
-        Exit;
+      if not ElementsEqual(A.Paragraphs[PI][EI], B.Paragraphs[PI][EI]) then Exit;
   end;
   Result := True;
 end;

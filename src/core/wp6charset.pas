@@ -12,12 +12,12 @@ interface
 
 { Unicode code point for character AChar of WordPerfect 6 character set ASet,
   or 0 when there is none. }
-function Wp6CharToUnicode(ASet, AChar: Integer): Cardinal;
+function Wp6CharToUnicode(ASet, AChar: Integer): cardinal;
 
 implementation
 
 type
-  TWp6CharSet = array[0..255] of Cardinal;
+  TWp6CharSet = array[0..255] of cardinal;
 
 const
   { multinationalWP6, 227 mapped }
@@ -475,11 +475,10 @@ const
     $0000, $0000, $0000, $0000, $0000, $0000, $0000, $0000,
     $0000, $0000, $0000, $0000, $0000, $0000, $0000, $0000);
 
-function Wp6CharToUnicode(ASet, AChar: Integer): Cardinal;
+function Wp6CharToUnicode(ASet, AChar: Integer): cardinal;
 begin
   Result := 0;
-  if (AChar < 0) or (AChar > 255) then
-    Exit;
+  if (AChar < 0) or (AChar > 255) then Exit;
   case ASet of
     0: if (AChar >= $20) and (AChar < $7F) then Result := AChar;
     1: Result := Set1[AChar];

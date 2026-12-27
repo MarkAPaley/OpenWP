@@ -18,12 +18,15 @@ unit EditorViews;
 interface
 
 uses
-  Classes, SysUtils, Types, Math, Graphics, Controls, Forms, ExtCtrls, StdCtrls, LCLType, Clipbrd, PlatformKeys,
+  Classes, SysUtils, Types, Math, Graphics, Controls, Forms,
+  ExtCtrls, StdCtrls, LCLType, Clipbrd, PlatformKeys,
   DocumentTokens, DocumentModel, EditCommands, Editor,
-  RevealCodes, UnicodeUtils, Layout, SheetForms, WpImage, FPImage, IntfGraphics, BuiltinFonts;
+  RevealCodes, UnicodeUtils, Layout, SheetForms, WpImage, FPImage,
+  IntfGraphics, BuiltinFonts;
 
 type
-  TCodeEditEvent = procedure(Sender: TObject; AParagraph, AElement: Integer) of object;
+  TCodeEditEvent = procedure(Sender: TObject;
+    AParagraph, AElement: Integer) of object;
 
   { Keyboard, mouse, caret blinking and scrolling shared by both views. }
   TEditorControl = class(TCustomControl)
@@ -60,10 +63,12 @@ type
     function DoMouseWheelHorz(Shift: TShiftState; WheelDelta: Integer;
       MousePos: TPoint): Boolean; override;
     procedure EnsureCaretVisible;
-    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
-    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure KeyDown(var Key: word; Shift: TShiftState); override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState;
+      X, Y: Integer); override;
     procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
-    procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure MouseUp(Button: TMouseButton; Shift: TShiftState;
+      X, Y: Integer); override;
     { The colour of the paper: white, or grey when shaded. }
     function PaperColor: TColor;
     { Moves the editor's caret to the point; Extend keeps the anchor. }
@@ -76,7 +81,8 @@ type
     procedure UTF8KeyPress(var UTF8Key: TUTF8Char); override;
 
   public
-    constructor Create(AOwner: TComponent; AEditor: TEditor; AMode: TCaretMode); reintroduce;
+    constructor Create(AOwner: TComponent; AEditor: TEditor;
+      AMode: TCaretMode); reintroduce;
     procedure CaretChanged; virtual;
     { Where a menu opened from the keyboard goes: just below the caret, in
       the control's coordinates. }
@@ -108,30 +114,33 @@ type
   private
     FCache: TStringList;
     FCanvas: TCanvas;
-    FPixelsPerPoint: Double;
-    procedure SetPixelsPerPoint(AValue: Double);
+    FPixelsPerPoint: double;
+    procedure SetPixelsPerPoint(AValue: double);
 
   public
     constructor Create(ACanvas: TCanvas);
     procedure ApplyFont(const AFont: TFontSpec);
     procedure Clear;
-    procedure FontMetrics(const AFont: TFontSpec; out AAscent, ADescent: Double); override;
-    function TextWidth(const AFont: TFontSpec; const AText: UnicodeString): Double; override;
+    procedure FontMetrics(const AFont: TFontSpec;
+      out AAscent, ADescent: double); override;
+    function TextWidth(const AFont: TFontSpec;
+      const AText: unicodestring): double; override;
     destructor Destroy; override;
     { Screen pixels per point of font size (96 dpi: 4/3, times the zoom). }
-    property PixelsPerPoint: Double read FPixelsPerPoint write SetPixelsPerPoint;
+    property PixelsPerPoint: double read FPixelsPerPoint
+      write SetPixelsPerPoint;
   end;
 
   TDocumentView = class(TEditorControl)
   private
     FDirty: Boolean;
     FFitWidth: Boolean;
-    FGoalX: Double;
+    FGoalX: double;
     FKeepGoal: Boolean;
     FLayout: TDocumentLayout;
     FMaxPageWidth: Integer;
     FMeasurer: TCanvasMeasurer;
-    FNoteHint: string;
+    FNoteHint: String;
     FOnEditNote: TCodeEditEvent;
     FOnOverNote: Boolean;            { the mouse is over a note }
     FOnZoomChanged: TNotifyEvent;
@@ -142,12 +151,12 @@ type
     FSheet: Boolean;                 { labels or an envelope are shown }
     FSheetLeft, FSheetW, FSheetH: Integer;
     FSheetTops: array of Integer;    { top of every physical sheet }
-    FZoom: Double;
+    FZoom: double;
     procedure EnsureLayout;
     function FitZoom: Boolean;
     function GetZoomPercent: Integer;
-    procedure LayOut;
-    function LineScreenY(APage: Integer; APageY: Double): Integer;
+    procedure Layout;
+    function LineScreenY(APage: Integer; APageY: double): Integer;
     procedure MoveByScreen(ADirection: Integer; Extend: Boolean);
     procedure MoveToLineEdge(AEnd: Boolean; Extend: Boolean);
     procedure MoveVertical(ADelta: Integer; Extend: Boolean);
@@ -162,7 +171,7 @@ type
     procedure PlaceSheets;
     procedure SetFitWidth(AValue: Boolean);
     procedure SetPageMode(AValue: Boolean);
-    procedure SetZoomAt(ANew: Double; AnchorX, AnchorY: Integer);
+    procedure SetZoomAt(ANew: double; AnchorX, AnchorY: Integer);
     function TextOriginX(APage: Integer): Integer;
     procedure VisiblePages(out AFirst, ALast: Integer);
     function WindowTextWidth: Integer;
@@ -173,8 +182,9 @@ type
     function ContentWidth: Integer; override;
     function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer;
       MousePos: TPoint): Boolean; override;
-    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
-    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure KeyDown(var Key: word; Shift: TShiftState); override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState;
+      X, Y: Integer); override;
     procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
     procedure Paint; override;
     procedure PlaceCaretAt(X, Y: Integer; Extend: Boolean); override;
@@ -204,7 +214,8 @@ type
     function PageLayout: TDocumentLayout;
     { The pages (0-based; on a label sheet, the labels) the paragraphs
       AFirst..ALast are laid out on, in page mode. }
-    procedure ParagraphPages(AFirst, ALast: Integer; out AFrom, ATill: Integer);
+    procedure ParagraphPages(AFirst, ALast: Integer;
+      out AFrom, ATill: Integer);
     { Sets the zoom (25 to 500 percent). }
     procedure SetZoomPercent(APercent: Integer);
     { The paragraph and text column under a point of the control. }
@@ -221,10 +232,11 @@ type
     property FitPageWidth: Boolean read FFitWidth write SetFitWidth;
     { Shown as a tooltip while the mouse is over a note, which OnEditNote
       opens; the pointer is a hand there. }
-    property NoteHint: string read FNoteHint write FNoteHint;
+    property NoteHint: String read FNoteHint write FNoteHint;
     { A double click on a note (see NoteAt): open it for editing. }
     property OnEditNote: TCodeEditEvent read FOnEditNote write FOnEditNote;
-    property OnZoomChanged: TNotifyEvent read FOnZoomChanged write FOnZoomChanged;
+    property OnZoomChanged: TNotifyEvent
+      read FOnZoomChanged write FOnZoomChanged;
     { Show the pages (True) or wrap the text to the window. }
     property PageMode: Boolean read FPageMode write SetPageMode;
     property ZoomPercent: Integer read GetZoomPercent;
@@ -263,7 +275,7 @@ type
     FRowHeight: Integer;
     FRows: array of TRevealRow;
     FTextBold: Boolean;
-    FTextFont: string;       { '' for the default (Courier New) }
+    FTextFont: String;       { '' for the default (Courier New) }
     FTextSize: Integer;      { points; 0 for the default }
     FTotalHeight: Integer;
     FVisPara: array of Integer;       { paragraph of each visual line }
@@ -274,7 +286,8 @@ type
     procedure MoveVisual(ARight: Boolean; Extend: Boolean; AByWord: Boolean);
     function NearestSlot(const R: TRevealRow; ALine, AX: Integer): Integer;
     procedure SetBaseFont;
-    procedure SlotPos(const R: TRevealRow; ASlot: Integer; out X, Line: Integer);
+    procedure SlotPos(const R: TRevealRow; ASlot: Integer;
+      out X, Line: Integer);
     function VisAtY(AY: Integer): Integer;
 
   protected
@@ -282,8 +295,9 @@ type
     function ContentHeight: Integer; override;
     function ContentWidth: Integer; override;
     procedure DblClick; override;
-    procedure KeyDown(var Key: Word; Shift: TShiftState); override;
-    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
+    procedure KeyDown(var Key: word; Shift: TShiftState); override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState;
+      X, Y: Integer); override;
     procedure Paint; override;
     procedure PlaceCaretAt(X, Y: Integer; Extend: Boolean); override;
     procedure Resize; override;
@@ -293,13 +307,14 @@ type
     procedure CaretChanged; override;
     { The code chip under a point of the control: its paragraph, its item
       (the caret slot just before it) and its element index. }
-    function CodeAt(X, Y: Integer; out AParagraph, AItem, AElement: Integer): Boolean;
+    function CodeAt(X, Y: Integer;
+      out AParagraph, AItem, AElement: Integer): Boolean;
     { The code just after the caret, the one Delete would remove. }
     function CodeAtCaret(out AParagraph, AItem, AElement: Integer): Boolean;
     procedure DocumentChanged; override;
     { The pane's font (View > Screen fonts): AName '' and ASize 0 keep the
       defaults, 10-point Courier New grown with the desktop's text size. }
-    procedure SetTextFont(const AName: string; ASize: Integer; ABold: Boolean);
+    procedure SetTextFont(const AName: String; ASize: Integer; ABold: Boolean);
     property OnEditCode: TCodeEditEvent read FOnEditCode write FOnEditCode;
   end;
 
@@ -312,7 +327,7 @@ const
   MarginX = 24;
   MarginY = 12;
 
-function U8(const S: UnicodeString): string;
+function U8(const S: unicodestring): String;
 begin
   Result := string(UTF8Encode(S));
 end;
@@ -342,7 +357,7 @@ end;
 
 procedure TEditorControl.AutoScrollTick(Sender: TObject);
 
-  { Pixels to scroll this tick for a pointer ADist pixels past the edge. }
+{ Pixels to scroll this tick for a pointer ADist pixels past the edge. }
   function Speed(ADist, AView: Integer): Integer;
   begin
     Result := Min(2 + ADist div 2, Max(20, AView div 2));
@@ -358,20 +373,18 @@ begin
   end;
   OldX := FScrollX;
   OldY := FScrollY;
-  if FDragPos.Y < 0 then
-    Dec(FScrollY, Speed(-FDragPos.Y, ClientHeight))
+  if FDragPos.Y < 0 then Dec(FScrollY, Speed(-FDragPos.Y, ClientHeight))
   else if FDragPos.Y >= ClientHeight then
     Inc(FScrollY, Speed(FDragPos.Y - ClientHeight + 1, ClientHeight));
   if ContentWidth > ClientWidth then
   begin
-    if FDragPos.X < 0 then
-      Dec(FScrollX, Speed(-FDragPos.X, ClientWidth))
+    if FDragPos.X < 0 then Dec(FScrollX, Speed(-FDragPos.X, ClientWidth))
     else if FDragPos.X >= ClientWidth then
       Inc(FScrollX, Speed(FDragPos.X - ClientWidth + 1, ClientWidth));
   end;
   ClampScroll;
-  if (FScrollX = OldX) and (FScrollY = OldY) then
-    Exit;                  { at the start or end: nothing more to show }
+  if (FScrollX = OldX) and (FScrollY = OldY) then Exit;
+  { at the start or end: nothing more to show }
   Invalidate;
   { The text now at the edge joins the selection. }
   PlaceCaretAt(EnsureRange(FDragPos.X, 0, Max(0, ClientWidth - 1)),
@@ -402,16 +415,14 @@ var
   MaxY: Integer;
 begin
   MaxY := ContentHeight - ClientHeight;
-  if MaxY < 0 then
-    MaxY := 0;
+  if MaxY < 0 then MaxY := 0;
   if FScrollY > MaxY then FScrollY := MaxY;
   if FScrollY < 0 then FScrollY := 0;
   if FScrollX < 0 then FScrollX := 0;
   if ContentWidth > 0 then
   begin
     MaxY := ContentWidth - ClientWidth;
-    if MaxY < 0 then
-      MaxY := 0;
+    if MaxY < 0 then MaxY := 0;
     if FScrollX > MaxY then FScrollX := MaxY;
   end;
   SyncScrollBars;
@@ -445,11 +456,10 @@ begin
 end;
 
 { The wheel scrolls up and down; with Shift, sideways. }
-function TEditorControl.DoMouseWheel(Shift: TShiftState; WheelDelta: Integer;
-  MousePos: TPoint): Boolean;
+function TEditorControl.DoMouseWheel(Shift: TShiftState;
+  WheelDelta: Integer; MousePos: TPoint): Boolean;
 begin
-  if ssShift in Shift then
-    Dec(FScrollX, WheelDelta div 2)
+  if ssShift in Shift then Dec(FScrollX, WheelDelta div 2)
   else
     Dec(FScrollY, WheelDelta div 2);
   ClampScroll;
@@ -458,8 +468,8 @@ begin
 end;
 
 { A sideways wheel or touchpad swipe. }
-function TEditorControl.DoMouseWheelHorz(Shift: TShiftState; WheelDelta: Integer;
-  MousePos: TPoint): Boolean;
+function TEditorControl.DoMouseWheelHorz(Shift: TShiftState;
+  WheelDelta: Integer; MousePos: TPoint): Boolean;
 begin
   Inc(FScrollX, WheelDelta div 2);
   ClampScroll;
@@ -480,8 +490,7 @@ begin
     ((ContentWidth > ClientWidth) and ((X < 0) or (X >= ClientWidth)));
   PlaceCaretAt(EnsureRange(X, 0, Max(0, ClientWidth - 1)),
     EnsureRange(Y, 0, Max(0, ClientHeight - 1)), True);
-  if Outside <> FAutoScroll.Enabled then
-    FAutoScroll.Enabled := Outside;
+  if Outside <> FAutoScroll.Enabled then FAutoScroll.Enabled := Outside;
 end;
 
 procedure TEditorControl.EnsureCaretVisible;
@@ -491,18 +500,16 @@ begin
   if not HandleAllocated or (ClientWidth <= 0) or (ClientHeight <= 0) then
     Exit;                  { not laid out yet; nothing to scroll }
   CaretRect(R);
-  if R.Top < FScrollY then
-    FScrollY := R.Top
+  if R.Top < FScrollY then FScrollY := R.Top
   else if R.Bottom > FScrollY + ClientHeight then
     FScrollY := R.Bottom - ClientHeight;
-  if R.Left < FScrollX + 8 then
-    FScrollX := R.Left - 8
+  if R.Left < FScrollX + 8 then FScrollX := R.Left - 8
   else if R.Right > FScrollX + ClientWidth - 8 then
     FScrollX := R.Right - ClientWidth + 8;
   ClampScroll;
 end;
 
-procedure TEditorControl.KeyDown(var Key: Word; Shift: TShiftState);
+procedure TEditorControl.KeyDown(var Key: word; Shift: TShiftState);
 var
   Extend, Ctrl: Boolean;
   Ed: TEditor;
@@ -517,9 +524,12 @@ begin
     VK_LEFT: if Ctrl then Ed.MoveWordLeft(Extend) else Ed.MoveLeft(Extend);
     VK_RIGHT: if Ctrl then Ed.MoveWordRight(Extend) else Ed.MoveRight(Extend);
     VK_UP: if Ctrl then Ed.MoveParagraphUp(Extend) else Ed.MoveUp(Extend);
-    VK_DOWN: if Ctrl then Ed.MoveParagraphDown(Extend) else Ed.MoveDown(Extend);
-    VK_HOME: if Ctrl then Ed.MoveDocumentStart(Extend) else Ed.MoveParagraphStart(Extend);
-    VK_END: if Ctrl then Ed.MoveDocumentEnd(Extend) else Ed.MoveParagraphEnd(Extend);
+    VK_DOWN: if Ctrl then Ed.MoveParagraphDown(Extend)
+      else Ed.MoveDown(Extend);
+    VK_HOME: if Ctrl then Ed.MoveDocumentStart(Extend)
+      else Ed.MoveParagraphStart(Extend);
+    VK_END: if Ctrl then Ed.MoveDocumentEnd(Extend)
+      else Ed.MoveParagraphEnd(Extend);
     VK_PRIOR: Ed.SetCaret(Ed.Caret.Paragraph - 10, 0, Extend);
     VK_NEXT: Ed.SetCaret(Ed.Caret.Paragraph + 10, 0, Extend);
     VK_BACK: if Ctrl then Ed.DeleteWordBackward else Ed.DeleteBackward;
@@ -541,34 +551,35 @@ begin
     VK_Z: if Ctrl and Extend then Ed.Redo else if Ctrl then Ed.Undo else Exit;
     VK_Y: if Ctrl then Ed.Redo else Exit;
     VK_C: if Ctrl then
-          begin
-            Ed.Copy;
-            if Ed.ClipboardText <> '' then
-              Clipboard.AsText := U8(Ed.ClipboardText);
-          end
-          else Exit;
+      begin
+        Ed.Copy;
+        if Ed.ClipboardText <> '' then
+          Clipboard.AsText := U8(Ed.ClipboardText);
+      end
+      else Exit;
     VK_X: if Ctrl then
-          begin
-            Ed.Cut;
-            if Ed.ClipboardText <> '' then
-              Clipboard.AsText := U8(Ed.ClipboardText);
-          end
-          else Exit;
-    VK_V: if Ctrl then Ed.PasteExternal(UTF8Decode(Clipboard.AsText)) else Exit;
+      begin
+        Ed.Cut;
+        if Ed.ClipboardText <> '' then
+          Clipboard.AsText := U8(Ed.ClipboardText);
+      end
+      else Exit;
+    VK_V: if Ctrl then Ed.PasteExternal(UTF8Decode(Clipboard.AsText))
+      else Exit;
     VK_B: if Ctrl then Ed.ToggleBold else Exit;
     VK_I: if Ctrl then Ed.ToggleItalic else Exit;
     VK_U: if Ctrl then Ed.ToggleUnderline else Exit;
-  else
-    Exit;
+    else
+      Exit;
   end;
   Key := 0;
 end;
 
-procedure TEditorControl.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+procedure TEditorControl.MouseDown(Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
 begin
   inherited MouseDown(Button, Shift, X, Y);
-  if not Focused and CanFocus then
-    SetFocus;
+  if not Focused and CanFocus then SetFocus;
   if Button = mbLeft then
   begin
     FEditor.Mode := FViewMode;
@@ -583,7 +594,8 @@ begin
     end
     else if (FViewMode = cmContent) and (ssDouble in Shift) then
     begin
-      FEditor.SelectWordAt(FEditor.Caret.Paragraph, FEditor.TextColumnOf(FEditor.Caret));
+      FEditor.SelectWordAt(FEditor.Caret.Paragraph,
+        FEditor.TextColumnOf(FEditor.Caret));
       FDragging := False;
     end;
   end;
@@ -592,13 +604,12 @@ end;
 procedure TEditorControl.MouseMove(Shift: TShiftState; X, Y: Integer);
 begin
   inherited MouseMove(Shift, X, Y);
-  if FDragging and (ssLeft in Shift) then
-    DragTo(X, Y)
-  else if FAutoScroll.Enabled then
-    StopAutoScroll;
+  if FDragging and (ssLeft in Shift) then DragTo(X, Y)
+  else if FAutoScroll.Enabled then StopAutoScroll;
 end;
 
-procedure TEditorControl.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+procedure TEditorControl.MouseUp(Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
 begin
   inherited MouseUp(Button, Shift, X, Y);
   FDragging := False;
@@ -607,8 +618,7 @@ end;
 
 function TEditorControl.PaperColor: TColor;
 begin
-  if FShaded then
-    Result := RGBToColor(208, 208, 208)
+  if FShaded then Result := RGBToColor(208, 208, 208)
   else
     Result := clWhite;
 end;
@@ -618,23 +628,18 @@ var
   P: TPoint;
 begin
   Result := False;
-  if not HandleAllocated or not IsVisible then
-    Exit;
+  if not HandleAllocated or not IsVisible then Exit;
   P := ScreenToClient(AScreenPt);
-  if not PtInRect(ClientRect, P) then
-    Exit;
+  if not PtInRect(ClientRect, P) then Exit;
   PlaceCaretAt(P.X, P.Y, False);
   Result := True;
 end;
 
 procedure TEditorControl.ScrollBarChange(Sender: TObject);
 begin
-  if FSyncingBar then
-    Exit;
-  if Sender = FHorzBar then
-    FScrollX := FHorzBar.Position
-  else if Sender = FVertBar then
-    FScrollY := FVertBar.Position;
+  if FSyncingBar then Exit;
+  if Sender = FHorzBar then FScrollX := FHorzBar.Position
+  else if Sender = FVertBar then FScrollY := FVertBar.Position;
   ClampScroll;
   Invalidate;
 end;
@@ -655,8 +660,7 @@ end;
   its own colour is the desk the pages lie on. }
 procedure TEditorControl.SetShaded(AValue: Boolean);
 begin
-  if FShaded = AValue then
-    Exit;
+  if FShaded = AValue then Exit;
   FShaded := AValue;
   Color := PaperColor;
   Invalidate;
@@ -692,8 +696,7 @@ procedure TEditorControl.SyncScrollBars;
   var
     Need: Boolean;
   begin
-    if ABar = nil then
-      Exit;
+    if ABar = nil then Exit;
     Need := (AView > 0) and (AContent > AView);
     if Need then
     begin
@@ -701,13 +704,11 @@ procedure TEditorControl.SyncScrollBars;
       ABar.SmallChange := AStep;
       ABar.LargeChange := Max(AStep, AView - 40);
     end;
-    if ABar.Visible <> Need then
-      ABar.Visible := Need;
+    if ABar.Visible <> Need then ABar.Visible := Need;
   end;
 
 begin
-  if ((FHorzBar = nil) and (FVertBar = nil)) or not HandleAllocated then
-    Exit;
+  if ((FHorzBar = nil) and (FVertBar = nil)) or not HandleAllocated then Exit;
   FSyncingBar := True;
   try
     Sync(FHorzBar, ContentWidth, ClientWidth, FScrollX, 20);
@@ -720,13 +721,12 @@ end;
 procedure TEditorControl.TimerTick(Sender: TObject);
 begin
   FCaretOn := not FCaretOn;
-  if Focused then
-    Invalidate;
+  if Focused then Invalidate;
 end;
 
 procedure TEditorControl.UTF8KeyPress(var UTF8Key: TUTF8Char);
 var
-  S: UnicodeString;
+  S: unicodestring;
 begin
   inherited UTF8KeyPress(UTF8Key);
   if (UTF8Key = '') or (UTF8Key[1] < #32) or (UTF8Key[1] = #127) then
@@ -763,14 +763,14 @@ var
 begin
   { Sized by pixel height, so fractional point sizes and zoom levels are exact. }
   Px := Round(AFont.Size * FPixelsPerPoint);
-  if Px < 1 then
-    Px := 1;
+  if Px < 1 then Px := 1;
   FCanvas.Font.Name := U8(ResolveFontFamily(AFont.Family));
   FCanvas.Font.Height := -Px;
   FCanvas.Font.Style := [];
   if AFont.Bold then FCanvas.Font.Style := FCanvas.Font.Style + [fsBold];
   if AFont.Italic then FCanvas.Font.Style := FCanvas.Font.Style + [fsItalic];
-  if AFont.Underline then FCanvas.Font.Style := FCanvas.Font.Style + [fsUnderline];
+  if AFont.Underline then FCanvas.Font.Style :=
+      FCanvas.Font.Style + [fsUnderline];
   FCanvas.Font.Color := clBlack;
 end;
 
@@ -779,7 +779,8 @@ begin
   FCache.Clear;
 end;
 
-procedure TCanvasMeasurer.FontMetrics(const AFont: TFontSpec; out AAscent, ADescent: Double);
+procedure TCanvasMeasurer.FontMetrics(const AFont: TFontSpec;
+  out AAscent, ADescent: double);
 var
   H: Integer;
 begin
@@ -789,28 +790,26 @@ begin
   ADescent := H - AAscent;
 end;
 
-procedure TCanvasMeasurer.SetPixelsPerPoint(AValue: Double);
+procedure TCanvasMeasurer.SetPixelsPerPoint(AValue: double);
 begin
-  if Abs(AValue - FPixelsPerPoint) < 1e-9 then
-    Exit;
+  if Abs(AValue - FPixelsPerPoint) < 1e-9 then Exit;
   FPixelsPerPoint := AValue;
   FCache.Clear;
 end;
 
-function TCanvasMeasurer.TextWidth(const AFont: TFontSpec; const AText: UnicodeString): Double;
+function TCanvasMeasurer.TextWidth(const AFont: TFontSpec;
+  const AText: unicodestring): double;
 var
-  Key: string;
+  Key: String;
   Idx, W: Integer;
 begin
   Key := Format('%s|%.2f|%d%d|%s', [U8(AFont.Family), AFont.Size,
     Ord(AFont.Bold), Ord(AFont.Italic), U8(AText)]);
   Idx := FCache.IndexOf(Key);
-  if Idx >= 0 then
-    Exit(PtrInt(FCache.Objects[Idx]));
+  if Idx >= 0 then Exit(PtrInt(FCache.Objects[Idx]));
   ApplyFont(AFont);
   W := FCanvas.TextWidth(U8(AText));
-  if FCache.Count > 20000 then
-    FCache.Clear;
+  if FCache.Count > 20000 then FCache.Clear;
   FCache.AddObject(Key, TObject(PtrInt(W)));
   Result := W;
 end;
@@ -840,8 +839,7 @@ end;
 
 procedure TDocumentView.CaretChanged;
 begin
-  if not FKeepGoal then
-    FGoalX := -1;
+  if not FKeepGoal then FGoalX := -1;
   inherited CaretChanged;
 end;
 
@@ -851,8 +849,7 @@ var
   C: TCaretPos;
 begin
   Result := 1;
-  if not HandleAllocated then
-    Exit;
+  if not HandleAllocated then Exit;
   EnsureLayout;
   C := FEditor.Caret;
   FLayout.CaretPoint(C.Paragraph, FEditor.TextColumnOf(C), Line);
@@ -863,7 +860,7 @@ procedure TDocumentView.CaretRect(out R: TRect);
 var
   C: TCaretPos;
   Line, Y, X0: Integer;
-  X: Double;
+  X: double;
   Ln: TLayoutLine;
 begin
   EnsureLayout;
@@ -879,13 +876,10 @@ procedure TDocumentView.CenterPage;
 var
   Pg, Mid: Integer;
 begin
-  if not (FPageMode and HandleAllocated) then
-    Exit;
+  if not (FPageMode and HandleAllocated) then Exit;
   EnsureLayout;
-  if FLayout.PageCount = 0 then
-    Exit;
-  if FSheet then
-    Mid := FSheetLeft + FSheetW div 2
+  if FLayout.PageCount = 0 then Exit;
+  if FSheet then Mid := FSheetLeft + FSheetW div 2
   else
   begin
     Pg := CaretPageNumber - 1;
@@ -901,10 +895,8 @@ end;
 function TDocumentView.ContentHeight: Integer;
 begin
   EnsureLayout;
-  if FSheet then
-    Result := FSheetTops[High(FSheetTops)]
-  else if FPageMode then
-    Result := FPageTops[FLayout.PageCount]
+  if FSheet then Result := FSheetTops[High(FSheetTops)]
+  else if FPageMode then Result := FPageTops[FLayout.PageCount]
   else
     Result := 2 * MarginY + Round(FLayout.TotalHeight);
 end;
@@ -912,8 +904,7 @@ end;
 function TDocumentView.ContentWidth: Integer;
 begin
   EnsureLayout;
-  if FPageMode then
-    Result := FMaxPageWidth + 2 * DeskMargin
+  if FPageMode then Result := FMaxPageWidth + 2 * DeskMargin
   else
     Result := 0;
 end;
@@ -924,15 +915,16 @@ begin
   inherited DocumentChanged;
 end;
 
-function TDocumentView.DoMouseWheel(Shift: TShiftState; WheelDelta: Integer;
-  MousePos: TPoint): Boolean;
+function TDocumentView.DoMouseWheel(Shift: TShiftState;
+  WheelDelta: Integer; MousePos: TPoint): Boolean;
 var
   P: TPoint;
 begin
   if ssModifier in Shift then
   begin
     P := ScreenToClient(MousePos);
-    if (P.X < 0) or (P.Y < 0) or (P.X > ClientWidth) or (P.Y > ClientHeight) then
+    if (P.X < 0) or (P.Y < 0) or (P.X > ClientWidth) or
+      (P.Y > ClientHeight) then
       P := Point(ClientWidth div 2, ClientHeight div 2);
     SetZoomAt(FZoom * Exp(Ln(1.1) * WheelDelta / 120), P.X, P.Y);
     Result := True;
@@ -943,13 +935,12 @@ end;
 
 procedure TDocumentView.EnsureLayout;
 begin
-  LayOut;
+  Layout;
   if FitZoom then
   begin
-    LayOut;
+    Layout;
     ClampScroll;
-    if Assigned(FOnZoomChanged) then
-      FOnZoomChanged(Self);
+    if Assigned(FOnZoomChanged) then FOnZoomChanged(Self);
   end;
 end;
 
@@ -960,13 +951,11 @@ end;
 function TDocumentView.FitZoom: Boolean;
 var
   Wide, Room: Integer;
-  NewZoom: Double;
+  NewZoom: double;
 begin
   Result := False;
-  if not (FFitWidth and FPageMode) or (FLayout.PageCount = 0) then
-    Exit;
-  if FSheet then
-    Wide := FSheetW
+  if not (FFitWidth and FPageMode) or (FLayout.PageCount = 0) then Exit;
+  if FSheet then Wide := FSheetW
   else
     Wide := FMaxPageWidth;
   Room := ClientWidth - 2 * DeskMargin - 1;
@@ -975,13 +964,11 @@ begin
     which might make it disappear again. }
   if (VertScrollBar <> nil) and not VertScrollBar.Visible then
     Dec(Room, VertScrollBar.Width);
-  if (Wide <= 0) or (Room < 50) then
-    Exit;
+  if (Wide <= 0) or (Room < 50) then Exit;
   NewZoom := FZoom * Room / Wide;
   if NewZoom < 0.25 then NewZoom := 0.25;
   if NewZoom > 5.0 then NewZoom := 5.0;
-  if Abs(NewZoom - FZoom) < 0.002 then
-    Exit;
+  if Abs(NewZoom - FZoom) < 0.002 then Exit;
   FScrollY := Round(FScrollY * NewZoom / FZoom);
   FScrollX := 0;
   FZoom := NewZoom;
@@ -994,7 +981,7 @@ begin
   Result := Round(FZoom * 100);
 end;
 
-procedure TDocumentView.KeyDown(var Key: Word; Shift: TShiftState);
+procedure TDocumentView.KeyDown(var Key: word; Shift: TShiftState);
 var
   Extend, Ctrl: Boolean;
 begin
@@ -1011,8 +998,8 @@ begin
   end;
   { Ctrl+Shift+minus is the hard hyphen and Ctrl+Alt+minus the dashes (the
     Insert menu), not zoom. }
-  if Ctrl and not (ssAlt in Shift) and
-    ((Key = VK_SUBTRACT) or ((Key = VK_OEM_MINUS) and not Extend)) then
+  if Ctrl and not (ssAlt in Shift) and ((Key = VK_SUBTRACT) or
+    ((Key = VK_OEM_MINUS) and not Extend)) then
   begin
     ZoomOut;
     Key := 0;
@@ -1025,30 +1012,33 @@ begin
     Exit;
   end;
   case Key of
-    VK_UP: if not Ctrl then begin MoveVertical(-1, Extend); Key := 0; end;
-    VK_DOWN: if not Ctrl then begin MoveVertical(1, Extend); Key := 0; end;
+    VK_UP: if not Ctrl then
+      begin MoveVertical(-1, Extend); Key := 0; end;
+    VK_DOWN: if not Ctrl then
+      begin MoveVertical(1, Extend); Key := 0; end;
     VK_PRIOR: begin MoveByScreen(-1, Extend); Key := 0; end;
     VK_NEXT: begin MoveByScreen(1, Extend); Key := 0; end;
-    VK_HOME: if not Ctrl then begin MoveToLineEdge(False, Extend); Key := 0; end;
-    VK_END: if not Ctrl then begin MoveToLineEdge(True, Extend); Key := 0; end;
+    VK_HOME: if not Ctrl then
+      begin MoveToLineEdge(False, Extend); Key := 0; end;
+    VK_END: if not Ctrl then
+      begin MoveToLineEdge(True, Extend); Key := 0; end;
     VK_LEFT: begin MoveVisual(False, Extend, Ctrl); Key := 0; end;
     VK_RIGHT: begin MoveVisual(True, Extend, Ctrl); Key := 0; end;
   end;
-  if Key <> 0 then
-    inherited KeyDown(Key, Shift);
+  if Key <> 0 then inherited KeyDown(Key, Shift);
 end;
 
 { Lays the document out again if anything changed since the last time. }
-procedure TDocumentView.LayOut;
+procedure TDocumentView.Layout;
 var
   I, Y, W: Integer;
   G: TPageGeometry;
 begin
-  if FMeasurer = nil then
-    FMeasurer := TCanvasMeasurer.Create(Canvas);
+  if FMeasurer = nil then FMeasurer := TCanvasMeasurer.Create(Canvas);
   if FLayout = nil then
   begin
-    FLayout := TDocumentLayout.Create(FEditor.Document, FMeasurer, WindowTextWidth, 0);
+    FLayout := TDocumentLayout.Create(FEditor.Document, FMeasurer,
+      WindowTextWidth, 0);
     FDirty := True;
   end;
   if FDirty then
@@ -1062,8 +1052,7 @@ begin
     FDirty := False;
     FSheet := FPageMode and FEditor.Document.Sheet.Active and
       SheetFormValid(FEditor.Document.Sheet) and (FLayout.PageCount > 0);
-    if FSheet then
-      PlaceSheets;
+    if FSheet then PlaceSheets;
     { Where each page sits in the view. }
     FPageTops := nil;
     SetLength(FPageTops, FLayout.PageCount + 1);
@@ -1074,8 +1063,7 @@ begin
       FPageTops[I] := Y;
       G := FLayout.PageGeometry(I);
       W := Round(G.PageWidth);
-      if W > FMaxPageWidth then
-        FMaxPageWidth := W;
+      if W > FMaxPageWidth then FMaxPageWidth := W;
       Inc(Y, Round(G.PageHeight) + DeskMargin);
     end;
     FPageTops[FLayout.PageCount] := Y;
@@ -1083,10 +1071,11 @@ begin
 end;
 
 { View y of a line from its page number and its y on that page. }
-function TDocumentView.LineScreenY(APage: Integer; APageY: Double): Integer;
+function TDocumentView.LineScreenY(APage: Integer; APageY: double): Integer;
 begin
-  if FPageMode then
-    Result := PageTop(APage) + Round(FLayout.PageGeometry(APage).MarginTop) + Round(APageY)
+  if FPageMode then Result :=
+      PageTop(APage) + Round(FLayout.PageGeometry(APage).MarginTop) +
+      Round(APageY)
   else
     Result := MarginY + Round(APageY);
 end;
@@ -1094,15 +1083,16 @@ end;
 { A right click moves the caret to the point, as a left click does, unless
   it falls inside the selection: then the selection stays, for the menu's
   Cut and Copy. }
-procedure TDocumentView.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+procedure TDocumentView.MouseDown(Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
 var
   A, B: TCaretPos;
   P, Col, ColA, ColB, E: Integer;
   Inside: Boolean;
 begin
   { A double click on a note opens it, instead of selecting a word. }
-  if (Button = mbLeft) and (ssDouble in Shift) and not (ssTriple in Shift) and
-    Assigned(FOnEditNote) and NoteAt(X, Y, P, E) then
+  if (Button = mbLeft) and (ssDouble in Shift) and not
+    (ssTriple in Shift) and Assigned(FOnEditNote) and NoteAt(X, Y, P, E) then
   begin
     FOnEditNote(Self, P, E);
     Exit;
@@ -1112,8 +1102,7 @@ begin
     inherited MouseDown(Button, Shift, X, Y);
     Exit;
   end;
-  if not Focused and CanFocus then
-    SetFocus;
+  if not Focused and CanFocus then SetFocus;
   FEditor.Mode := FViewMode;
   TextPositionAt(X, Y, P, Col);
   Inside := False;
@@ -1125,8 +1114,7 @@ begin
     Inside := ((P > A.Paragraph) or ((P = A.Paragraph) and (Col >= ColA))) and
       ((P < B.Paragraph) or ((P = B.Paragraph) and (Col <= ColB)));
   end;
-  if not Inside then
-    FEditor.SetCaretAtTextColumn(P, Col, False);
+  if not Inside then FEditor.SetCaretAtTextColumn(P, Col, False);
 end;
 
 { Over a note that can be opened: a hand and a tooltip saying how. }
@@ -1136,10 +1124,9 @@ var
   Over: Boolean;
 begin
   inherited MouseMove(Shift, X, Y);
-  Over := Assigned(FOnEditNote) and (Shift * [ssLeft, ssRight, ssMiddle] = []) and
-    NoteAt(X, Y, P, E);
-  if Over = FOnOverNote then
-    Exit;
+  Over := Assigned(FOnEditNote) and
+    (Shift * [ssLeft, ssRight, ssMiddle] = []) and NoteAt(X, Y, P, E);
+  if Over = FOnOverNote then Exit;
   FOnOverNote := Over;
   if Over then
   begin
@@ -1161,10 +1148,8 @@ var
   I, N: Integer;
 begin
   N := ClientHeight div 20;
-  if N < 1 then
-    N := 1;
-  for I := 1 to N do
-    MoveVertical(ADirection, Extend);
+  if N < 1 then N := 1;
+  for I := 1 to N do MoveVertical(ADirection, Extend);
 end;
 
 procedure TDocumentView.MoveToLineEdge(AEnd: Boolean; Extend: Boolean);
@@ -1182,10 +1167,8 @@ begin
   if AEnd then
   begin
     Col := Ln.EndCol;
-    if Line < High(P.Lines) then
-      Dec(Col, Ln.TrailingSpaces);
-    if Col < Ln.StartCol then
-      Col := Ln.StartCol;
+    if Line < High(P.Lines) then Dec(Col, Ln.TrailingSpaces);
+    if Col < Ln.StartCol then Col := Ln.StartCol;
   end
   else
     Col := Ln.StartCol;
@@ -1198,21 +1181,21 @@ procedure TDocumentView.MoveVertical(ADelta: Integer; Extend: Boolean);
 var
   C: TCaretPos;
   Line, TargetPara, TargetLine, TablePara, TableLine, Col: Integer;
-  X: Double;
+  X: double;
 begin
   EnsureLayout;
   C := FEditor.Caret;
   X := FLayout.CaretPoint(C.Paragraph, FEditor.TextColumnOf(C), Line);
   X := X - FLayout.Paragraphs[C.Paragraph].Lines[Line].ColX;
-  if FGoalX >= 0 then
-    X := FGoalX;
+  if FGoalX >= 0 then X := FGoalX;
   TargetPara := C.Paragraph;
   TargetLine := Line + ADelta;
   { In a table, up and down go to the row above or below.  TableVertical
     sets its out parameters even when it answers no, so it gets its own:
     given TargetPara and TargetLine, it wiped out the line computed above
     and Up and Down went nowhere outside tables. }
-  if FLayout.TableVertical(C.Paragraph, Line, ADelta, TablePara, TableLine) then
+  if FLayout.TableVertical(C.Paragraph, Line, ADelta, TablePara,
+    TableLine) then
   begin
     TargetPara := TablePara;
     TargetLine := TableLine;
@@ -1237,8 +1220,8 @@ begin
     end;
     TargetLine := 0;
   end;
-  Col := FLayout.ColumnAt(TargetPara, TargetLine,
-    X + FLayout.Paragraphs[TargetPara].Lines[TargetLine].ColX);
+  Col := FLayout.ColumnAt(TargetPara, TargetLine, X +
+    FLayout.Paragraphs[TargetPara].Lines[TargetLine].ColX);
   FKeepGoal := True;
   try
     FEditor.SetCaretAtTextColumn(TargetPara, Col, Extend);
@@ -1250,7 +1233,8 @@ end;
 
 { Left and right arrows move on screen: in right-to-left text that is
   backwards through the logical order. }
-procedure TDocumentView.MoveVisual(ARight: Boolean; Extend: Boolean; AByWord: Boolean);
+procedure TDocumentView.MoveVisual(ARight: Boolean; Extend: Boolean;
+  AByWord: Boolean);
 var
   C: TCaretPos;
   Col, Lvl: Integer;
@@ -1259,15 +1243,16 @@ begin
   EnsureLayout;
   C := FEditor.Caret;
   Col := FEditor.TextColumnOf(C);
-  if Col > 0 then
-    Lvl := FLayout.LevelAt(C.Paragraph, Col - 1)
+  if Col > 0 then Lvl := FLayout.LevelAt(C.Paragraph, Col - 1)
   else
     Lvl := FLayout.LevelAt(C.Paragraph, 0);
-  Backwards := Odd(Lvl) = ARight;     { right in RTL text, or left in LTR text }
-  if Backwards then
-    if AByWord then FEditor.MoveWordLeft(Extend) else FEditor.MoveLeft(Extend)
+  Backwards := Odd(Lvl) = ARight;
+  { right in RTL text, or left in LTR text }
+  if Backwards then if AByWord then
+      FEditor.MoveWordLeft(Extend) else FEditor.MoveLeft(Extend)
   else
-    if AByWord then FEditor.MoveWordRight(Extend) else FEditor.MoveRight(Extend);
+  if AByWord then FEditor.MoveWordRight(Extend)
+  else FEditor.MoveRight(Extend);
 end;
 
 function TDocumentView.PageAtDocY(ADocY: Integer): Integer;
@@ -1276,19 +1261,18 @@ var
 begin
   Result := 0;
   for I := 0 to FLayout.PageCount - 1 do
-    if ADocY >= FPageTops[I] - DeskMargin div 2 then
-      Result := I;
+    if ADocY >= FPageTops[I] - DeskMargin div 2 then Result := I;
 end;
 
 { The logical page whose cell holds the point, or the nearest one. }
 function TDocumentView.PageAtPoint(ADocX, ADocY: Integer): Integer;
 var
   I, PW, PH, DX, DY: Integer;
-  Best, D: Int64;
+  Best, D: int64;
   G: TPageGeometry;
 begin
   Result := 0;
-  Best := High(Int64);
+  Best := High(int64);
   for I := 0 to FLayout.PageCount - 1 do
   begin
     G := FLayout.PageGeometry(I);
@@ -1300,13 +1284,12 @@ begin
     else if ADocX > FOrgX[I] + PW then DX := ADocX - FOrgX[I] - PW;
     if ADocY < FOrgY[I] then DY := FOrgY[I] - ADocY
     else if ADocY > FOrgY[I] + PH then DY := ADocY - FOrgY[I] - PH;
-    D := Int64(DX) * DX + Int64(DY) * DY;
+    D := int64(DX) * DX + int64(DY) * DY;
     if D < Best then
     begin
       Best := D;
       Result := I;
-      if D = 0 then
-        Exit;
+      if D = 0 then Exit;
     end;
   end;
 end;
@@ -1314,8 +1297,7 @@ end;
 function TDocumentView.PageCountForStatus: Integer;
 begin
   Result := 1;
-  if not HandleAllocated then
-    Exit;
+  if not HandleAllocated then Exit;
   EnsureLayout;
   Result := FLayout.PageCount;
 end;
@@ -1323,11 +1305,9 @@ end;
 function TDocumentView.PageLayout: TDocumentLayout;
 begin
   Result := nil;
-  if not FPageMode then
-    Exit;
+  if not FPageMode then Exit;
   EnsureLayout;
-  if FLayout.PageCount > 0 then
-    Result := FLayout;
+  if FLayout.PageCount > 0 then Result := FLayout;
 end;
 
 function TDocumentView.PageLeft(APage: Integer): Integer;
@@ -1372,7 +1352,7 @@ var
   Ln: TLayoutLine;
   Rects: TRectDArray;
   CR, PageR: TRect;
-  FA, FD: Double;
+  FA, FD: double;
   G: TPageGeometry;
   Sheets, FirstSheet, LastSheet: Integer;
   Pic: TGraphic;
@@ -1388,9 +1368,9 @@ var
   var
     J: Integer;
     F: TLayoutFragment;
-    FA, FD, MA, MD: Double;
+    FA, FD, MA, MD: double;
     Pic: TGraphic;
-    Leader: UnicodeString;
+    Leader: unicodestring;
   begin
     if ALn.Marker <> '' then
     begin
@@ -1416,11 +1396,11 @@ var
         if Pic <> nil then
           Canvas.StretchDraw(Rect(AOX + Round(ALn.X + F.X) - Sx,
             AY + Round(ALn.Ascent - F.ObjHeight) - Sy,
-            AOX + Round(ALn.X + F.X + F.Width) - Sx, AY + Round(ALn.Ascent) - Sy), Pic);
+            AOX + Round(ALn.X + F.X + F.Width) - Sx, AY +
+            Round(ALn.Ascent) - Sy), Pic);
         Continue;
       end;
-      if F.Text = UnicodeString(WideChar(ObjectCharacter)) then
-        Continue;
+      if F.Text = unicodestring(widechar(ObjectCharacter)) then Continue;
       if F.Text = #9 then
       begin
         if F.Leader then
@@ -1428,7 +1408,8 @@ var
           Leader := LeaderText(FMeasurer, F.Font, F.Width);
           FMeasurer.ApplyFont(F.Font);
           FMeasurer.FontMetrics(F.Font, FA, FD);
-          Canvas.TextOut(AOX + Round(ALn.X + F.X + F.Width - FMeasurer.TextWidth(F.Font, Leader)) - Sx,
+          Canvas.TextOut(AOX + Round(ALn.X + F.X + F.Width -
+            FMeasurer.TextWidth(F.Font, Leader)) - Sx,
             AY + Round(ALn.Ascent - FA) - Sy, U8(Leader));
         end;
         Continue;                 { otherwise a tab is only space }
@@ -1436,14 +1417,16 @@ var
       FMeasurer.ApplyFont(F.Font);
       FMeasurer.FontMetrics(F.Font, FA, FD);
       Canvas.TextOut(AOX + Round(ALn.X + F.X) - Sx,
-        AY + Round(ALn.Ascent - FA - F.RaiseBy) - Sy, U8(ScreenText(F.Text, F.Level)));
+        AY + Round(ALn.Ascent - FA - F.RaiseBy) - Sy,
+        U8(ScreenText(F.Text, F.Level)));
     end;
   end;
 
   { Ruled lines on page APage (0 without pages), measured from screen x
     AOX and from layout y ABaseY: each in its strokes, a table's as thin as
     the zoom allows. }
-  procedure DrawRules(const ARules: TRuleArray; APage, AOX: Integer; ABaseY: Double);
+  procedure DrawRules(const ARules: TRuleArray; APage, AOX: Integer;
+    ABaseY: double);
   var
     RI, SI: Integer;
     St: TRuleStrokeArray;
@@ -1455,21 +1438,21 @@ var
       St := RuleStrokes(ARules[RI]);
       for SI := 0 to High(St) do
       begin
-        if St[SI].Width <= 0 then
-          Canvas.Pen.Width := Max(1, Round(FZoom))
+        if St[SI].Width <= 0 then Canvas.Pen.Width := Max(1, Round(FZoom))
         else
           Canvas.Pen.Width := Max(1, Round(St[SI].Width));
         case St[SI].Dash of
           rdDash: Canvas.Pen.Style := psDash;
           rdDot: Canvas.Pen.Style := psDot;
-        else
-          Canvas.Pen.Style := psSolid;
+          else
+            Canvas.Pen.Style := psSolid;
         end;
         { A vertical rule moves sideways by DY, a horizontal one down. }
         if ARules[RI].Y1 = ARules[RI].Y2 then
         begin
           Y1 := LineScreenY(APage, ABaseY + ARules[RI].Y1 + St[SI].DY) - Sy;
-          Canvas.Line(AOX + Round(ARules[RI].X1) - Sx, Y1, AOX + Round(ARules[RI].X2) - Sx, Y1);
+          Canvas.Line(AOX + Round(ARules[RI].X1) - Sx, Y1, AOX +
+            Round(ARules[RI].X2) - Sx, Y1);
         end
         else
         begin
@@ -1498,23 +1481,25 @@ begin
     FirstSheet := -1;
     LastSheet := -1;
     for I := 0 to Sheets - 1 do
-      if (FSheetTops[I] + FSheetH + 4 > Sy) and (FSheetTops[I] < Sy + ClientHeight) then
+      if (FSheetTops[I] + FSheetH + 4 > Sy) and (FSheetTops[I] <
+        Sy + ClientHeight) then
       begin
         if FirstSheet < 0 then FirstSheet := I;
         LastSheet := I;
       end;
-    if FirstSheet >= 0 then
-      PaintSheetBackground(FirstSheet, LastSheet);
+    if FirstSheet >= 0 then PaintSheetBackground(FirstSheet, LastSheet);
   end
   else if FPageMode then
   begin
     for Pg := FirstPg to LastPg do
     begin
       G := FLayout.PageGeometry(Pg);
-      PageR := Rect(PageLeft(Pg) - Sx, PageTop(Pg) - Sy, PageLeft(Pg) + Round(G.PageWidth) - Sx,
-        PageTop(Pg) + Round(G.PageHeight) - Sy);
+      PageR := Rect(PageLeft(Pg) - Sx, PageTop(Pg) - Sy,
+        PageLeft(Pg) + Round(G.PageWidth) - Sx, PageTop(Pg) +
+        Round(G.PageHeight) - Sy);
       Canvas.Brush.Color := RGBToColor(150, 150, 155);
-      Canvas.FillRect(Rect(PageR.Left + 3, PageR.Top + 3, PageR.Right + 3, PageR.Bottom + 3));
+      Canvas.FillRect(Rect(PageR.Left + 3, PageR.Top + 3,
+        PageR.Right + 3, PageR.Bottom + 3));
       Canvas.Brush.Color := PaperColor;
       Canvas.FillRect(PageR);
     end;
@@ -1526,18 +1511,17 @@ begin
   end;
 
   { Page-anchored pictures lie under the text, on their page. }
-  if FPageMode then
-    for Pg := FirstPg to LastPg do
+  if FPageMode then for Pg := FirstPg to LastPg do
     begin
       Objs := FLayout.PageObjects(Pg);
       for PO := 0 to High(Objs) do
       begin
         Pic := PictureFor(Objs[PO].Image);
         if Pic <> nil then
-          Canvas.StretchDraw(Rect(TextOriginX(Pg) + Round(Objs[PO].X) - Sx,
-            LineScreenY(Pg, Objs[PO].Y) - Sy,
-            TextOriginX(Pg) + Round(Objs[PO].X + Objs[PO].W) - Sx,
-            LineScreenY(Pg, Objs[PO].Y + Objs[PO].H) - Sy), Pic);
+          Canvas.StretchDraw(Rect(TextOriginX(Pg) + Round(Objs[PO].X) -
+            Sx, LineScreenY(Pg, Objs[PO].Y) - Sy,
+            TextOriginX(Pg) + Round(Objs[PO].X + Objs[PO].W) -
+            Sx, LineScreenY(Pg, Objs[PO].Y + Objs[PO].H) - Sy), Pic);
       end;
     end;
 
@@ -1549,9 +1533,9 @@ begin
     begin
       Pic := PictureFor(Objs[PO].Image);
       if Pic <> nil then
-        Canvas.StretchDraw(Rect(TextOriginX(Pg) + Round(Objs[PO].X) - Sx,
-          LineScreenY(Pg, Objs[PO].Y) - Sy,
-          TextOriginX(Pg) + Round(Objs[PO].X + Objs[PO].W) - Sx,
+        Canvas.StretchDraw(Rect(TextOriginX(Pg) + Round(Objs[PO].X) -
+          Sx, LineScreenY(Pg, Objs[PO].Y) - Sy, TextOriginX(Pg) +
+          Round(Objs[PO].X + Objs[PO].W) - Sx,
           LineScreenY(Pg, Objs[PO].Y + Objs[PO].H) - Sy), Pic);
     end;
   end;
@@ -1578,16 +1562,19 @@ begin
       begin
         BLay := Decor.Blocks[BI].Layout;
         { Its own tables' and horizontal lines. }
-        DrawRules(BLay.PageRules(0), Pg, OX + Round(Decor.Blocks[BI].X), Decor.Blocks[BI].Y);
+        DrawRules(BLay.PageRules(0), Pg, OX + Round(Decor.Blocks[BI].X),
+          Decor.Blocks[BI].Y);
         for BP := 0 to BLay.ParagraphCount - 1 do
           for BL := 0 to High(BLay.Paragraphs[BP].Lines) do
             DrawLn(BLay.Paragraphs[BP].Lines[BL], OX + Round(Decor.Blocks[BI].X),
-              LineScreenY(Pg, Decor.Blocks[BI].Y + BLay.Paragraphs[BP].Lines[BL].PageY));
+              LineScreenY(Pg, Decor.Blocks[BI].Y +
+              BLay.Paragraphs[BP].Lines[BL].PageY));
         if Decor.Blocks[BI].Mark <> '' then
         begin
           FMeasurer.ApplyFont(Decor.Blocks[BI].MarkFont);
           FMeasurer.FontMetrics(Decor.Blocks[BI].MarkFont, FA, FD);
-          Canvas.TextOut(OX - Sx, LineScreenY(Pg, Decor.Blocks[BI].MarkBaseline - FA) - Sy,
+          Canvas.TextOut(OX - Sx, LineScreenY(Pg,
+            Decor.Blocks[BI].MarkBaseline - FA) - Sy,
             U8(Decor.Blocks[BI].Mark));
         end;
       end;
@@ -1598,7 +1585,8 @@ begin
         FMeasurer.FontMetrics(Decor.NumberFont, FA, FD);
         Canvas.Font.Color := clBlack;
         Canvas.TextOut(OX + Round(Decor.NumberX) - Sx,
-          LineScreenY(Pg, Decor.NumberBaseline - FA) - Sy, U8(Decor.NumberText));
+          LineScreenY(Pg, Decor.NumberBaseline - FA) - Sy,
+          U8(Decor.NumberText));
       end;
       { Pleading paper's line numbers (its lines are drawn with the rules
         above). }
@@ -1609,7 +1597,8 @@ begin
         Canvas.Font.Color := clBlack;
         for BI := 0 to High(Decor.PleadNums) do
           Canvas.TextOut(OX + Round(Decor.PleadNums[BI].X) - Sx,
-            LineScreenY(Pg, Decor.PleadNums[BI].Baseline - FA) - Sy, U8(Decor.PleadNums[BI].Text));
+            LineScreenY(Pg, Decor.PleadNums[BI].Baseline - FA) -
+            Sy, U8(Decor.PleadNums[BI].Text));
       end;
     end;
     Canvas.Brush.Style := bsSolid;
@@ -1622,17 +1611,19 @@ begin
     for PI := A.Paragraph to B.Paragraph do
     begin
       Para := FLayout.Paragraphs[PI];
-      if FPageMode and ((Para.LastPage < FirstPg) or (Para.FirstPage > LastPg)) then
-        Continue;
+      if FPageMode and ((Para.LastPage < FirstPg) or (Para.FirstPage > LastPg))
+      then Continue;
       if PI = A.Paragraph then C1 := FEditor.TextColumnOf(A) else C1 := 0;
-      if PI = B.Paragraph then C2 := FEditor.TextColumnOf(B) else C2 := Para.Cols;
+      if PI = B.Paragraph then
+        C2 := FEditor.TextColumnOf(B) else C2 := Para.Cols;
       Rects := FLayout.SelectionRects(PI, C1, C2);
       for I := 0 to High(Rects) do
       begin
         Y := LineScreenY(Rects[I].Page, Rects[I].Y);
         OX := TextOriginX(Rects[I].Page);
-        Canvas.FillRect(Rect(OX + Round(Rects[I].X) - Sx, Y - Sy,
-          OX + Round(Rects[I].X + Rects[I].W) - Sx, Y + Round(Rects[I].H) - Sy));
+        Canvas.FillRect(Rect(OX + Round(Rects[I].X) - Sx, Y -
+          Sy, OX + Round(Rects[I].X + Rects[I].W) - Sx, Y +
+          Round(Rects[I].H) - Sy));
       end;
     end;
   end;
@@ -1646,18 +1637,16 @@ begin
       if Para.LastPage < FirstPg then Continue;
       if Para.FirstPage > LastPg then Break;
     end
-    else if (MarginY + Para.Top + Para.Height - Sy < 0) then
-      Continue
-    else if MarginY + Para.Top - Sy > ClientHeight then
-      Continue;          { (not Break: table cells stand side by side) }
+    else if (MarginY + Para.Top + Para.Height - Sy < 0) then Continue
+    else if MarginY + Para.Top - Sy > ClientHeight then Continue;
+    { (not Break: table cells stand side by side) }
     for I := 0 to High(Para.Lines) do
     begin
       Ln := Para.Lines[I];
       if FPageMode and ((Ln.Page < FirstPg) or (Ln.Page > LastPg)) then
         Continue;
       Y := LineScreenY(Ln.Page, Ln.PageY);
-      if (Y + Ln.Height - Sy < 0) or (Y - Sy > ClientHeight) then
-        Continue;
+      if (Y + Ln.Height - Sy < 0) or (Y - Sy > ClientHeight) then Continue;
       OX := TextOriginX(Ln.Page);
       DrawLn(Ln, OX, Y);
     end;
@@ -1668,7 +1657,8 @@ begin
   begin
     CaretRect(CR);
     Canvas.Brush.Color := clBlack;
-    Canvas.FillRect(Rect(CR.Left - Sx, CR.Top - Sy, CR.Right - Sx, CR.Bottom - Sy));
+    Canvas.FillRect(Rect(CR.Left - Sx, CR.Top - Sy, CR.Right -
+      Sx, CR.Bottom - Sy));
   end;
 end;
 
@@ -1676,7 +1666,7 @@ end;
 procedure TDocumentView.PaintSheetBackground(AFirstSheet, ALastSheet: Integer);
 var
   Form: TSheetForm;
-  U: Double;
+  U: double;
   CC, S, C, P, CX, CY, CW, CH: Integer;
   R: TRect;
 begin
@@ -1717,31 +1707,30 @@ begin
         Canvas.Font.Size := ScaledPt(8);
         Canvas.Font.Style := [];
         Canvas.Font.Color := RGBToColor(70, 70, 78);
-        Canvas.TextOut(CX, CY - Canvas.TextHeight('Hg') - 1, UTF8Encode(Form.Cells[C].Name));
+        Canvas.TextOut(CX, CY - Canvas.TextHeight('Hg') - 1,
+          UTF8Encode(Form.Cells[C].Name));
         Canvas.Brush.Style := bsSolid;
       end;
     end;
   end;
 end;
 
-procedure TDocumentView.ParagraphPages(AFirst, ALast: Integer; out AFrom, ATill: Integer);
+procedure TDocumentView.ParagraphPages(AFirst, ALast: Integer;
+  out AFrom, ATill: Integer);
 begin
   AFrom := 0;
   ATill := 0;
-  if not HandleAllocated then
-    Exit;
+  if not HandleAllocated then Exit;
   EnsureLayout;
-  with FLayout.Paragraphs[AFirst] do
-    if Length(Lines) > 0 then
+  with FLayout.Paragraphs[AFirst] do if Length(Lines) > 0 then
       AFrom := Lines[0].Page;
-  with FLayout.Paragraphs[ALast] do
-    if Length(Lines) > 0 then
+  with FLayout.Paragraphs[ALast] do if Length(Lines) > 0 then
       ATill := Lines[High(Lines)].Page;
 end;
 
 function TDocumentView.PictureFor(const AImage: IWpImage): TGraphic;
 var
-  Key: string;
+  Key: String;
   At: Integer;
   M: TMemoryStream;
   MOwner: specialize TOwned<TMemoryStream>;
@@ -1749,10 +1738,8 @@ var
 begin
   Key := IntToStr(AImage.UniqueID);
   At := FPictures.IndexOf(Key);
-  if At >= 0 then
-    Exit(TGraphic(FPictures.Objects[At]));
-  if AImage.Format = ifPng then
-    G := TPortableNetworkGraphic.Create
+  if At >= 0 then Exit(TGraphic(FPictures.Objects[At]));
+  if AImage.Format = ifPng then G := TPortableNetworkGraphic.Create
   else
     G := TJPEGImage.Create;
   M := MOwner.Own(TMemoryStream.Create);
@@ -1780,7 +1767,7 @@ end;
 procedure TDocumentView.PlaceSheets;
 var
   Form: TSheetForm;
-  U: Double;
+  U: double;
   CC, Sheets, S, C, P, Base: Integer;
 begin
   Form := FEditor.Document.Sheet;
@@ -1790,14 +1777,13 @@ begin
   FSheetH := Round(Form.SheetHeight * U);
   Sheets := SheetsForPages(Form, FLayout.PageCount);
   Base := ClientWidth;
-  if FSheetW + 2 * DeskMargin > Base then
-    Base := FSheetW + 2 * DeskMargin;
+  if FSheetW + 2 * DeskMargin > Base then Base := FSheetW + 2 * DeskMargin;
   FSheetLeft := (Base - FSheetW) div 2;
   FMaxPageWidth := FSheetW;
   FSheetTops := nil;
   SetLength(FSheetTops, Sheets + 1);
-  for S := 0 to Sheets do
-    FSheetTops[S] := DeskMargin + S * (FSheetH + DeskMargin);
+  for S := 0 to Sheets do FSheetTops[S] :=
+      DeskMargin + S * (FSheetH + DeskMargin);
   FOrgX := nil;
   FOrgY := nil;
   SetLength(FOrgX, FLayout.PageCount + 1);
@@ -1806,8 +1792,7 @@ begin
   begin
     S := P div CC;
     C := P mod CC;
-    if S > Sheets then
-      S := Sheets;
+    if S > Sheets then S := Sheets;
     FOrgX[P] := FSheetLeft + Round(Form.Cells[C].X * U);
     FOrgY[P] := FSheetTops[S] + Round(Form.Cells[C].Y * U);
   end;
@@ -1823,19 +1808,16 @@ end;
 
 procedure TDocumentView.SetFitWidth(AValue: Boolean);
 begin
-  if FFitWidth = AValue then
-    Exit;
+  if FFitWidth = AValue then Exit;
   FFitWidth := AValue;
   FDirty := True;
   Invalidate;
-  if Assigned(FOnZoomChanged) then
-    FOnZoomChanged(Self);
+  if Assigned(FOnZoomChanged) then FOnZoomChanged(Self);
 end;
 
 procedure TDocumentView.SetPageMode(AValue: Boolean);
 begin
-  if FPageMode = AValue then
-    Exit;
+  if FPageMode = AValue then Exit;
   FPageMode := AValue;
   FDirty := True;
   FScrollX := 0;
@@ -1846,28 +1828,25 @@ end;
 
 procedure TDocumentView.SetShaded(AValue: Boolean);
 begin
-  if FShaded = AValue then
-    Exit;
+  if FShaded = AValue then Exit;
   FShaded := AValue;
   Invalidate;
 end;
 
 { Changes the zoom and keeps the document point under (AnchorX, AnchorY) in
   place as far as possible. }
-procedure TDocumentView.SetZoomAt(ANew: Double; AnchorX, AnchorY: Integer);
+procedure TDocumentView.SetZoomAt(ANew: double; AnchorX, AnchorY: Integer);
 var
-  Ratio: Double;
+  Ratio: double;
 begin
   if ANew < 0.25 then ANew := 0.25;
   if ANew > 5.0 then ANew := 5.0;
   { Snap to exactly 100% when close, so it is easy to come back. }
-  if Abs(ANew - 1.0) < 0.04 then
-    ANew := 1.0;
+  if Abs(ANew - 1.0) < 0.04 then ANew := 1.0;
   FFitWidth := False;            { zoomed by hand }
   if Abs(ANew - FZoom) < 1e-6 then
   begin
-    if Assigned(FOnZoomChanged) then
-      FOnZoomChanged(Self);
+    if Assigned(FOnZoomChanged) then FOnZoomChanged(Self);
     Exit;
   end;
   Ratio := ANew / FZoom;
@@ -1877,8 +1856,7 @@ begin
   FDirty := True;
   ClampScroll;
   Invalidate;
-  if Assigned(FOnZoomChanged) then
-    FOnZoomChanged(Self);
+  if Assigned(FOnZoomChanged) then FOnZoomChanged(Self);
 end;
 
 procedure TDocumentView.SetZoomPercent(APercent: Integer);
@@ -1889,17 +1867,18 @@ end;
 { Left edge of the text area of a page (before scrolling). }
 function TDocumentView.TextOriginX(APage: Integer): Integer;
 begin
-  if FPageMode then
-    Result := PageLeft(APage) + Round(FLayout.PageGeometry(APage).MarginLeft)
+  if FPageMode then Result :=
+      PageLeft(APage) + Round(FLayout.PageGeometry(APage).MarginLeft)
   else
     Result := MarginX;
 end;
 
-procedure TDocumentView.TextPositionAt(X, Y: Integer; out AParagraph, AColumn: Integer);
+procedure TDocumentView.TextPositionAt(X, Y: Integer;
+  out AParagraph, AColumn: Integer);
 var
   PI, Line, Pg: Integer;
   Doc: Integer;
-  LocalY: Double;
+  LocalY: double;
 begin
   EnsureLayout;
   Doc := Y + FScrollY;
@@ -1930,8 +1909,7 @@ var
 begin
   AFirst := 0;
   ALast := 0;
-  if not FPageMode then
-    Exit;
+  if not FPageMode then Exit;
   AFirst := FLayout.PageCount - 1;
   ALast := 0;
   if FSheet then
@@ -1951,7 +1929,8 @@ begin
     Exit;
   end;
   for I := 0 to FLayout.PageCount - 1 do
-    if (FPageTops[I + 1] > FScrollY) and (FPageTops[I] < FScrollY + ClientHeight) then
+    if (FPageTops[I + 1] > FScrollY) and (FPageTops[I] < FScrollY +
+      ClientHeight) then
     begin
       if I < AFirst then AFirst := I;
       if I > ALast then ALast := I;
@@ -1966,8 +1945,7 @@ end;
 function TDocumentView.WindowTextWidth: Integer;
 begin
   Result := ClientWidth - 2 * MarginX;
-  if Result < 80 then
-    Result := 80;
+  if Result < 80 then Result := 80;
 end;
 
 procedure TDocumentView.ZoomIn;
@@ -1989,8 +1967,7 @@ destructor TDocumentView.Destroy;
 var
   I: Integer;
 begin
-  for I := 0 to FPictures.Count - 1 do
-    FPictures.Objects[I].Free;
+  for I := 0 to FPictures.Count - 1 do FPictures.Objects[I].Free;
   FPictures.Free;
   FLayout.Free;
   FMeasurer.Free;
@@ -1999,27 +1976,29 @@ end;
 
 { The element index of the AIndex'th footnote (or endnote) code in a
   paragraph, from 0; -1 if there is none. }
-function NoteElementOf(P: TParagraph; AIndex: Integer; AEndnote: Boolean): Integer;
+function NoteElementOf(P: TParagraph; AIndex: Integer;
+  AEndnote: Boolean): Integer;
 var
   EI, N: Integer;
 begin
   N := 0;
   for EI := 0 to P.Count - 1 do
-    if (P[EI].Kind = ikFootnote) and (TFootnoteElement(P[EI]).Endnote = AEndnote) then
+    if (P[EI].Kind = ikFootnote) and (TFootnoteElement(P[EI]).Endnote =
+      AEndnote) then
     begin
-      if N = AIndex then
-        Exit(EI);
+      if N = AIndex then Exit(EI);
       Inc(N);
     end;
   Result := -1;
 end;
 
-function TDocumentView.NoteAt(X, Y: Integer; out AParagraph, AElement: Integer): Boolean;
+function TDocumentView.NoteAt(X, Y: Integer;
+  out AParagraph, AElement: Integer): Boolean;
 const
   Slack = 3;                     { pixels of grace around a note's number }
 var
   Doc, Pg, PI, Line, L0, L1, EI, Col, BI: Integer;
-  LocalX, LocalY, X0, X1, BY: Double;
+  LocalX, LocalY, X0, X1, BY: double;
   Decor: TPageDecor;
   P: TParagraph;
   B: TDecorBlock;
@@ -2028,13 +2007,11 @@ begin
   AParagraph := -1;
   AElement := -1;
   EnsureLayout;
-  if (FLayout = nil) or (FLayout.ParagraphCount = 0) then
-    Exit;
+  if (FLayout = nil) or (FLayout.ParagraphCount = 0) then Exit;
   Doc := Y + FScrollY;
   if FPageMode or FSheet then
   begin
-    if FSheet then
-      Pg := PageAtPoint(X + FScrollX, Doc)
+    if FSheet then Pg := PageAtPoint(X + FScrollX, Doc)
     else
       Pg := PageAtDocY(Doc);
     LocalY := Doc - PageTop(Pg) - FLayout.PageGeometry(Pg).MarginTop;
@@ -2044,14 +2021,16 @@ begin
     for BI := 0 to High(Decor.Blocks) do
     begin
       B := Decor.Blocks[BI];
-      if (B.NotePara < 0) or (B.NotePara >= FEditor.Document.ParagraphCount) then
-        Continue;
+      if (B.NotePara < 0) or
+        (B.NotePara >= FEditor.Document.ParagraphCount) then Continue;
       BY := B.Y;
       if (LocalY >= BY) and (LocalY <= BY + B.Layout.TotalHeight) and
-        (LocalX >= -Slack) and (LocalX <= FLayout.PageGeometry(Pg).TextWidth + Slack) then
+        (LocalX >= -Slack) and
+        (LocalX <= FLayout.PageGeometry(Pg).TextWidth + Slack) then
       begin
         AParagraph := B.NotePara;
-        AElement := NoteElementOf(FEditor.Document.Paragraphs[B.NotePara], B.NoteIndex, B.Endnote);
+        AElement := NoteElementOf(FEditor.Document.Paragraphs[B.NotePara],
+          B.NoteIndex, B.Endnote);
         Exit(AElement >= 0);
       end;
     end;
@@ -2063,8 +2042,7 @@ begin
   end;
   { A note's number in the text: the object character after its code. }
   FLayout.LineAtPoint(Pg, X + FScrollX - TextOriginX(Pg), LocalY, PI, Line);
-  if (PI < 0) or (PI >= FEditor.Document.ParagraphCount) then
-    Exit;
+  if (PI < 0) or (PI >= FEditor.Document.ParagraphCount) then Exit;
   Pg := FLayout.Paragraphs[PI].Lines[Line].Page;
   LocalX := X + FScrollX - TextOriginX(Pg);
   P := FEditor.Document.Paragraphs[PI];
@@ -2082,7 +2060,8 @@ begin
         X0 := X1 - 12 * FMeasurer.PixelsPerPoint;
         L0 := Line;
       end;
-      if (L0 = Line) and (LocalX >= Min(X0, X1) - Slack) and (LocalX <= Max(X0, X1) + Slack) then
+      if (L0 = Line) and (LocalX >= Min(X0, X1) - Slack) and
+        (LocalX <= Max(X0, X1) + Slack) then
       begin
         AParagraph := PI;
         AElement := EI;
@@ -2122,11 +2101,12 @@ var
   P: TParagraph;
   E: TInlineElement;
   Row: TRevealRow;
-  Txt, Ch: UnicodeString;
-  Lbl: UnicodeString;
+  Txt, CH: unicodestring;
+  Lbl: unicodestring;
   State: TFormattingState;
 
-  procedure PlaceItem(W, AElement: Integer; IsCode, IsSpace, BreakAfter: Boolean);
+  procedure PlaceItem(W, AElement: Integer;
+    IsCode, IsSpace, BreakAfter: Boolean);
   var
     I, Shift: Integer;
   begin
@@ -2180,11 +2160,10 @@ var
     while First < N do
     begin
       Last := First;
-      while (Last + 1 < N) and (Row.ItemLine[Last + 1] = Row.ItemLine[First]) do
-        Inc(Last);
+      while (Last + 1 < N) and (Row.ItemLine[Last + 1] = Row.ItemLine[First])
+        do Inc(Last);
       SetLength(LineLevels, Last - First + 1);
-      for Q := 0 to Last - First do
-        LineLevels[Q] := Row.ItemLevel[First + Q];
+      for Q := 0 to Last - First do LineLevels[Q] := Row.ItemLevel[First + Q];
       Order := VisualOrder(LineLevels);
       if Row.RTL then
       begin
@@ -2216,8 +2195,7 @@ begin
   SetBaseFont;
   FRowHeight := Canvas.TextHeight('Hg') + 10;
   MaxX := ClientWidth - MarginX;
-  if MaxX < MarginX + 160 then
-    MaxX := MarginX + 160;
+  if MaxX < MarginX + 160 then MaxX := MarginX + 160;
   SetLength(FRows, Doc.ParagraphCount);
   SetLength(FVisPara, 0);
   VisCount := 0;
@@ -2256,19 +2234,20 @@ begin
         Txt := TTextElement(E).Text;
         for J := 0 to CodePointLength(Txt) - 1 do
         begin
-          Ch := CopyCodePoints(Txt, J, 1);
+          CH := CopyCodePoints(Txt, J, 1);
           { A hard space or hyphen, or a soft hyphen, is shown as a small
             label, since it would look like an ordinary character. }
-          Lbl := SpecialCharLabel(Ord(Ch[1]));
+          Lbl := SpecialCharLabel(Ord(CH[1]));
           if Lbl <> '' then
             PlaceItem(Canvas.TextWidth(U8(Lbl)) + 12, EI, False, False, False)
           else
-            PlaceItem(Canvas.TextWidth(U8(Ch)), EI, False, Ch = ' ',
-              (Ch = ' ') or (Ch = #9) or (Ch = '-'));
+            PlaceItem(Canvas.TextWidth(U8(CH)), EI, False, CH = ' ',
+              (CH = ' ') or (CH = #9) or (CH = '-'));
         end;
       end
       else
-        PlaceItem(Canvas.TextWidth(U8(E.CodeLabel)) + 12, EI, True, False, True);
+        PlaceItem(Canvas.TextWidth(U8(E.CodeLabel)) + 12, EI,
+          True, False, True);
     end;
     Row.EndChipW := Canvas.TextWidth(U8(RevealParagraphEnd)) + 10;
     if (K > LineStart) and (X + 2 + Row.EndChipW > MaxX) then
@@ -2282,8 +2261,7 @@ begin
     begin
       { The end goes left of the last line's leftmost item. }
       Row.EndSlotX := MaxX;
-      for J := 0 to N - 1 do
-        if Row.ItemLine[J] = Line then
+      for J := 0 to N - 1 do if Row.ItemLine[J] = Line then
           Row.EndSlotX := Min(Row.EndSlotX, Row.ItemX[J]);
       Row.EndChipX := Row.EndSlotX - 2 - Row.EndChipW;
     end
@@ -2296,8 +2274,7 @@ begin
     Row.Top := Y;
     Row.FirstVis := VisCount;
     SetLength(FVisPara, VisCount + Row.LineCount);
-    for J := 0 to Row.LineCount - 1 do
-      FVisPara[VisCount + J] := PI;
+    for J := 0 to Row.LineCount - 1 do FVisPara[VisCount + J] := PI;
     Inc(VisCount, Row.LineCount);
     Inc(Y, Row.LineCount * FRowHeight);
     FRows[PI] := Row;
@@ -2308,8 +2285,7 @@ end;
 
 procedure TRevealView.CaretChanged;
 begin
-  if not FKeepGoal then
-    FGoalX := -1;
+  if not FKeepGoal then FGoalX := -1;
   inherited CaretChanged;
 end;
 
@@ -2336,14 +2312,16 @@ begin
     ikPageSetup, ikColumns, ikPleading: Result := RGBToColor(143, 89, 2);
     ikPageBreak, ikColumnBreak, ikHorzLine: Result := RGBToColor(164, 0, 0);
     ikImage: Result := RGBToColor(193, 125, 17);
-    ikHeaderFooter, ikFootnote, ikPageNumber, ikEndnotePlace: Result := RGBToColor(92, 53, 102);
+    ikHeaderFooter, ikFootnote, ikPageNumber, ikEndnotePlace: Result :=
+        RGBToColor(92, 53, 102);
     ikStyle: Result := RGBToColor(173, 33, 115);
-  else
-    Result := RGBToColor(136, 138, 133);
+    else
+      Result := RGBToColor(136, 138, 133);
   end;
 end;
 
-function TRevealView.CodeAt(X, Y: Integer; out AParagraph, AItem, AElement: Integer): Boolean;
+function TRevealView.CodeAt(X, Y: Integer;
+  out AParagraph, AItem, AElement: Integer): Boolean;
 var
   V, Line, I: Integer;
 begin
@@ -2352,13 +2330,11 @@ begin
   AItem := -1;
   AElement := -1;
   if FDirty then BuildLayout;
-  if Length(FVisPara) = 0 then
-    Exit;
+  if Length(FVisPara) = 0 then Exit;
   V := VisAtY(Y + FScrollY);
   AParagraph := FVisPara[V];
   Line := V - FRows[AParagraph].FirstVis;
-  with FRows[AParagraph] do
-    for I := 0 to High(ItemIsCode) do
+  with FRows[AParagraph] do for I := 0 to High(ItemIsCode) do
       if ItemIsCode[I] and (ItemLine[I] = Line) and (X >= ItemX[I]) and
         (X < ItemX[I] + ItemW[I]) then
       begin
@@ -2368,7 +2344,8 @@ begin
       end;
 end;
 
-function TRevealView.CodeAtCaret(out AParagraph, AItem, AElement: Integer): Boolean;
+function TRevealView.CodeAtCaret(
+  out AParagraph, AItem, AElement: Integer): Boolean;
 var
   C: TCaretPos;
 begin
@@ -2378,8 +2355,7 @@ begin
   if FDirty then BuildLayout;
   C := FEditor.Caret;
   AParagraph := C.Paragraph;
-  if (C.Paragraph < 0) or (C.Paragraph > High(FRows)) then
-    Exit;
+  if (C.Paragraph < 0) or (C.Paragraph > High(FRows)) then Exit;
   with FRows[C.Paragraph] do
     if (C.Slot >= 0) and (C.Slot <= High(ItemIsCode)) and ItemIsCode[C.Slot] then
     begin
@@ -2419,7 +2395,7 @@ begin
   inherited DocumentChanged;
 end;
 
-procedure TRevealView.KeyDown(var Key: Word; Shift: TShiftState);
+procedure TRevealView.KeyDown(var Key: word; Shift: TShiftState);
 var
   Extend, Ctrl: Boolean;
   N: Integer;
@@ -2429,26 +2405,29 @@ begin
   Ctrl := ssCtrl in Shift;
   FEditor.Mode := cmCodes;
   N := 1;
-  if FRowHeight > 0 then
-    N := Max(1, ClientHeight div FRowHeight - 1);
+  if FRowHeight > 0 then N := Max(1, ClientHeight div FRowHeight - 1);
   case Key of
-    VK_UP: if not Ctrl then begin MoveVertical(-1, Extend); Key := 0; end;
-    VK_DOWN: if not Ctrl then begin MoveVertical(1, Extend); Key := 0; end;
+    VK_UP: if not Ctrl then
+      begin MoveVertical(-1, Extend); Key := 0; end;
+    VK_DOWN: if not Ctrl then
+      begin MoveVertical(1, Extend); Key := 0; end;
     VK_PRIOR: begin MoveVertical(-N, Extend); Key := 0; end;
     VK_NEXT: begin MoveVertical(N, Extend); Key := 0; end;
-    VK_HOME: if not Ctrl then begin MoveToLineEdge(False, Extend); Key := 0; end;
-    VK_END: if not Ctrl then begin MoveToLineEdge(True, Extend); Key := 0; end;
+    VK_HOME: if not Ctrl then
+      begin MoveToLineEdge(False, Extend); Key := 0; end;
+    VK_END: if not Ctrl then
+      begin MoveToLineEdge(True, Extend); Key := 0; end;
     VK_LEFT: begin MoveVisual(False, Extend, Ctrl); Key := 0; end;
     VK_RIGHT: begin MoveVisual(True, Extend, Ctrl); Key := 0; end;
   end;
-  if Key <> 0 then
-    inherited KeyDown(Key, Shift);
+  if Key <> 0 then inherited KeyDown(Key, Shift);
 end;
 
 { A right click moves the caret to the point, unless it falls inside the
   selection, which stays for the menu's Cut and Copy.  On a code chip the
   caret goes just before the code, where Delete would remove it. }
-procedure TRevealView.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+procedure TRevealView.MouseDown(Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
 var
   A, B, C: TCaretPos;
   V, PI, Item, Element: Integer;
@@ -2458,12 +2437,10 @@ begin
     inherited MouseDown(Button, Shift, X, Y);
     Exit;
   end;
-  if not Focused and CanFocus then
-    SetFocus;
+  if not Focused and CanFocus then SetFocus;
   FEditor.Mode := FViewMode;
   if FDirty then BuildLayout;
-  if Length(FVisPara) = 0 then
-    Exit;
+  if Length(FVisPara) = 0 then Exit;
   if CodeAt(X, Y, PI, Item, Element) then
   begin
     C.Paragraph := PI;
@@ -2473,14 +2450,16 @@ begin
   begin
     V := VisAtY(Y + FScrollY);
     C.Paragraph := FVisPara[V];
-    C.Slot := NearestSlot(FRows[C.Paragraph], V - FRows[C.Paragraph].FirstVis, X);
+    C.Slot := NearestSlot(FRows[C.Paragraph], V -
+      FRows[C.Paragraph].FirstVis, X);
   end;
   if FEditor.HasSelection then
   begin
     FEditor.SelectionBounds(A, B);
-    if ((C.Paragraph > A.Paragraph) or ((C.Paragraph = A.Paragraph) and (C.Slot >= A.Slot))) and
-      ((C.Paragraph < B.Paragraph) or ((C.Paragraph = B.Paragraph) and (C.Slot <= B.Slot))) then
-      Exit;
+    if ((C.Paragraph > A.Paragraph) or
+      ((C.Paragraph = A.Paragraph) and (C.Slot >= A.Slot))) and
+      ((C.Paragraph < B.Paragraph) or
+      ((C.Paragraph = B.Paragraph) and (C.Slot <= B.Slot))) then Exit;
   end;
   FEditor.SetCaret(C.Paragraph, C.Slot, False);
 end;
@@ -2499,23 +2478,19 @@ begin
   SlotPos(R, C.Slot, X, Line);
   First := -1;
   S := Length(R.ItemX);
-  for I := 0 to High(R.ItemX) do
-    if R.ItemLine[I] = Line then
+  for I := 0 to High(R.ItemX) do if R.ItemLine[I] = Line then
     begin
       if First < 0 then First := I;
       S := I + 1;
     end
-    else if R.ItemLine[I] > Line then
-      Break;
+    else if R.ItemLine[I] > Line then Break;
   if not AEnd then
   begin
     if First >= 0 then S := First else S := Length(R.ItemX);
   end
-  else if Line = R.EndLine then
-    S := Length(R.ItemX)
+  else if Line = R.EndLine then S := Length(R.ItemX)
   else
-    while (S > First + 1) and R.ItemIsSpace[S - 1] do
-      Dec(S);
+    while (S > First + 1) and R.ItemIsSpace[S - 1] do Dec(S);
   FEditor.SetCaret(C.Paragraph, S, Extend);
 end;
 
@@ -2529,8 +2504,7 @@ begin
   if FDirty then BuildLayout;
   C := FEditor.Caret;
   SlotPos(FRows[C.Paragraph], C.Slot, X, Line);
-  if FGoalX >= 0 then
-    X := FGoalX;
+  if FGoalX >= 0 then X := FGoalX;
   V := FRows[C.Paragraph].FirstVis + Line + ADelta;
   if V < 0 then
   begin
@@ -2545,7 +2519,8 @@ begin
   PI := FVisPara[V];
   FKeepGoal := True;
   try
-    FEditor.SetCaret(PI, NearestSlot(FRows[PI], V - FRows[PI].FirstVis, X), Extend);
+    FEditor.SetCaret(PI, NearestSlot(FRows[PI], V - FRows[PI].FirstVis,
+      X), Extend);
   finally
     FKeepGoal := False;
   end;
@@ -2554,30 +2529,31 @@ end;
 
 { Left and Right move the way the arrow points: in text running right to
   left, Left goes on through the text and Right goes back, as on the page. }
-procedure TRevealView.MoveVisual(ARight: Boolean; Extend: Boolean; AByWord: Boolean);
+procedure TRevealView.MoveVisual(ARight: Boolean; Extend: Boolean;
+  AByWord: Boolean);
 var
   C: TCaretPos;
   Lvl: Integer;
 begin
   if FDirty then BuildLayout;
   C := FEditor.Caret;
-  with FRows[C.Paragraph] do
-    if (C.Slot > 0) and (C.Slot <= Length(ItemLevel)) then
-      Lvl := ItemLevel[C.Slot - 1]
-    else if Length(ItemLevel) > 0 then
-      Lvl := ItemLevel[0]
+  with FRows[C.Paragraph] do if (C.Slot > 0) and (C.Slot <= Length(ItemLevel))
+    then Lvl := ItemLevel[C.Slot - 1]
+    else if Length(ItemLevel) > 0 then Lvl := ItemLevel[0]
     else
       Lvl := Ord(RTL);
-  if Odd(Lvl) = ARight then
-    if AByWord then FEditor.MoveWordLeft(Extend) else FEditor.MoveLeft(Extend)
+  if Odd(Lvl) = ARight then if AByWord then
+      FEditor.MoveWordLeft(Extend) else FEditor.MoveLeft(Extend)
   else
-    if AByWord then FEditor.MoveWordRight(Extend) else FEditor.MoveRight(Extend);
+  if AByWord then FEditor.MoveWordRight(Extend)
+  else FEditor.MoveRight(Extend);
 end;
 
 { The slot nearest AX on a line of the paragraph.  The trailing edge of a
   line's last item counts too: it is the slot that starts the next line.
   An item running right to left has its leading edge on the right. }
-function TRevealView.NearestSlot(const R: TRevealRow; ALine, AX: Integer): Integer;
+function TRevealView.NearestSlot(const R: TRevealRow;
+  ALine, AX: Integer): Integer;
 var
   I, BestD: Integer;
 
@@ -2593,8 +2569,7 @@ var
 begin
   Result := Length(R.ItemX);
   BestD := MaxInt;
-  for I := 0 to High(R.ItemX) do
-    if R.ItemLine[I] = ALine then
+  for I := 0 to High(R.ItemX) do if R.ItemLine[I] = ALine then
     begin
       if Odd(R.ItemLevel[I]) then
       begin
@@ -2607,10 +2582,8 @@ begin
         Consider(R.ItemX[I] + R.ItemW[I], I + 1);
       end;
     end
-    else if R.ItemLine[I] > ALine then
-      Break;
-  if R.EndLine = ALine then
-    Consider(R.EndSlotX, Length(R.ItemX));
+    else if R.ItemLine[I] > ALine then Break;
+  if R.EndLine = ALine then Consider(R.EndSlotX, Length(R.ItemX));
 end;
 
 procedure TRevealView.Paint;
@@ -2622,10 +2595,10 @@ var
   P: TParagraph;
   E: TInlineElement;
   Row: TRevealRow;
-  Txt, Ch: UnicodeString;
+  Txt, CH: unicodestring;
   CPs: TCardinalDynArray;
-  Lbl: string;
-  SpecialLbl: UnicodeString;
+  Lbl: String;
+  SpecialLbl: unicodestring;
   CR: TRect;
   Chip: TRect;
 begin
@@ -2638,8 +2611,7 @@ begin
   HasSel := FEditor.HasSelection;
   A := FEditor.Caret;
   B := A;
-  if HasSel then
-    FEditor.SelectionBounds(A, B);
+  if HasSel then FEditor.SelectionBounds(A, B);
 
   for PI := 0 to Doc.ParagraphCount - 1 do
   begin
@@ -2658,13 +2630,15 @@ begin
       for K := S1 to S2 - 1 do
       begin
         YL := YT + Row.ItemLine[K] * FRowHeight;
-        Canvas.FillRect(Rect(Row.ItemX[K], YL, Row.ItemX[K] + Row.ItemW[K], YL + FRowHeight));
+        Canvas.FillRect(Rect(Row.ItemX[K], YL, Row.ItemX[K] +
+          Row.ItemW[K], YL + FRowHeight));
       end;
       if PI < B.Paragraph then
       begin
         YL := YT + Row.EndLine * FRowHeight;
-        Canvas.FillRect(Rect(Min(Row.EndSlotX, Row.EndChipX), YL,
-          Max(Row.EndSlotX, Row.EndChipX + Row.EndChipW), YL + FRowHeight));
+        Canvas.FillRect(Rect(Min(Row.EndSlotX, Row.EndChipX),
+          YL, Max(Row.EndSlotX, Row.EndChipX + Row.EndChipW),
+          YL + FRowHeight));
       end;
     end;
 
@@ -2683,8 +2657,8 @@ begin
           SpecialLbl := SpecialCharLabel(Ord(CopyCodePoints(Txt, J, 1)[1]));
           if SpecialLbl <> '' then
           begin
-            Chip := Rect(Row.ItemX[K] + 1, YL + 4, Row.ItemX[K] + Row.ItemW[K] - 1,
-              YL + FRowHeight - 4);
+            Chip := Rect(Row.ItemX[K] + 1, YL + 4, Row.ItemX[K] +
+              Row.ItemW[K] - 1, YL + FRowHeight - 4);
             Canvas.Brush.Style := bsSolid;
             Canvas.Brush.Color := RGBToColor(225, 225, 225);
             Canvas.Pen.Color := RGBToColor(150, 150, 150);
@@ -2698,17 +2672,17 @@ begin
           begin
             { One character drawn alone gets no mirroring from the system:
               in right-to-left text a bracket is turned round here. }
-            Ch := CopyCodePoints(Txt, J, 1);
+            CH := CopyCodePoints(Txt, J, 1);
             if Odd(Row.ItemLevel[K]) then
             begin
-              CPs := ToCodePoints(Ch);
+              CPs := ToCodePoints(CH);
               if Length(CPs) = 1 then
               begin
                 CPs[0] := MirroredCodePoint(CPs[0]);
-                Ch := CodePointsToString(CPs, 0, 1);
+                CH := CodePointsToString(CPs, 0, 1);
               end;
             end;
-            Canvas.TextOut(Row.ItemX[K], YL + 5, U8(Ch));
+            Canvas.TextOut(Row.ItemX[K], YL + 5, U8(CH));
           end;
           Inc(K);
         end;
@@ -2716,8 +2690,8 @@ begin
       else
       begin
         YL := YT + Row.ItemLine[K] * FRowHeight;
-        Chip := Rect(Row.ItemX[K] + 1, YL + 2, Row.ItemX[K] + Row.ItemW[K] - 1,
-          YL + FRowHeight - 2);
+        Chip := Rect(Row.ItemX[K] + 1, YL + 2, Row.ItemX[K] +
+          Row.ItemW[K] - 1, YL + FRowHeight - 2);
         Canvas.Brush.Style := bsSolid;
         Canvas.Brush.Color := ChipColor(E);
         Canvas.Pen.Color := Canvas.Brush.Color;
@@ -2731,7 +2705,8 @@ begin
     end;
     { The paragraph-end chip. }
     YL := YT + Row.EndLine * FRowHeight;
-    Chip := Rect(Row.EndChipX, YL + 2, Row.EndChipX + Row.EndChipW, YL + FRowHeight - 2);
+    Chip := Rect(Row.EndChipX, YL + 2, Row.EndChipX + Row.EndChipW,
+      YL + FRowHeight - 2);
     Canvas.Brush.Style := bsSolid;
     Canvas.Brush.Color := RGBToColor(206, 92, 0);
     Canvas.Pen.Color := Canvas.Brush.Color;
@@ -2746,7 +2721,8 @@ begin
     CaretRect(CR);
     Canvas.Brush.Style := bsSolid;
     Canvas.Brush.Color := clBlack;
-    Canvas.FillRect(Rect(CR.Left, CR.Top - FScrollY, CR.Right, CR.Bottom - FScrollY));
+    Canvas.FillRect(Rect(CR.Left, CR.Top - FScrollY, CR.Right,
+      CR.Bottom - FScrollY));
   end;
 end;
 
@@ -2757,7 +2733,8 @@ begin
   if FDirty then BuildLayout;
   V := VisAtY(Y + FScrollY);
   PI := FVisPara[V];
-  FEditor.SetCaret(PI, NearestSlot(FRows[PI], V - FRows[PI].FirstVis, X), Extend);
+  FEditor.SetCaret(PI, NearestSlot(FRows[PI], V - FRows[PI].FirstVis,
+    X), Extend);
 end;
 
 procedure TRevealView.Resize;
@@ -2770,22 +2747,21 @@ end;
 
 procedure TRevealView.SetBaseFont;
 begin
-  if FTextFont <> '' then
-    Canvas.Font.Name := FTextFont
+  if FTextFont <> '' then Canvas.Font.Name := FTextFont
   else
     Canvas.Font.Name := 'Courier New';
-  if FTextSize > 0 then
-    Canvas.Font.Size := FTextSize       { chosen: exactly that size }
+  if FTextSize > 0 then Canvas.Font.Size :=
+      FTextSize       { chosen: exactly that size }
   else
     Canvas.Font.Size := ScaledPt(10);   { grows with the desktop's text }
-  if FTextBold then
-    Canvas.Font.Style := [fsBold]
+  if FTextBold then Canvas.Font.Style := [fsBold]
   else
     Canvas.Font.Style := [];
   Canvas.Font.Color := clBlack;
 end;
 
-procedure TRevealView.SetTextFont(const AName: string; ASize: Integer; ABold: Boolean);
+procedure TRevealView.SetTextFont(const AName: String;
+  ASize: Integer; ABold: Boolean);
 begin
   FTextFont := AName;
   FTextSize := ASize;
@@ -2795,14 +2771,14 @@ begin
   ClampScroll;
 end;
 
-procedure TRevealView.SlotPos(const R: TRevealRow; ASlot: Integer; out X, Line: Integer);
+procedure TRevealView.SlotPos(const R: TRevealRow; ASlot: Integer;
+  out X, Line: Integer);
 begin
   if ASlot < Length(R.ItemX) then
   begin
     { Before the item: on its right when it runs right to left. }
     X := R.ItemX[ASlot];
-    if Odd(R.ItemLevel[ASlot]) then
-      Inc(X, R.ItemW[ASlot]);
+    if Odd(R.ItemLevel[ASlot]) then Inc(X, R.ItemW[ASlot]);
     Line := R.ItemLine[ASlot];
   end
   else
@@ -2814,8 +2790,7 @@ end;
 
 function TRevealView.VisAtY(AY: Integer): Integer;
 begin
-  if AY < MarginY then
-    Exit(0);
+  if AY < MarginY then Exit(0);
   Result := (AY - MarginY) div FRowHeight;
   if Result > High(FVisPara) then Result := High(FVisPara);
 end;

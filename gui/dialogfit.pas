@@ -66,7 +66,7 @@ function ScreenPx(AForm: TForm; ADesignPx: Integer): Integer;
   default (at the screen's resolution, so display scaling does not count).
   Elsewhere it is 1.0: GNOME's Large Text and its kind raise the font
   resolution instead, which point sizes follow already.  Read once. }
-function TextScale: Double;
+function TextScale: double;
 
 { A fixed point size for text in the program's own windows (a note under a
   field, the Reveal Codes pane), scaled by TextScale so that it grows with
@@ -80,7 +80,7 @@ uses
   Types, Math, Graphics, Controls, StdCtrls, LCLType, LCLIntf;
 
 var
-  FTextScale: Double = 0;
+  FTextScale: double = 0;
 
 function DesignPx(AForm: TForm; APx: Integer): Integer;
 begin
@@ -96,7 +96,8 @@ var
 begin
   AForm.Canvas.Font := ALabel.Font;
   R := Rect(0, 0, ALabel.Width, 0);
-  DrawText(AForm.Canvas.Handle, PChar(ALabel.Caption), Length(ALabel.Caption), R,
+  DrawText(AForm.Canvas.Handle, PChar(ALabel.Caption),
+    Length(ALabel.Caption), R,
     DT_CALCRECT or DT_WORDBREAK or DT_NOPREFIX);
   Result := R.Bottom - R.Top + 2;
 end;
@@ -129,14 +130,12 @@ begin
   begin
     L := TLabel(Labels[I]);
     Delta := NeededHeight(AForm, L) - L.Height;
-    if Delta <= 0 then
-      Continue;
+    if Delta <= 0 then Continue;
     OldBottom := L.Top + L.Height;
     for K := 0 to AForm.ControlCount - 1 do
     begin
       C := AForm.Controls[K];
-      if (C <> L) and (C.Top >= OldBottom) then
-        C.Top := C.Top + Delta;
+      if (C <> L) and (C.Top >= OldBottom) then C.Top := C.Top + Delta;
     end;
     L.Height := L.Height + Delta;
     AForm.ClientHeight := AForm.ClientHeight + Delta;
@@ -156,8 +155,7 @@ begin
     PixelsPerInch is the screen's; the controls added since are not. }
   PPI := AForm.PixelsPerInch;
   DesignPPI := AForm.DesignTimePPI;
-  if (PPI <= 0) or (DesignPPI <= 0) or (PPI = DesignPPI) then
-    Exit;
+  if (PPI <= 0) or (DesignPPI <= 0) or (PPI = DesignPPI) then Exit;
   AForm.PixelsPerInch := DesignPPI;
   AForm.AutoAdjustLayout(lapAutoAdjustForDPI, DesignPPI, PPI, AForm.Width,
     MulDiv(AForm.Width, PPI, DesignPPI));
@@ -171,15 +169,14 @@ begin
     Result := ADesignPx;
 end;
 
-function TextScale: Double;
-{$IFDEF WINDOWS}
+function TextScale: double;
+  {$IFDEF WINDOWS}
 var
   M: NONCLIENTMETRICS;      { only the font height is read }
-  Normal: Double;
-{$ENDIF}
+  Normal: double;
+  {$ENDIF}
 begin
-  if FTextScale > 0 then
-    Exit(FTextScale);
+  if FTextScale > 0 then Exit(FTextScale);
   FTextScale := 1.0;
   {$IFDEF WINDOWS}
   FillChar(M, SizeOf(M), 0);
@@ -239,8 +236,7 @@ var
   C: TControl;
   Up: TWinControl;
 begin
-  if (ADelta <= 0) or (AParent = nil) then
-    Exit;
+  if (ADelta <= 0) or (AParent = nil) then Exit;
   if AParent is TCustomForm then
   begin
     AParent.ClientHeight := AParent.ClientHeight + ADelta;
@@ -254,11 +250,9 @@ begin
   Up := AParent.Parent;
   OldBottom := AParent.Top + AParent.Height;
   AParent.Height := AParent.Height + ADelta;
-  if Up = nil then
-    Exit;
+  if Up = nil then Exit;
   { What sat below the box moves down with its bottom edge. }
-  if AParent.Align = alNone then
-    for I := 0 to Up.ControlCount - 1 do
+  if AParent.Align = alNone then for I := 0 to Up.ControlCount - 1 do
     begin
       C := Up.Controls[I];
       if (C <> AParent) and (C.Align = alNone) and (C.Top >= OldBottom) then
@@ -284,11 +278,9 @@ begin
   for I := 0 to AParent.ControlCount - 1 do
   begin
     C := AParent.Controls[I];
-    if (AGroup.IndexOf(C) >= 0) or not C.Visible then
-      Continue;
+    if (AGroup.IndexOf(C) >= 0) or not C.Visible then Continue;
     if (C.Left < ARight) and (C.Left + C.Width > ALeft) and
-      (C.Top < ABottom) and (C.Top + C.Height > ATop) then
-      Exit(True);
+      (C.Top < ABottom) and (C.Top + C.Height > ATop) then Exit(True);
   end;
 end;
 
@@ -318,8 +310,7 @@ begin
     Delta := Max(Delta, PreferredHeight(B) - B.Height);
     OldBottom := Max(OldBottom, B.Top + B.Height);
   end;
-  if Delta <= 0 then
-    Exit;
+  if Delta <= 0 then Exit;
   { The room left below everything, kept as it was. }
   Margin := Max(0, AParent.ClientHeight - ContentBottom(AParent));
   { What lies below the row moves down: the controls under the row, the
@@ -330,12 +321,11 @@ begin
   for I := 0 to AParent.ControlCount - 1 do
   begin
     C := AParent.Controls[I];
-    if (ARow.IndexOf(C) < 0) and (C.Align = alNone) and (C.Top >= OldBottom) then
-      Below.Add(C);
+    if (ARow.IndexOf(C) < 0) and (C.Align = alNone) and
+      (C.Top >= OldBottom) then Below.Add(C);
   end;
   Below.Sort(@CompareTop);
-  for I := 0 to ARow.Count - 1 do
-    Moved.Add(ARow[I]);
+  for I := 0 to ARow.Count - 1 do Moved.Add(ARow[I]);
   for I := 0 to Below.Count - 1 do
   begin
     C := TControl(Below[I]);
@@ -384,8 +374,8 @@ var
   B: TControl;
 begin
   for I := 0 to AParent.ControlCount - 1 do
-    if (AParent.Controls[I] is TWinControl) and not IsButton(AParent.Controls[I]) then
-      FitHeightsIn(TWinControl(AParent.Controls[I]));
+    if (AParent.Controls[I] is TWinControl) and not IsButton(AParent.Controls[I])
+    then FitHeightsIn(TWinControl(AParent.Controls[I]));
   Buttons := ButtonsOwner.Own(TList.Create);
   Row := RowOwner.Own(TList.Create);
   for I := 0 to AParent.ControlCount - 1 do
@@ -414,7 +404,8 @@ end;
 
 { Moves every control of AParent (but those in AGroup) that starts at or
   right of AFrom ADelta pixels to the right. }
-procedure ShiftRightOf(AParent: TWinControl; AGroup: TList; AFrom, ADelta: Integer);
+procedure ShiftRightOf(AParent: TWinControl; AGroup: TList;
+  AFrom, ADelta: Integer);
 var
   I: Integer;
   C: TControl;
@@ -428,7 +419,7 @@ begin
 end;
 
 { The caption as shown: "&Open" is "Open", "&&" is one "&". }
-function ShownCaption(const ACaption: string): string;
+function ShownCaption(const ACaption: String): String;
 var
   I: Integer;
 begin
@@ -478,15 +469,12 @@ begin
   Result := TBitBtn.Create(AOwner);
   Result.Kind := AKind;
   { The LCL has each picture at exactly these scales. }
-  if Screen.PixelsPerInch >= 168 then
-    Scale := 200
-  else if Screen.PixelsPerInch >= 120 then
-    Scale := 150
+  if Screen.PixelsPerInch >= 168 then Scale := 200
+  else if Screen.PixelsPerInch >= 120 then Scale := 150
   else
     Scale := 100;
   G := GOwner.Own(GetDefaultButtonIcon(BitBtnImages[AKind], Scale));
-  if G <> nil then
-    Result.Glyph.Assign(G);     { this makes the kind bkCustom }
+  if G <> nil then Result.Glyph.Assign(G);     { this makes the kind bkCustom }
   { Setting the kind also sets these; each dialog decides them itself. }
   Result.Caption := '';
   Result.ModalResult := mrNone;
@@ -502,8 +490,7 @@ procedure Widen(AParent: TWinControl; ADelta: Integer);
 var
   Over: Integer;
 begin
-  if (ADelta <= 0) or (AParent = nil) then
-    Exit;
+  if (ADelta <= 0) or (AParent = nil) then Exit;
   if AParent is TCustomForm then
   begin
     AParent.ClientWidth := AParent.ClientWidth + ADelta;
@@ -517,7 +504,8 @@ begin
   AParent.Width := AParent.Width + ADelta;
   if AParent.Parent <> nil then
   begin
-    Over := AParent.Left + AParent.Width + Px(EdgeMargin) - AParent.Parent.ClientWidth;
+    Over := AParent.Left + AParent.Width + Px(EdgeMargin) -
+      AParent.Parent.ClientWidth;
     Widen(AParent.Parent, Over);
   end;
 end;
@@ -548,12 +536,11 @@ begin
     OldW := Max(OldW, B.Width);
     W := Max(W, NeededWidth(AForm, B));
   end;
-  if W <= OldW then
-    Exit;
+  if W <= OldW then Exit;
   B := TControl(ACol[0]);
   ShiftRightOf(AParent, ACol, B.Left + OldW, W - OldW);
-  for I := 0 to ACol.Count - 1 do
-    TControl(ACol[I]).Width := Max(TControl(ACol[I]).Width, W);
+  for I := 0 to ACol.Count - 1 do TControl(ACol[I]).Width :=
+      Max(TControl(ACol[I]).Width, W);
   KeepInside(AParent);
 end;
 
@@ -574,13 +561,12 @@ begin
     B := TControl(ARow[I]);
     NewW[I] := Max(B.Width, NeededWidth(AForm, B));
     Inc(D, NewW[I] - B.Width);
-    if I > 0 then
-      Gap[I] := B.Left - (TControl(ARow[I - 1]).Left + TControl(ARow[I - 1]).Width);
+    if I > 0 then Gap[I] :=
+        B.Left - (TControl(ARow[I - 1]).Left + TControl(ARow[I - 1]).Width);
     Top := Min(Top, B.Top);
     Bottom := Max(Bottom, B.Top + B.Height);
   end;
-  if D <= 0 then
-    Exit;
+  if D <= 0 then Exit;
   OldL := TControl(ARow[0]).Left;
   B := TControl(ARow[ARow.Count - 1]);
   OldR := B.Left + B.Width;
@@ -588,7 +574,8 @@ begin
   begin
     { On the right: grow to the left if that is free, else widen. }
     NewL := OldL - D;
-    if (NewL < Px(EdgeMargin)) or Occupied(AParent, ARow, NewL, OldL, Top, Bottom) then
+    if (NewL < Px(EdgeMargin)) or Occupied(AParent, ARow, NewL,
+      OldL, Top, Bottom) then
     begin
       Widen(AParent, D);
       NewL := OldL;
@@ -605,8 +592,7 @@ begin
   for I := 0 to ARow.Count - 1 do
   begin
     B := TControl(ARow[I]);
-    if I > 0 then
-      Inc(X, Gap[I]);
+    if I > 0 then Inc(X, Gap[I]);
     B.SetBounds(X, B.Top, NewW[I], B.Height);
     Inc(X, NewW[I]);
   end;
@@ -624,8 +610,8 @@ var
 begin
   { Boxes and panels first: they may grow, and their parent with them. }
   for I := 0 to AParent.ControlCount - 1 do
-    if (AParent.Controls[I] is TWinControl) and not IsButton(AParent.Controls[I]) then
-      FitButtonsIn(AForm, TWinControl(AParent.Controls[I]));
+    if (AParent.Controls[I] is TWinControl) and not IsButton(AParent.Controls[I])
+    then FitButtonsIn(AForm, TWinControl(AParent.Controls[I]));
   Buttons := ButtonsOwner.Own(TList.Create);
   Group := GroupOwner.Own(TList.Create);
   for I := 0 to AParent.ControlCount - 1 do
@@ -634,8 +620,7 @@ begin
   SetLength(Used, Buttons.Count);
   for I := 0 to Buttons.Count - 1 do
   begin
-    if Used[I] then
-      Continue;
+    if Used[I] then Continue;
     B := TControl(Buttons[I]);
     { The buttons level with this one make a row; failing that, the ones
       lined up under it make a column; failing that, it stands alone. }
@@ -650,8 +635,7 @@ begin
         if not Used[J] and (Abs(TControl(Buttons[J]).Left - B.Left) <= Px(4)) then
           Group.Add(Buttons[J]);
     end;
-    for J := 0 to Group.Count - 1 do
-      Used[Buttons.IndexOf(Group[J])] := True;
+    for J := 0 to Group.Count - 1 do Used[Buttons.IndexOf(Group[J])] := True;
     if Group.Count >= 2 then
     begin
       O := TControl(Group[0]);

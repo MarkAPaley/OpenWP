@@ -60,7 +60,7 @@ type
   private
     FCaret, FAnchor: TCaretPos;
     FClip: TDocumentFragment;
-    FClipText: UnicodeString;
+    FClipText: unicodestring;
     FCurrent: TTransaction;
     FDepth: Integer;
     FDoc: TDocument;
@@ -79,10 +79,12 @@ type
     procedure AdjustForRemove(AParagraph, ASlot: Integer);
     procedure ApplyFormat(ANew: TInlineElement; AToggle: TToggleKind;
       APair: Boolean);
-    procedure ApplyParagraphCode(ANew: TInlineElement; AProp: TFormattingProperty;
+    procedure ApplyParagraphCode(ANew: TInlineElement;
+      AProp: TFormattingProperty;
       ARestoreAfter, AWholeDocument, AFirstOnly: Boolean);
-    procedure BeginAction(const AName: string; ATyping: Boolean);
-    function CaretCell(const AMap: TTableMap; out ARow, ACell: Integer): Boolean;
+    procedure BeginAction(const AName: String; ATyping: Boolean);
+    function CaretCell(const AMap: TTableMap;
+      out ARow, ACell: Integer): Boolean;
     function CaretColumn: Integer;
     function CharItemIndex(AParagraph, AColumn: Integer): Integer;
     function Clamp(const C: TCaretPos): TCaretPos;
@@ -97,12 +99,13 @@ type
     procedure DeleteTextRange(AParagraph, AFromCol, ATillCol: Integer);
     procedure EndAction;
     procedure Exec(ACmd: TEditCommand);
-    function FragmentItems(AFragment: TDocumentFragment; AParagraph: Integer): Integer;
+    function FragmentItems(AFragment: TDocumentFragment;
+      AParagraph: Integer): Integer;
     function GetHasSelection: Boolean;
-    function InsertCellParagraphs(AAt, ACount: Integer; const ADef: TTableDef;
-      AWithDef: Boolean): Integer;
+    function InsertCellParagraphs(AAt, ACount: Integer;
+      const ADef: TTableDef; AWithDef: Boolean): Integer;
     procedure InsertCodeAtInAction(const C: TCaretPos; ACode: TInlineElement);
-    procedure InsertHardBreak(ACode: TInlineElement; const AName: string);
+    procedure InsertHardBreak(ACode: TInlineElement; const AName: String);
     function InsertPlainCellInAction(AAt: Integer): Integer;
     function ItemCount(AParagraph: Integer): Integer;
     { The paragraph's items as code points, 0 for each code. }
@@ -117,15 +120,17 @@ type
     procedure ParagraphRange(out A, B: Integer);
     function ParagraphStyleCodes(AParagraph: Integer): TInlineElementArray;
     function PosOf(const C: TCaretPos): TDocumentPosition;
-    procedure PropagateFirstLine(AFromParagraph: Integer; AOldCur, ANewCur: Double);
+    procedure PropagateFirstLine(AFromParagraph: Integer;
+      AOldCur, ANewCur: double);
     procedure PutCaretInCell(AParagraph: Integer);
     procedure PutStyleOnParagraphInAction(const AStyle: IParagraphStyle);
-    procedure ReplaceElementInAction(AParagraph, AElement: Integer; ANew: TInlineElement);
+    procedure ReplaceElementInAction(AParagraph, AElement: Integer;
+      ANew: TInlineElement);
     function RestoringCode(AKind: TInlineKind; AToggle: TToggleKind;
       const AState: TFormattingState): TInlineElement;
     procedure SetCellSpanInAction(AParagraph, ASpan: Integer);
     procedure SetListRange(A, B: Integer; const AStyles: TListStyleArray;
-      const ALevels: TIntegerDynArray; const AName: string);
+      const ALevels: TIntegerDynArray; const AName: String);
     procedure SetMode(AValue: TCaretMode);
     procedure SkipTableCodes;
     function SlotAtColumn(AParagraph, AColumn: Integer): Integer;
@@ -138,14 +143,15 @@ type
     { Runs several commands as one undo step.  Always pair BeginGroup with
       EndGroup in a try..finally; if a command fails, everything done since
       BeginGroup is rolled back and EndGroup does nothing. }
-    procedure BeginGroup(const AName: string);
+    procedure BeginGroup(const AName: String);
     function CanRedo: Boolean;
     { Undo ------------------------------------------------------------------ }
     function CanUndo: Boolean;
     { The lines the caret's cell has, and whether they are its own. }
-    function CellLinesAtCaret(out AOwn: Boolean; out ALines: TCellSides): Boolean;
+    function CellLinesAtCaret(out AOwn: Boolean;
+      out ALines: TCellSides): Boolean;
     { Moves the left indent of the paragraphs by ADelta points (not below 0). }
-    procedure ChangeLeftIndent(ADelta: Double);
+    procedure ChangeLeftIndent(ADelta: double);
     procedure ChangeListLevel(ADelta: Integer);
     procedure ClearSelection;
     { Every straight quote in the selection (the whole document without one)
@@ -183,7 +189,7 @@ type
       the selection when it is a match and then finds the next one; the
       replacement takes the formatting in force where the match started.
       ReplaceAll is one undo step and returns the number of replacements. }
-    function Find(const ANeedle: UnicodeString; const AOptions: TFindOptions;
+    function Find(const ANeedle: unicodestring; const AOptions: TFindOptions;
       ABackward: Boolean): Boolean;
     { The code for this header or footer that is in force at the caret: the
       last one before it, or else the first one after it. }
@@ -205,11 +211,12 @@ type
     procedure InsertFootnote(AContent: TDocument; AEndnote: Boolean = False);
     { Inserts a picture at the caret: a [Graphic] code followed by its object
       character.  AWidth is in points; 0 fits the width of the text area. }
-    procedure InsertGraphic(const AImage: IWpImage; const AName: UnicodeString;
-      AWidth: Double); overload;
+    procedure InsertGraphic(const AImage: IWpImage;
+      const AName: unicodestring; AWidth: double); overload;
     { The same, attached to the paragraph or to the page (see TImagePlacement). }
-    procedure InsertGraphic(const AImage: IWpImage; const AName: UnicodeString;
-      AWidth: Double; const APlace: TImagePlacement); overload;
+    procedure InsertGraphic(const AImage: IWpImage;
+      const AName: unicodestring; AWidth: double;
+      const APlace: TImagePlacement); overload;
     { A horizontal line code at the caret, then a new paragraph, as a page
       break is put in: in an empty paragraph it makes a line on its own,
       after text a line under that text.  The caret goes on below it. }
@@ -223,19 +230,22 @@ type
       is kept), or with AWholeDocument at the very start of the document,
       where it replaces a code of the same action already standing before
       the first text. }
-    procedure InsertPageNumbering(ACode: TPageNumberingElement; AWholeDocument: Boolean);
+    procedure InsertPageNumbering(ACode: TPageNumberingElement;
+      AWholeDocument: Boolean);
     procedure InsertParagraphBreak;
     { A [Pleading] code, placed as InsertPageNumbering places its code (one
       already before the first text is replaced).  With AGrid the text is set
       to the numbered lines from the same place: no space between
       paragraphs, double spacing and a [Line Height] of half the pleading
       spacing (12 points for 24).  One undo step. }
-    procedure InsertPleading(ACode: TPleadingElement; AWholeDocument, AGrid: Boolean);
+    procedure InsertPleading(ACode: TPleadingElement;
+      AWholeDocument, AGrid: Boolean);
     { Puts a table of ACols columns (equal widths across the text width) and
       ARows rows at the caret, the text after the caret going on after it,
       and puts the caret in the first cell.  ATotalWidth (points) is the
       width to share; 0 takes the text width at the caret. }
-    procedure InsertTable(ACols, ARows: Integer; ALines: TCellSides; ATotalWidth: Double = 0);
+    procedure InsertTable(ACols, ARows: Integer; ALines: TCellSides;
+      ATotalWidth: double = 0);
     { A column to the right or left of the caret's: the caret's column gives
       it half its width. }
     procedure InsertTableColumn(ARight: Boolean);
@@ -281,7 +291,8 @@ type
       start (before its text) on top.  The paragraph is given the new style,
       and its codes the style now holds are removed where their effect ends
       with the paragraph.  One undo step. }
-    function NewStyleFromParagraph(const AName: UnicodeString): IParagraphStyle;
+    function NewStyleFromParagraph(
+      const AName: unicodestring): IParagraphStyle;
     { Removes codes that change nothing, as one undo step; returns how many. }
     function NormalizeDocument: Integer;
     { Formatting in effect at the end of the caret's paragraph, including its
@@ -292,15 +303,17 @@ type
     procedure Paste;
     { Pastes text that came from outside; uses the internal fragment (with
       its codes) when the text is what Copy last produced. }
-    procedure PasteExternal(const AText: UnicodeString);
+    procedure PasteExternal(const AText: unicodestring);
     procedure Redo;
-    function RedoName: string;
-    procedure RenameStyle(const AStyle: IParagraphStyle; const AName: UnicodeString);
-    function ReplaceAll(const ANeedle, AReplacement: UnicodeString;
+    function RedoName: String;
+    procedure RenameStyle(const AStyle: IParagraphStyle;
+      const AName: unicodestring);
+    function ReplaceAll(const ANeedle, AReplacement: unicodestring;
       const AOptions: TFindOptions): Integer;
     { Replaces one code with another (direct code modification). }
-    procedure ReplaceCode(AParagraph, AElementIndex: Integer; ANewCode: TInlineElement);
-    function ReplaceCurrent(const ANeedle, AReplacement: UnicodeString;
+    procedure ReplaceCode(AParagraph, AElementIndex: Integer;
+      ANewCode: TInlineElement);
+    function ReplaceCurrent(const ANeedle, AReplacement: unicodestring;
       const AOptions: TFindOptions): Boolean;
     { Forgets undo history and puts the caret at the start; call after the
       document content was replaced (new file, open). }
@@ -308,10 +321,11 @@ type
     { A built-in style back to how it comes: name and codes. }
     procedure ResetStyle(const AStyle: IParagraphStyle);
     procedure SelectAll;
-    function SelectedText: UnicodeString;
+    function SelectedText: unicodestring;
     { Selection bounds in document order; only meaningful with a selection. }
     procedure SelectionBounds(out AFrom, ATill: TCaretPos);
-    function SelectionMatches(const ANeedle: UnicodeString; const AOptions: TFindOptions): Boolean;
+    function SelectionMatches(const ANeedle: unicodestring;
+      const AOptions: TFindOptions): Boolean;
     procedure SelectParagraphAt(AParagraph: Integer);
     { Selects text columns [AFromCol, ATillCol) of a paragraph. }
     procedure SelectTextRange(AParagraph, AFromCol, ATillCol: Integer);
@@ -327,7 +341,8 @@ type
     procedure SetCaret(AParagraph, ASlot: Integer; Extend: Boolean);
     { Places the caret after AColumn text characters of a paragraph (before
       any codes at that point), as a mouse click in the normal view does. }
-    procedure SetCaretAtTextColumn(AParagraph, AColumn: Integer; Extend: Boolean);
+    procedure SetCaretAtTextColumn(AParagraph, AColumn: Integer;
+      Extend: Boolean);
     { The lines of the caret's cell: its own (AOwn) or the table's. }
     procedure SetCellLines(AOwn: Boolean; ALines: TCellSides);
     { Newspaper columns (a count of 1 ends them).  With a selection, for the
@@ -340,22 +355,22 @@ type
     procedure SetDirection(ADirection: TTextDirection);
     { Changes the document's title and legal filing setting as one undo
       step; does nothing when neither changes. }
-    procedure SetDocumentSettings(const ATitle: UnicodeString; ALegalFiling: Boolean;
-      AFootnoteStyle, AEndnoteStyle: TPageNumStyle);
+    procedure SetDocumentSettings(const ATitle: unicodestring;
+      ALegalFiling: Boolean; AFootnoteStyle, AEndnoteStyle: TPageNumStyle);
     { Sets the first-line indent in points (negative for a hanging indent).
       With AFromHere the code goes at the start of the paragraph (the first
       one of a selection) and stays in force for every later paragraph until
       another indent code; otherwise only the paragraph or selection is
       changed and the old value comes back after it.  The left and right
       indents are kept. }
-    procedure SetFirstLineIndent(AFirst: Double; AFromHere: Boolean);
-    procedure SetFontFamily(const AFamily: UnicodeString);
+    procedure SetFirstLineIndent(AFirst: double; AFromHere: Boolean);
+    procedure SetFontFamily(const AFamily: unicodestring);
     procedure SetFontSize(const ASize: TFontSize);
-    procedure SetIndents(ALeft, ARight, AFirst: Double);
-    procedure SetLanguage(const ATag: UnicodeString);
+    procedure SetIndents(ALeft, ARight, AFirst: double);
+    procedure SetLanguage(const ATag: unicodestring);
     { A [Line Height] code for the caret's paragraph or the selected ones:
       AHeight points, or 0 for automatic.  Restored after them. }
-    procedure SetLineHeight(AHeight: Double);
+    procedure SetLineHeight(AHeight: double);
     { Numbers the list (or outline) the caret is in with a scheme: every
       numbered code from the start of the list to its end gets it, as one
       undo step.  False when the caret is not in a list with numbered
@@ -373,7 +388,7 @@ type
       style: their [STYLE] codes are replaced by one at the start of each.
       nil makes them body text (no style). }
     procedure SetParagraphStyle(const AStyle: IParagraphStyle);
-    procedure SetSpacing(ABefore, AAfter, ALine: Double);
+    procedure SetSpacing(ABefore, AAfter, ALine: double);
     { Changes the caret table's [TBL DEF] (column widths, default lines).
       The number of columns may not change. }
     procedure SetTableDef(const ADef: TTableDef);
@@ -415,15 +430,15 @@ type
       the quotation mark for the text's language.  The straight quote is
       typed first and then swapped as an undo step of its own, so that Undo
       straight after gives back the straight quote (for inches, say). }
-    procedure TypeKey(const AText: UnicodeString);
+    procedure TypeKey(const AText: unicodestring);
     { Editing -------------------------------------------------------------- }
     { Types text at the caret, replacing any selection.  Line breaks start new
       paragraphs; other control characters are dropped. }
-    procedure TypeText(const AText: UnicodeString);
+    procedure TypeText(const AText: unicodestring);
     procedure Undo;
     { Number of steps on the undo stack. }
     function UndoDepth: Integer;
-    function UndoName: string;
+    function UndoName: String;
     { The same for an existing style: AStyle takes the caret paragraph's
       formatting, and every paragraph with that style changes. }
     procedure UpdateStyleFromParagraph(const AStyle: IParagraphStyle);
@@ -431,12 +446,14 @@ type
     property Anchor: TCaretPos read FAnchor;
     property Caret: TCaretPos read FCaret;
     { Plain text for the system clipboard, after Copy or Cut. }
-    property ClipboardText: UnicodeString read FClipText;
+    property ClipboardText: unicodestring read FClipText;
     property Document: TDocument read FDoc;
     property HasSelection: Boolean read GetHasSelection;
     property Mode: TCaretMode read FMode write SetMode;
-    property OnCaretChanged: TNotifyEvent read FOnCaretChanged write FOnCaretChanged;
-    property OnDocumentChanged: TNotifyEvent read FOnDocumentChanged write FOnDocumentChanged;
+    property OnCaretChanged: TNotifyEvent
+      read FOnCaretChanged write FOnCaretChanged;
+    property OnDocumentChanged: TNotifyEvent
+      read FOnDocumentChanged write FOnDocumentChanged;
     { Read-only: every command that would change the document raises
       EDocumentReadOnly before it changes anything, and undo and redo do
       nothing.  Moving the caret, selecting and copying still work. }
@@ -456,9 +473,7 @@ function HasTableCode(P: TParagraph): Boolean;
 var
   I: Integer;
 begin
-  for I := 0 to P.Count - 1 do
-    if IsTableCode(P[I].Kind) then
-      Exit(True);
+  for I := 0 to P.Count - 1 do if IsTableCode(P[I].Kind) then Exit(True);
   Result := False;
 end;
 
@@ -476,8 +491,7 @@ end;
 procedure TEditor.AbortAction;
 begin
   { Roll back whatever the failed action already did. }
-  if FDepth = 0 then
-    Exit;
+  if FDepth = 0 then Exit;
   FDepth := 0;
   if FCurrent <> nil then
   begin
@@ -510,7 +524,8 @@ begin
     Dec(FAnchor.Slot);
 end;
 
-procedure TEditor.ApplyFormat(ANew: TInlineElement; AToggle: TToggleKind; APair: Boolean);
+procedure TEditor.ApplyFormat(ANew: TInlineElement; AToggle: TToggleKind;
+  APair: Boolean);
 var
   A, B, NewCaret, NewAnchor: TCaretPos;
   StateB: TFormattingState;
@@ -532,8 +547,7 @@ begin
       NewAnchor := A;
       Inc(NewAnchor.Slot);
       NewCaret := B;
-      if SameParagraph then
-        Inc(NewCaret.Slot);
+      if SameParagraph then Inc(NewCaret.Slot);
       if Reversed then
       begin
         FAnchor := NewCaret;
@@ -571,15 +585,14 @@ end;
 
 { ---- transactions ---- }
 
-procedure TEditor.BeginAction(const AName: string; ATyping: Boolean);
+procedure TEditor.BeginAction(const AName: String; ATyping: Boolean);
 begin
   { Every change to the document starts here (an action, or a group of
     them), so this one check keeps a read-only document unchanged. }
   if FReadOnly and (FDepth = 0) then
     raise EDocumentReadOnly.Create(rsDocumentReadOnly);
   Inc(FDepth);
-  if FDepth > 1 then
-    Exit;
+  if FDepth > 1 then Exit;
   FReusing := False;
   if ATyping and FTypingValid and (Cmp(FCaret, FTypingCaret) = 0) and
     (FUndo.Last <> nil) and FUndo.Last.Typing and not HasSelection then
@@ -595,7 +608,7 @@ begin
   end;
 end;
 
-procedure TEditor.BeginGroup(const AName: string);
+procedure TEditor.BeginGroup(const AName: String);
 begin
   BeginAction(AName, False);
 end;
@@ -612,12 +625,12 @@ begin
   Result := FUndo.CanUndo and not FReadOnly;
 end;
 
-function TEditor.CaretCell(const AMap: TTableMap; out ARow, ACell: Integer): Boolean;
+function TEditor.CaretCell(const AMap: TTableMap;
+  out ARow, ACell: Integer): Boolean;
 var
   R, C: Integer;
 begin
-  for R := 0 to High(AMap.Rows) do
-    for C := 0 to High(AMap.Rows[R].Cells) do
+  for R := 0 to High(AMap.Rows) do for C := 0 to High(AMap.Rows[R].Cells) do
       if (FCaret.Paragraph >= AMap.Rows[R].Cells[C].First) and
         (FCaret.Paragraph <= AMap.Rows[R].Cells[C].Last) then
       begin
@@ -635,7 +648,8 @@ begin
   Result := TextColumnOf(FCaret);
 end;
 
-function TEditor.CellLinesAtCaret(out AOwn: Boolean; out ALines: TCellSides): Boolean;
+function TEditor.CellLinesAtCaret(out AOwn: Boolean;
+  out ALines: TCellSides): Boolean;
 var
   Map: TTableMap;
   R, C, EI: Integer;
@@ -645,12 +659,10 @@ begin
   ALines := [];
   Map := Default(TTableMap);
   Result := TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C);
-  if not Result then
-    Exit;
+  if not Result then Exit;
   ALines := Map.Def.Lines;
   P := FDoc.Paragraphs[Map.Rows[R].Cells[C].First];
-  for EI := P.Count - 1 downto 0 do
-    if P[EI].Kind = ikTableCell then
+  for EI := P.Count - 1 downto 0 do if P[EI].Kind = ikTableCell then
     begin
       if TTableCellElement(P[EI]).OwnLines then
       begin
@@ -661,15 +673,14 @@ begin
     end;
 end;
 
-procedure TEditor.ChangeLeftIndent(ADelta: Double);
+procedure TEditor.ChangeLeftIndent(ADelta: double);
 var
   S: TFormattingState;
-  L: Double;
+  L: double;
 begin
   S := ParagraphFormatAtCaret;
   L := S.LeftIndent + ADelta;
-  if L < 0 then
-    L := 0;
+  if L < 0 then L := 0;
   SetIndents(L, S.RightIndent, S.FirstLineIndent);
 end;
 
@@ -683,8 +694,7 @@ begin
   ParagraphRange(A, B);
   ListFormats(A, B, Styles, Levels);
   Changed := False;
-  for I := 0 to High(Styles) do
-    if Styles[I] <> lsNone then
+  for I := 0 to High(Styles) do if Styles[I] <> lsNone then
     begin
       L := Levels[I] + ADelta;
       if L < 1 then L := 1;
@@ -695,8 +705,7 @@ begin
         Changed := True;
       end;
     end;
-  if Changed then
-    SetListRange(A, B, Styles, Levels, rsUndoListLevel);
+  if Changed then SetListRange(A, B, Styles, Levels, rsUndoListLevel);
 end;
 
 { The slot of the character at a text column (the item itself, so codes in
@@ -708,11 +717,9 @@ var
 begin
   Items := FDoc.ItemIsCode(AParagraph);
   Chars := 0;
-  for I := 0 to High(Items) do
-    if not Items[I] then
+  for I := 0 to High(Items) do if not Items[I] then
     begin
-      if Chars = AColumn then
-        Exit(I);
+      if Chars = AColumn then Exit(I);
       Inc(Chars);
     end;
   Result := Length(Items);
@@ -731,13 +738,13 @@ end;
 
 procedure TEditor.ClearSelection;
 begin
-  if HasSelection then
-    SetCaret(FCaret.Paragraph, FCaret.Slot, False);
+  if HasSelection then SetCaret(FCaret.Paragraph, FCaret.Slot, False);
 end;
 
 { ---- clipboard ---- }
 
-function TEditor.CloneFragment(AFragment: TDocumentFragment): TDocumentFragment;
+function TEditor.CloneFragment(AFragment: TDocumentFragment):
+TDocumentFragment;
 var
   PI, EI: Integer;
 begin
@@ -766,13 +773,10 @@ var
   Items: TBooleanDynArray;
   I: Integer;
 begin
-  if FMode = cmCodes then
-    Exit(C.Slot);
+  if FMode = cmCodes then Exit(C.Slot);
   Items := FDoc.ItemIsCode(C.Paragraph);
   Result := 0;
-  for I := 0 to C.Slot - 1 do
-    if not Items[I] then
-      Inc(Result);
+  for I := 0 to C.Slot - 1 do if not Items[I] then Inc(Result);
 end;
 
 { ---- words, find and replace ---- }
@@ -794,15 +798,16 @@ function TEditor.ConvertQuotes(ASmart: Boolean): Integer;
 type
   TChange = record
     Para, Col: Integer;
-    Mark: WideChar;
+    Mark: widechar;
   end;
 var
   A, B, C: TCaretPos;
   Changes: array of TChange;
-  N, P, P0, P1, Col, C0, C1, K, AnchorPara, AnchorCol, CaretPara, CaretCol: Integer;
+  N, P, P0, P1, Col, C0, C1, K, AnchorPara, AnchorCol, CaretPara,
+  CaretCol: Integer;
   Pts: TCodePoints;
-  Straight, Mark: WideChar;
-  Before: Cardinal;
+  Straight, Mark: widechar;
+  Before: cardinal;
   Whole: Boolean;
 begin
   Result := 0;
@@ -841,14 +846,12 @@ begin
     for Col := C0 to C1 - 1 do
     begin
       Straight := StraightQuote(Pts[Col]);
-      if Straight = #0 then
-        Continue;
+      if Straight = #0 then Continue;
       if ASmart then
       begin
-        if Pts[Col] <> Ord(Straight) then
-          Continue;            { already a quotation mark: left as it is }
-        if Col > 0 then
-          Before := Pts[Col - 1]
+        if Pts[Col] <> Ord(Straight) then Continue;
+        { already a quotation mark: left as it is }
+        if Col > 0 then Before := Pts[Col - 1]
         else
           Before := 0;
         C.Paragraph := P;
@@ -858,22 +861,18 @@ begin
       end
       else
         Mark := Straight;
-      if Ord(Mark) = Pts[Col] then
-        Continue;
+      if Ord(Mark) = Pts[Col] then Continue;
       { The marks already decided count as what comes before the next. }
       Pts[Col] := Ord(Mark);
-      if N >= Length(Changes) then
-        SetLength(Changes, N + 64);
+      if N >= Length(Changes) then SetLength(Changes, N + 64);
       Changes[N].Para := P;
       Changes[N].Col := Col;
       Changes[N].Mark := Mark;
       Inc(N);
     end;
   end;
-  if N = 0 then
-    Exit;
-  if ASmart then
-    BeginGroup(rsUndoSmartenQuotes)
+  if N = 0 then Exit;
+  if ASmart then BeginGroup(rsUndoSmartenQuotes)
   else
     BeginGroup(rsUndoStraightenQuotes);
   try
@@ -881,7 +880,7 @@ begin
     for K := N - 1 downto 0 do
     begin
       SelectTextRange(Changes[K].Para, Changes[K].Col, Changes[K].Col + 1);
-      TypeText(UnicodeString(Changes[K].Mark));
+      TypeText(unicodestring(Changes[K].Mark));
     end;
     SetCaretAtTextColumn(AnchorPara, AnchorCol, False);
     SetCaretAtTextColumn(CaretPara, CaretCol, not Whole);
@@ -895,8 +894,7 @@ procedure TEditor.Copy;
 var
   A, B: TCaretPos;
 begin
-  if not HasSelection then
-    Exit;
+  if not HasSelection then Exit;
   SelectionBounds(A, B);
   FClip.Free;
   FClip := FDoc.ExtractFragment(PosOf(A), PosOf(B));
@@ -905,8 +903,7 @@ end;
 
 procedure TEditor.Cut;
 begin
-  if not HasSelection then
-    Exit;
+  if not HasSelection then Exit;
   Copy;
   DeleteSelection;
 end;
@@ -916,8 +913,7 @@ procedure TEditor.DeleteParagraphsInAction(AFrom, ATill: Integer);
 var
   A, B: TCaretPos;
 begin
-  if ATill <= AFrom then
-    Exit;
+  if ATill <= AFrom then Exit;
   if ATill < FDoc.ParagraphCount then
   begin
     A.Paragraph := AFrom;
@@ -949,8 +945,7 @@ end;
 
 procedure TEditor.DeleteSelection;
 begin
-  if not HasSelection then
-    Exit;
+  if not HasSelection then Exit;
   BeginAction(rsUndoDelete, False);
   try
     DeleteSelectionInAction;
@@ -966,8 +961,7 @@ procedure TEditor.DeleteSelectionInAction;
 var
   A, B: TCaretPos;
 begin
-  if not HasSelection then
-    Exit;
+  if not HasSelection then Exit;
   SelectionBounds(A, B);
   DeleteRangeCmd(A, B);
   FCaret := A;
@@ -998,8 +992,7 @@ begin
   if AMap.EndPara < FDoc.ParagraphCount then
   begin
     P := FDoc.Paragraphs[AMap.EndPara];
-    for EI := 0 to P.Count - 1 do
-      if P[EI].Kind = ikTableOff then
+    for EI := 0 to P.Count - 1 do if P[EI].Kind = ikTableOff then
       begin
         Exec(TRemoveElementCommand.Create(FDoc, AMap.EndPara, EI));
         Break;
@@ -1023,13 +1016,11 @@ begin
     raise EDocumentError.Create(rsErrTheCaretIsNotInA);
   BeginAction(rsUndoDeleteRow, False);
   try
-    if Length(Map.Rows) = 1 then
-      DeleteTableInAction(Map)
+    if Length(Map.Rows) = 1 then DeleteTableInAction(Map)
     else
     begin
       A := Map.Rows[R].Cells[0].First;
-      if R < High(Map.Rows) then
-        B := Map.Rows[R + 1].Cells[0].First
+      if R < High(Map.Rows) then B := Map.Rows[R + 1].Cells[0].First
       else
         B := Map.EndPara;
       if R = 0 then
@@ -1040,8 +1031,7 @@ begin
         InsertCodeAtInAction(FCaret, TTableDefElement.Create(Map.Def));
       end;
       DeleteParagraphsInAction(A, B);
-      if R < High(Map.Rows) then
-        PutCaretInCell(A)
+      if R < High(Map.Rows) then PutCaretInCell(A)
       else
         PutCaretInCell(Map.Rows[R - 1].Cells[0].First);
     end;
@@ -1060,8 +1050,7 @@ begin
   A.Slot := ContentSlotAtColumn(AParagraph, AFromCol);
   B.Paragraph := AParagraph;
   B.Slot := ContentSlotAtColumn(AParagraph, ATillCol);
-  if Cmp(A, B) >= 0 then
-    Exit;
+  if Cmp(A, B) >= 0 then Exit;
   BeginAction(rsUndoDelete, False);
   try
     DeleteRangeCmd(A, B);
@@ -1120,14 +1109,12 @@ end;
 procedure TEditor.EndAction;
 begin
   Dec(FDepth);
-  if FDepth > 0 then
-    Exit;
+  if FDepth > 0 then Exit;
   FCurrent.CaretAfter := FCaret;
   FCurrent.AnchorAfter := FAnchor;
   FTypingValid := FCurrent.Typing;
   FTypingCaret := FCaret;
-  if FReusing then
-    FReusing := False
+  if FReusing then FReusing := False
   else
     FUndo.Push(FCurrent);
   FCurrent := nil;
@@ -1137,8 +1124,7 @@ end;
 
 procedure TEditor.EndGroup;
 begin
-  if FDepth > 0 then
-    EndAction;
+  if FDepth > 0 then EndAction;
 end;
 
 procedure TEditor.Exec(ACmd: TEditCommand);
@@ -1146,8 +1132,8 @@ begin
   FCurrent.Execute(ACmd);
 end;
 
-function TEditor.Find(const ANeedle: UnicodeString; const AOptions: TFindOptions;
-  ABackward: Boolean): Boolean;
+function TEditor.Find(const ANeedle: unicodestring;
+  const AOptions: TFindOptions; ABackward: Boolean): Boolean;
 var
   Needle, Pts: TCodePoints;
   A, B, From: TCaretPos;
@@ -1155,8 +1141,7 @@ var
 begin
   Result := False;
   Needle := ToCodePoints(ANeedle);
-  if Length(Needle) = 0 then
-    Exit;
+  if Length(Needle) = 0 then Exit;
   if HasSelection then
   begin
     SelectionBounds(A, B);
@@ -1171,8 +1156,7 @@ begin
     again from the other side (wrapping round the document). }
   for P := 0 to Count do
   begin
-    if ABackward then
-      At := P0 - P
+    if ABackward then At := P0 - P
     else
       At := P0 + P;
     if At < 0 then At := At + Count;
@@ -1182,14 +1166,12 @@ begin
     begin
       if ABackward then Start := C0 - Length(Needle) else Start := C0;
     end
-    else if ABackward then
-      Start := Length(Pts)
+    else if ABackward then Start := Length(Pts)
     else
       Start := 0;
     if FindInText(Pts, Needle, Start, ABackward, AOptions, Start) then
     begin
-      if (P = Count) and (not ABackward) and (Start >= C0) then
-        Continue;
+      if (P = Count) and (not ABackward) and (Start >= C0) then Continue;
       if (P = Count) and ABackward and (Start + Length(Needle) <= C0) then
         Continue;
       SelectTextRange(At, Start, Start + Length(Needle));
@@ -1216,28 +1198,27 @@ begin
     for EI := 0 to P.Count - 1 do
     begin
       E := P[EI];
-      if (PI = FCaret.Paragraph) and (Slot >= FCaret.Slot) then
-        Break;
-      if (E.Kind = ikHeaderFooter) and (THeaderFooterElement(E).Which = AWhich) then
+      if (PI = FCaret.Paragraph) and (Slot >= FCaret.Slot) then Break;
+      if (E.Kind = ikHeaderFooter) and
+        (THeaderFooterElement(E).Which = AWhich) then
       begin
         AParagraph := PI;
         AElement := EI;
         Result := True;
       end;
-      if E.Kind = ikText then
-        Inc(Slot, CodePointLength(TTextElement(E).Text))
+      if E.Kind = ikText then Inc(Slot, CodePointLength(TTextElement(E).Text))
       else
         Inc(Slot);
     end;
   end;
-  if Result then
-    Exit;
+  if Result then Exit;
   { Otherwise the first one after it. }
   for PI := FCaret.Paragraph to FDoc.ParagraphCount - 1 do
   begin
     P := FDoc.Paragraphs[PI];
     for EI := 0 to P.Count - 1 do
-      if (P[EI].Kind = ikHeaderFooter) and (THeaderFooterElement(P[EI]).Which = AWhich) then
+      if (P[EI].Kind = ikHeaderFooter) and
+        (THeaderFooterElement(P[EI]).Which = AWhich) then
       begin
         AParagraph := PI;
         AElement := EI;
@@ -1260,18 +1241,15 @@ begin
   begin
     if P[EI].Kind = ikFootnote then
     begin
-      if Slot < FCaret.Slot then
-        AElement := EI
-      else if After < 0 then
-        After := EI;
+      if Slot < FCaret.Slot then AElement := EI
+      else if After < 0 then After := EI;
     end;
     if P[EI].Kind = ikText then
       Inc(Slot, CodePointLength(TTextElement(P[EI]).Text))
     else
       Inc(Slot);
   end;
-  if AElement < 0 then
-    AElement := After;
+  if AElement < 0 then AElement := After;
   Result := AElement >= 0;
 end;
 
@@ -1282,7 +1260,8 @@ begin
   Result := FDoc.GetFormattingAt(PosOf(FCaret));
 end;
 
-function TEditor.FragmentItems(AFragment: TDocumentFragment; AParagraph: Integer): Integer;
+function TEditor.FragmentItems(AFragment: TDocumentFragment;
+  AParagraph: Integer): Integer;
 var
   EI: Integer;
   E: TInlineElement;
@@ -1291,8 +1270,7 @@ begin
   for EI := 0 to AFragment.ElementCount[AParagraph] - 1 do
   begin
     E := AFragment.Elements[AParagraph, EI];
-    if E.Kind = ikText then
-      Inc(Result, CodePointLength(TTextElement(E).Text))
+    if E.Kind = ikText then Inc(Result, CodePointLength(TTextElement(E).Text))
     else
       Inc(Result);
   end;
@@ -1303,7 +1281,8 @@ begin
   Result := Cmp(FCaret, FAnchor) <> 0;
 end;
 
-function TEditor.GraphicBeforeCaret(out AParagraph, AElement: Integer): Boolean;
+function TEditor.GraphicBeforeCaret(
+  out AParagraph, AElement: Integer): Boolean;
 var
   P: TParagraph;
   EI, Slot: Integer;
@@ -1317,8 +1296,7 @@ begin
   for EI := 0 to P.Count - 1 do
   begin
     E := P[EI];
-    if E.Kind = ikText then
-      Inc(Slot, CodePointLength(TTextElement(E).Text))
+    if E.Kind = ikText then Inc(Slot, CodePointLength(TTextElement(E).Text))
     else
     begin
       if (E.Kind = ikImage) and (Slot < FCaret.Slot) then
@@ -1335,8 +1313,8 @@ end;
   paragraph when AAt is ParagraphCount): the first starts a row ([ROW][CELL],
   with [TBL DEF] in front when AWithDef), the others [CELL].  Returns the
   index of the first. }
-function TEditor.InsertCellParagraphs(AAt, ACount: Integer; const ADef: TTableDef;
-  AWithDef: Boolean): Integer;
+function TEditor.InsertCellParagraphs(AAt, ACount: Integer;
+  const ADef: TTableDef; AWithDef: Boolean): Integer;
 var
   K, N, Q: Integer;
   Append: Boolean;
@@ -1354,7 +1332,8 @@ begin
   Append := AAt >= FDoc.ParagraphCount;
   if Append then
   begin
-    Exec(TSplitParagraphCommand.Create(FDoc, FDoc.SlotToPosition(FDoc.ParagraphCount - 1,
+    Exec(TSplitParagraphCommand.Create(FDoc,
+      FDoc.SlotToPosition(FDoc.ParagraphCount - 1,
       FDoc.SlotCount(FDoc.ParagraphCount - 1))));
     AAt := FDoc.ParagraphCount - 1;
   end;
@@ -1365,8 +1344,7 @@ begin
     N := 0;
     if K = 0 then
     begin
-      if AWithDef then
-        Put(TTableDefElement.Create(ADef));
+      if AWithDef then Put(TTableDefElement.Create(ADef));
       Put(TTableRowElement.Create);
     end;
     Put(TTableCellElement.Create(False, []));
@@ -1392,7 +1370,8 @@ begin
   end;
 end;
 
-procedure TEditor.InsertCodeAtInAction(const C: TCaretPos; ACode: TInlineElement);
+procedure TEditor.InsertCodeAtInAction(const C: TCaretPos;
+  ACode: TInlineElement);
 begin
   Exec(TInsertCodeCommand.Create(FDoc, PosOf(C), ACode));
 end;
@@ -1404,15 +1383,15 @@ end;
 
 procedure TEditor.InsertFootnote(AContent: TDocument; AEndnote: Boolean);
 begin
-  if AEndnote then
-    BeginAction(rsUndoInsertEndnote, False)
+  if AEndnote then BeginAction(rsUndoInsertEndnote, False)
   else
     BeginAction(rsUndoInsertFootnote, False);
   try
     DeleteSelectionInAction;
     InsertCodeAtInAction(FCaret, TFootnoteElement.Create(AContent, AEndnote));
     Inc(FCaret.Slot);
-    Exec(TInsertTextCommand.Create(FDoc, PosOf(FCaret), UnicodeString(WideChar(ObjectCharacter))));
+    Exec(TInsertTextCommand.Create(FDoc, PosOf(FCaret),
+      unicodestring(widechar(ObjectCharacter))));
     Inc(FCaret.Slot);
     FAnchor := FCaret;
     FGoal := -1;
@@ -1423,21 +1402,23 @@ begin
   end;
 end;
 
-procedure TEditor.InsertGraphic(const AImage: IWpImage; const AName: UnicodeString;
-  AWidth: Double);
+procedure TEditor.InsertGraphic(const AImage: IWpImage;
+  const AName: unicodestring; AWidth: double);
 begin
   InsertGraphic(AImage, AName, AWidth, InlinePlacement);
 end;
 
-procedure TEditor.InsertGraphic(const AImage: IWpImage; const AName: UnicodeString;
-  AWidth: Double; const APlace: TImagePlacement);
+procedure TEditor.InsertGraphic(const AImage: IWpImage;
+  const AName: unicodestring; AWidth: double; const APlace: TImagePlacement);
 begin
   BeginAction(rsUndoInsertGraphic, False);
   try
     DeleteSelectionInAction;
-    InsertCodeAtInAction(FCaret, TImageElement.CreatePlaced(AImage, AWidth, AName, APlace));
+    InsertCodeAtInAction(FCaret, TImageElement.CreatePlaced(
+      AImage, AWidth, AName, APlace));
     Inc(FCaret.Slot);
-    Exec(TInsertTextCommand.Create(FDoc, PosOf(FCaret), UnicodeString(WideChar(ObjectCharacter))));
+    Exec(TInsertTextCommand.Create(FDoc, PosOf(FCaret),
+      unicodestring(widechar(ObjectCharacter))));
     Inc(FCaret.Slot);
     FAnchor := FCaret;
     FGoal := -1;
@@ -1448,7 +1429,7 @@ begin
   end;
 end;
 
-procedure TEditor.InsertHardBreak(ACode: TInlineElement; const AName: string);
+procedure TEditor.InsertHardBreak(ACode: TInlineElement; const AName: String);
 begin
   BeginAction(AName, False);
   try
@@ -1484,7 +1465,8 @@ begin
     DeleteSelectionInAction;
     InsertCodeAtInAction(FCaret, TPageNumberElement.Create);
     Inc(FCaret.Slot);
-    Exec(TInsertTextCommand.Create(FDoc, PosOf(FCaret), UnicodeString(WideChar(ObjectCharacter))));
+    Exec(TInsertTextCommand.Create(FDoc, PosOf(FCaret),
+      unicodestring(widechar(ObjectCharacter))));
     Inc(FCaret.Slot);
     FAnchor := FCaret;
     FGoal := -1;
@@ -1495,7 +1477,8 @@ begin
   end;
 end;
 
-procedure TEditor.InsertPageNumbering(ACode: TPageNumberingElement; AWholeDocument: Boolean);
+procedure TEditor.InsertPageNumbering(ACode: TPageNumberingElement;
+  AWholeDocument: Boolean);
 var
   A, B, At: TCaretPos;
   P: TParagraph;
@@ -1506,8 +1489,7 @@ begin
     P := FDoc.Paragraphs[0];
     for EI := 0 to P.Count - 1 do
     begin
-      if P[EI].Kind = ikText then
-        Break;
+      if P[EI].Kind = ikText then Break;
       if (P[EI].Kind = ikPageNumbering) and
         (TPageNumberingElement(P[EI]).Action = ACode.Action) then
       begin
@@ -1537,8 +1519,7 @@ begin
     else if FCaret.Paragraph = 0 then
     begin
       Inc(FCaret.Slot);
-      if FAnchor.Paragraph = 0 then
-        Inc(FAnchor.Slot);
+      if FAnchor.Paragraph = 0 then Inc(FAnchor.Slot);
     end;
     FGoal := -1;
     EndAction;
@@ -1553,13 +1534,13 @@ var
   Fmt: TFormattingState;
 begin
   { Enter in an empty list item moves it a level out, or ends the list. }
-  if not HasSelection and (FDoc.Paragraphs[FCaret.Paragraph].TextLength = 0) then
+  if not HasSelection and (FDoc.Paragraphs[FCaret.Paragraph].TextLength
+    = 0) then
   begin
     Fmt := ParagraphFormatAtCaret;
     if Fmt.ListStyle in [lsBullet, lsNumber] then
     begin
-      if Fmt.ListLevel > 1 then
-        ChangeListLevel(-1)
+      if Fmt.ListLevel > 1 then ChangeListLevel(-1)
       else
         ToggleList(Fmt.ListStyle);
       Exit;
@@ -1589,7 +1570,8 @@ var
 begin
   if AAt >= FDoc.ParagraphCount then
   begin
-    Exec(TSplitParagraphCommand.Create(FDoc, FDoc.SlotToPosition(FDoc.ParagraphCount - 1,
+    Exec(TSplitParagraphCommand.Create(FDoc,
+      FDoc.SlotToPosition(FDoc.ParagraphCount - 1,
       FDoc.SlotCount(FDoc.ParagraphCount - 1))));
     Q.Paragraph := FDoc.ParagraphCount - 1;
     Q.Slot := 0;
@@ -1605,7 +1587,8 @@ begin
   Result := Q.Paragraph;
 end;
 
-procedure TEditor.InsertPleading(ACode: TPleadingElement; AWholeDocument, AGrid: Boolean);
+procedure TEditor.InsertPleading(ACode: TPleadingElement;
+  AWholeDocument, AGrid: Boolean);
 var
   Next: Integer;    { with AWholeDocument: the slot after the last code placed }
 
@@ -1622,8 +1605,7 @@ var
       P := FDoc.Paragraphs[0];
       for EI := 0 to P.Count - 1 do
       begin
-        if P[EI].Kind = ikText then
-          Break;
+        if P[EI].Kind = ikText then Break;
         if P[EI].Kind = ACode.Kind then
         begin
           ReplaceCode(0, EI, ACode);
@@ -1656,8 +1638,7 @@ var
         if FCaret.Paragraph = 0 then
         begin
           Inc(FCaret.Slot);
-          if FAnchor.Paragraph = 0 then
-            Inc(FAnchor.Slot);
+          if FAnchor.Paragraph = 0 then Inc(FAnchor.Slot);
         end;
       end;
       FGoal := -1;
@@ -1683,27 +1664,28 @@ begin
   end;
 end;
 
-procedure TEditor.InsertTable(ACols, ARows: Integer; ALines: TCellSides; ATotalWidth: Double);
+procedure TEditor.InsertTable(ACols, ARows: Integer;
+  ALines: TCellSides; ATotalWidth: double);
 var
   Fmt: TFormattingState;
-  W: Double;
+  W: double;
   Def: TTableDef;
   C: TCaretPos;
   First, R: Integer;
 begin
-  if (ACols < 1) or (ACols > MaxTableColumns) or (ARows < 1) or (ARows > 1000) then
-    raise EDocumentError.CreateFmt(rsErrTableSize, [MaxTableColumns]);
-  if InTableAtCaret then
-    raise EDocumentError.Create(rsErrATableCannotGoInsideAnother);
+  if (ACols < 1) or (ACols > MaxTableColumns) or (ARows < 1) or
+    (ARows > 1000) then raise EDocumentError.CreateFmt(rsErrTableSize,
+      [MaxTableColumns]);
+  if InTableAtCaret then raise EDocumentError.Create(
+      rsErrATableCannotGoInsideAnother);
   Fmt := ParagraphFormatAtCaret;
-  W := Fmt.PageSetup.Width - Fmt.PageSetup.MarginLeft - Fmt.PageSetup.MarginRight;
+  W := Fmt.PageSetup.Width - Fmt.PageSetup.MarginLeft -
+    Fmt.PageSetup.MarginRight;
   if Fmt.Columns.Count > 1 then
     W := (W - (Fmt.Columns.Count - 1) * Fmt.Columns.Gap) / Fmt.Columns.Count;
   W := W - Fmt.LeftIndent - Fmt.RightIndent;
-  if ATotalWidth > 0 then
-    W := ATotalWidth;
-  if W < ACols * 18 then
-    W := ACols * 18;
+  if ATotalWidth > 0 then W := ATotalWidth;
+  if W < ACols * 18 then W := ACols * 18;
   Def := EvenTableDef(ACols, W, ALines);
   BeginAction(rsUndoCreateTable, False);
   try
@@ -1741,7 +1723,8 @@ begin
     if ABelow then
     begin
       At := Map.Rows[R].Cells[High(Map.Rows[R].Cells)].Last + 1;
-      First := InsertCellParagraphs(At, Length(Map.Def.Widths), Map.Def, False);
+      First := InsertCellParagraphs(At, Length(Map.Def.Widths),
+        Map.Def, False);
     end
     else
     begin
@@ -1749,11 +1732,14 @@ begin
       if At = Map.DefPara then
       begin
         { Above the first row: the new row takes the [TBL DEF]. }
-        First := InsertCellParagraphs(At, Length(Map.Def.Widths), Map.Def, True);
-        Exec(TRemoveElementCommand.Create(FDoc, At + Length(Map.Def.Widths), Map.DefElement));
+        First := InsertCellParagraphs(At, Length(Map.Def.Widths),
+          Map.Def, True);
+        Exec(TRemoveElementCommand.Create(FDoc, At +
+          Length(Map.Def.Widths), Map.DefElement));
       end
       else
-        First := InsertCellParagraphs(At, Length(Map.Def.Widths), Map.Def, False);
+        First := InsertCellParagraphs(At, Length(Map.Def.Widths),
+          Map.Def, False);
     end;
     PutCaretInCell(First);
     EndAction;
@@ -1784,13 +1770,11 @@ begin
   P := FDoc.Paragraphs[AParagraph];
   Result := nil;
   N := 0;
-  for EI := 0 to P.Count - 1 do
-    if P[EI].Kind = ikText then
+  for EI := 0 to P.Count - 1 do if P[EI].Kind = ikText then
     begin
       CP := ToCodePoints(TTextElement(P[EI]).Text);
       SetLength(Result, N + Length(CP));
-      for K := 0 to High(CP) do
-        Result[N + K] := CP[K];
+      for K := 0 to High(CP) do Result[N + K] := CP[K];
       Inc(N, Length(CP));
     end
     else
@@ -1829,8 +1813,7 @@ begin
       raise EDocumentError.Create(rsErrSelectCellsInsideOneTableTo);
     end;
     FCaret := Saved;
-    if R1 <> R2 then
-      raise EDocumentError.Create(rsErrOnlyCellsSideBySideIn);
+    if R1 <> R2 then raise EDocumentError.Create(rsErrOnlyCellsSideBySideIn);
     if C1 = C2 then
     begin
       if C2 >= High(Map.Rows[R1].Cells) then
@@ -1845,7 +1828,8 @@ begin
       raise EDocumentError.Create(rsErrThereIsNoCellToThe);
     C2 := C1 + 1;
   end;
-  Span := Map.Rows[R1].Cells[C2].Col + Map.Rows[R1].Cells[C2].Span - Map.Rows[R1].Cells[C1].Col;
+  Span := Map.Rows[R1].Cells[C2].Col + Map.Rows[R1].Cells[C2].Span -
+    Map.Rows[R1].Cells[C1].Col;
   BeginAction(rsUndoJoinCells, False);
   try
     { Right to left, so that the cells on the left keep their paragraphs. }
@@ -1853,14 +1837,14 @@ begin
     begin
       Para := Map.Rows[R1].Cells[K].First;
       P := FDoc.Paragraphs[Para];
-      for EI := P.Count - 1 downto 0 do
-        if P[EI].Kind = ikTableCell then
+      for EI := P.Count - 1 downto 0 do if P[EI].Kind = ikTableCell then
         begin
           Exec(TRemoveElementCommand.Create(FDoc, Para, EI));
           Break;
         end;
       { An empty cell adds nothing to the joined one. }
-      if (Map.Rows[R1].Cells[K].Last = Para) and (FDoc.Paragraphs[Para].Count = 0) then
+      if (Map.Rows[R1].Cells[K].Last = Para) and
+        (FDoc.Paragraphs[Para].Count = 0) then
         DeleteParagraphsInAction(Para, Para + 1);
     end;
     SetCellSpanInAction(Map.Rows[R1].Cells[C1].First, Span);
@@ -1889,13 +1873,11 @@ begin
   begin
     P := FDoc.Paragraphs[PI];
     Fmt := S;
-    for EI := 0 to P.Count - 1 do
-      if P[EI].Kind in [ikList, ikStyle] then
+    for EI := 0 to P.Count - 1 do if P[EI].Kind in [ikList, ikStyle] then
         ApplyElement(Fmt, P[EI]);
     AStyles[PI - A] := Fmt.ListStyle;
     ALevels[PI - A] := Fmt.ListLevel;
-    for EI := 0 to P.Count - 1 do
-      ApplyElement(S, P[EI]);
+    for EI := 0 to P.Count - 1 do ApplyElement(S, P[EI]);
     EndParagraph(S);
   end;
 end;
@@ -1907,19 +1889,16 @@ var
   P: Integer;
 begin
   Result := False;
-  if FMode <> cmContent then
-    Exit;
+  if FMode <> cmContent then Exit;
   if HasSelection then
   begin
     SelectionBounds(F, T);
-    if F.Paragraph = T.Paragraph then
-      Exit;
+    if F.Paragraph = T.Paragraph then Exit;
     P := F.Paragraph;
   end
   else
   begin
-    if TextColumnOf(FCaret) <> 0 then
-      Exit;
+    if TextColumnOf(FCaret) <> 0 then Exit;
     P := FCaret.Paragraph;
   end;
   Fmt := FDoc.GetFormattingAt(FDoc.SlotToPosition(P, FDoc.SlotCount(P)));
@@ -1959,8 +1938,7 @@ begin
   C := FCaret;
   if FMode = cmCodes then
   begin
-    if C.Slot > 0 then
-      Dec(C.Slot)
+    if C.Slot > 0 then Dec(C.Slot)
     else if C.Paragraph > 0 then
     begin
       Dec(C.Paragraph);
@@ -1971,10 +1949,10 @@ begin
   begin
     Items := FDoc.ItemIsCode(C.Paragraph);
     I := C.Slot - 1;
-    while (I >= 0) and Items[I] do
-      Dec(I);
-    if I >= 0 then
-      C.Slot := PreviousGraphemeBoundary(ItemPoints(C.Paragraph), I + 1)  { before that character's cluster }
+    while (I >= 0) and Items[I] do Dec(I);
+    if I >= 0 then C.Slot :=
+        PreviousGraphemeBoundary(ItemPoints(C.Paragraph), I + 1)
+    { before that character's cluster }
     else if C.Paragraph > 0 then
     begin
       Dec(C.Paragraph);
@@ -1991,8 +1969,7 @@ var
   P: Integer;
 begin
   P := FCaret.Paragraph;
-  if P < FDoc.ParagraphCount - 1 then
-    SetCaret(P + 1, 0, Extend)
+  if P < FDoc.ParagraphCount - 1 then SetCaret(P + 1, 0, Extend)
   else
     SetCaret(P, ItemCount(P), Extend);
 end;
@@ -2015,9 +1992,9 @@ begin
   P := FCaret.Paragraph;
   { In the normal view codes at the start do not count: the caret before
     the first character is at the start. }
-  AtStart := (FCaret.Slot = 0) or ((FMode = cmContent) and (TextColumnOf(FCaret) = 0));
-  if AtStart and (P > 0) then
-    Dec(P);
+  AtStart := (FCaret.Slot = 0) or ((FMode = cmContent) and
+    (TextColumnOf(FCaret) = 0));
+  if AtStart and (P > 0) then Dec(P);
   SetCaret(P, 0, Extend);
 end;
 
@@ -2036,8 +2013,7 @@ begin
   C := FCaret;
   if FMode = cmCodes then
   begin
-    if C.Slot < ItemCount(C.Paragraph) then
-      Inc(C.Slot)
+    if C.Slot < ItemCount(C.Paragraph) then Inc(C.Slot)
     else if C.Paragraph < FDoc.ParagraphCount - 1 then
     begin
       Inc(C.Paragraph);
@@ -2048,10 +2024,10 @@ begin
   begin
     Items := FDoc.ItemIsCode(C.Paragraph);
     I := C.Slot;
-    while (I < Length(Items)) and Items[I] do
-      Inc(I);
+    while (I < Length(Items)) and Items[I] do Inc(I);
     if I < Length(Items) then
-      C.Slot := NextGraphemeBoundary(ItemPoints(C.Paragraph), I)   { just after its cluster }
+      C.Slot := NextGraphemeBoundary(ItemPoints(C.Paragraph), I)
+    { just after its cluster }
     else if C.Paragraph < FDoc.ParagraphCount - 1 then
     begin
       Inc(C.Paragraph);
@@ -2068,12 +2044,10 @@ var
 begin
   Map := Default(TTableMap);
   Result := TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C);
-  if not Result then
-    Exit;
+  if not Result then Exit;
   if ADelta > 0 then
   begin
-    if C < High(Map.Rows[R].Cells) then
-      Inc(C)
+    if C < High(Map.Rows[R].Cells) then Inc(C)
     else if R < High(Map.Rows) then
     begin
       Inc(R);
@@ -2087,8 +2061,7 @@ begin
   end
   else
   begin
-    if C > 0 then
-      Dec(C)
+    if C > 0 then Dec(C)
     else if R > 0 then
     begin
       Dec(R);
@@ -2125,10 +2098,10 @@ begin
   end;
   Pts := ParagraphPoints(FCaret.Paragraph);
   Target := PreviousWordStart(Pts, Col);
-  if Target = 0 then
-    SetCaret(FCaret.Paragraph, 0, Extend)
+  if Target = 0 then SetCaret(FCaret.Paragraph, 0, Extend)
   else
-    SetCaret(FCaret.Paragraph, ContentSlotAtColumn(FCaret.Paragraph, Target), Extend);
+    SetCaret(FCaret.Paragraph, ContentSlotAtColumn(FCaret.Paragraph,
+      Target), Extend);
 end;
 
 procedure TEditor.MoveWordRight(Extend: Boolean);
@@ -2155,10 +2128,12 @@ begin
   if Target >= Length(Pts) then
     SetCaret(FCaret.Paragraph, ItemCount(FCaret.Paragraph), Extend)
   else
-    SetCaret(FCaret.Paragraph, ContentSlotAtColumn(FCaret.Paragraph, Target), Extend);
+    SetCaret(FCaret.Paragraph, ContentSlotAtColumn(FCaret.Paragraph,
+      Target), Extend);
 end;
 
-function TEditor.NewStyleFromParagraph(const AName: UnicodeString): IParagraphStyle;
+function TEditor.NewStyleFromParagraph(
+  const AName: unicodestring): IParagraphStyle;
 var
   Codes: TInlineElementArray;
   I: Integer;
@@ -2168,8 +2143,7 @@ begin
     Result := TParagraphStyle.Create(FDoc.NewStyleId, AName, False);
     Result.SetCodes(Codes);
   finally
-    for I := 0 to High(Codes) do
-      Codes[I].Free;
+    for I := 0 to High(Codes) do Codes[I].Free;
   end;
   BeginAction(rsUndoNewStyle, False);
   try
@@ -2189,13 +2163,13 @@ var
 begin
   Result := 0;
   Redundant := FDoc.RedundantCodes;
-  if Length(Redundant) = 0 then
-    Exit;
+  if Length(Redundant) = 0 then Exit;
   BeginAction(rsUndoNormalize, False);
   try
     { Backwards, so earlier indices stay valid while text re-joins. }
     for I := High(Redundant) downto 0 do
-      Exec(TRemoveElementCommand.Create(FDoc, Redundant[I].Paragraph, Redundant[I].Element));
+      Exec(TRemoveElementCommand.Create(FDoc, Redundant[I].Paragraph,
+        Redundant[I].Element));
     Result := Length(Redundant);
     FCaret := Clamp(FCaret);
     FAnchor := Clamp(FAnchor);
@@ -2208,14 +2182,12 @@ end;
 
 procedure TEditor.NotifyCaret;
 begin
-  if Assigned(FOnCaretChanged) then
-    FOnCaretChanged(Self);
+  if Assigned(FOnCaretChanged) then FOnCaretChanged(Self);
 end;
 
 procedure TEditor.NotifyDocument;
 begin
-  if Assigned(FOnDocumentChanged) then
-    FOnDocumentChanged(Self);
+  if Assigned(FOnDocumentChanged) then FOnDocumentChanged(Self);
 end;
 
 function TEditor.ParagraphFormatAtCaret: TFormattingState;
@@ -2239,8 +2211,7 @@ begin
     SelectionBounds(F, T);
     A := F.Paragraph;
     B := T.Paragraph;
-    if (B > A) and (T.Slot = 0) then
-      Dec(B);
+    if (B > A) and (T.Slot = 0) then Dec(B);
   end
   else
   begin
@@ -2256,8 +2227,7 @@ var
 begin
   Result := nil;
   P := FDoc.Paragraphs[FCaret.Paragraph];
-  for EI := 0 to P.Count - 1 do
-    if P[EI].Kind = ikStyle then
+  for EI := 0 to P.Count - 1 do if P[EI].Kind = ikStyle then
       Result := TStyleElement(P[EI]).Style;
 end;
 
@@ -2266,16 +2236,14 @@ var
   Frag: TDocumentFragment;
   Last: Integer;
 begin
-  if (FClip = nil) or FClip.IsEmpty then
-    Exit;
+  if (FClip = nil) or FClip.IsEmpty then Exit;
   BeginAction(rsUndoPaste, False);
   try
     DeleteSelectionInAction;
     Frag := CloneFragment(FClip);
     Exec(TInsertFragmentCommand.Create(FDoc, PosOf(FCaret), Frag));
     Last := Frag.ParagraphCount - 1;
-    if Last = 0 then
-      Inc(FCaret.Slot, FragmentItems(Frag, 0))
+    if Last = 0 then Inc(FCaret.Slot, FragmentItems(Frag, 0))
     else
     begin
       Inc(FCaret.Paragraph, Last);
@@ -2290,10 +2258,9 @@ begin
   end;
 end;
 
-procedure TEditor.PasteExternal(const AText: UnicodeString);
+procedure TEditor.PasteExternal(const AText: unicodestring);
 begin
-  if (FClip <> nil) and (AText = FClipText) then
-    Paste
+  if (FClip <> nil) and (AText = FClipText) then Paste
   else
     TypeText(AText);
 end;
@@ -2310,18 +2277,19 @@ end;
   value equals the one in force just before it, or the one in force before
   this change; a code with a first-line value of its own is left alone.  A
   hanging indent is limited to the left indent of that code. }
-procedure TEditor.PropagateFirstLine(AFromParagraph: Integer; AOldCur, ANewCur: Double);
+procedure TEditor.PropagateFirstLine(AFromParagraph: Integer;
+  AOldCur, ANewCur: double);
 type
   TChange = record
     Paragraph, Index: Integer;
-    Left, Right, First: Double;
+    Left, Right, First: double;
   end;
 var
   Changes: array of TChange;
   N, PI, EI: Integer;
   P: TParagraph;
   C: TIndentElement;
-  NewFirst, OldBase, NewBaseValue: Double;
+  NewFirst, OldBase, NewBaseValue: double;
 begin
   Changes := nil;
   N := 0;
@@ -2330,17 +2298,15 @@ begin
   for PI := AFromParagraph to FDoc.ParagraphCount - 1 do
   begin
     P := FDoc.Paragraphs[PI];
-    for EI := 0 to P.Count - 1 do
-      if P[EI].Kind = ikIndent then
+    for EI := 0 to P.Count - 1 do if P[EI].Kind = ikIndent then
       begin
         C := TIndentElement(P[EI]);
-        if (Abs(C.First - AOldCur) < 1e-9) or (Abs(C.First - OldBase) < 1e-9) then
+        if (Abs(C.First - AOldCur) < 1e-9) or
+          (Abs(C.First - OldBase) < 1e-9) then
         begin
           NewFirst := ANewCur;
-          if Abs(C.First - OldBase) < 1e-9 then
-            NewFirst := NewBaseValue;
-          if C.Left + NewFirst < 0 then
-            NewFirst := -C.Left;
+          if Abs(C.First - OldBase) < 1e-9 then NewFirst := NewBaseValue;
+          if C.Left + NewFirst < 0 then NewFirst := -C.Left;
           if Abs(NewFirst - C.First) > 1e-9 then
           begin
             SetLength(Changes, N + 1);
@@ -2363,7 +2329,8 @@ begin
   end;
   for EI := N - 1 downto 0 do
     ReplaceCode(Changes[EI].Paragraph, Changes[EI].Index,
-      TIndentElement.Create(Changes[EI].Left, Changes[EI].Right, Changes[EI].First));
+      TIndentElement.Create(Changes[EI].Left, Changes[EI].Right,
+      Changes[EI].First));
 end;
 
 procedure TEditor.PutCaretInCell(AParagraph: Integer);
@@ -2379,12 +2346,10 @@ procedure TEditor.Redo;
 var
   T: TTransaction;
 begin
-  if FReadOnly then
-    Exit;
+  if FReadOnly then Exit;
   FTypingValid := False;
   T := FUndo.Redo;
-  if T = nil then
-    Exit;
+  if T = nil then Exit;
   FCaret := Clamp(T.CaretAfter);
   FAnchor := Clamp(T.AnchorAfter);
   FGoal := -1;
@@ -2392,12 +2357,12 @@ begin
   NotifyCaret;
 end;
 
-function TEditor.RedoName: string;
+function TEditor.RedoName: String;
 begin
   Result := FUndo.RedoName;
 end;
 
-function TEditor.ReplaceAll(const ANeedle, AReplacement: UnicodeString;
+function TEditor.ReplaceAll(const ANeedle, AReplacement: unicodestring;
   const AOptions: TFindOptions): Integer;
 type
   TMatch = record
@@ -2410,8 +2375,7 @@ var
 begin
   Result := 0;
   Needle := ToCodePoints(ANeedle);
-  if Length(Needle) = 0 then
-    Exit;
+  if Length(Needle) = 0 then Exit;
   Found := nil;
   N := 0;
   for P := 0 to FDoc.ParagraphCount - 1 do
@@ -2420,24 +2384,22 @@ begin
     At := 0;
     while FindInText(Pts, Needle, At, False, AOptions, K) do
     begin
-      if N >= Length(Found) then
-        SetLength(Found, N + 64);
+      if N >= Length(Found) then SetLength(Found, N + 64);
       Found[N].Para := P;
       Found[N].From := K;
       Inc(N);
       At := K + Length(Needle);
     end;
   end;
-  if N = 0 then
-    Exit;
+  if N = 0 then Exit;
   BeginGroup(rsUndoReplaceAll);
   try
     { Last match first, so the positions of the earlier ones do not move. }
     for K := N - 1 downto 0 do
     begin
-      SelectTextRange(Found[K].Para, Found[K].From, Found[K].From + Length(Needle));
-      if AReplacement = '' then
-        DeleteSelection
+      SelectTextRange(Found[K].Para, Found[K].From, Found[K].From +
+        Length(Needle));
+      if AReplacement = '' then DeleteSelection
       else
         TypeText(AReplacement);
     end;
@@ -2459,21 +2421,22 @@ begin
     raise EDocumentError.Create('Paragraph index out of range');
   end;
   P := FDoc.Paragraphs[AParagraph];
-  if (AElementIndex < 0) or (AElementIndex >= P.Count) or not P[AElementIndex].IsCode then
+  if (AElementIndex < 0) or (AElementIndex >= P.Count) or not
+    P[AElementIndex].IsCode then
   begin
     ANewCode.Free;
     raise EDocumentError.Create('There is no code at that position');
   end;
   Slot := 0;
-  for I := 0 to AElementIndex - 1 do
-    if P[I].Kind = ikText then
+  for I := 0 to AElementIndex - 1 do if P[I].Kind = ikText then
       Inc(Slot, CodePointLength(TTextElement(P[I]).Text))
     else
       Inc(Slot);
   BeginAction(rsUndoChangeCode, False);
   try
     Exec(TRemoveElementCommand.Create(FDoc, AParagraph, AElementIndex));
-    Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(AParagraph, Slot), ANewCode));
+    Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(AParagraph, Slot),
+      ANewCode));
     EndAction;
   except
     AbortAction;
@@ -2481,14 +2444,13 @@ begin
   end;
 end;
 
-function TEditor.ReplaceCurrent(const ANeedle, AReplacement: UnicodeString;
+function TEditor.ReplaceCurrent(const ANeedle, AReplacement: unicodestring;
   const AOptions: TFindOptions): Boolean;
 begin
   Result := False;
   if SelectionMatches(ANeedle, AOptions) then
   begin
-    if AReplacement = '' then
-      DeleteSelection
+    if AReplacement = '' then DeleteSelection
     else
       TypeText(AReplacement);
     Result := True;
@@ -2522,16 +2484,18 @@ begin
       case AToggle of
         tgBold: Result := TToggleElement.Create(tgBold, AState.Bold);
         tgItalic: Result := TToggleElement.Create(tgItalic, AState.Italic);
-        tgSuperscript: Result := TToggleElement.Create(tgSuperscript, AState.Superscript);
-        tgBlockProtect: Result := TToggleElement.Create(tgBlockProtect, AState.BlockProtect);
-      else
-        Result := TToggleElement.Create(tgUnderline, AState.Underline);
+        tgSuperscript: Result :=
+            TToggleElement.Create(tgSuperscript, AState.Superscript);
+        tgBlockProtect: Result :=
+            TToggleElement.Create(tgBlockProtect, AState.BlockProtect);
+        else
+          Result := TToggleElement.Create(tgUnderline, AState.Underline);
       end;
     ikFontFamily: Result := TFontFamilyElement.Create(AState.FontFamily);
     ikFontSize: Result := TFontSizeElement.Create(AState.FontSize);
     ikLanguage: Result := TLanguageElement.Create(AState.Language);
-  else
-    Result := TDirectionElement.Create(AState.Direction);
+    else
+      Result := TDirectionElement.Create(AState.Direction);
   end;
 end;
 
@@ -2549,15 +2513,14 @@ begin
   NotifyCaret;
 end;
 
-function TEditor.SelectedText: UnicodeString;
+function TEditor.SelectedText: unicodestring;
 var
   A, B: TCaretPos;
   Frag: TDocumentFragment;
   FragOwner: specialize TOwned<TDocumentFragment>;
 begin
   Result := '';
-  if not HasSelection then
-    Exit;
+  if not HasSelection then Exit;
   SelectionBounds(A, B);
   Frag := FragOwner.Own(FDoc.ExtractFragment(PosOf(A), PosOf(B)));
   Result := Frag.PlainText;
@@ -2577,7 +2540,7 @@ begin
   end;
 end;
 
-function TEditor.SelectionMatches(const ANeedle: UnicodeString;
+function TEditor.SelectionMatches(const ANeedle: unicodestring;
   const AOptions: TFindOptions): Boolean;
 var
   Needle, Pts: TCodePoints;
@@ -2586,23 +2549,19 @@ var
 begin
   Result := False;
   Needle := ToCodePoints(ANeedle);
-  if (Length(Needle) = 0) or not HasSelection then
-    Exit;
+  if (Length(Needle) = 0) or not HasSelection then Exit;
   SelectionBounds(A, B);
-  if A.Paragraph <> B.Paragraph then
-    Exit;
+  if A.Paragraph <> B.Paragraph then Exit;
   F := TextColumnOf(A);
   T := TextColumnOf(B);
-  if T - F <> Length(Needle) then
-    Exit;
+  if T - F <> Length(Needle) then Exit;
   Pts := ParagraphPoints(A.Paragraph);
   Result := FindInText(Pts, Needle, F, False, AOptions, At) and (At = F);
 end;
 
 procedure TEditor.SelectParagraphAt(AParagraph: Integer);
 begin
-  if (AParagraph < 0) or (AParagraph >= FDoc.ParagraphCount) then
-    Exit;
+  if (AParagraph < 0) or (AParagraph >= FDoc.ParagraphCount) then Exit;
   FAnchor.Paragraph := AParagraph;
   FAnchor.Slot := 0;
   FCaret.Paragraph := AParagraph;
@@ -2630,22 +2589,21 @@ var
   Pts: TCodePoints;
   F, T: Integer;
 begin
-  if (AParagraph < 0) or (AParagraph >= FDoc.ParagraphCount) then
-    Exit;
+  if (AParagraph < 0) or (AParagraph >= FDoc.ParagraphCount) then Exit;
   Pts := ParagraphPoints(AParagraph);
-  if Length(Pts) = 0 then
-    Exit;
+  if Length(Pts) = 0 then Exit;
   { A click just after a word (before a space) means that word. }
-  if (AColumn > 0) and (AColumn < Length(Pts)) and (ClassOfCodePoint(Pts[AColumn]) = ccSpace) and
-    (ClassOfCodePoint(Pts[AColumn - 1]) = ccWord) then
-    Dec(AColumn);
+  if (AColumn > 0) and (AColumn < Length(Pts)) and
+    (ClassOfCodePoint(Pts[AColumn]) = ccSpace) and
+    (ClassOfCodePoint(Pts[AColumn - 1]) = ccWord) then Dec(AColumn);
   WordBounds(Pts, AColumn, F, T);
   SelectTextRange(AParagraph, F, T);
 end;
 
 procedure TEditor.SetAlignment(AAlign: TParagraphAlign);
 begin
-  ApplyParagraphCode(TAlignmentElement.Create(AAlign), fpAlignment, True, False, False);
+  ApplyParagraphCode(TAlignmentElement.Create(AAlign), fpAlignment,
+    True, False, False);
 end;
 
 procedure TEditor.SetCaret(AParagraph, ASlot: Integer; Extend: Boolean);
@@ -2655,14 +2613,14 @@ begin
   C.Paragraph := AParagraph;
   C.Slot := ASlot;
   FCaret := Clamp(C);
-  if not Extend then
-    FAnchor := FCaret;
+  if not Extend then FAnchor := FCaret;
   FGoal := -1;
   FTypingValid := False;
   NotifyCaret;
 end;
 
-procedure TEditor.SetCaretAtTextColumn(AParagraph, AColumn: Integer; Extend: Boolean);
+procedure TEditor.SetCaretAtTextColumn(AParagraph, AColumn: Integer;
+  Extend: Boolean);
 var
   Saved: TCaretMode;
   Para, Slot: Integer;
@@ -2692,11 +2650,10 @@ begin
     raise EDocumentError.Create(rsErrTheCaretIsNotInA);
   First := Map.Rows[R].Cells[C].First;
   P := FDoc.Paragraphs[First];
-  for EI := P.Count - 1 downto 0 do
-    if P[EI].Kind = ikTableCell then
+  for EI := P.Count - 1 downto 0 do if P[EI].Kind = ikTableCell then
     begin
-      ReplaceCode(First, EI, TTableCellElement.Create(AOwn, ALines,
-        TTableCellElement(P[EI]).Span));
+      ReplaceCode(First, EI, TTableCellElement.Create(AOwn,
+        ALines, TTableCellElement(P[EI]).Span));
       Exit;
     end;
   { A cell begun by [ROW] alone: give it a [CELL] after its codes. }
@@ -2705,8 +2662,7 @@ begin
     Q.Paragraph := First;
     Q.Slot := LeadingTableSlot(First);
     InsertCodeAtInAction(Q, TTableCellElement.Create(AOwn, ALines));
-    if FCaret.Paragraph = First then
-      PutCaretInCell(First);
+    if FCaret.Paragraph = First then PutCaretInCell(First);
     EndAction;
   except
     AbortAction;
@@ -2724,15 +2680,14 @@ var
   Old: TTableCellElement;
 begin
   P := FDoc.Paragraphs[AParagraph];
-  for EI := P.Count - 1 downto 0 do
-    if P[EI].Kind = ikTableCell then
+  for EI := P.Count - 1 downto 0 do if P[EI].Kind = ikTableCell then
     begin
       Old := TTableCellElement(P[EI]);
-      ReplaceCode(AParagraph, EI, TTableCellElement.Create(Old.OwnLines, Old.Lines, ASpan));
+      ReplaceCode(AParagraph, EI, TTableCellElement.Create(
+        Old.OwnLines, Old.Lines, ASpan));
       Exit;
     end;
-  if ASpan <= 1 then
-    Exit;
+  if ASpan <= 1 then Exit;
   Q.Paragraph := AParagraph;
   Q.Slot := LeadingTableSlot(AParagraph);
   InsertCodeAtInAction(Q, TTableCellElement.Create(False, [], ASpan));
@@ -2742,7 +2697,8 @@ procedure TEditor.SetColumns(const ADef: TColumnDef);
 begin
   if not ColumnDefValid(ADef) then
     raise EDocumentError.CreateFmt(rsErrColumnsDef, [MaxColumns]);
-  ApplyParagraphCode(TColumnsElement.Create(MakeColumnDef(ADef.Count, ADef.Gap, ADef.Balanced)),
+  ApplyParagraphCode(TColumnsElement.Create(
+    MakeColumnDef(ADef.Count, ADef.Gap, ADef.Balanced)),
     fpColumns, HasSelection, False, not HasSelection);
 end;
 
@@ -2763,16 +2719,16 @@ begin
   ApplyFormat(TDirectionElement.Create(ADirection), tgBold, False);
 end;
 
-procedure TEditor.SetDocumentSettings(const ATitle: UnicodeString;
+procedure TEditor.SetDocumentSettings(const ATitle: unicodestring;
   ALegalFiling: Boolean; AFootnoteStyle, AEndnoteStyle: TPageNumStyle);
 begin
   if (ATitle = FDoc.Title) and (ALegalFiling = FDoc.LegalFiling) and
-    (AFootnoteStyle = FDoc.FootnoteStyle) and (AEndnoteStyle = FDoc.EndnoteStyle) then
-    Exit;
+    (AFootnoteStyle = FDoc.FootnoteStyle) and
+    (AEndnoteStyle = FDoc.EndnoteStyle) then Exit;
   BeginAction(rsUndoDocumentSettings, False);
   try
-    Exec(TSetDocumentSettingsCommand.Create(FDoc, ATitle, ALegalFiling,
-      AFootnoteStyle, AEndnoteStyle));
+    Exec(TSetDocumentSettingsCommand.Create(FDoc, ATitle,
+      ALegalFiling, AFootnoteStyle, AEndnoteStyle));
     EndAction;
   except
     AbortAction;
@@ -2780,7 +2736,7 @@ begin
   end;
 end;
 
-procedure TEditor.SetFirstLineIndent(AFirst: Double; AFromHere: Boolean);
+procedure TEditor.SetFirstLineIndent(AFirst: double; AFromHere: Boolean);
 var
   S: TFormattingState;
   A: Integer;
@@ -2797,16 +2753,15 @@ begin
     raise EDocumentError.Create(rsErrANegativeFirstLineIndentCannot);
   BeginGroup(rsUndoFirstLineIndent);
   try
-    ApplyParagraphCode(TIndentElement.Create(S.LeftIndent, S.RightIndent, AFirst), fpIndents,
-      not AFromHere, False, AFromHere);
-    if AFromHere then
-      PropagateFirstLine(A + 1, S.FirstLineIndent, AFirst);
+    ApplyParagraphCode(TIndentElement.Create(S.LeftIndent,
+      S.RightIndent, AFirst), fpIndents, not AFromHere, False, AFromHere);
+    if AFromHere then PropagateFirstLine(A + 1, S.FirstLineIndent, AFirst);
   finally
     EndGroup;
   end;
 end;
 
-procedure TEditor.SetFontFamily(const AFamily: UnicodeString);
+procedure TEditor.SetFontFamily(const AFamily: unicodestring);
 begin
   ApplyFormat(TFontFamilyElement.Create(AFamily), tgBold, False);
 end;
@@ -2816,23 +2771,24 @@ begin
   ApplyFormat(TFontSizeElement.Create(ASize), tgBold, False);
 end;
 
-procedure TEditor.SetIndents(ALeft, ARight, AFirst: Double);
+procedure TEditor.SetIndents(ALeft, ARight, AFirst: double);
 begin
   if (ALeft < 0) or (ARight < 0) then
     raise EDocumentError.Create(rsErrIndentsCannotBeNegative);
-  ApplyParagraphCode(TIndentElement.Create(ALeft, ARight, AFirst), fpIndents, True, False, False);
+  ApplyParagraphCode(TIndentElement.Create(ALeft, ARight, AFirst),
+    fpIndents, True, False, False);
 end;
 
-procedure TEditor.SetLanguage(const ATag: UnicodeString);
+procedure TEditor.SetLanguage(const ATag: unicodestring);
 begin
   ApplyFormat(TLanguageElement.Create(ATag), tgBold, False);
 end;
 
-procedure TEditor.SetLineHeight(AHeight: Double);
+procedure TEditor.SetLineHeight(AHeight: double);
 begin
-  if AHeight < 0 then
-    raise EDocumentError.Create(rsErrInvalidLineHeight);
-  ApplyParagraphCode(TLineHeightElement.Create(AHeight), fpLineHeight, True, False, False);
+  if AHeight < 0 then raise EDocumentError.Create(rsErrInvalidLineHeight);
+  ApplyParagraphCode(TLineHeightElement.Create(AHeight),
+    fpLineHeight, True, False, False);
 end;
 
 function TEditor.SetListScheme(AScheme: TNumberScheme): Boolean;
@@ -2847,13 +2803,10 @@ begin
   Result := False;
   ListFormats(0, FDoc.ParagraphCount - 1, Styles, Levels);
   A := FCaret.Paragraph;
-  if Styles[A] = lsNone then
-    Exit;
+  if Styles[A] = lsNone then Exit;
   B := A;
-  while (A > 0) and (Styles[A - 1] <> lsNone) do
-    Dec(A);
-  while (B < FDoc.ParagraphCount - 1) and (Styles[B + 1] <> lsNone) do
-    Inc(B);
+  while (A > 0) and (Styles[A - 1] <> lsNone) do Dec(A);
+  while (B < FDoc.ParagraphCount - 1) and (Styles[B + 1] <> lsNone) do Inc(B);
   Codes := nil;
   for PI := A to B do
   begin
@@ -2869,8 +2822,7 @@ begin
         end;
       end;
   end;
-  if Length(Codes) = 0 then
-    Exit;
+  if Length(Codes) = 0 then Exit;
   BeginGroup(rsUndoOutlineStyle);
   try
     for EI := 0 to High(Codes) do
@@ -2890,23 +2842,20 @@ var
   P: TParagraph;
   Fmt: TFormattingState;
 begin
-  if AStart < 0 then
-    AStart := 0;
+  if AStart < 0 then AStart := 0;
   PI := FCaret.Paragraph;
-  if HasSelection and (FAnchor.Paragraph < PI) then
-    PI := FAnchor.Paragraph;
+  if HasSelection and (FAnchor.Paragraph < PI) then PI := FAnchor.Paragraph;
   Fmt := FDoc.GetFormattingAt(FDoc.SlotToPosition(PI, FDoc.SlotCount(PI)));
   P := FDoc.Paragraphs[PI];
-  for EI := P.Count - 1 downto 0 do
-    if P[EI].Kind = ikList then
+  for EI := P.Count - 1 downto 0 do if P[EI].Kind = ikList then
     begin
-      if (TListElement(P[EI]).Style = lsNumber) and (TListElement(P[EI]).Start = AStart) then
-        Exit;
-      ReplaceCode(PI, EI, TListElement.Create(lsNumber, Fmt.ListLevel, AStart, Fmt.ListScheme));
+      if (TListElement(P[EI]).Style = lsNumber) and
+        (TListElement(P[EI]).Start = AStart) then Exit;
+      ReplaceCode(PI, EI, TListElement.Create(lsNumber,
+        Fmt.ListLevel, AStart, Fmt.ListScheme));
       Exit;
     end;
-  if (AStart = 0) and (Fmt.ListStyle = lsNumber) then
-    Exit;
+  if (AStart = 0) and (Fmt.ListStyle = lsNumber) then Exit;
   BeginAction(rsUndoListNumbering, False);
   try
     Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(PI, 0),
@@ -2917,8 +2866,7 @@ begin
     begin
       P := FDoc.Paragraphs[PI + 1];
       EI := 0;
-      while (EI < P.Count) and (P[EI].Kind <> ikList) do
-        Inc(EI);
+      while (EI < P.Count) and (P[EI].Kind <> ikList) do Inc(EI);
       if EI >= P.Count then
       begin
         Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(PI + 1, 0),
@@ -2936,16 +2884,14 @@ end;
 
 procedure TEditor.SetMode(AValue: TCaretMode);
 begin
-  if FMode = AValue then
-    Exit;
+  if FMode = AValue then Exit;
   FMode := AValue;
   FGoal := -1;
 end;
 
 procedure TEditor.SetNoteSeparator(const ANew: TNoteSeparator);
 begin
-  if NoteSeparatorEqual(ANew, FDoc.NoteSeparator) then
-    Exit;
+  if NoteSeparatorEqual(ANew, FDoc.NoteSeparator) then Exit;
   BeginAction(rsUndoNoteSeparator, False);
   try
     Exec(TSetNoteSeparatorCommand.Create(FDoc, ANew));
@@ -2956,7 +2902,8 @@ begin
   end;
 end;
 
-procedure TEditor.SetPageSetup(const ASetup: TPageSetup; AWholeDocument: Boolean);
+procedure TEditor.SetPageSetup(const ASetup: TPageSetup;
+  AWholeDocument: Boolean);
 begin
   if not PageSetupValid(ASetup) then
     raise EDocumentError.Create(rsErrTheMarginsLeaveNoRoomFor);
@@ -2964,11 +2911,12 @@ begin
     AWholeDocument, not AWholeDocument);
 end;
 
-procedure TEditor.SetSpacing(ABefore, AAfter, ALine: Double);
+procedure TEditor.SetSpacing(ABefore, AAfter, ALine: double);
 begin
   if (ABefore < 0) or (AAfter < 0) or (ALine <= 0) then
     raise EDocumentError.Create(rsErrInvalidParagraphSpacing);
-  ApplyParagraphCode(TSpacingElement.Create(ABefore, AAfter, ALine), fpSpacing, True, False, False);
+  ApplyParagraphCode(TSpacingElement.Create(ABefore, AAfter, ALine),
+    fpSpacing, True, False, False);
 end;
 
 procedure TEditor.SetTableDef(const ADef: TTableDef);
@@ -2977,14 +2925,16 @@ var
 begin
   if not TableMapAt(FCaret.Paragraph, Map) then
     raise EDocumentError.Create(rsErrTheCaretIsNotInA);
-  if not TableDefValid(ADef) or (Length(ADef.Widths) <> Length(Map.Def.Widths)) then
-    raise EDocumentError.CreateFmt(rsErrTableWidths, [Length(Map.Def.Widths)]);
+  if not TableDefValid(ADef) or (Length(ADef.Widths) <> Length(Map.Def.Widths))
+  then raise EDocumentError.CreateFmt(rsErrTableWidths,
+      [Length(Map.Def.Widths)]);
   ReplaceCode(Map.DefPara, Map.DefElement, TTableDefElement.Create(ADef));
 end;
 
 procedure TEditor.SetTabSet(const ATabs: TTabSet);
 begin
-  ApplyParagraphCode(TTabSetElement.Create(ATabs), fpTabStops, True, False, False);
+  ApplyParagraphCode(TTabSetElement.Create(ATabs), fpTabStops,
+    True, False, False);
 end;
 
 { In the normal view, text typed at the start of a cell goes after the
@@ -2993,8 +2943,7 @@ procedure TEditor.SkipTableCodes;
 var
   T: Integer;
 begin
-  if FMode <> cmContent then
-    Exit;
+  if FMode <> cmContent then Exit;
   T := LeadingTableSlot(FCaret.Paragraph);
   if FCaret.Slot < T then
   begin
@@ -3011,26 +2960,21 @@ begin
   if FMode = cmCodes then
   begin
     Result := AColumn;
-    if Result > ItemCount(AParagraph) then
-      Result := ItemCount(AParagraph);
+    if Result > ItemCount(AParagraph) then Result := ItemCount(AParagraph);
     Exit;
   end;
   Items := FDoc.ItemIsCode(AParagraph);
-  if AColumn <= 0 then
-    Exit(LeadingTableSlot(AParagraph));   { a cell's text starts after its codes }
+  if AColumn <= 0 then Exit(LeadingTableSlot(AParagraph));
+  { a cell's text starts after its codes }
   Chars := 0;
-  for I := 0 to High(Items) do
-    if not Items[I] then
+  for I := 0 to High(Items) do if not Items[I] then
     begin
       Inc(Chars);
-      if Chars = AColumn then
-        Exit(I + 1);
+      if Chars = AColumn then Exit(I + 1);
     end;
   Result := Length(Items);
   { Fewer characters than the goal column: stop after the last character. }
-  for I := High(Items) downto 0 do
-    if not Items[I] then
-      Exit(I + 1)
+  for I := High(Items) downto 0 do if not Items[I] then Exit(I + 1)
     else
       Result := 0;
 end;
@@ -3041,8 +2985,8 @@ var
 begin
   Result := ASlot;
   Pts := ItemPoints(AParagraph);
-  while (Result > 0) and (Result < Length(Pts)) and not IsGraphemeBoundary(Pts, Result) do
-    Dec(Result);
+  while (Result > 0) and (Result < Length(Pts)) and not
+    IsGraphemeBoundary(Pts, Result) do Dec(Result);
 end;
 
 procedure TEditor.SplitCell;
@@ -3054,13 +2998,11 @@ begin
   if not (TableMapAt(FCaret.Paragraph, Map) and CaretCell(Map, R, C)) then
     raise EDocumentError.Create(rsErrTheCaretIsNotInA);
   Span := Map.Rows[R].Cells[C].Span;
-  if Span <= 1 then
-    raise EDocumentError.Create(rsErrThisCellIsNotJoined);
+  if Span <= 1 then raise EDocumentError.Create(rsErrThisCellIsNotJoined);
   BeginAction(rsUndoSplitCell, False);
   try
     At := Map.Rows[R].Cells[C].Last + 1;
-    for K := 2 to Span do
-      At := InsertPlainCellInAction(At) + 1;
+    for K := 2 to Span do At := InsertPlainCellInAction(At) + 1;
     SetCellSpanInAction(Map.Rows[R].Cells[C].First, 1);
     FAnchor := FCaret;
     EndAction;
@@ -3080,19 +3022,17 @@ begin
   AMap := Default(TTableMap);
   Span := 1;
   Result := False;
-  if (AParagraph < 0) or (AParagraph >= FDoc.ParagraphCount) then
-    Exit;
-  St := FDoc.GetFormattingAt(FDoc.SlotToPosition(AParagraph, FDoc.SlotCount(AParagraph)));
-  if not InTable(St.Table) then
-    Exit;
+  if (AParagraph < 0) or (AParagraph >= FDoc.ParagraphCount) then Exit;
+  St := FDoc.GetFormattingAt(FDoc.SlotToPosition(AParagraph,
+    FDoc.SlotCount(AParagraph)));
+  if not InTable(St.Table) then Exit;
   { The [TBL DEF] in force: the last one at or before the paragraph. }
   AMap.DefPara := -1;
   PI := AParagraph;
   while (PI >= 0) and (AMap.DefPara < 0) do
   begin
     P := FDoc.Paragraphs[PI];
-    for EI := P.Count - 1 downto 0 do
-      if P[EI].Kind = ikTableDef then
+    for EI := P.Count - 1 downto 0 do if P[EI].Kind = ikTableDef then
       begin
         AMap.DefPara := PI;
         AMap.DefElement := EI;
@@ -3101,8 +3041,7 @@ begin
       end;
     Dec(PI);
   end;
-  if AMap.DefPara < 0 then
-    Exit;
+  if AMap.DefPara < 0 then Exit;
   N := Length(AMap.Def.Widths);
   Col := -1;
   AMap.EndPara := FDoc.ParagraphCount;
@@ -3112,12 +3051,10 @@ begin
     HasCode := False;
     RowStarted := False;
     Ended := False;
-    if PI = AMap.DefPara then
-      Start := AMap.DefElement
+    if PI = AMap.DefPara then Start := AMap.DefElement
     else
       Start := 0;
-    for EI := Start to P.Count - 1 do
-      case P[EI].Kind of
+    for EI := Start to P.Count - 1 do case P[EI].Kind of
         ikTableDef:
           if (PI = AMap.DefPara) and (EI = AMap.DefElement) then
           begin
@@ -3132,34 +3069,33 @@ begin
             Break;
           end;
         ikTableRow:
-          begin
-            RowStarted := True;
-            Col := -1;
-            Span := 1;
-            HasCode := True;
-          end;
+        begin
+          RowStarted := True;
+          Col := -1;
+          Span := 1;
+          HasCode := True;
+        end;
         ikTableCell:
+        begin
+          { As ApplyElement counts: after the columns the cell before takes. }
+          if Col < 0 then Col := 0
+          else
+            Col := Col + Span;
+          if Col >= N then
           begin
-            { As ApplyElement counts: after the columns the cell before takes. }
-            if Col < 0 then
-              Col := 0
-            else
-              Col := Col + Span;
-            if Col >= N then
-            begin
-              Col := 0;
-              RowStarted := True;
-            end;
-            Span := Min(TTableCellElement(P[EI]).Span, N - Col);
-            HasCode := True;
+            Col := 0;
+            RowStarted := True;
           end;
+          Span := Min(TTableCellElement(P[EI]).Span, N - Col);
+          HasCode := True;
+        end;
         ikTableOff:
-          begin
-            Ended := True;
-            Break;
-          end;
-      else
-        ;
+        begin
+          Ended := True;
+          Break;
+        end;
+        else
+          ;
       end;
     if Ended and (PI > AMap.DefPara) then
     begin
@@ -3177,8 +3113,7 @@ begin
       C := Length(AMap.Rows[R - 1].Cells);
       SetLength(AMap.Rows[R - 1].Cells, C + 1);
       AMap.Rows[R - 1].Cells[C].Col := Max(Col, 0);
-      if Col < 0 then
-        AMap.Rows[R - 1].Cells[C].Span := 1
+      if Col < 0 then AMap.Rows[R - 1].Cells[C].Span := 1
       else
         AMap.Rows[R - 1].Cells[C].Span := Span;
       AMap.Rows[R - 1].Cells[C].First := PI;
@@ -3226,7 +3161,8 @@ begin
   end;
   SelectionBounds(A, B);
   S := FDoc.GetFormattingAt(PosOf(A));
-  ApplyFormat(TToggleElement.Create(tgBlockProtect, not S.BlockProtect), tgBlockProtect, True);
+  ApplyFormat(TToggleElement.Create(tgBlockProtect, not S.BlockProtect),
+    tgBlockProtect, True);
 end;
 
 procedure TEditor.ToggleBold;
@@ -3252,24 +3188,19 @@ var
   Levels: TIntegerDynArray;
   All: Boolean;
 begin
-  if AStyle = lsNone then
-    Exit;
+  if AStyle = lsNone then Exit;
   ParagraphRange(A, B);
   ListFormats(A, B, Styles, Levels);
   All := True;
-  for I := 0 to High(Styles) do
-    if Styles[I] <> AStyle then
-      All := False;
-  for I := 0 to High(Styles) do
-    if All then
-      Styles[I] := lsNone
+  for I := 0 to High(Styles) do if Styles[I] <> AStyle then All := False;
+  for I := 0 to High(Styles) do if All then Styles[I] := lsNone
     else
       Styles[I] := AStyle;
   case AStyle of
     lsBullet: SetListRange(A, B, Styles, Levels, rsUndoBulletedList);
     lsBody: SetListRange(A, B, Styles, Levels, rsUndoBodyText);
-  else
-    SetListRange(A, B, Styles, Levels, rsUndoNumberedList);
+    else
+      SetListRange(A, B, Styles, Levels, rsUndoNumberedList);
   end;
 end;
 
@@ -3278,7 +3209,8 @@ var
   S: TFormattingState;
 begin
   S := FormattingAtCaret;
-  ApplyFormat(TToggleElement.Create(tgSuperscript, not S.Superscript), tgSuperscript, True);
+  ApplyFormat(TToggleElement.Create(tgSuperscript, not S.Superscript),
+    tgSuperscript, True);
 end;
 
 procedure TEditor.ToggleUnderline;
@@ -3286,16 +3218,17 @@ var
   S: TFormattingState;
 begin
   S := FormattingAtCaret;
-  ApplyFormat(TToggleElement.Create(tgUnderline, not S.Underline), tgUnderline, True);
+  ApplyFormat(TToggleElement.Create(tgUnderline, not S.Underline),
+    tgUnderline, True);
 end;
 
-procedure TEditor.TypeKey(const AText: UnicodeString);
+procedure TEditor.TypeKey(const AText: unicodestring);
 var
   A, B, Q: TCaretPos;
   Col: Integer;
   Pts: TCodePoints;
-  Before: Cardinal;
-  Curly: WideChar;
+  Before: cardinal;
+  Curly: widechar;
 begin
   if not FSmartQuotes or (Length(AText) <> 1) or
     ((AText[1] <> '"') and (AText[1] <> '''')) then
@@ -3305,27 +3238,24 @@ begin
   end;
   { The character before where the quote goes: before the selection, which
     the quote replaces. }
-  if HasSelection then
-    SelectionBounds(A, B)
+  if HasSelection then SelectionBounds(A, B)
   else
     A := FCaret;
   Col := TextColumnOf(A);
   Pts := ParagraphPoints(A.Paragraph);
-  if (Col > 0) and (Col <= Length(Pts)) then
-    Before := Pts[Col - 1]
+  if (Col > 0) and (Col <= Length(Pts)) then Before := Pts[Col - 1]
   else
     Before := 0;
   Curly := SmartQuote(AText[1], Before,
     QuoteStyleFor(FDoc.GetFormattingAt(PosOf(A)).Language));
   TypeText(AText);
-  if Curly = AText[1] then
-    Exit;
+  if Curly = AText[1] then Exit;
   Q := FCaret;
   Dec(Q.Slot);
   BeginAction(rsUndoSmartQuote, False);
   try
     DeleteRangeCmd(Q, FCaret);
-    Exec(TInsertTextCommand.Create(FDoc, PosOf(Q), UnicodeString(Curly)));
+    Exec(TInsertTextCommand.Create(FDoc, PosOf(Q), unicodestring(Curly)));
     FCaret := Q;
     Inc(FCaret.Slot);
     FAnchor := FCaret;
@@ -3341,12 +3271,10 @@ procedure TEditor.Undo;
 var
   T: TTransaction;
 begin
-  if FReadOnly then
-    Exit;
+  if FReadOnly then Exit;
   FTypingValid := False;
   T := FUndo.Undo;
-  if T = nil then
-    Exit;
+  if T = nil then Exit;
   FCaret := Clamp(T.CaretBefore);
   FAnchor := Clamp(T.AnchorBefore);
   FGoal := -1;
@@ -3359,7 +3287,7 @@ begin
   Result := FUndo.UndoCount;
 end;
 
-function TEditor.UndoName: string;
+function TEditor.UndoName: String;
 begin
   Result := FUndo.UndoName;
 end;
@@ -3381,8 +3309,7 @@ begin
       raise;
     end;
   finally
-    for I := 0 to High(Codes) do
-      Codes[I].Free;
+    for I := 0 to High(Codes) do Codes[I].Free;
   end;
 end;
 
@@ -3391,15 +3318,12 @@ var
   Goal, T: Integer;
 begin
   Goal := FGoal;
-  if Goal < 0 then
-    Goal := ColumnOf(FCaret);
+  if Goal < 0 then Goal := ColumnOf(FCaret);
   T := FCaret.Paragraph + ADelta;
-  if T < 0 then
-    SetCaret(0, 0, Extend)
+  if T < 0 then SetCaret(0, 0, Extend)
   else if T >= FDoc.ParagraphCount then
     SetCaret(FDoc.ParagraphCount - 1, ItemCount(FDoc.ParagraphCount - 1), Extend)
-  else if FMode = cmCodes then
-    SetCaret(T, SlotAtColumn(T, Goal), Extend)
+  else if FMode = cmCodes then SetCaret(T, SlotAtColumn(T, Goal), Extend)
   else
     SetCaret(T, SnapToCluster(T, SlotAtColumn(T, Goal)), Extend);
   FGoal := Goal;   { SetCaret resets it; keep the goal for the next step }
@@ -3415,17 +3339,15 @@ end;
 
 { ---- editing ---- }
 
-function SanitizeLine(const S: UnicodeString): UnicodeString;
+function SanitizeLine(const S: unicodestring): unicodestring;
 var
   I: Integer;
   SB: TUnicodeStringBuilder;
   SBOwner: specialize TOwned<TUnicodeStringBuilder>;
 begin
-  if IsStorableText(S) then
-    Exit(S);
+  if IsStorableText(S) then Exit(S);
   SB := SBOwner.Own(TUnicodeStringBuilder.Create);
-  for I := 1 to Length(S) do
-    if (Ord(S[I]) >= $20) or (S[I] = #9) then
+  for I := 1 to Length(S) do if (Ord(S[I]) >= $20) or (S[I] = #9) then
       SB.Append(S[I]);
   Result := SB.ToString;
   { Drop unpaired surrogates and non-characters that survived. }
@@ -3454,15 +3376,14 @@ begin
   end;
 end;
 
-procedure TEditor.TypeText(const AText: UnicodeString);
+procedure TEditor.TypeText(const AText: unicodestring);
 var
-  Lines: array of UnicodeString;
-  Cur: UnicodeString;
+  Lines: array of unicodestring;
+  Cur: unicodestring;
   I, N: Integer;
   Typing: Boolean;
 begin
-  if AText = '' then
-    Exit;
+  if AText = '' then Exit;
   { Split on CRLF, LF or CR. }
   Lines := nil;
   SetLength(Lines, 0);
@@ -3473,8 +3394,7 @@ begin
   begin
     if (AText[I] = #13) or (AText[I] = #10) then
     begin
-      if (AText[I] = #13) and (I < N) and (AText[I + 1] = #10) then
-        Inc(I);
+      if (AText[I] = #13) and (I < N) and (AText[I + 1] = #10) then Inc(I);
       SetLength(Lines, Length(Lines) + 1);
       Lines[High(Lines)] := Cur;
       Cur := '';
@@ -3532,8 +3452,7 @@ begin
     MarksOnly := IsCombiningMark(APts[Result]);
     Inc(Result);
   end;
-  if MarksOnly and (J < AItem) then
-    Result := AItem
+  if MarksOnly and (J < AItem) then Result := AItem
   else
     Result := J;
 end;
@@ -3541,27 +3460,27 @@ end;
 { The caret after items [A, B) of its paragraph are removed. }
 function SlotAfterRemoval(ASlot, A, B: Integer): Integer;
 begin
-  if ASlot >= B then
-    Result := ASlot - (B - A)
-  else if ASlot > A then
-    Result := A
+  if ASlot >= B then Result := ASlot - (B - A)
+  else if ASlot > A then Result := A
   else
     Result := ASlot;
 end;
 
 { A footnote or page number code and its object character go together:
   widens the item range [A, B) of a paragraph to take both. }
-procedure WidenForPairs(ADoc: TDocument; AParagraph: Integer; var A, B: Integer);
+procedure WidenForPairs(ADoc: TDocument; AParagraph: Integer;
+  var A, B: Integer);
 var
   P: TParagraph;
   Kinds: array of TInlineKind;
-  Chars: array of Cardinal;
+  Chars: array of cardinal;
   EI, N, K: Integer;
   CP: TCodePoints;
 
   function PairCode(AItem: Integer): Boolean;
   begin
-    Result := (AItem >= 0) and (AItem < N) and (Kinds[AItem] in [ikFootnote, ikPageNumber]);
+    Result := (AItem >= 0) and (AItem < N) and
+      (Kinds[AItem] in [ikFootnote, ikPageNumber]);
   end;
 
   function ObjChar(AItem: Integer): Boolean;
@@ -3575,8 +3494,7 @@ begin
   N := 0;
   Kinds := nil;
   Chars := nil;
-  for EI := 0 to P.Count - 1 do
-    if P[EI].Kind = ikText then
+  for EI := 0 to P.Count - 1 do if P[EI].Kind = ikText then
     begin
       CP := ToCodePoints(TTextElement(P[EI]).Text);
       SetLength(Kinds, N + Length(CP));
@@ -3598,10 +3516,8 @@ begin
     end;
   if (B = A + 1) then
   begin
-    if PairCode(A) and ObjChar(A + 1) then
-      B := A + 2
-    else if ObjChar(A) and PairCode(A - 1) then
-      A := A - 1;
+    if PairCode(A) and ObjChar(A + 1) then B := A + 2
+    else if ObjChar(A) and PairCode(A - 1) then A := A - 1;
   end;
 end;
 
@@ -3633,15 +3549,13 @@ begin
     I := -1;
     if FMode = cmCodes then
     begin
-      if FCaret.Slot > 0 then
-        I := FCaret.Slot - 1;
+      if FCaret.Slot > 0 then I := FCaret.Slot - 1;
     end
     else
     begin
       Items := FDoc.ItemIsCode(FCaret.Paragraph);
       I := FCaret.Slot - 1;
-      while (I >= 0) and Items[I] do
-        Dec(I);
+      while (I >= 0) and Items[I] do Dec(I);
     end;
     if I >= 0 then
     begin
@@ -3655,7 +3569,8 @@ begin
       DeleteRangeCmd(A, B);
       FCaret.Slot := SlotAfterRemoval(FCaret.Slot, A.Slot, B.Slot);
     end
-    else if (FCaret.Paragraph > 0) and not HasTableCode(FDoc.Paragraphs[FCaret.Paragraph]) then
+    else if (FCaret.Paragraph > 0) and not
+      HasTableCode(FDoc.Paragraphs[FCaret.Paragraph]) then
     begin
       { (A paragraph that begins a table cell, or the text after a table, is
         never joined to the one before: the codes would move.) }
@@ -3689,17 +3604,14 @@ begin
     I := -1;
     if FMode = cmCodes then
     begin
-      if FCaret.Slot < ItemCount(FCaret.Paragraph) then
-        I := FCaret.Slot;
+      if FCaret.Slot < ItemCount(FCaret.Paragraph) then I := FCaret.Slot;
     end
     else
     begin
       Items := FDoc.ItemIsCode(FCaret.Paragraph);
       I := FCaret.Slot;
-      while (I < Length(Items)) and Items[I] do
-        Inc(I);
-      if I >= Length(Items) then
-        I := -1;
+      while (I < Length(Items)) and Items[I] do Inc(I);
+      if I >= Length(Items) then I := -1;
     end;
     if I >= 0 then
     begin
@@ -3708,7 +3620,8 @@ begin
       B.Paragraph := FCaret.Paragraph;
       B.Slot := I + 1;
       if FMode = cmContent then
-        B.Slot := NextGraphemeBoundary(ItemPoints(FCaret.Paragraph), I);   { the whole cluster }
+        B.Slot := NextGraphemeBoundary(ItemPoints(FCaret.Paragraph), I);
+      { the whole cluster }
       WidenForPairs(FDoc, FCaret.Paragraph, A.Slot, B.Slot);
       DeleteRangeCmd(A, B);
       FCaret.Slot := SlotAfterRemoval(FCaret.Slot, A.Slot, B.Slot);
@@ -3738,18 +3651,17 @@ var
   C: TCaretPos;
 begin
   Result := False;
-  if ACopies < 1 then
-    Exit;
+  if ACopies < 1 then Exit;
   LabelAtCaret(F, L);
   Skip := 0;
-  while (Skip < FDoc.Paragraphs[F].Count) and (FDoc.Paragraphs[F][Skip].Kind = ikPageSetup) do
-    Inc(Skip);
+  while (Skip < FDoc.Paragraphs[F].Count) and
+    (FDoc.Paragraphs[F][Skip].Kind = ikPageSetup) do Inc(Skip);
   EndSlot := FDoc.SlotCount(L);
-  if EndsWithPageBreak(FDoc.Paragraphs[L]) then
-    Dec(EndSlot);
-  if (F = L) and (Skip >= EndSlot) then
-    Exit;                                  { nothing to copy }
-  Frag := FragOwner.Own(FDoc.ExtractFragment(FDoc.SlotToPosition(F, Skip), FDoc.SlotToPosition(L, EndSlot)));
+  if EndsWithPageBreak(FDoc.Paragraphs[L]) then Dec(EndSlot);
+  if (F = L) and (Skip >= EndSlot) then Exit;
+  { nothing to copy }
+  Frag := FragOwner.Own(FDoc.ExtractFragment(FDoc.SlotToPosition(F, Skip),
+    FDoc.SlotToPosition(L, EndSlot)));
   BeginAction(rsUndoFillLabels, False);
   try
     C.Paragraph := L;
@@ -3763,8 +3675,7 @@ begin
       C.Slot := 0;
       Exec(TInsertFragmentCommand.Create(FDoc, PosOf(C), CloneFragment(Frag)));
       Last := Frag.ParagraphCount - 1;
-      if Last = 0 then
-        Inc(C.Slot, FragmentItems(Frag, 0))
+      if Last = 0 then Inc(C.Slot, FragmentItems(Frag, 0))
       else
       begin
         Inc(C.Paragraph, Last);
@@ -3790,8 +3701,8 @@ begin
   while (AFirst > 0) and not EndsWithPageBreak(FDoc.Paragraphs[AFirst - 1]) do
     Dec(AFirst);
   ALast := FCaret.Paragraph;
-  while (ALast < FDoc.ParagraphCount - 1) and not EndsWithPageBreak(FDoc.Paragraphs[ALast]) do
-    Inc(ALast);
+  while (ALast < FDoc.ParagraphCount - 1) and not
+    EndsWithPageBreak(FDoc.Paragraphs[ALast]) do Inc(ALast);
 end;
 
 function ElementSlotOf(P: TParagraph; AElement: Integer): Integer;
@@ -3799,8 +3710,7 @@ var
   I: Integer;
 begin
   Result := 0;
-  for I := 0 to AElement - 1 do
-    if P[I].Kind = ikText then
+  for I := 0 to AElement - 1 do if P[I].Kind = ikText then
       Inc(Result, CodePointLength(TTextElement(P[I]).Text))
     else
       Inc(Result);
@@ -3818,8 +3728,8 @@ begin
     fpTabStops: Result := ikTabSet;
     fpList: Result := ikList;
     fpColumns: Result := ikColumns;
-  else
-    Result := ikPageSetup;
+    else
+      Result := ikPageSetup;
   end;
 end;
 
@@ -3828,8 +3738,7 @@ end;
 function ParagraphCodeSlot(P: TParagraph): Integer;
 begin
   Result := 0;
-  while (Result < P.Count) and (P[Result].Kind = ikStyle) do
-    Inc(Result);
+  while (Result < P.Count) and (P[Result].Kind = ikStyle) do Inc(Result);
 end;
 
 function RestoringParagraphCode(AProp: TFormattingProperty;
@@ -3837,21 +3746,22 @@ function RestoringParagraphCode(AProp: TFormattingProperty;
 begin
   case AProp of
     fpAlignment: Result := TAlignmentElement.Create(AState.Alignment);
-    fpIndents: Result := TIndentElement.Create(AState.LeftIndent, AState.RightIndent,
-      AState.FirstLineIndent);
-    fpSpacing: Result := TSpacingElement.Create(AState.SpaceBefore, AState.SpaceAfter,
-      AState.LineSpacing);
+    fpIndents: Result := TIndentElement.Create(AState.LeftIndent,
+        AState.RightIndent, AState.FirstLineIndent);
+    fpSpacing: Result := TSpacingElement.Create(AState.SpaceBefore,
+        AState.SpaceAfter, AState.LineSpacing);
     fpLineHeight: Result := TLineHeightElement.Create(AState.LineHeight);
     fpTabStops: Result := TTabSetElement.Create(AState.TabStops);
-    fpList: Result := TListElement.Create(AState.ListStyle, AState.ListLevel, 0,
-      AState.ListScheme);
+    fpList: Result := TListElement.Create(AState.ListStyle,
+        AState.ListLevel, 0, AState.ListScheme);
     fpColumns: Result := TColumnsElement.Create(AState.Columns);
-  else
-    Result := TPageSetupElement.Create(AState.PageSetup);
+    else
+      Result := TPageSetupElement.Create(AState.PageSetup);
   end;
 end;
 
-procedure TEditor.ApplyParagraphCode(ANew: TInlineElement; AProp: TFormattingProperty;
+procedure TEditor.ApplyParagraphCode(ANew: TInlineElement;
+  AProp: TFormattingProperty;
   ARestoreAfter, AWholeDocument, AFirstOnly: Boolean);
 var
   A, B, PI, EI: Integer;
@@ -3870,16 +3780,14 @@ begin
     B := T.Paragraph;
     { A selection that ends at the very start of a paragraph does not
       include that paragraph. }
-    if (B > A) and (T.Slot = 0) then
-      Dec(B);
+    if (B > A) and (T.Slot = 0) then Dec(B);
   end
   else
   begin
     A := FCaret.Paragraph;
     B := A;
   end;
-  if AFirstOnly then
-    B := A;
+  if AFirstOnly then B := A;
   if AWholeDocument then
   begin
     A := 0;
@@ -3893,8 +3801,7 @@ begin
     for PI := B downto A do
     begin
       P := FDoc.Paragraphs[PI];
-      for EI := P.Count - 1 downto 0 do
-        if P[EI].Kind = Kind then
+      for EI := P.Count - 1 downto 0 do if P[EI].Kind = Kind then
         begin
           AdjustForRemove(PI, ElementSlotOf(P, EI));
           Exec(TRemoveElementCommand.Create(FDoc, PI, EI));
@@ -3905,13 +3812,12 @@ begin
     Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(A, Slot), ANew));
     AdjustForInsert(A, Slot);
     { Put back the old value for the paragraphs after the last one concerned. }
-    if ARestoreAfter and (B + 1 < FDoc.ParagraphCount) and ApplyElement(Trial, ANew) then
+    if ARestoreAfter and (B + 1 < FDoc.ParagraphCount) and
+      ApplyElement(Trial, ANew) then
     begin
       HasOwn := False;
       P := FDoc.Paragraphs[B + 1];
-      for EI := 0 to P.Count - 1 do
-        if P[EI].Kind = Kind then
-          HasOwn := True;
+      for EI := 0 to P.Count - 1 do if P[EI].Kind = Kind then HasOwn := True;
       if not HasOwn then
       begin
         Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(B + 1, 0),
@@ -3933,8 +3839,9 @@ end;
   keep the formatting they had.  Must run inside an action. }
 procedure TEditor.MergeKeepingFormat(AIndex: Integer);
 const
-  Props: array[0..6] of TFormattingProperty = (fpAlignment, fpIndents, fpSpacing,
-    fpLineHeight, fpTabStops, fpPageSetup, fpList);
+  Props: array[0..6] of TFormattingProperty =
+    (fpAlignment, fpIndents, fpSpacing, fpLineHeight, fpTabStops,
+    fpPageSetup, fpList);
 var
   P2, Next: TParagraph;
   EndP2, EndMerged, Trial: TFormattingState;
@@ -3945,43 +3852,40 @@ var
   HasOwn: Boolean;
 begin
   P2 := FDoc.Paragraphs[AIndex + 1];
-  EndP2 := FDoc.GetFormattingAt(FDoc.SlotToPosition(AIndex + 1, FDoc.SlotCount(AIndex + 1)));
+  EndP2 := FDoc.GetFormattingAt(FDoc.SlotToPosition(AIndex +
+    1, FDoc.SlotCount(AIndex + 1)));
   EndParagraph(EndP2);
   { The merged paragraph keeps the first one's style. }
-  for EI := P2.Count - 1 downto 0 do
-    if P2[EI].Kind = ikStyle then
+  for EI := P2.Count - 1 downto 0 do if P2[EI].Kind = ikStyle then
       Exec(TRemoveElementCommand.Create(FDoc, AIndex + 1, EI));
   for I := 0 to High(Props) do
   begin
     Kind := KindOfProperty(Props[I]);
     Own[I] := False;
-    for EI := P2.Count - 1 downto 0 do
-      if P2[EI].Kind = Kind then
+    for EI := P2.Count - 1 downto 0 do if P2[EI].Kind = Kind then
       begin
         Own[I] := True;
         Exec(TRemoveElementCommand.Create(FDoc, AIndex + 1, EI));
       end;
   end;
   Exec(TMergeParagraphsCommand.Create(FDoc, AIndex));
-  if AIndex + 1 >= FDoc.ParagraphCount then
-    Exit;
+  if AIndex + 1 >= FDoc.ParagraphCount then Exit;
   Next := FDoc.Paragraphs[AIndex + 1];
-  EndMerged := FDoc.GetFormattingAt(FDoc.SlotToPosition(AIndex, FDoc.SlotCount(AIndex)));
-  for I := 0 to High(Props) do
-    if Own[I] then
+  EndMerged := FDoc.GetFormattingAt(FDoc.SlotToPosition(AIndex,
+    FDoc.SlotCount(AIndex)));
+  for I := 0 to High(Props) do if Own[I] then
     begin
       Kind := KindOfProperty(Props[I]);
       HasOwn := False;
-      for EI := 0 to Next.Count - 1 do
-        if Next[EI].Kind = Kind then
+      for EI := 0 to Next.Count - 1 do if Next[EI].Kind = Kind then
           HasOwn := True;
-      if HasOwn then
-        Continue;
+      if HasOwn then Continue;
       Code := RestoringParagraphCode(Props[I], EndP2);
       Trial := EndMerged;
       if ApplyElement(Trial, Code) then
       begin
-        Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(AIndex + 1, 0), Code));
+        Exec(TInsertCodeCommand.Create(FDoc,
+          FDoc.SlotToPosition(AIndex + 1, 0), Code));
         AdjustForInsert(AIndex + 1, 0);
       end
       else
@@ -4003,8 +3907,7 @@ begin
     for PI := B downto A do
     begin
       P := FDoc.Paragraphs[PI];
-      for EI := P.Count - 1 downto 0 do
-        if P[EI].Kind = ikStyle then
+      for EI := P.Count - 1 downto 0 do if P[EI].Kind = ikStyle then
         begin
           AdjustForRemove(PI, ElementSlotOf(P, EI));
           Exec(TRemoveElementCommand.Create(FDoc, PI, EI));
@@ -4032,9 +3935,7 @@ function IsLeadingStyleCode(P: TParagraph; AElement: Integer): Boolean;
 var
   I: Integer;
 begin
-  for I := 0 to AElement do
-    if not P[I].IsCode then
-      Exit(False);
+  for I := 0 to AElement do if not P[I].IsCode then Exit(False);
   Result := (P[AElement].Kind <> ikStyle) and IsStyleCode(P[AElement]);
 end;
 
@@ -4042,8 +3943,7 @@ end;
 function StyleCodeKey(E: TInlineElement): Integer;
 begin
   Result := Ord(E.Kind) * 16;
-  if E.Kind = ikToggle then
-    Inc(Result, Ord(TToggleElement(E).Toggle));
+  if E.Kind = ikToggle then Inc(Result, Ord(TToggleElement(E).Toggle));
 end;
 
 { The property a code a style can hold sets. }
@@ -4056,8 +3956,8 @@ begin
         tgItalic: Result := fpItalic;
         tgSuperscript: Result := fpSuperscript;
         tgBlockProtect: Result := fpBlockProtect;
-      else
-        Result := fpUnderline;
+        else
+          Result := fpUnderline;
       end;
     ikFontFamily: Result := fpFontFamily;
     ikFontSize: Result := fpFontSize;
@@ -4069,8 +3969,8 @@ begin
     ikLineHeight: Result := fpLineHeight;
     ikTabSet: Result := fpTabStops;
     ikList: Result := fpList;
-  else
-    Result := fpPageSetup;
+    else
+      Result := fpPageSetup;
   end;
 end;
 
@@ -4084,26 +3984,20 @@ begin
   Result := nil;
   P := FDoc.Paragraphs[AParagraph];
   St := nil;
-  for I := 0 to P.Count - 1 do
-    if not P[I].IsCode then
-      Break
-    else if P[I].Kind = ikStyle then
-      St := TStyleElement(P[I]).Style;
+  for I := 0 to P.Count - 1 do if not P[I].IsCode then Break
+    else if P[I].Kind = ikStyle then St := TStyleElement(P[I]).Style;
   if St <> nil then
   begin
     SetLength(Result, St.CodeCount);
-    for I := 0 to St.CodeCount - 1 do
-      Result[I] := St.Codes[I].Clone;
+    for I := 0 to St.CodeCount - 1 do Result[I] := St.Codes[I].Clone;
   end;
-  for I := 0 to P.Count - 1 do
-    if IsLeadingStyleCode(P, I) then
+  for I := 0 to P.Count - 1 do if IsLeadingStyleCode(P, I) then
     begin
       C := P[I].Clone;
       J := 0;
-      while (J <= High(Result)) and (StyleCodeKey(Result[J]) <> StyleCodeKey(C)) do
-        Inc(J);
-      if J > High(Result) then
-        SetLength(Result, J + 1)
+      while (J <= High(Result)) and (StyleCodeKey(Result[J]) <>
+          StyleCodeKey(C)) do Inc(J);
+      if J > High(Result) then SetLength(Result, J + 1)
       else
         Result[J].Free;
       Result[J] := C;
@@ -4125,26 +4019,23 @@ begin
   P := FDoc.Paragraphs[PI];
   { The state where the next paragraph's text starts, as it is now. }
   S := FDoc.GetFormattingAt(FDoc.SlotToPosition(PI, 0));
-  for EI := 0 to P.Count - 1 do
-    ApplyElement(S, P[EI]);
+  for EI := 0 to P.Count - 1 do ApplyElement(S, P[EI]);
   EndParagraph(S);
   if PI + 1 < FDoc.ParagraphCount then
   begin
     Q := FDoc.Paragraphs[PI + 1];
-    for EI := 0 to Q.Count - 1 do
-      if Q[EI].IsCode then
-        ApplyElement(S, Q[EI])
+    for EI := 0 to Q.Count - 1 do if Q[EI].IsCode then ApplyElement(S, Q[EI])
       else
         Break;
   end;
   Drop := nil;
   SetLength(Drop, P.Count);
   for EI := 0 to P.Count - 1 do
-    Drop[EI] := (P[EI].Kind = ikStyle) or (IsLeadingStyleCode(P, EI) and
+    Drop[EI] := (P[EI].Kind = ikStyle) or
+      (IsLeadingStyleCode(P, EI) and
       ((PI + 1 >= FDoc.ParagraphCount) or
-       (S.Sources[StyleCodeProperty(P[EI])].ElementID <> P[EI].ID)));
-  for EI := P.Count - 1 downto 0 do
-    if Drop[EI] then
+      (S.Sources[StyleCodeProperty(P[EI])].ElementID <> P[EI].ID)));
+  for EI := P.Count - 1 downto 0 do if Drop[EI] then
     begin
       AdjustForRemove(PI, ElementSlotOf(P, EI));
       Exec(TRemoveElementCommand.Create(FDoc, PI, EI));
@@ -4162,14 +4053,13 @@ var
 begin
   Result := nil;
   SetLength(Result, AStyle.CodeCount);
-  for I := 0 to AStyle.CodeCount - 1 do
-    Result[I] := AStyle.Codes[I];
+  for I := 0 to AStyle.CodeCount - 1 do Result[I] := AStyle.Codes[I];
 end;
 
-procedure TEditor.RenameStyle(const AStyle: IParagraphStyle; const AName: UnicodeString);
+procedure TEditor.RenameStyle(const AStyle: IParagraphStyle;
+  const AName: unicodestring);
 begin
-  if AName = AStyle.Name then
-    Exit;
+  if AName = AStyle.Name then Exit;
   BeginAction(rsUndoRenameStyle, False);
   try
     Exec(TSetStyleCommand.Create(FDoc, AStyle, AName, StyleCodes(AStyle)));
@@ -4180,22 +4070,23 @@ begin
   end;
 end;
 
-procedure TEditor.ReplaceElementInAction(AParagraph, AElement: Integer; ANew: TInlineElement);
+procedure TEditor.ReplaceElementInAction(AParagraph, AElement: Integer;
+  ANew: TInlineElement);
 var
   Slot: Integer;
 begin
   Slot := ElementSlotOf(FDoc.Paragraphs[AParagraph], AElement);
   Exec(TRemoveElementCommand.Create(FDoc, AParagraph, AElement));
-  Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(AParagraph, Slot), ANew));
+  Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(
+    AParagraph, Slot), ANew));
 end;
 
 procedure TEditor.ResetStyle(const AStyle: IParagraphStyle);
 var
   Orig: IParagraphStyle;
 begin
-  Orig := NewBuiltinStyle(AStyle.Id);
-  if Orig = nil then
-    Exit;
+  Orig := NewBuiltinStyle(AStyle.ID);
+  if Orig = nil then Exit;
   BeginAction(rsUndoResetStyle, False);
   try
     Exec(TSetStyleCommand.Create(FDoc, AStyle, Orig.Name, StyleCodes(Orig)));
@@ -4209,10 +4100,8 @@ end;
 { The content document of a header, footer or footnote code, or nil. }
 function ContentOf(E: TInlineElement): TDocument;
 begin
-  if E.Kind = ikHeaderFooter then
-    Result := THeaderFooterElement(E).Content
-  else if E.Kind = ikFootnote then
-    Result := TFootnoteElement(E).Content
+  if E.Kind = ikHeaderFooter then Result := THeaderFooterElement(E).Content
+  else if E.Kind = ikFootnote then Result := TFootnoteElement(E).Content
   else
     Result := nil;
 end;
@@ -4224,8 +4113,7 @@ var
   P: TParagraph;
 begin
   Result := False;
-  if ADoc = nil then
-    Exit;
+  if ADoc = nil then Exit;
   for PI := 0 to ADoc.ParagraphCount - 1 do
   begin
     P := ADoc.Paragraphs[PI];
@@ -4243,8 +4131,7 @@ var
   PI, EI: Integer;
   P: TParagraph;
 begin
-  if ADoc <> nil then
-    for PI := 0 to ADoc.ParagraphCount - 1 do
+  if ADoc <> nil then for PI := 0 to ADoc.ParagraphCount - 1 do
     begin
       P := ADoc.Paragraphs[PI];
       for EI := 0 to P.Count - 1 do
@@ -4260,8 +4147,8 @@ var
   P: TParagraph;
   E, NewE: TInlineElement;
 begin
-  if AStyle.Builtin then
-    raise EDocumentError.Create(rsErrABuiltInStyleCannotBe);
+  if AStyle.Builtin then raise EDocumentError.Create(
+      rsErrABuiltInStyleCannotBe);
   BeginAction(rsUndoDeleteStyle, False);
   try
     for PI := FDoc.ParagraphCount - 1 downto 0 do
@@ -4297,7 +4184,7 @@ end;
   would otherwise differ, and the state that followed B is put back after
   it.  Restart numbers inside the range are dropped. }
 procedure TEditor.SetListRange(A, B: Integer; const AStyles: TListStyleArray;
-  const ALevels: TIntegerDynArray; const AName: string);
+  const ALevels: TIntegerDynArray; const AName: String);
 var
   OrigEnd, Cur, Trial: TFormattingState;
   PI, EI, Slot: Integer;
@@ -4312,8 +4199,7 @@ begin
     for PI := B downto A do
     begin
       P := FDoc.Paragraphs[PI];
-      for EI := P.Count - 1 downto 0 do
-        if P[EI].Kind = ikList then
+      for EI := P.Count - 1 downto 0 do if P[EI].Kind = ikList then
         begin
           AdjustForRemove(PI, ElementSlotOf(P, EI));
           Exec(TRemoveElementCommand.Create(FDoc, PI, EI));
@@ -4323,33 +4209,33 @@ begin
     for PI := A to B do
     begin
       { A numbered item takes the scheme in force. }
-      Code := TListElement.Create(AStyles[PI - A], ALevels[PI - A], 0, Cur.ListScheme);
+      Code := TListElement.Create(AStyles[PI - A], ALevels[PI - A],
+        0, Cur.ListScheme);
       Trial := Cur;
       if ApplyElement(Trial, Code) then
       begin
         Slot := ParagraphCodeSlot(FDoc.Paragraphs[PI]);
-        Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(PI, Slot), Code));
+        Exec(TInsertCodeCommand.Create(FDoc,
+          FDoc.SlotToPosition(PI, Slot), Code));
         AdjustForInsert(PI, Slot);
       end
       else
         Code.Free;
       P := FDoc.Paragraphs[PI];
-      for EI := 0 to P.Count - 1 do
-        ApplyElement(Cur, P[EI]);
+      for EI := 0 to P.Count - 1 do ApplyElement(Cur, P[EI]);
       EndParagraph(Cur);
     end;
     if B + 1 < FDoc.ParagraphCount then
     begin
       P := FDoc.Paragraphs[B + 1];
       HasOwn := False;
-      for EI := 0 to P.Count - 1 do
-        if P[EI].Kind = ikList then
-          HasOwn := True;
+      for EI := 0 to P.Count - 1 do if P[EI].Kind = ikList then HasOwn := True;
       Code := RestoringParagraphCode(fpList, OrigEnd);
       Trial := Cur;
       if not HasOwn and ApplyElement(Trial, Code) then
       begin
-        Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(B + 1, 0), Code));
+        Exec(TInsertCodeCommand.Create(FDoc,
+          FDoc.SlotToPosition(B + 1, 0), Code));
         AdjustForInsert(B + 1, 0);
       end
       else
@@ -4371,8 +4257,7 @@ var
   I: Integer;
 begin
   Result := 0;
-  for I := 0 to AIndex do
-    if P[I].Kind = ikText then
+  for I := 0 to AIndex do if P[I].Kind = ikText then
       Inc(Result, CodePointLength(TTextElement(P[I]).Text))
     else
       Inc(Result);
@@ -4382,7 +4267,7 @@ procedure TEditor.DeleteTableColumn;
 var
   Map: TTableMap;
   R, C, K, J, X, Pos, A, B, Nb, Ci: Integer;
-  Ws: array of Double;
+  Ws: array of double;
   NewDef: TTableDef;
   P: TParagraph;
   EI, Slot: Integer;
@@ -4402,15 +4287,13 @@ begin
   Ws := nil;
   SetLength(Ws, Length(Map.Def.Widths) - 1);
   Pos := 0;
-  for J := 0 to High(Map.Def.Widths) do
-    if J <> K then
+  for J := 0 to High(Map.Def.Widths) do if J <> K then
     begin
       Ws[Pos] := Map.Def.Widths[J];
       Inc(Pos);
     end;
   { The width goes to the column beside it. }
-  if K > 0 then
-    Ws[K - 1] := Ws[K - 1] + Map.Def.Widths[K]
+  if K > 0 then Ws[K - 1] := Ws[K - 1] + Map.Def.Widths[K]
   else
     Ws[0] := Ws[0] + Map.Def.Widths[0];
   NewDef := MakeTableDef(Ws, Map.Def.Lines);
@@ -4421,8 +4304,8 @@ begin
     P := FDoc.Paragraphs[Map.DefPara];
     Slot := SlotAfterElement(P, Map.DefElement) - 1;
     Exec(TRemoveElementCommand.Create(FDoc, Map.DefPara, Map.DefElement));
-    Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(Map.DefPara, Slot),
-      TTableDefElement.Create(NewDef)));
+    Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(
+      Map.DefPara, Slot), TTableDefElement.Create(NewDef)));
     for J := High(Map.Rows) downto 0 do
     begin
       Ci := -1;
@@ -4430,12 +4313,12 @@ begin
         if (Ci < 0) and (Map.Rows[J].Cells[X].Col <= K) and
           (Map.Rows[J].Cells[X].Col + Map.Rows[J].Cells[X].Span > K) then
           Ci := X;
-      if Ci < 0 then
-        Continue;
+      if Ci < 0 then Continue;
       if Map.Rows[J].Cells[Ci].Span > 1 then
       begin
         { A joined cell loses one column and keeps its text. }
-        SetCellSpanInAction(Map.Rows[J].Cells[Ci].First, Map.Rows[J].Cells[Ci].Span - 1);
+        SetCellSpanInAction(Map.Rows[J].Cells[Ci].First,
+          Map.Rows[J].Cells[Ci].Span - 1);
         Continue;
       end;
       A := Map.Rows[J].Cells[Ci].First;
@@ -4451,15 +4334,13 @@ begin
         for EI := 0 to P.Count - 1 do
           if (P[EI].Kind = ikTableRow) or (P[EI].Kind = ikTableDef) then
           begin
-            if P[EI].Kind = ikTableDef then
-              DefCarried := True;
+            if P[EI].Kind = ikTableDef then DefCarried := True;
             SetLength(Carry, Length(Carry) + 1);
             Carry[High(Carry)] := P[EI].Clone;
           end;
         if Length(Map.Rows[J].Cells) = 1 then
         begin
-          if J < High(Map.Rows) then
-            Nb := B
+          if J < High(Map.Rows) then Nb := B
           else
             Nb := -1;
           SetLength(Carry, 0);
@@ -4482,12 +4363,10 @@ begin
         begin
           Q.Paragraph := Nb;
           Q.Slot := 0;
-          for EI := High(Carry) downto 0 do
-            InsertCodeAtInAction(Q, Carry[EI]);
+          for EI := High(Carry) downto 0 do InsertCodeAtInAction(Q, Carry[EI]);
         end
         else
-          for EI := 0 to High(Carry) do
-            Carry[EI].Free;
+          for EI := 0 to High(Carry) do Carry[EI].Free;
       end;
       DeleteParagraphsInAction(A, B);
     end;
@@ -4508,8 +4387,8 @@ var
   Map: TTableMap;
   R, C, K, NewCol, J, At, CaretPara, Pos: Integer;
   NewDef: TTableDef;
-  Ws: array of Double;
-  Half: Double;
+  Ws: array of double;
+  Half: double;
   Q: TCaretPos;
   P: TParagraph;
   EI, Joined: Integer;
@@ -4546,8 +4425,7 @@ begin
     if J = K then Ws[Pos] := Half else Ws[Pos] := Map.Def.Widths[J];
     Inc(Pos);
   end;
-  if NewCol = Length(Map.Def.Widths) then
-    Ws[Pos] := Half;
+  if NewCol = Length(Map.Def.Widths) then Ws[Pos] := Half;
   NewDef := MakeTableDef(Ws, Map.Def.Lines);
   CaretPara := 0;
   Added := nil;
@@ -4561,14 +4439,14 @@ begin
       Joined := -1;
       for EI := 0 to High(Map.Rows[J].Cells) do
         if (Map.Rows[J].Cells[EI].Col < NewCol) and
-          (Map.Rows[J].Cells[EI].Col + Map.Rows[J].Cells[EI].Span > NewCol) then
-          Joined := EI;
+          (Map.Rows[J].Cells[EI].Col + Map.Rows[J].Cells[EI].Span >
+          NewCol) then Joined := EI;
       if Joined >= 0 then
       begin
-        SetCellSpanInAction(Map.Rows[J].Cells[Joined].First, Map.Rows[J].Cells[Joined].Span + 1);
+        SetCellSpanInAction(Map.Rows[J].Cells[Joined].First,
+          Map.Rows[J].Cells[Joined].Span + 1);
         Added[J] := False;
-        if J = R then
-          CaretPara := Map.Rows[J].Cells[Joined].First;
+        if J = R then CaretPara := Map.Rows[J].Cells[Joined].First;
         Continue;
       end;
       Added[J] := True;
@@ -4596,7 +4474,8 @@ begin
         Q.Paragraph := At;
         if At >= FDoc.ParagraphCount then
         begin
-          Exec(TSplitParagraphCommand.Create(FDoc, FDoc.SlotToPosition(FDoc.ParagraphCount - 1,
+          Exec(TSplitParagraphCommand.Create(FDoc,
+            FDoc.SlotToPosition(FDoc.ParagraphCount - 1,
             FDoc.SlotCount(FDoc.ParagraphCount - 1))));
           Q.Paragraph := FDoc.ParagraphCount - 1;
           Q.Slot := 0;
@@ -4606,29 +4485,27 @@ begin
         begin
           Q.Slot := 0;
           InsertCodeAtInAction(Q, TTableCellElement.Create(False, []));
-          Exec(TSplitParagraphCommand.Create(FDoc, FDoc.SlotToPosition(At, 1)));
+          Exec(TSplitParagraphCommand.Create(FDoc,
+            FDoc.SlotToPosition(At, 1)));
         end;
       end;
-      if J = R then
-        CaretPara := At;
+      if J = R then CaretPara := At;
     end;
     if not (FirstCell and (Map.Rows[0].Cells[0].First = Map.DefPara)) then
     begin
       { The [TBL DEF] stayed where it was: give it the new widths. }
       P := FDoc.Paragraphs[Map.DefPara];
-      for EI := P.Count - 1 downto 0 do
-        if P[EI].Kind = ikTableDef then
+      for EI := P.Count - 1 downto 0 do if P[EI].Kind = ikTableDef then
         begin
           Exec(TRemoveElementCommand.Create(FDoc, Map.DefPara, EI));
-          Exec(TInsertCodeCommand.Create(FDoc, FDoc.SlotToPosition(Map.DefPara,
-            SlotAfterElement(P, EI - 1)), TTableDefElement.Create(NewDef)));
+          Exec(TInsertCodeCommand.Create(FDoc,
+            FDoc.SlotToPosition(Map.DefPara, SlotAfterElement(P, EI - 1)),
+            TTableDefElement.Create(NewDef)));
           Break;
         end;
     end;
     { Rows above the caret's that got a paragraph moved it down. }
-    for J := 0 to R - 1 do
-      if Added[J] then
-        Inc(CaretPara);
+    for J := 0 to R - 1 do if Added[J] then Inc(CaretPara);
     PutCaretInCell(CaretPara);
     EndAction;
   except
@@ -4645,15 +4522,12 @@ var
   I: Integer;
 begin
   Result := 0;
-  if (AParagraph < 0) or (AParagraph >= FDoc.ParagraphCount) then
-    Exit;
+  if (AParagraph < 0) or (AParagraph >= FDoc.ParagraphCount) then Exit;
   P := FDoc.Paragraphs[AParagraph];
   for I := 0 to P.Count - 1 do
   begin
-    if (P[I].Kind = ikText) and (TTextElement(P[I]).Text <> '') then
-      Break;
-    if IsTableCode(P[I].Kind) then
-      Result := SlotAfterElement(P, I);
+    if (P[I].Kind = ikText) and (TTextElement(P[I]).Text <> '') then Break;
+    if IsTableCode(P[I].Kind) then Result := SlotAfterElement(P, I);
   end;
 end;
 

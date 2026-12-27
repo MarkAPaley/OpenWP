@@ -9,16 +9,17 @@ unit TextWindow;
 interface
 
 uses
-  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, UIStrings, DialogFit;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls,
+  UIStrings, DialogFit;
 
-procedure ShowTextWindow(const ACaption: string; const AText: UnicodeString);
+procedure ShowTextWindow(const ACaption: String; const AText: unicodestring);
 
 implementation
 
 uses
   OwnedObjects;
 
-procedure ShowTextWindow(const ACaption: string; const AText: UnicodeString);
+procedure ShowTextWindow(const ACaption: String; const AText: unicodestring);
 var
   F: TForm;
   FormOwner: specialize TOwned<TForm>;

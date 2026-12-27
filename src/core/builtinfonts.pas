@@ -30,24 +30,24 @@ const
   BuiltinFileCount = 4;
 
 { The file names of the built-in fonts, in the folder BuiltinFontFolder gives. }
-function BuiltinFontFileName(AIndex: Integer): string;
+function BuiltinFontFileName(AIndex: Integer): String;
 { The size in bytes of a built-in font file. }
 function BuiltinFontFileSize(AIndex: Integer): Integer;
 
 { Makes sure the font files exist on disk; returns the folder that holds them,
   with a trailing separator, or '' when no writable folder could be found. }
-function BuiltinFontFolder: string;
+function BuiltinFontFolder: String;
 
 { Chooses the address font; '' means the built-in Liberation Sans.  The
   caller makes sure the font is installed. }
-procedure SetAddressFont(const AFamily: UnicodeString);
+procedure SetAddressFont(const AFamily: unicodestring);
 { The address font in use: the chosen one, or Liberation Sans. }
-function AddressFont: UnicodeString;
+function AddressFont: unicodestring;
 
 { The family to really use for a name in a document: "Postal Address" becomes
   the address font (Liberation Sans unless another was chosen), any other
   name is returned unchanged. }
-function ResolveFontFamily(const AFamily: UnicodeString): UnicodeString;
+function ResolveFontFamily(const AFamily: unicodestring): unicodestring;
 
 implementation
 
@@ -55,24 +55,23 @@ uses
   OwnedObjects, BuiltinFontData, Settings;
 
 const
-  FileNames: array[0..BuiltinFileCount - 1] of string = (
+  FileNames: array[0..BuiltinFileCount - 1] of String = (
     'LiberationSans-Regular.ttf', 'LiberationSans-Bold.ttf',
     'LiberationSans-Italic.ttf', 'LiberationSans-BoldItalic.ttf');
 
 var
-  Folder: string = '';
+  Folder: String = '';
   Done: Boolean = False;
-  ChosenAddress: UnicodeString = '';
+  ChosenAddress: unicodestring = '';
 
-function AddressFont: UnicodeString;
+function AddressFont: unicodestring;
 begin
-  if ChosenAddress <> '' then
-    Result := ChosenAddress
+  if ChosenAddress <> '' then Result := ChosenAddress
   else
-    Result := UnicodeString(AddressFontFamily);
+    Result := unicodestring(AddressFontFamily);
 end;
 
-function BuiltinFontFileName(AIndex: Integer): string;
+function BuiltinFontFileName(AIndex: Integer): String;
 begin
   Result := FileNames[AIndex];
 end;
@@ -83,8 +82,8 @@ begin
     0: Result := SizeRegular;
     1: Result := SizeBold;
     2: Result := SizeItalic;
-  else
-    Result := SizeBoldItalic;
+    else
+      Result := SizeBoldItalic;
   end;
 end;
 
@@ -94,24 +93,23 @@ begin
     0: Result := @DataRegular[0];
     1: Result := @DataBold[0];
     2: Result := @DataItalic[0];
-  else
-    Result := @DataBoldItalic[0];
+    else
+      Result := @DataBoldItalic[0];
   end;
 end;
 
-function FileMatches(const AFileName: string; AIndex: Integer): Boolean;
+function FileMatches(const AFileName: String; AIndex: Integer): Boolean;
 var
   S: TFileStream;
   SOwner: specialize TOwned<TFileStream>;
-  B: array of Byte;
+  B: array of byte;
 begin
   Result := False;
-  if not FileExists(AFileName) then
-    Exit;
+  if not FileExists(AFileName) then Exit;
   try
-    S := SOwner.Own(TFileStream.Create(AFileName, fmOpenRead or fmShareDenyNone));
-    if S.Size <> BuiltinFontFileSize(AIndex) then
-      Exit;
+    S := SOwner.Own(TFileStream.Create(AFileName, fmOpenRead or
+      fmShareDenyNone));
+    if S.Size <> BuiltinFontFileSize(AIndex) then Exit;
     B := nil;
     SetLength(B, S.Size);
     S.ReadBuffer(B[0], S.Size);
@@ -121,7 +119,7 @@ begin
   end;
 end;
 
-function ResolveFontFamily(const AFamily: UnicodeString): UnicodeString;
+function ResolveFontFamily(const AFamily: unicodestring): unicodestring;
 begin
   if LowerCase(UTF8Encode(AFamily)) = LowerCase(LegacyPostalFamily) then
     Result := AddressFont
@@ -129,21 +127,20 @@ begin
     Result := AFamily;
 end;
 
-procedure SetAddressFont(const AFamily: UnicodeString);
+procedure SetAddressFont(const AFamily: unicodestring);
 begin
   ChosenAddress := UTF8Decode(Trim(UTF8Encode(AFamily)));
 end;
 
-function TryFolder(const AFolder: string): Boolean;
+function TryFolder(const AFolder: String): Boolean;
 var
   I: Integer;
-  Path: string;
+  Path: String;
   S: TFileStream;
 begin
   Result := False;
   try
-    if not ForceDirectories(AFolder) then
-      Exit;
+    if not ForceDirectories(AFolder) then Exit;
     { Version 0.8 kept POSTAL.TTF here; it is no longer used. }
     DeleteFile(IncludeTrailingPathDelimiter(AFolder) + 'POSTAL.TTF');
     for I := 0 to BuiltinFileCount - 1 do
@@ -158,8 +155,7 @@ begin
           S.Free;
         end;
       end;
-      if not FileMatches(Path, I) then
-        Exit;
+      if not FileMatches(Path, I) then Exit;
     end;
     Result := True;
   except
@@ -167,9 +163,9 @@ begin
   end;
 end;
 
-function BuiltinFontFolder: string;
+function BuiltinFontFolder: String;
 var
-  Base: string;
+  Base: String;
 begin
   if not Done then
   begin
@@ -179,8 +175,10 @@ begin
     Base := AppDataFolder;
     if TryFolder(IncludeTrailingPathDelimiter(Base) + 'fonts') then
       Folder := IncludeTrailingPathDelimiter(Base) + 'fonts' + DirectorySeparator
-    else if TryFolder(IncludeTrailingPathDelimiter(GetTempDir(False)) + 'openwp-fonts') then
-      Folder := IncludeTrailingPathDelimiter(GetTempDir(False)) + 'openwp-fonts' + DirectorySeparator;
+    else if TryFolder(IncludeTrailingPathDelimiter(GetTempDir(False)) +
+      'openwp-fonts') then Folder :=
+        IncludeTrailingPathDelimiter(GetTempDir(False)) +
+        'openwp-fonts' + DirectorySeparator;
   end;
   Result := Folder;
 end;

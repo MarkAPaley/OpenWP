@@ -20,17 +20,17 @@ uses
 
 type
   TSheetCell = record
-    X, Y: Double;               { top-left corner on the sheet }
-    Name: UnicodeString;        { shown beside the cell, may be empty }
+    X, Y: double;               { top-left corner on the sheet }
+    Name: unicodestring;        { shown beside the cell, may be empty }
   end;
 
   TSheetForm = record
     Active: Boolean;            { False: ordinary pages }
-    Name: UnicodeString;        { short id, for example OL100 }
-    Title: UnicodeString;       { description for menus }
-    SheetWidth, SheetHeight: Double;
-    CellWidth, CellHeight: Double;
-    InnerMargin: Double;        { space kept free inside every cell }
+    Name: unicodestring;        { short id, for example OL100 }
+    Title: unicodestring;       { description for menus }
+    SheetWidth, SheetHeight: double;
+    CellWidth, CellHeight: double;
+    InnerMargin: double;        { space kept free inside every cell }
     Cells: array of TSheetCell;
   end;
 
@@ -44,9 +44,9 @@ function SheetFormValid(const A: TSheetForm): Boolean;
 
 { A regular grid of labels.  Pitch is the distance from one label's left (top)
   edge to the next one's. }
-function GridSheet(const AName, ATitle: UnicodeString; ASheetW, ASheetH,
-  ACellW, ACellH: Double; AColumns, ARows: Integer; ALeft, ATop, APitchX,
-  APitchY, AInner: Double): TSheetForm;
+function GridSheet(const AName, ATitle: unicodestring;
+  ASheetW, ASheetH, ACellW, ACellH: double; AColumns, ARows: Integer;
+  ALeft, ATop, APitchX, APitchY, AInner: double): TSheetForm;
 
 { OnlineLabels OL100: 4" x 1.32" mailing labels, 2 across by 7 down. }
 function LabelsOL100: TSheetForm;
@@ -73,6 +73,7 @@ implementation
 
 uses
   CoreStrings;
+
 function CopySheetForm(const A: TSheetForm): TSheetForm;
 begin
   Result := A;
@@ -103,9 +104,9 @@ begin
   Result.Cells[1].Name := UTF8Decode(rsMailingAddress);
 end;
 
-function GridSheet(const AName, ATitle: UnicodeString; ASheetW, ASheetH,
-  ACellW, ACellH: Double; AColumns, ARows: Integer; ALeft, ATop, APitchX,
-  APitchY, AInner: Double): TSheetForm;
+function GridSheet(const AName, ATitle: unicodestring;
+  ASheetW, ASheetH, ACellW, ACellH: double; AColumns, ARows: Integer;
+  ALeft, ATop, APitchX, APitchY, AInner: double): TSheetForm;
 var
   R, C, N: Integer;
 begin
@@ -120,8 +121,7 @@ begin
   Result.InnerMargin := AInner;
   SetLength(Result.Cells, AColumns * ARows);
   N := 0;
-  for R := 0 to ARows - 1 do
-    for C := 0 to AColumns - 1 do
+  for R := 0 to ARows - 1 do for C := 0 to AColumns - 1 do
     begin
       Result.Cells[N].X := ALeft + C * APitchX;
       Result.Cells[N].Y := ATop + R * APitchY;
@@ -136,9 +136,9 @@ const
 begin
   { 14 labels of 4" x 1.32", 0.195" between the columns, no gap between the
     rows, 0.1525" at the sides, 0.88" top and bottom (OnlineLabels). }
-  Result := GridSheet('OL100', UTF8Decode(rsSheetOL100),
-    8.5 * P, 11 * P, 4 * P, 1.32 * P, 2, 7, 0.1525 * P, 0.88 * P, (4 + 0.195) * P,
-    1.32 * P, 0.1 * P);
+  Result := GridSheet('OL100', UTF8Decode(rsSheetOL100), 8.5 *
+    P, 11 * P, 4 * P, 1.32 * P, 2, 7, 0.1525 * P, 0.88 * P,
+    (4 + 0.195) * P, 1.32 * P, 0.1 * P);
 end;
 
 function LabelsOL125: TSheetForm;
@@ -147,9 +147,9 @@ const
 begin
   { 10 labels of 4" x 2", 0.14" between the columns, no gap between the rows,
     0.18" at the sides, 0.5" top and bottom (OnlineLabels). }
-  Result := GridSheet('OL125', UTF8Decode(rsSheetOL125),
-    8.5 * P, 11 * P, 4 * P, 2 * P, 2, 5, 0.18 * P, 0.5 * P, (4 + 0.14) * P,
-    2 * P, 0.1 * P);
+  Result := GridSheet('OL125', UTF8Decode(rsSheetOL125), 8.5 *
+    P, 11 * P, 4 * P, 2 * P, 2, 5, 0.18 * P, 0.5 * P, (4 + 0.14) *
+    P, 2 * P, 0.1 * P);
 end;
 
 function LabelsOL125Half: TSheetForm;
@@ -160,7 +160,8 @@ begin
     edge and the right half 0.07" from it: the label is centred (0.125" each
     side), which is within 0.055" of either, well inside the 0.1" kept free. }
   Result := GridSheet('OL125H', UTF8Decode(rsSheetOL125Half),
-    4.25 * P, 11 * P, 4 * P, 2 * P, 1, 5, 0.125 * P, 0.5 * P, 4 * P, 2 * P, 0.1 * P);
+    4.25 * P, 11 * P, 4 * P, 2 * P, 1, 5, 0.125 * P, 0.5 * P,
+    4 * P, 2 * P, 0.1 * P);
 end;
 
 function LabelsOL25: TSheetForm;
@@ -170,8 +171,8 @@ begin
   { 80 labels of 1.75" x 0.5", 0.28125" between the columns, no gap between
     the rows, 0.32812" at the sides, 0.5" top and bottom (OnlineLabels).
     A label is only half an inch tall, so less is kept free inside it. }
-  Result := GridSheet('OL25', UTF8Decode(rsSheetOL25),
-    8.5 * P, 11 * P, 1.75 * P, 0.5 * P, 4, 20, 0.32812 * P, 0.5 * P,
+  Result := GridSheet('OL25', UTF8Decode(rsSheetOL25), 8.5 *
+    P, 11 * P, 1.75 * P, 0.5 * P, 4, 20, 0.32812 * P, 0.5 * P,
     (1.75 + 0.28125) * P, 0.5 * P, 0.05 * P);
 end;
 
@@ -198,19 +199,18 @@ var
   I: Integer;
 begin
   Result := False;
-  if A.Active <> B.Active then
-    Exit;
-  if not A.Active then
-    Exit(True);
+  if A.Active <> B.Active then Exit;
+  if not A.Active then Exit(True);
   if (A.Name <> B.Name) or (Abs(A.SheetWidth - B.SheetWidth) > 1e-6) or
-    (Abs(A.SheetHeight - B.SheetHeight) > 1e-6) or (Abs(A.CellWidth - B.CellWidth) > 1e-6) or
-    (Abs(A.CellHeight - B.CellHeight) > 1e-6) or (Abs(A.InnerMargin - B.InnerMargin) > 1e-6) or
-    (Length(A.Cells) <> Length(B.Cells)) then
-    Exit;
+    (Abs(A.SheetHeight - B.SheetHeight) > 1e-6) or
+    (Abs(A.CellWidth - B.CellWidth) > 1e-6) or
+    (Abs(A.CellHeight - B.CellHeight) > 1e-6) or
+    (Abs(A.InnerMargin - B.InnerMargin) > 1e-6) or
+    (Length(A.Cells) <> Length(B.Cells)) then Exit;
   for I := 0 to High(A.Cells) do
-    if (Abs(A.Cells[I].X - B.Cells[I].X) > 1e-6) or (Abs(A.Cells[I].Y - B.Cells[I].Y) > 1e-6) or
-      (A.Cells[I].Name <> B.Cells[I].Name) then
-      Exit;
+    if (Abs(A.Cells[I].X - B.Cells[I].X) > 1e-6) or
+      (Abs(A.Cells[I].Y - B.Cells[I].Y) > 1e-6) or
+      (A.Cells[I].Name <> B.Cells[I].Name) then Exit;
   Result := True;
 end;
 
@@ -219,17 +219,16 @@ var
   I: Integer;
 begin
   Result := False;
-  if not A.Active then
-    Exit(True);
-  if (A.SheetWidth < 20) or (A.SheetHeight < 20) or (A.CellWidth < 10) or (A.CellHeight < 10) or
-    (A.InnerMargin < 0) or (A.InnerMargin * 2 + 4 >= A.CellWidth) or
-    (A.InnerMargin * 2 + 4 >= A.CellHeight) or (Length(A.Cells) = 0) or (Length(A.Cells) > 400) then
-    Exit;
+  if not A.Active then Exit(True);
+  if (A.SheetWidth < 20) or (A.SheetHeight < 20) or (A.CellWidth < 10) or
+    (A.CellHeight < 10) or (A.InnerMargin < 0) or
+    (A.InnerMargin * 2 + 4 >= A.CellWidth) or
+    (A.InnerMargin * 2 + 4 >= A.CellHeight) or (Length(A.Cells) = 0) or
+    (Length(A.Cells) > 400) then Exit;
   for I := 0 to High(A.Cells) do
     if (A.Cells[I].X < -0.01) or (A.Cells[I].Y < -0.01) or
       (A.Cells[I].X + A.CellWidth > A.SheetWidth + 0.5) or
-      (A.Cells[I].Y + A.CellHeight > A.SheetHeight + 0.5) then
-      Exit;
+      (A.Cells[I].Y + A.CellHeight > A.SheetHeight + 0.5) then Exit;
   Result := True;
 end;
 
@@ -248,11 +247,9 @@ var
   N: Integer;
 begin
   N := Length(A.Cells);
-  if N < 1 then
-    Exit(1);
+  if N < 1 then Exit(1);
   Result := (APages + N - 1) div N;
-  if Result < 1 then
-    Result := 1;
+  if Result < 1 then Result := 1;
 end;
 
 end.

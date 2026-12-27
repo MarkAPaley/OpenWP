@@ -14,8 +14,10 @@ unit ContentDialog;
 interface
 
 uses
-  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, Graphics, Dialogs,
-  LCLType, DocumentTokens, DocumentModel, Editor, EditorViews, TableDialogs, UIStrings;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls,
+  Graphics, Dialogs,
+  LCLType, DocumentTokens, DocumentModel, Editor, EditorViews,
+  TableDialogs, UIStrings;
 
 type
   TContentKind = (ckHeaderFooter, ckFootnote);
@@ -29,7 +31,8 @@ type
     Zoom: Integer;
     DocumentZoom: Integer;
     ShowCodes: Boolean;
-    CodesFont: string;          { the Reveal Codes font: '' and 0 for the default }
+    CodesFont: String;
+    { the Reveal Codes font: '' and 0 for the default }
     CodesSize: Integer;
     CodesBold: Boolean;
     { The window's size in screen pixels; 0 for the default. }
@@ -43,11 +46,12 @@ type
 { Edits a copy of AContent.  On OK returns True and the edited copy in
   AResult (the caller owns it) and, for a header or footer, the pages it
   prints on in AOccurrence (in and out).  AContent is never changed. }
-function EditContent(const ACaption: string; AKind: TContentKind;
-  AContent: TDocument; var AOccurrence: THFOccurrence; out AResult: TDocument): Boolean;
-function EditContent(const ACaption: string; AKind: TContentKind;
-  AContent: TDocument; var AOccurrence: THFOccurrence; out AResult: TDocument;
-  var AView: TContentView): Boolean;
+function EditContent(const ACaption: String; AKind: TContentKind;
+  AContent: TDocument; var AOccurrence: THFOccurrence;
+  out AResult: TDocument): Boolean;
+function EditContent(const ACaption: String; AKind: TContentKind;
+  AContent: TDocument; var AOccurrence: THFOccurrence;
+  out AResult: TDocument; var AView: TContentView): Boolean;
 
 implementation
 
@@ -70,7 +74,7 @@ type
     FView: TDocumentView;
     FZoom: Integer;             { 0: the document's }
     FZooming: Boolean;          { the window itself is setting the zoom }
-    function AddButton(AParent: TWinControl; const ACaption: string;
+    function AddButton(AParent: TWinControl; const ACaption: String;
       AHandler: TNotifyEvent; var AX: Integer): TButton;
     procedure BottomResize(Sender: TObject);
     procedure CaretMoved(Sender: TObject);
@@ -84,15 +88,16 @@ type
     procedure DoTable(Sender: TObject);
     procedure DoToggleCodes(Sender: TObject);
     procedure DoUnderline(Sender: TObject);
-    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure FormKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
     procedure FormShow(Sender: TObject);
     procedure SetCodesShown(AShow: Boolean);
     procedure SetZoom(APercent: Integer);
     procedure ZoomChanged(Sender: TObject);
 
   public
-    constructor CreateFor(const ACaption: string; AKind: TContentKind;
-      AContent: TDocument; AOccurrence: THFOccurrence; const AView: TContentView);
+    constructor CreateFor(const ACaption: String; AKind: TContentKind;
+      AContent: TDocument; AOccurrence: THFOccurrence;
+      const AView: TContentView);
     function CodesShown: Boolean;
     function Occurrence: THFOccurrence;
     { Hands the edited document over to the caller. }
@@ -102,8 +107,9 @@ type
     property Zoom: Integer read FZoom;
   end;
 
-constructor TContentForm.CreateFor(const ACaption: string; AKind: TContentKind;
-  AContent: TDocument; AOccurrence: THFOccurrence; const AView: TContentView);
+constructor TContentForm.CreateFor(const ACaption: String;
+  AKind: TContentKind; AContent: TDocument; AOccurrence: THFOccurrence;
+  const AView: TContentView);
 var
   Bar, Bottom: TPanel;
   Desktop, R: TRect;
@@ -207,8 +213,7 @@ begin
   FView.Align := alClient;
   FView.PageMode := False;
   FDocZoom := AView.DocumentZoom;
-  if FDocZoom <= 0 then
-    FDocZoom := 100;
+  if FDocZoom <= 0 then FDocZoom := 100;
   SetZoom(AView.Zoom);
   FView.OnZoomChanged := @ZoomChanged;
   SetCodesShown(AView.ShowCodes);
@@ -220,9 +225,10 @@ begin
     begin
       { Kept on the desktop, should a monitor have gone since. }
       Desktop := Rect(Screen.DesktopLeft, Screen.DesktopTop,
-        Screen.DesktopLeft + Screen.DesktopWidth, Screen.DesktopTop + Screen.DesktopHeight);
-      R := FitRectToDesktop(Rect(AView.Left, AView.Top, AView.Left + Width,
-        AView.Top + Height), Desktop, 200, 150);
+        Screen.DesktopLeft + Screen.DesktopWidth, Screen.DesktopTop +
+        Screen.DesktopHeight);
+      R := FitRectToDesktop(Rect(AView.Left, AView.Top, AView.Left +
+        Width, AView.Top + Height), Desktop, 200, 150);
       Position := poDesigned;
       SetBounds(R.Left, R.Top, R.Right - R.Left, R.Bottom - R.Top);
     end;
@@ -233,8 +239,8 @@ begin
   ActiveControl := FView;
 end;
 
-function TContentForm.AddButton(AParent: TWinControl; const ACaption: string;
-  AHandler: TNotifyEvent; var AX: Integer): TButton;
+function TContentForm.AddButton(AParent: TWinControl;
+  const ACaption: String; AHandler: TNotifyEvent; var AX: Integer): TButton;
 begin
   Result := TButton.Create(Self);
   Result.Parent := AParent;
@@ -314,19 +320,17 @@ var
   NC, NR: Integer;
   Sides: TCellSides;
   Setup: TPageSetup;
-  W: Double;
+  W: double;
 begin
   if FEditor.InTableAtCaret then
   begin
     ShowMessage(rsTableInTable);
     Exit;
   end;
-  if not AskNewTable(NC, NR, Sides) then
-    Exit;
+  if not AskNewTable(NC, NR, Sides) then Exit;
   Setup := FDoc.Defaults.PageSetup;
   W := Setup.Width - Setup.MarginLeft - Setup.MarginRight;
-  if FKind = ckFootnote then
-    W := W - 14;
+  if FKind = ckFootnote then W := W - 14;
   FEditor.InsertTable(NC, NR, Sides, W);
   FView.SetFocus;
 end;
@@ -345,30 +349,30 @@ end;
 
 { F11 shows or hides Reveal Codes, as in the main window; Ctrl+plus,
   Ctrl+minus and Ctrl+0 zoom (Ctrl+0 back to the document's zoom). }
-procedure TContentForm.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+procedure TContentForm.FormKeyDown(Sender: TObject; var Key: word;
+  Shift: TShiftState);
 begin
   if (Key = VK_F11) and (Shift = []) then
   begin
     SetCodesShown(not FCodes.Visible);
     Key := 0;
   end
-  else if Shift = [ssModifier] then
-    case Key of
+  else if Shift = [ssModifier] then case Key of
       VK_ADD, VK_OEM_PLUS:
-        begin
-          FView.ZoomIn;
-          Key := 0;
-        end;
+      begin
+        FView.ZoomIn;
+        Key := 0;
+      end;
       VK_SUBTRACT, VK_OEM_MINUS:
-        begin
-          FView.ZoomOut;
-          Key := 0;
-        end;
+      begin
+        FView.ZoomOut;
+        Key := 0;
+      end;
       VK_0, VK_NUMPAD0:
-        begin
-          SetZoom(0);
-          Key := 0;
-        end;
+      begin
+        SetZoom(0);
+        Key := 0;
+      end;
     end;
 end;
 
@@ -404,8 +408,7 @@ procedure TContentForm.SetZoom(APercent: Integer);
 begin
   FZooming := True;
   try
-    if APercent > 0 then
-      FView.SetZoomPercent(APercent)
+    if APercent > 0 then FView.SetZoomPercent(APercent)
     else
       FView.SetZoomPercent(FDocZoom);
     FZoom := APercent;
@@ -425,8 +428,7 @@ end;
 
 procedure TContentForm.ZoomChanged(Sender: TObject);
 begin
-  if not FZooming then
-    FZoom := FView.ZoomPercent;
+  if not FZooming then FZoom := FView.ZoomPercent;
 end;
 
 destructor TContentForm.Destroy;
@@ -439,8 +441,9 @@ begin
   inherited Destroy;
 end;
 
-function EditContent(const ACaption: string; AKind: TContentKind;
-  AContent: TDocument; var AOccurrence: THFOccurrence; out AResult: TDocument): Boolean;
+function EditContent(const ACaption: String; AKind: TContentKind;
+  AContent: TDocument; var AOccurrence: THFOccurrence;
+  out AResult: TDocument): Boolean;
 var
   V: TContentView;
 begin
@@ -448,15 +451,16 @@ begin
   Result := EditContent(ACaption, AKind, AContent, AOccurrence, AResult, V);
 end;
 
-function EditContent(const ACaption: string; AKind: TContentKind;
-  AContent: TDocument; var AOccurrence: THFOccurrence; out AResult: TDocument;
-  var AView: TContentView): Boolean;
+function EditContent(const ACaption: String; AKind: TContentKind;
+  AContent: TDocument; var AOccurrence: THFOccurrence;
+  out AResult: TDocument; var AView: TContentView): Boolean;
 var
   F: TContentForm;
   FormOwner: specialize TOwned<TContentForm>;
 begin
   AResult := nil;
-  F := FormOwner.Own(TContentForm.CreateFor(ACaption, AKind, AContent, AOccurrence, AView));
+  F := FormOwner.Own(TContentForm.CreateFor(ACaption, AKind,
+    AContent, AOccurrence, AView));
   FitButtons(F);
   Result := F.ShowModal = mrOk;
   AView.Zoom := F.Zoom;

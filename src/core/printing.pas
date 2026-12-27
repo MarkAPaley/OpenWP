@@ -24,17 +24,18 @@ type
   EPrintError = class(Exception);
 
   TPrintJob = record
-    Command: string;
-    Args: array of string;
+    Command: String;
+    Args: array of String;
   end;
 
 { The command line for printing AFileName with CUPS: `lp` options for the
   printer ('' for the default one), the number of copies and exact scaling. }
-function BuildLpCommand(const ALp, AFileName, APrinter: string; ACopies: Integer): TPrintJob;
+function BuildLpCommand(const ALp, AFileName, APrinter: String;
+  ACopies: Integer): TPrintJob;
 { The same with extra job options, one "name=value" per line (each becomes
   `-o name=value`); AOptions may be nil. }
-function BuildLpCommandEx(const ALp, AFileName, APrinter: string; ACopies: Integer;
-  AOptions: TStrings): TPrintJob;
+function BuildLpCommandEx(const ALp, AFileName, APrinter: String;
+  ACopies: Integer; AOptions: TStrings): TPrintJob;
 
 { Turns the settings of the GTK print dialog ("key=value" lines, with
   page-ranges already 1-based, e.g. "1-3,5") into CUPS job options for
@@ -42,51 +43,53 @@ function BuildLpCommandEx(const ALp, AFileName, APrinter: string; ACopies: Integ
   pages).  Printer-specific choices ("cups-Duplex=...") pass through, except
   the paper size, which the document sets itself. }
 procedure GtkSettingsToLpOptions(ASettings, AOptions: TStrings;
-  out ACopies: Integer; out APageRanges: string);
+  out ACopies: Integer; out APageRanges: String);
 
 { The Ghostscript command that writes the pages APageRanges ("1-3,5") of a
   PDF to AOutput as PDF (AFormat 'pdf') or PostScript ('ps'). }
-function BuildGsExtract(const ATool, AInput, AOutput, AFormat, APageRanges: string): TPrintJob;
+function BuildGsExtract(const ATool, AInput, AOutput, AFormat,
+  APageRanges: String): TPrintJob;
 
 { Prints a PDF to a file: AFormat is 'pdf' (a copy) or 'ps' (converted with
   pdftops, pdftocairo or Ghostscript).  APageRanges ('' for all) needs
   Ghostscript.  Returns a short description; raises EPrintError. }
-function SavePdfAs(const APdf, AOutput, AFormat, APageRanges: string): string;
+function SavePdfAs(const APdf, AOutput, AFormat, APageRanges: String): String;
 
 { True when a print command's error message says the queue cannot take PDF
   files (CUPS without a PDF filter for that printer). }
-function IsUnsupportedFormatMessage(const AMessage: string): Boolean;
+function IsUnsupportedFormatMessage(const AMessage: String): Boolean;
 
 { The command that converts a PDF to PostScript with ATool (pdftops,
   pdftocairo or gs); Command is '' for a tool that is not known. }
-function BuildPsConversion(const ATool, AInput, AOutput: string): TPrintJob;
+function BuildPsConversion(const ATool, AInput, AOutput: String): TPrintJob;
 
 { Fills AList with the names of the printers the system knows (sorted, without
   duplicates) and ADefault with the name of the default printer ('' if none).
   Never raises: when the list cannot be read the result is simply empty. }
-procedure ListPrinters(AList: TStrings; out ADefault: string);
+procedure ListPrinters(AList: TStrings; out ADefault: String);
 
 { The parsing steps of ListPrinters, public so they can be tested. }
 { `lpstat -e` / `lpstat -a` output: the first word of every line. }
-procedure ParsePrinterNames(const AText: string; AList: TStrings);
+procedure ParsePrinterNames(const AText: String; AList: TStrings);
 { `lpstat -d` output: "system default destination: NAME"; '' when there is none. }
-function ParseDefaultPrinter(const AText: string): string;
+function ParseDefaultPrinter(const AText: String): String;
 { `lpstat -v` output ("device for NAME: URI"): adds to AList the names of the
   braille embosser queues (device URI cups-brf:), which take only text and
   are left out of the printer list. }
-procedure ParseBrailleQueues(const AText: string; AList: TStrings);
+procedure ParseBrailleQueues(const AText: String; AList: TStrings);
 { Windows "Device" value, "NAME,winspool,Ne01:": the name. }
-function ParseWindowsDevice(const AValue: string): string;
+function ParseWindowsDevice(const AValue: String): String;
 { Windows connection key ",,server,printer" as "\\server\printer". }
-function WindowsConnectionName(const AKey: string): string;
+function WindowsConnectionName(const AKey: String): String;
 
 { Prints a PDF file.  Returns a short description of what was done ("Sent to
   printer X", or that the PDF was opened for printing).  Raises EPrintError. }
-function PrintPdfFile(const AFileName, APrinter: string; ACopies: Integer): string;
+function PrintPdfFile(const AFileName, APrinter: String;
+  ACopies: Integer): String;
 { The same with extra CUPS job options (see BuildLpCommandEx); they are
   ignored on Windows. }
-function PrintPdfFileEx(const AFileName, APrinter: string; ACopies: Integer;
-  AOptions: TStrings): string;
+function PrintPdfFileEx(const AFileName, APrinter: String;
+  ACopies: Integer; AOptions: TStrings): String;
 
 implementation
 
@@ -94,17 +97,18 @@ uses
   OwnedObjects, Process, Pipes
   {$IFDEF MSWINDOWS}, Windows, ShellApi, Registry{$ENDIF}, CoreStrings;
 
-function BuildLpCommand(const ALp, AFileName, APrinter: string; ACopies: Integer): TPrintJob;
+function BuildLpCommand(const ALp, AFileName, APrinter: String;
+  ACopies: Integer): TPrintJob;
 begin
   Result := BuildLpCommandEx(ALp, AFileName, APrinter, ACopies, nil);
 end;
 
-function BuildLpCommandEx(const ALp, AFileName, APrinter: string; ACopies: Integer;
-  AOptions: TStrings): TPrintJob;
+function BuildLpCommandEx(const ALp, AFileName, APrinter: String;
+  ACopies: Integer; AOptions: TStrings): TPrintJob;
 var
   N, I: Integer;
 
-  procedure Add(const S: string);
+  procedure Add(const S: String);
   begin
     SetLength(Result.Args, N + 1);
     Result.Args[N] := S;
@@ -127,8 +131,7 @@ begin
   end;
   Add('-o');
   Add('print-scaling=none');
-  if AOptions <> nil then
-    for I := 0 to AOptions.Count - 1 do
+  if AOptions <> nil then for I := 0 to AOptions.Count - 1 do
       if Pos('=', AOptions[I]) > 1 then
       begin
         Add('-o');
@@ -138,27 +141,26 @@ begin
   Add(AFileName);
 end;
 
-function FindProgram(const AName: string): string;
+function FindProgram(const AName: String): String;
 begin
   Result := ExeSearch(AName, SysUtils.GetEnvironmentVariable('PATH'));
 end;
 
-function IsUnsupportedFormatMessage(const AMessage: string): Boolean;
+function IsUnsupportedFormatMessage(const AMessage: String): Boolean;
 begin
   Result := Pos('unsupported document-format', LowerCase(AMessage)) > 0;
 end;
 
-function BuildPsConversion(const ATool, AInput, AOutput: string): TPrintJob;
+function BuildPsConversion(const ATool, AInput, AOutput: String): TPrintJob;
 var
-  Name: string;
+  Name: String;
 
-  procedure Args(const A: array of string);
+  procedure Args(const A: array of String);
   var
     I: Integer;
   begin
     SetLength(Result.Args, Length(A));
-    for I := 0 to High(A) do
-      Result.Args[I] := A[I];
+    for I := 0 to High(A) do Result.Args[I] := A[I];
   end;
 
 begin
@@ -168,20 +170,20 @@ begin
   if Name = 'pdftops' then
     { "match" keeps each page's own size, which labels and envelopes need. }
     Args(['-paper', 'match', AInput, AOutput])
-  else if Name = 'pdftocairo' then
-    Args(['-ps', AInput, AOutput])
+  else if Name = 'pdftocairo' then Args(['-ps', AInput, AOutput])
   else if (Name = 'gs') or (Name = 'gswin64c') or (Name = 'gswin32c') then
-    Args(['-q', '-dNOPAUSE', '-dBATCH', '-sDEVICE=ps2write', '-sOutputFile=' + AOutput, AInput])
+    Args(['-q', '-dNOPAUSE', '-dBATCH', '-sDEVICE=ps2write',
+      '-sOutputFile=' + AOutput, AInput])
   else
     Exit;
   Result.Command := ATool;
 end;
 
 procedure GtkSettingsToLpOptions(ASettings, AOptions: TStrings;
-  out ACopies: Integer; out APageRanges: string);
+  out ACopies: Integer; out APageRanges: String);
 var
   I, N: Integer;
-  Key, Value, Opt: string;
+  Key, Value, Opt: String;
   HasCupsDuplex: Boolean;
 begin
   AOptions.Clear;
@@ -192,18 +194,15 @@ begin
   begin
     Key := ASettings.Names[I];
     Value := ASettings.ValueFromIndex[I];
-    if (Key = '') or (Value = '') then
-      Continue;
+    if (Key = '') or (Value = '') then Continue;
     if Key = 'n-copies' then
     begin
       ACopies := StrToIntDef(Value, 1);
-      if ACopies < 1 then
-        ACopies := 1;
+      if ACopies < 1 then ACopies := 1;
     end
     else if Key = 'page-ranges' then
     begin
-      if ASettings.Values['print-pages'] = 'ranges' then
-        APageRanges := Value;
+      if ASettings.Values['print-pages'] = 'ranges' then APageRanges := Value;
     end
     else if (Key = 'collate') and (Value = 'true') then
       AOptions.Add('collate=true')
@@ -212,13 +211,11 @@ begin
     else if Key = 'number-up' then
     begin
       N := StrToIntDef(Value, 1);
-      if N > 1 then
-        AOptions.Add('number-up=' + IntToStr(N));
+      if N > 1 then AOptions.Add('number-up=' + IntToStr(N));
     end
     else if (Key = 'duplex') and not HasCupsDuplex then
     begin
-      if Value = 'horizontal' then
-        AOptions.Add('sides=two-sided-short-edge')
+      if Value = 'horizontal' then AOptions.Add('sides=two-sided-short-edge')
       else if Value = 'vertical' then
         AOptions.Add('sides=two-sided-long-edge');
     end
@@ -227,22 +224,20 @@ begin
       Opt := Copy(Key, 6, MaxInt);
       { The PDF has the document's own page size; a paper choice from the
         dialog would make CUPS scale or crop it. }
-      if (Opt = '') or SameText(Opt, 'PageSize') or SameText(Opt, 'PageRegion') or
-         SameText(Opt, 'media') then
-        Continue;
+      if (Opt = '') or SameText(Opt, 'PageSize') or
+        SameText(Opt, 'PageRegion') or SameText(Opt, 'media') then Continue;
       AOptions.Add(Opt + '=' + Value);
     end;
   end;
-  if APageRanges <> '' then
-    AOptions.Add('page-ranges=' + APageRanges);
+  if APageRanges <> '' then AOptions.Add('page-ranges=' + APageRanges);
 end;
 
-function BuildGsExtract(const ATool, AInput, AOutput, AFormat, APageRanges: string): TPrintJob;
+function BuildGsExtract(const ATool, AInput, AOutput, AFormat,
+  APageRanges: String): TPrintJob;
 var
-  Device: string;
+  Device: String;
 begin
-  if AFormat = 'ps' then
-    Device := 'ps2write'
+  if AFormat = 'ps' then Device := 'ps2write'
   else
     Device := 'pdfwrite';
   Result.Command := ATool;
@@ -256,56 +251,49 @@ begin
   Result.Args[6] := AInput;
 end;
 
-procedure ParsePrinterNames(const AText: string; AList: TStrings);
+procedure ParsePrinterNames(const AText: String; AList: TStrings);
 var
   Lines: TStringList;
   LinesOwner: specialize TOwned<TStringList>;
   I, P: Integer;
-  Line, Name: string;
+  Line, Name: String;
 begin
   Lines := LinesOwner.Own(TStringList.Create);
   Lines.Text := AText;
   for I := 0 to Lines.Count - 1 do
   begin
     Line := Trim(Lines[I]);
-    if Line = '' then
-      Continue;
+    if Line = '' then Continue;
     P := Pos(' ', Line);
-    if P = 0 then
-      P := Pos(#9, Line);
-    if P > 0 then
-      Name := Copy(Line, 1, P - 1)
+    if P = 0 then P := Pos(#9, Line);
+    if P > 0 then Name := Copy(Line, 1, P - 1)
     else
       Name := Line;
     { Messages such as "lpstat: No destinations added." are not printers. }
-    if (Name = '') or (Name[Length(Name)] = ':') then
-      Continue;
-    if AList.IndexOf(Name) < 0 then
-      AList.Add(Name);
+    if (Name = '') or (Name[Length(Name)] = ':') then Continue;
+    if AList.IndexOf(Name) < 0 then AList.Add(Name);
   end;
 end;
 
-function ParseDefaultPrinter(const AText: string): string;
+function ParseDefaultPrinter(const AText: String): String;
 var
   P: Integer;
 begin
   Result := '';
   P := Pos(':', AText);
-  if P = 0 then
-    Exit;
+  if P = 0 then Exit;
   Result := Trim(Copy(AText, P + 1, MaxInt));
   { Only the first line matters. }
   P := Pos(#10, Result);
-  if P > 0 then
-    Result := Trim(Copy(Result, 1, P - 1));
+  if P > 0 then Result := Trim(Copy(Result, 1, P - 1));
 end;
 
-procedure ParseBrailleQueues(const AText: string; AList: TStrings);
+procedure ParseBrailleQueues(const AText: String; AList: TStrings);
 var
   Lines: TStringList;
   LinesOwner: specialize TOwned<TStringList>;
   I, P: Integer;
-  Line, Name: string;
+  Line, Name: String;
 begin
   Lines := LinesOwner.Own(TStringList.Create);
   Lines.Text := AText;
@@ -315,28 +303,24 @@ begin
     { The words before the name are translated, so find the URI and take
       the last word before its ": ". }
     P := Pos(': cups-brf:', LowerCase(Line));
-    if P = 0 then
-      Continue;
+    if P = 0 then Continue;
     Name := Copy(Line, 1, P - 1);
-    while Pos(' ', Name) > 0 do
-      Delete(Name, 1, Pos(' ', Name));
-    if (Name <> '') and (AList.IndexOf(Name) < 0) then
-      AList.Add(Name);
+    while Pos(' ', Name) > 0 do Delete(Name, 1, Pos(' ', Name));
+    if (Name <> '') and (AList.IndexOf(Name) < 0) then AList.Add(Name);
   end;
 end;
 
-function ParseWindowsDevice(const AValue: string): string;
+function ParseWindowsDevice(const AValue: String): String;
 var
   P: Integer;
 begin
   P := Pos(',', AValue);
-  if P = 0 then
-    Result := Trim(AValue)
+  if P = 0 then Result := Trim(AValue)
   else
     Result := Trim(Copy(AValue, 1, P - 1));
 end;
 
-function WindowsConnectionName(const AKey: string): string;
+function WindowsConnectionName(const AKey: String): String;
 begin
   Result := StringReplace(AKey, ',', '\', [rfReplaceAll]);
 end;
@@ -344,20 +328,20 @@ end;
 { Runs a program and collects what it writes.  AMergeErrors adds its error
   messages to the output (wanted for a print job, not for a list).  The
   program runs in the "C" locale so that its messages can be parsed. }
-function RunCapture(const ACommand: string; const AArgs: array of string;
-  AMergeErrors: Boolean; out AOutput: string): Boolean;
+function RunCapture(const ACommand: String; const AArgs: array of String;
+  AMergeErrors: Boolean; out AOutput: String): Boolean;
 type
-  TPipeBuf = array[0..1023] of Byte;
+  TPipeBuf = array[0..1023] of byte;
 var
   P: TProcess;
   POwner: specialize TOwned<TProcess>;
   I: Integer;
   Buf: TPipeBuf;
   N: Integer;
-  Text, Errors, Entry: string;
+  Text, Errors, Entry: String;
 
-  { Reads whatever S has waiting, without blocking; True if anything came. }
-  function TakeAvailable(S: TInputPipeStream; var AInto: string): Boolean;
+{ Reads whatever S has waiting, without blocking; True if anything came. }
+  function TakeAvailable(S: TInputPipeStream; var AInto: String): Boolean;
   var
     K: Integer;
   begin
@@ -365,8 +349,7 @@ var
     while S.NumBytesAvailable > 0 do
     begin
       K := S.Read(Buf, SizeOf(Buf));
-      if K <= 0 then
-        Break;
+      if K <= 0 then Break;
       SetLength(AInto, Length(AInto) + K);
       Move(Buf[0], AInto[Length(AInto) - K + 1], K);
       Result := True;
@@ -376,8 +359,7 @@ var
 begin
   P := POwner.Own(TProcess.Create(nil));
   P.Executable := ACommand;
-  for I := 0 to High(AArgs) do
-    P.Parameters.Add(AArgs[I]);
+  for I := 0 to High(AArgs) do P.Parameters.Add(AArgs[I]);
   for I := 1 to GetEnvironmentVariableCount do
   begin
     Entry := GetEnvironmentString(I);
@@ -387,20 +369,16 @@ begin
   P.Environment.Add('LC_ALL=C');
   P.Environment.Add('LANGUAGE=C');
   P.Options := [poUsePipes];
-  if AMergeErrors then
-    P.Options := P.Options + [poStderrToOutput];
+  if AMergeErrors then P.Options := P.Options + [poStderrToOutput];
   P.Execute;
   Text := '';
   Errors := '';
   Buf := Default(TPipeBuf);
   { Read both pipes while it runs: a pipe nobody reads fills up and the
     program then waits forever.  Unmerged error output is not wanted. }
-  while P.Running do
-    if not TakeAvailable(P.Output, Text) and
-      (AMergeErrors or not TakeAvailable(P.Stderr, Errors)) then
-      Sleep(5);
-  if not AMergeErrors then
-    TakeAvailable(P.Stderr, Errors);
+  while P.Running do if not TakeAvailable(P.Output, Text) and
+      (AMergeErrors or not TakeAvailable(P.Stderr, Errors)) then Sleep(5);
+  if not AMergeErrors then TakeAvailable(P.Stderr, Errors);
   { The program has ended: the rest of its output is all there. }
   repeat
     N := P.Output.Read(Buf, SizeOf(Buf));
@@ -477,7 +455,7 @@ begin
 end;
 {$ENDIF}
 
-procedure ListPrinters(AList: TStrings; out ADefault: string);
+procedure ListPrinters(AList: TStrings; out ADefault: String);
 {$IFNDEF MSWINDOWS}
 var
   Lpstat, Text: string;
@@ -536,12 +514,12 @@ begin
     R := ROwner.Own(TRegistry.Create(KEY_READ));
     Keys := KeysOwner.Own(TStringList.Create);
     R.RootKey := HKEY_LOCAL_MACHINE;
-    if R.OpenKeyReadOnly('SYSTEM\CurrentControlSet\Control\Print\Printers') then
+    if R.OpenKeyReadOnly('SYSTEM\CurrentControlSet\Control\Print\Printers')
+    then
     begin
       R.GetKeyNames(Keys);
       R.CloseKey;
-      for I := 0 to Keys.Count - 1 do
-        if AList.IndexOf(Keys[I]) < 0 then
+      for I := 0 to Keys.Count - 1 do if AList.IndexOf(Keys[I]) < 0 then
           AList.Add(Keys[I]);
     end;
     R.RootKey := HKEY_CURRENT_USER;
@@ -554,19 +532,19 @@ begin
         if AList.IndexOf(WindowsConnectionName(Keys[I])) < 0 then
           AList.Add(WindowsConnectionName(Keys[I]));
     end;
-    if R.OpenKeyReadOnly('Software\Microsoft\Windows NT\CurrentVersion\Windows') then
+    if R.OpenKeyReadOnly(
+      'Software\Microsoft\Windows NT\CurrentVersion\Windows') then
     begin
       ADefault := ParseWindowsDevice(R.ReadString('Device'));
       R.CloseKey;
     end;
   except
   end;
-  if AList is TStringList then
-    TStringList(AList).Sort;
+  if AList is TStringList then TStringList(AList).Sort;
 end;
 {$ENDIF}
 
-function FindGhostscript: string;
+function FindGhostscript: String;
 begin
   Result := FindProgram('gs');
   {$IFDEF MSWINDOWS}
@@ -575,23 +553,21 @@ begin
   {$ENDIF}
 end;
 
-function SavePdfAs(const APdf, AOutput, AFormat, APageRanges: string): string;
+function SavePdfAs(const APdf, AOutput, AFormat, APageRanges: String): String;
 var
-  Tool, Msg: string;
+  Tool, Msg: String;
   Job: TPrintJob;
   Src, Dst: TFileStream;
 begin
   if not FileExists(APdf) then
     raise EPrintError.Create(rsErrThereIsNothingToPrint);
-  if AOutput = '' then
-    raise EPrintError.Create(rsErrNoOutputFileWasChosen);
+  if AOutput = '' then raise EPrintError.Create(rsErrNoOutputFileWasChosen);
   if (AFormat <> 'pdf') and (AFormat <> 'ps') then
     raise EPrintError.CreateFmt(rsErrPrintFormat, [UpperCase(AFormat)]);
   if APageRanges <> '' then
   begin
     Tool := FindGhostscript;
-    if Tool = '' then
-      raise EPrintError.Create(rsErrPagesNeedGs);
+    if Tool = '' then raise EPrintError.Create(rsErrPagesNeedGs);
     Job := BuildGsExtract(Tool, APdf, AOutput, AFormat, APageRanges);
   end
   else if AFormat = 'pdf' then
@@ -609,8 +585,8 @@ begin
         Src.Free;
       end;
     except
-      on E: Exception do
-        raise EPrintError.CreateFmt(rsErrCannotWriteMsg, [AOutput, E.Message]);
+      on E: Exception do raise EPrintError.CreateFmt(rsErrCannotWriteMsg,
+          [AOutput, E.Message]);
     end;
     Exit(Format(rsPrintedTo, [AOutput]));
   end
@@ -619,8 +595,7 @@ begin
     Tool := FindProgram('pdftops');
     if Tool = '' then Tool := FindProgram('pdftocairo');
     if Tool = '' then Tool := FindGhostscript;
-    if Tool = '' then
-      raise EPrintError.Create(rsErrPsNeedsTool);
+    if Tool = '' then raise EPrintError.Create(rsErrPsNeedsTool);
     Job := BuildPsConversion(Tool, APdf, AOutput);
   end;
   if not RunCapture(Job.Command, Job.Args, True, Msg) then
@@ -628,13 +603,14 @@ begin
   Result := Format(rsPrintedTo, [AOutput]);
 end;
 
-function PrintPdfFile(const AFileName, APrinter: string; ACopies: Integer): string;
+function PrintPdfFile(const AFileName, APrinter: String;
+  ACopies: Integer): String;
 begin
   Result := PrintPdfFileEx(AFileName, APrinter, ACopies, nil);
 end;
 
-function PrintPdfFileEx(const AFileName, APrinter: string; ACopies: Integer;
-  AOptions: TStrings): string;
+function PrintPdfFileEx(const AFileName, APrinter: String;
+  ACopies: Integer; AOptions: TStrings): String;
 {$IFNDEF MSWINDOWS}
 var
   Lp, Msg, Ps, Tool: string;
@@ -690,28 +666,29 @@ begin
     Exit(rsOpenedInViewer);
   raise EPrintError.Create(rsErrNoPrintCommandLpAndNo);
 end;
-{$ELSE}
+  {$ELSE}
 var
   R: PtrUInt;
 begin
   if not FileExists(AFileName) then
     raise EPrintError.Create(rsErrThereIsNothingToPrint);
-  if APrinter <> '' then
-    { "printto" prints on a named printer; Adobe Reader and most PDF
-      programs support it. }
-    R := ShellExecuteW(0, 'printto', PWideChar(UnicodeString(UTF8Decode(AFileName))),
-      PWideChar(UnicodeString(UTF8Decode('"' + APrinter + '"'))), nil, SW_HIDE)
+  if APrinter <> '' then { "printto" prints on a named printer; Adobe Reader and most PDF
+      programs support it. } R :=
+      ShellExecuteW(0, 'printto',
+      pwidechar(unicodestring(UTF8Decode(AFileName))),
+      pwidechar(unicodestring(UTF8Decode('"' + APrinter + '"'))), nil, SW_HIDE)
   else
-    R := ShellExecuteW(0, 'print', PWideChar(UnicodeString(UTF8Decode(AFileName))), nil, nil, SW_HIDE);
+    R := ShellExecuteW(0, 'print',
+      pwidechar(unicodestring(UTF8Decode(AFileName))), nil, nil, SW_HIDE);
   if R <= 32 then
   begin
-    R := ShellExecuteW(0, 'open', PWideChar(UnicodeString(UTF8Decode(AFileName))), nil, nil, SW_SHOWNORMAL);
-    if R <= 32 then
-      raise EPrintError.Create(rsErrWindowsHasNoProgramToPrint);
+    R := ShellExecuteW(0, 'open',
+      pwidechar(unicodestring(UTF8Decode(AFileName))), nil,
+      nil, SW_SHOWNORMAL);
+    if R <= 32 then raise EPrintError.Create(rsErrWindowsHasNoProgramToPrint);
     Exit(rsOpenedWindows);
   end;
-  if APrinter <> '' then
-    Result := Format(rsSentToPrinterProgram, [APrinter])
+  if APrinter <> '' then Result := Format(rsSentToPrinterProgram, [APrinter])
   else
     Result := rsSentToDefaultProgram;
 end;

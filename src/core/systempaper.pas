@@ -19,16 +19,16 @@ unit SystemPaper;
 interface
 
 { The paper the computer is set up for, or ''. }
-function SystemPaperName: string;
+function SystemPaperName: String;
 
 { The paper for a locale name such as "en_GB.UTF-8" or "fr_CA@euro":
   "letter" for the Letter countries, "a4" for any other country, '' when the
   name has no country ("C", "POSIX", ""). }
-function PaperForLocale(const ALocale: string): string;
+function PaperForLocale(const ALocale: String): String;
 
 { A paper name as libpaper writes it ("a4", "Letter", "legal"), as one of
   ours; '' for any other paper. }
-function KnownPaperName(const AName: string): string;
+function KnownPaperName(const AName: String): String;
 
 implementation
 
@@ -37,41 +37,35 @@ uses
 
 const
   { Where Letter is the usual paper.  Every other country uses A4. }
-  LetterCountries: array[0..13] of string = ('US', 'CA', 'MX', 'PR', 'PH',
+  LetterCountries: array[0..13] of String = ('US', 'CA', 'MX', 'PR', 'PH',
     'CO', 'CL', 'VE', 'CR', 'GT', 'PA', 'SV', 'NI', 'DO');
 
-function KnownPaperName(const AName: string): string;
+function KnownPaperName(const AName: String): String;
 var
-  N: string;
+  N: String;
 begin
   N := LowerCase(Trim(AName));
-  if (N = 'letter') or (N = 'a4') or (N = 'legal') then
-    Result := N
+  if (N = 'letter') or (N = 'a4') or (N = 'legal') then Result := N
   else
     Result := '';
 end;
 
-function PaperForLocale(const ALocale: string): string;
+function PaperForLocale(const ALocale: String): String;
 var
-  Country: string;
+  Country: String;
   I, P: Integer;
 begin
   Result := '';
   Country := ALocale;
   P := Pos('.', Country);
-  if P > 0 then
-    Country := Copy(Country, 1, P - 1);
+  if P > 0 then Country := Copy(Country, 1, P - 1);
   P := Pos('@', Country);
-  if P > 0 then
-    Country := Copy(Country, 1, P - 1);
+  if P > 0 then Country := Copy(Country, 1, P - 1);
   P := Pos('_', Country);
-  if P = 0 then
-    Exit;
+  if P = 0 then Exit;
   Country := UpperCase(Trim(Copy(Country, P + 1, MaxInt)));
-  if Country = '' then
-    Exit;
-  for I := 0 to High(LetterCountries) do
-    if Country = LetterCountries[I] then
+  if Country = '' then Exit;
+  for I := 0 to High(LetterCountries) do if Country = LetterCountries[I] then
       Exit('letter');
   Result := 'a4';
 end;
@@ -80,15 +74,15 @@ end;
 const
   LOCALE_IPAPERSIZE_ = $100A;
 
-function SystemPaperName: string;
+function SystemPaperName: String;
 var
-  Buf: array[0..15] of WideChar;
+  Buf: array[0..15] of widechar;
 begin
   Result := '';
   Buf[0] := #0;
-  if GetLocaleInfoW(LOCALE_USER_DEFAULT, LOCALE_IPAPERSIZE_, @Buf[0], Length(Buf)) = 0 then
-    Exit;
-  case StrToIntDef(UTF8Encode(UnicodeString(PWideChar(@Buf[0]))), 0) of
+  if GetLocaleInfoW(LOCALE_USER_DEFAULT, LOCALE_IPAPERSIZE_,
+    @Buf[0], Length(Buf)) = 0 then Exit;
+  case StrToIntDef(UTF8Encode(unicodestring(pwidechar(@Buf[0]))), 0) of
     1: Result := 'letter';
     5: Result := 'legal';
     9: Result := 'a4';

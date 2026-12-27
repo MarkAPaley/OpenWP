@@ -18,7 +18,8 @@ uses
 
 { AFontFamily is the font at the caret ('' for the default).  Returns True
   with the chosen character in ACode. }
-function AskSpecialChar(const AFontFamily: string; out ACode: Cardinal): Boolean;
+function AskSpecialChar(const AFontFamily: String;
+  out ACode: cardinal): Boolean;
 
 implementation
 
@@ -40,24 +41,26 @@ type
     Shown: TIndexList;          { indexes into the list, in grid order }
     Status: TLabel;
     procedure GridDblClick(Sender: TObject);
-    procedure GridDraw(Sender: TObject; ACol, ARow: Integer; ARect: TRect;
-      AState: TGridDrawState);
-    procedure GridSelectCell(Sender: TObject; ACol, ARow: Integer; var CanSelect: Boolean);
+    procedure GridDraw(Sender: TObject; ACol, ARow: Integer;
+      ARect: TRect; AState: TGridDrawState);
+    procedure GridSelectCell(Sender: TObject; ACol, ARow: Integer;
+      var CanSelect: Boolean);
     procedure GridSelection(Sender: TObject; ACol, ARow: Integer);
     procedure GroupClick(Sender: TObject);
     procedure Refill;
     procedure SearchChange(Sender: TObject);
-    procedure SearchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure SearchKeyDown(Sender: TObject; var Key: word;
+      Shift: TShiftState);
     function Selected: Integer;
     procedure ShowSelected;
   end;
 
-function CharText(ACode: Cardinal): string;
+function CharText(ACode: cardinal): String;
 begin
-  Result := UTF8Encode(UnicodeString(WideChar(ACode)));
+  Result := UTF8Encode(unicodestring(widechar(ACode)));
 end;
 
-function GroupName(AGroup: TCharGroup): string;
+function GroupName(AGroup: TCharGroup): String;
 begin
   case AGroup of
     cgPunctuation: Result := rsCharGroupPunctuation;
@@ -74,15 +77,14 @@ end;
 
 procedure TPicker.GridDblClick(Sender: TObject);
 begin
-  if Selected >= 0 then
-    Form.ModalResult := mrOk;
+  if Selected >= 0 then Form.ModalResult := mrOk;
 end;
 
-procedure TPicker.GridDraw(Sender: TObject; ACol, ARow: Integer; ARect: TRect;
-  AState: TGridDrawState);
+procedure TPicker.GridDraw(Sender: TObject; ACol, ARow: Integer;
+  ARect: TRect; AState: TGridDrawState);
 var
   I: Integer;
-  S: string;
+  S: String;
   Cv: TCanvas;
   Sz: TSize;
 begin
@@ -99,8 +101,7 @@ begin
     Cv.Font.Color := clWindowText;
   end;
   Cv.FillRect(ARect);
-  if I > High(Shown) then
-    Exit;
+  if I > High(Shown) then Exit;
   S := CharText(SpecialCharAt(Shown[I]).Code);
   Sz := Cv.TextExtent(S);
   Cv.Brush.Style := bsClear;
@@ -110,15 +111,15 @@ begin
 end;
 
 { The empty cells after the last character cannot be chosen. }
-procedure TPicker.GridSelectCell(Sender: TObject; ACol, ARow: Integer; var CanSelect: Boolean);
+procedure TPicker.GridSelectCell(Sender: TObject; ACol, ARow: Integer;
+  var CanSelect: Boolean);
 begin
   CanSelect := Filling or (ARow * Columns + ACol <= High(Shown));
 end;
 
 procedure TPicker.GridSelection(Sender: TObject; ACol, ARow: Integer);
 begin
-  if not Filling then
-    ShowSelected;
+  if not Filling then ShowSelected;
 end;
 
 procedure TPicker.GroupClick(Sender: TObject);
@@ -134,8 +135,7 @@ var
   G: TCharGroup;
 begin
   All := Groups.ItemIndex <= 0;
-  if All then
-    G := Low(TCharGroup)
+  if All then G := Low(TCharGroup)
   else
     G := TCharGroup(Groups.ItemIndex - 1);
   Shown := FindSpecialChars(G, All, Search.Text);
@@ -161,7 +161,8 @@ begin
 end;
 
 { Down arrow from the search box goes on to the characters. }
-procedure TPicker.SearchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+procedure TPicker.SearchKeyDown(Sender: TObject; var Key: word;
+  Shift: TShiftState);
 begin
   if (Key = VK_DOWN) and (Length(Shown) > 0) then
   begin
@@ -174,34 +175,33 @@ end;
 function TPicker.Selected: Integer;
 begin
   Result := Grid.Row * Columns + Grid.Col;
-  if (Result < 0) or (Result > High(Shown)) then
-    Result := -1;
+  if (Result < 0) or (Result > High(Shown)) then Result := -1;
 end;
 
 procedure TPicker.ShowSelected;
 var
   I: Integer;
   C: TSpecialChar;
-  Name: string;
+  Name: String;
 begin
   I := Selected;
   InsertBtn.Enabled := I >= 0;
   if I < 0 then
   begin
-    if Length(Shown) = 0 then
-      Status.Caption := rsSpecialCharNone
+    if Length(Shown) = 0 then Status.Caption := rsSpecialCharNone
     else
       Status.Caption := '';
     Exit;
   end;
   C := SpecialCharAt(Shown[I]);
   Name := C.Name;
-  if Name <> '' then
-    Name[1] := UpCase(Name[1]);
-  Status.Caption := CharText(C.Code) + '    ' + Name + '    ' + CodeText(C.Code);
+  if Name <> '' then Name[1] := UpCase(Name[1]);
+  Status.Caption := CharText(C.Code) + '    ' + Name + '    ' +
+    CodeText(C.Code);
 end;
 
-function AskSpecialChar(const AFontFamily: string; out ACode: Cardinal): Boolean;
+function AskSpecialChar(const AFontFamily: String;
+  out ACode: cardinal): Boolean;
 var
   F: TForm;
   P: TPicker;
@@ -248,7 +248,8 @@ begin
     P.Grid.DefaultColWidth := CellSize;
     P.Grid.DefaultRowHeight := CellSize;
     P.Grid.DefaultDrawing := False;
-    P.Grid.Options := [goVertLine, goHorzLine, goDrawFocusSelected, goThumbTracking];
+    P.Grid.Options := [goVertLine, goHorzLine, goDrawFocusSelected,
+      goThumbTracking];
     P.Grid.ScrollBars := ssAutoVertical;
     { Ten cells and room for the scroll bar. }
     P.Grid.SetBounds(176, 68, Columns * CellSize + 24, GridH);
@@ -286,8 +287,7 @@ begin
     ScaleToScreen(F);
     FitToText(F);
     { After scaling: a point size is not scaled again. }
-    if AFontFamily <> '' then
-      P.Grid.Font.Name := AFontFamily;
+    if AFontFamily <> '' then P.Grid.Font.Name := AFontFamily;
     P.Grid.Font.Size := ScaledPt(16);
     P.Status.Font.Size := ScaledPt(11);
 

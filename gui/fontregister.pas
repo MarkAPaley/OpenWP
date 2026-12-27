@@ -21,22 +21,20 @@ uses
 
 {$IFDEF UNIX}
 type
-  TFcConfigAppFontAddFile = function(Config: Pointer; AFile: PChar): LongInt; cdecl;
+  TFcConfigAppFontAddFile = function(Config: Pointer;
+    AFile: PChar): LongInt; cdecl;
 
-function RegisterFile(const APath: string): Boolean;
+function RegisterFile(const APath: String): Boolean;
 var
   Lib: TLibHandle;
   Add: TFcConfigAppFontAddFile;
 begin
   Result := False;
   Lib := LoadLibrary('libfontconfig.so.1');
-  if Lib = NilHandle then
-    Lib := LoadLibrary('libfontconfig.so');
-  if Lib = NilHandle then
-    Exit;
+  if Lib = NilHandle then Lib := LoadLibrary('libfontconfig.so');
+  if Lib = NilHandle then Exit;
   Pointer(Add) := GetProcedureAddress(Lib, 'FcConfigAppFontAddFile');
-  if Assigned(Add) then
-    Result := Add(nil, PChar(APath)) <> 0;
+  if Assigned(Add) then Result := Add(nil, PChar(APath)) <> 0;
   { The library stays loaded: the registration lives in it. }
 end;
 {$ENDIF}
@@ -45,12 +43,14 @@ end;
 const
   FR_PRIVATE = $10;
 
-function AddFontResourceExW(Name: PWideChar; Flags: DWORD; Reserved: Pointer): Integer;
+function AddFontResourceExW(Name: pwidechar; Flags: DWORD;
+  Reserved: Pointer): Integer;
   stdcall; external 'gdi32.dll' name 'AddFontResourceExW';
 
-function RegisterFile(const APath: string): Boolean;
+function RegisterFile(const APath: String): Boolean;
 begin
-  Result := AddFontResourceExW(PWideChar(UnicodeString(UTF8Decode(APath))), FR_PRIVATE, nil) > 0;
+  Result := AddFontResourceExW(pwidechar(unicodestring(UTF8Decode(APath))),
+    FR_PRIVATE, nil) > 0;
 end;
 {$ENDIF}
 
@@ -63,15 +63,13 @@ end;
 
 function RegisterBuiltInFonts: Boolean;
 var
-  Folder: string;
+  Folder: String;
   I: Integer;
 begin
   Folder := BuiltinFontFolder;
   Result := Folder <> '';
-  if Result then
-    for I := 0 to BuiltinFileCount - 1 do
-      if not RegisterFile(Folder + BuiltinFontFileName(I)) then
-        Result := False;
+  if Result then for I := 0 to BuiltinFileCount - 1 do
+      if not RegisterFile(Folder + BuiltinFontFileName(I)) then Result := False;
 end;
 
 end.

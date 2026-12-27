@@ -10,14 +10,16 @@ unit PleadingDialog;
 interface
 
 uses
-  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, DocumentTokens, UIStrings;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls,
+  DocumentTokens, UIStrings;
 
 { AOn, ALines and ASpacing (points) are shown and receive the choice.
   AGrid and AWholeDocument are shown when AAskScope (a new code; not when
   changing one in Reveal Codes) and receive the choice.  Returns True on
   OK. }
-function AskPleading(var AOn: Boolean; var ALines: Integer; var ASpacing: Double;
-  var AGrid, AWholeDocument: Boolean; AAskScope: Boolean): Boolean;
+function AskPleading(var AOn: Boolean; var ALines: Integer;
+  var ASpacing: double; var AGrid, AWholeDocument: Boolean;
+  AAskScope: Boolean): Boolean;
 
 implementation
 
@@ -40,22 +42,22 @@ begin
   SpacingEdit.Enabled := OnBox.Checked;
   LinesLabel.Enabled := OnBox.Checked;
   SpacingLabel.Enabled := OnBox.Checked;
-  if Grid <> nil then
-    Grid.Enabled := OnBox.Checked;
+  if Grid <> nil then Grid.Enabled := OnBox.Checked;
 end;
 
-function NumText(V: Double): string;
+function NumText(V: double): String;
 begin
   Result := string(UTF8Encode(FormatNumber(V)));
 end;
 
-function ParseNum(const S: string; out V: Double): Boolean;
+function ParseNum(const S: String; out V: double): Boolean;
 begin
   Result := TryParseNumber(UTF8Decode(Trim(S)), V);
 end;
 
-function AskPleading(var AOn: Boolean; var ALines: Integer; var ASpacing: Double;
-  var AGrid, AWholeDocument: Boolean; AAskScope: Boolean): Boolean;
+function AskPleading(var AOn: Boolean; var ALines: Integer;
+  var ASpacing: double; var AGrid, AWholeDocument: Boolean;
+  AAskScope: Boolean): Boolean;
 var
   F: TForm;
   FormOwner: specialize TOwned<TForm>;
@@ -64,7 +66,7 @@ var
   Whole, Here: TRadioButton;
   Ok, Cancel: TBitBtn;
   Y, N: Integer;
-  V: Double;
+  V: double;
 begin
   Result := False;
   F := FormOwner.Own(TForm.CreateNew(nil));
@@ -153,8 +155,9 @@ begin
   begin
     if C.OnBox.Checked then
     begin
-      if not TryStrToInt(Trim(C.LinesEdit.Text), N) or (N < 1) or (N > PleadingMaxLines) or
-        not ParseNum(C.SpacingEdit.Text, V) or (V <= 0) or (V > 1000) then
+      if not TryStrToInt(Trim(C.LinesEdit.Text), N) or (N < 1) or
+        (N > PleadingMaxLines) or not ParseNum(C.SpacingEdit.Text, V) or
+        (V <= 0) or (V > 1000) then
       begin
         ShowMessage(rsPleadingBad);
         Continue;

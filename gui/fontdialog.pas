@@ -14,7 +14,8 @@ unit FontDialog;
 interface
 
 uses
-  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, Graphics, Types, LCLType,
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, Graphics,
+  Types, LCLType,
   DocumentTokens, Settings, UIStrings;
 
 type
@@ -33,7 +34,7 @@ type
   The dialog can be resized (mostly to make it wider).  APlace supplies the
   position and size to start with and receives the final ones, whether the
   dialog was accepted or cancelled. }
-function AskFont(AFamilies: TStrings; var AFamily, ASize: string;
+function AskFont(AFamilies: TStrings; var AFamily, ASize: String;
   var APlace: TFontDialogPlace): Boolean;
 
 implementation
@@ -52,8 +53,8 @@ type
     FPreview: TLabel;
     FSize: TComboBox;
     FUpdating: Boolean;
-    procedure DrawFontItem(Control: TWinControl; Index: Integer; ARect: TRect;
-      State: TOwnerDrawState);
+    procedure DrawFontItem(Control: TWinControl; Index: Integer;
+      ARect: TRect; State: TOwnerDrawState);
     procedure FamilyTyped(Sender: TObject);
     procedure LayoutControls(Sender: TObject);
     procedure ListClicked(Sender: TObject);
@@ -62,7 +63,7 @@ type
     procedure UpdatePreview;
 
   public
-    constructor Make(AFamilies: TStrings; const AFamily, ASize: string);
+    constructor Make(AFamilies: TStrings; const AFamily, ASize: String);
     procedure ApplyPlace(const APlace: TFontDialogPlace);
     procedure CapturePlace(var APlace: TFontDialogPlace);
     property FamilyText: TEdit read FFamilyEdit;
@@ -74,12 +75,13 @@ const
     (6, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72, 96);
   Percents: array[0..6] of Integer = (50, 75, 100, 125, 150, 200, 300);
   RowHeight = 26;
-  BaseListPt = 14;      { size of the names in the list at the default dialog size }
+  BaseListPt = 14;
+  { size of the names in the list at the default dialog size }
   MaxListPt = 36;
   MinFormWidth = 360;
   MinFormHeight = 380;
 
-constructor TFontForm.Make(AFamilies: TStrings; const AFamily, ASize: string);
+constructor TFontForm.Make(AFamilies: TStrings; const AFamily, ASize: String);
 var
   Lbl: TLabel;
   Ok, Cancel: TBitBtn;
@@ -175,12 +177,13 @@ procedure TFontForm.ApplyPlace(const APlace: TFontDialogPlace);
 var
   Desktop, R: TRect;
 begin
-  if not APlace.Valid then
-    Exit;
+  if not APlace.Valid then Exit;
   Desktop := Rect(Screen.DesktopLeft, Screen.DesktopTop,
-    Screen.DesktopLeft + Screen.DesktopWidth, Screen.DesktopTop + Screen.DesktopHeight);
-  R := FitRectToDesktop(Rect(APlace.Left, APlace.Top, APlace.Left + APlace.Width,
-    APlace.Top + APlace.Height), Desktop, MinFormWidth, MinFormHeight);
+    Screen.DesktopLeft + Screen.DesktopWidth, Screen.DesktopTop +
+    Screen.DesktopHeight);
+  R := FitRectToDesktop(Rect(APlace.Left, APlace.Top, APlace.Left +
+    APlace.Width, APlace.Top + APlace.Height), Desktop,
+    MinFormWidth, MinFormHeight);
   Position := poDesigned;
   SetBounds(R.Left, R.Top, R.Right - R.Left, R.Bottom - R.Top);
 end;
@@ -194,11 +197,11 @@ begin
   APlace.Valid := True;
 end;
 
-procedure TFontForm.DrawFontItem(Control: TWinControl; Index: Integer; ARect: TRect;
-  State: TOwnerDrawState);
+procedure TFontForm.DrawFontItem(Control: TWinControl;
+  Index: Integer; ARect: TRect; State: TOwnerDrawState);
 var
   C: TCanvas;
-  FontName: string;
+  FontName: String;
 begin
   C := FList.Canvas;
   if odSelected in State then
@@ -214,26 +217,24 @@ begin
   C.FillRect(ARect);
   FontName := FList.Items[Index];
   C.Font.Name := FontName;
-  if FListPt > 0 then
-    C.Font.Size := FListPt
+  if FListPt > 0 then C.Font.Size := FListPt
   else
     C.Font.Size := ScaledPt(BaseListPt);
   C.Brush.Style := bsClear;
-  C.TextOut(ARect.Left + 6, ARect.Top + (ARect.Bottom - ARect.Top - C.TextHeight('Ag')) div 2, FontName);
+  C.TextOut(ARect.Left + 6, ARect.Top +
+    (ARect.Bottom - ARect.Top - C.TextHeight('Ag')) div 2, FontName);
 end;
 
 { Typing: highlight the first font that starts with the text. }
 procedure TFontForm.FamilyTyped(Sender: TObject);
 var
   I, Found: Integer;
-  Typed: string;
+  Typed: String;
 begin
-  if FUpdating then
-    Exit;
+  if FUpdating then Exit;
   Typed := LowerCase(Trim(FFamilyEdit.Text));
   Found := -1;
-  if Typed <> '' then
-    for I := 0 to FList.Items.Count - 1 do
+  if Typed <> '' then for I := 0 to FList.Items.Count - 1 do
       if Pos(Typed, LowerCase(FList.Items[I])) = 1 then
       begin
         Found := I;
@@ -242,8 +243,7 @@ begin
   FUpdating := True;
   try
     FList.ItemIndex := Found;
-    if Found >= 0 then
-      FList.TopIndex := Found;
+    if Found >= 0 then FList.TopIndex := Found;
   finally
     FUpdating := False;
   end;
@@ -257,22 +257,24 @@ procedure TFontForm.LayoutControls(Sender: TObject);
 var
   M, W, H, BtnTop, RowTop, PrevH, ListTop, Gap: Integer;
 begin
-  if FOk = nil then
-    Exit;
+  if FOk = nil then Exit;
   M := FFamilyEdit.Left;
   W := ClientWidth;
   H := ClientHeight;
   UpdateListFont(W, H);
   Gap := M div 2;
   BtnTop := H - M - FOk.Height;
-  FCancel.SetBounds(W - M - FCancel.Width, BtnTop, FCancel.Width, FCancel.Height);
+  FCancel.SetBounds(W - M - FCancel.Width, BtnTop, FCancel.Width,
+    FCancel.Height);
   FOk.SetBounds(FCancel.Left - M - FOk.Width, BtnTop, FOk.Width, FOk.Height);
 
   PrevH := FSizeLabel.Height + Gap + FSize.Height + Gap;
   RowTop := BtnTop - M - PrevH;
   FSizeLabel.SetBounds(M, RowTop, FSizeLabel.Width, FSizeLabel.Height);
-  FSize.SetBounds(M, RowTop + FSizeLabel.Height + Gap, FSize.Width, FSize.Height);
-  FPreview.SetBounds(M + FSize.Width + M, RowTop, W - (M + FSize.Width + M) - M, PrevH);
+  FSize.SetBounds(M, RowTop + FSizeLabel.Height + Gap, FSize.Width,
+    FSize.Height);
+  FPreview.SetBounds(M + FSize.Width + M, RowTop, W -
+    (M + FSize.Width + M) - M, PrevH);
 
   FFamilyEdit.SetBounds(M, FFamilyEdit.Top, W - 2 * M, FFamilyEdit.Height);
   ListTop := FFamilyEdit.Top + FFamilyEdit.Height + Gap div 2 + 2;
@@ -285,8 +287,7 @@ end;
 { Clicking: the name goes into the box. }
 procedure TFontForm.ListClicked(Sender: TObject);
 begin
-  if FUpdating or (FList.ItemIndex < 0) then
-    Exit;
+  if FUpdating or (FList.ItemIndex < 0) then Exit;
   FUpdating := True;
   try
     FFamilyEdit.Text := FList.Items[FList.ItemIndex];
@@ -307,20 +308,19 @@ end;
   the type only gently. }
 procedure TFontForm.UpdateListFont(AWidth, AHeight: Integer);
 var
-  Ratio: Double;
+  Ratio: double;
   Pt, NewHeight: Integer;
 begin
-  if (FBaseW <= 0) or (FBaseH <= 0) or (PixelsPerInch <= 0) or (DesignTimePPI <= 0) then
-    Exit;
+  if (FBaseW <= 0) or (FBaseH <= 0) or (PixelsPerInch <= 0) or
+    (DesignTimePPI <= 0) then Exit;
   { The default size is in design pixels (96 per inch): compare at the
     screen's resolution, or a high-resolution screen would count as a larger
     dialog. }
-  Ratio := Sqrt((AWidth / FBaseW) * (AHeight / FBaseH)) * DesignTimePPI / PixelsPerInch;
-  if Ratio < 1 then
-    Ratio := 1;
+  Ratio := Sqrt((AWidth / FBaseW) * (AHeight / FBaseH)) *
+    DesignTimePPI / PixelsPerInch;
+  if Ratio < 1 then Ratio := 1;
   Pt := Round(BaseListPt * Ratio * TextScale);
-  if Pt > MaxListPt then
-    Pt := MaxListPt;
+  if Pt > MaxListPt then Pt := MaxListPt;
   FListPt := Pt;
   FList.Canvas.Font.Name := FList.Font.Name;
   FList.Canvas.Font.Size := Pt;
@@ -337,17 +337,15 @@ end;
 procedure TFontForm.UpdatePreview;
 var
   S: TFontSize;
-  Pt: Double;
-  FontName: string;
+  Pt: double;
+  FontName: String;
 begin
   FontName := Trim(FFamilyEdit.Text);
-  if FontName <> '' then
-    FPreview.Font.Name := FontName;
+  if FontName <> '' then FPreview.Font.Name := FontName;
   Pt := 12;
   if TryParseFontSize(UTF8Decode(FSize.Text), S) then
   begin
-    if S.Mode = fsmAbsolute then
-      Pt := S.Value
+    if S.Mode = fsmAbsolute then Pt := S.Value
     else
       Pt := 12 * S.Value / 100;
   end;
@@ -356,7 +354,7 @@ begin
   FPreview.Font.Size := Round(Pt);
 end;
 
-function AskFont(AFamilies: TStrings; var AFamily, ASize: string;
+function AskFont(AFamilies: TStrings; var AFamily, ASize: String;
   var APlace: TFontDialogPlace): Boolean;
 var
   F: TFontForm;

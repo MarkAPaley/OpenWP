@@ -12,7 +12,8 @@ unit StylesDialog;
 interface
 
 uses
-  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, Dialogs, DocumentTokens,
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, Dialogs,
+  DocumentTokens,
   DocumentModel, Editor, UIStrings;
 
 { Shows the window for AEditor's document.  Returns True when anything was
@@ -35,8 +36,8 @@ type
     FInfo: TLabel;
     FList: TListBox;
     procedure ApplyClick(Sender: TObject);
-    function AskName(const ACaption: string; const AStyle: IParagraphStyle;
-      var AName: UnicodeString): Boolean;
+    function AskName(const ACaption: String; const AStyle: IParagraphStyle;
+      var AName: unicodestring): Boolean;
     procedure DeleteClick(Sender: TObject);
     procedure Fill(ASelectIndex: Integer);
     function IsBodyText: Boolean;
@@ -55,31 +56,27 @@ type
   end;
 
 { What a style sets, for the window: its codes as Reveal Codes shows them. }
-function StyleDescription(const AStyle: IParagraphStyle): string;
+function StyleDescription(const AStyle: IParagraphStyle): String;
 var
   I: Integer;
 begin
-  if AStyle = nil then
-    Exit(rsStyleNoCode);
-  if AStyle.CodeCount = 0 then
-    Result := rsStyleSetsNothing
+  if AStyle = nil then Exit(rsStyleNoCode);
+  if AStyle.CodeCount = 0 then Result := rsStyleSetsNothing
   else
   begin
     Result := '';
     for I := 0 to AStyle.CodeCount - 1 do
     begin
-      if I > 0 then
-        Result := Result + '  ';
+      if I > 0 then Result := Result + '  ';
       Result := Result + '[' + UTF8Encode(AStyle.Codes[I].CodeLabel) + ']';
     end;
   end;
-  if AStyle.Builtin then
-    Result := Result + LineEnding + rsStyleBuiltIn;
+  if AStyle.Builtin then Result := Result + LineEnding + rsStyleBuiltIn;
 end;
 
 constructor TStylesWindow.Create(AEditor: TEditor; ADoc: TDocument);
 const
-  Captions: array[0..6] of string = (rsStyleApply, rsStyleNewFrom,
+  Captions: array[0..6] of String = (rsStyleApply, rsStyleNewFrom,
     rsStyleUpdate, rsStyleRename, rsStyleReset, rsStyleDelete, rsClose);
 var
   Lbl: TLabel;
@@ -108,7 +105,8 @@ begin
   { Buttons as wide as their longest caption in the real font. }
   BtnW := 0;
   for I := 0 to High(Captions) do
-    BtnW := Max(BtnW, FForm.Canvas.TextWidth(StringReplace(Captions[I], '&', '', [])));
+    BtnW := Max(BtnW, FForm.Canvas.TextWidth(StringReplace(Captions[I],
+      '&', '', [])));
   BtnW := DesignPx(FForm, BtnW) + 28;
   BtnH := Max(28, DesignPx(FForm, FForm.Canvas.TextHeight('Ag')) + 12);
   ListW := Max(220, BtnW);
@@ -166,32 +164,30 @@ end;
 
 procedure TStylesWindow.ApplyClick(Sender: TObject);
 begin
-  if FList.ItemIndex < 0 then
-    Exit;
+  if FList.ItemIndex < 0 then Exit;
   FEditor.SetParagraphStyle(Selected);
   FChanged := True;
   FForm.ModalResult := mrOk;
 end;
 
 { Asks for a style name that is not empty and not another style's. }
-function TStylesWindow.AskName(const ACaption: string; const AStyle: IParagraphStyle;
-  var AName: UnicodeString): Boolean;
+function TStylesWindow.AskName(const ACaption: String;
+  const AStyle: IParagraphStyle; var AName: unicodestring): Boolean;
 var
-  S: string;
+  S: String;
   Other: IParagraphStyle;
 begin
   S := UTF8Encode(AName);
   repeat
     Result := InputQuery(ACaption, rsStyleName, S);
-    if not Result then
-      Exit;
+    if not Result then Exit;
     S := Trim(S);
     AName := UTF8Decode(S);
     Other := FDoc.FindStyleByName(AName);
-    if AName = '' then
-      MessageDlg(ACaption, rsStyleNeedsName, mtInformation, [mbOK], 0)
-    else if SameText(S, rsBodyText) or ((Other <> nil) and (Other <> AStyle)) then
-      MessageDlg(ACaption, Format(rsStyleExists, [S]),
+    if AName = '' then MessageDlg(ACaption, rsStyleNeedsName,
+        mtInformation, [mbOK], 0)
+    else if SameText(S, rsBodyText) or ((Other <> nil) and (Other <> AStyle))
+    then MessageDlg(ACaption, Format(rsStyleExists, [S]),
         mtInformation, [mbOK], 0)
     else
       Exit(True);
@@ -204,11 +200,9 @@ var
   I: Integer;
 begin
   St := Selected;
-  if (St = nil) or St.Builtin then
-    Exit;
+  if (St = nil) or St.Builtin then Exit;
   if MessageDlg(rsDeleteStyle, Format(rsDeleteStyleAsk, [UTF8Encode(St.Name)]),
-    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
-    Exit;
+    mtConfirmation, [mbYes, mbNo], 0) <> mrYes then Exit;
   I := FList.ItemIndex;
   FEditor.DeleteStyle(St);
   FChanged := True;
@@ -245,11 +239,10 @@ end;
 
 procedure TStylesWindow.NewClick(Sender: TObject);
 var
-  Name: UnicodeString;
+  Name: unicodestring;
 begin
   Name := '';
-  if not AskName(rsNewStyle, nil, Name) then
-    Exit;
+  if not AskName(rsNewStyle, nil, Name) then Exit;
   FEditor.NewStyleFromParagraph(Name);
   FChanged := True;
   Fill(FDoc.StyleCount);
@@ -258,15 +251,13 @@ end;
 procedure TStylesWindow.RenameClick(Sender: TObject);
 var
   St: IParagraphStyle;
-  Name: UnicodeString;
+  Name: unicodestring;
   I: Integer;
 begin
   St := Selected;
-  if St = nil then
-    Exit;
+  if St = nil then Exit;
   Name := St.Name;
-  if not AskName(rsRenameStyle, St, Name) then
-    Exit;
+  if not AskName(rsRenameStyle, St, Name) then Exit;
   I := FList.ItemIndex;
   FEditor.RenameStyle(St, Name);
   FChanged := True;
@@ -279,8 +270,7 @@ var
   I: Integer;
 begin
   St := Selected;
-  if (St = nil) or not St.Builtin then
-    Exit;
+  if (St = nil) or not St.Builtin then Exit;
   I := FList.ItemIndex;
   FEditor.ResetStyle(St);
   FChanged := True;
@@ -294,8 +284,7 @@ var
 begin
   Cur := FEditor.ParagraphStyleAtCaret;
   I := 0;
-  if Cur <> nil then
-    I := FDoc.IndexOfStyle(Cur.Id) + 1;
+  if Cur <> nil then I := FDoc.IndexOfStyle(Cur.Id) + 1;
   Fill(I);
   ScaleToScreen(FForm);
   FitToText(FForm);
@@ -308,8 +297,7 @@ var
   I: Integer;
 begin
   I := FList.ItemIndex - 1;
-  if (I >= 0) and (I < FDoc.StyleCount) then
-    Result := FDoc.Styles[I]
+  if (I >= 0) and (I < FDoc.StyleCount) then Result := FDoc.Styles[I]
   else
     Result := nil;
 end;
@@ -329,21 +317,19 @@ end;
 procedure TStylesWindow.UpdateClick(Sender: TObject);
 var
   St, Cur: IParagraphStyle;
-  Msg: string;
+  Msg: String;
 begin
   St := Selected;
-  if St = nil then
-    Exit;
+  if St = nil then Exit;
   Cur := FEditor.ParagraphStyleAtCaret;
   if Cur <> St then
   begin
-    if Cur = nil then
-      Msg := rsCursorBodyText
+    if Cur = nil then Msg := rsCursorBodyText
     else
       Msg := Format(rsCursorHasStyle, [UTF8Encode(Cur.Name)]);
-    if MessageDlg(rsUpdateStyle, Format(rsUpdateStyleAsk, [Msg, UTF8Encode(St.Name)]),
-      mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
-      Exit;
+    if MessageDlg(rsUpdateStyle, Format(rsUpdateStyleAsk,
+      [Msg, UTF8Encode(St.Name)]), mtConfirmation, [mbYes, mbNo], 0) <>
+      mrYes then Exit;
   end;
   FEditor.UpdateStyleFromParagraph(St);
   FChanged := True;

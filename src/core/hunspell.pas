@@ -30,24 +30,24 @@ type
   THunspellSpeller = class(TSpeller)
   private
     FHandle: Pointer;
-    FName: string;
+    FName: String;
     FUtf8: Boolean;
-    function Decode(P: PAnsiChar): UnicodeString;
-    function Encode(const AWord: UnicodeString; out S: RawByteString): Boolean;
+    function Decode(P: pansichar): unicodestring;
+    function Encode(const AWord: unicodestring; out S: rawbytestring): Boolean;
 
   public
     { ABase is the dictionary path without extension (…/en_US).  Raises
       ESpellError when the library or the dictionary cannot be loaded. }
-    constructor Create(const ABase: string);
-    procedure AddWord(const AWord: UnicodeString); override;
-    function IsCorrect(const AWord: UnicodeString): Boolean; override;
-    function Suggest(const AWord: UnicodeString): TWordList; override;
+    constructor Create(const ABase: String);
+    procedure AddWord(const AWord: unicodestring); override;
+    function IsCorrect(const AWord: unicodestring): Boolean; override;
+    function Suggest(const AWord: unicodestring): TWordList; override;
     destructor Destroy; override;
-    property Name: string read FName;
+    property Name: String read FName;
   end;
 
 { Loads the library once.  False with a message saying what is missing. }
-function LoadHunspellLibrary(out AError: string): Boolean;
+function LoadHunspellLibrary(out AError: String): Boolean;
 
 { The folders searched for dictionaries, existing ones only. }
 function DictionaryFolders: TStringArray;
@@ -61,24 +61,27 @@ uses
   OwnedObjects, dynlibs, Math, Settings, SpellWords, CoreStrings;
 
 const
-  AllMask = [exInvalidOp, exDenormalized, exZeroDivide, exOverflow, exUnderflow, exPrecision];
+  AllMask = [exInvalidOp, exDenormalized, exZeroDivide, exOverflow,
+    exUnderflow, exPrecision];
 
 type
   PHunhandle = Pointer;
   PPAnsiCharArray = ^PPAnsiChar;
 
-  TCreate = function(affpath, dpath: PAnsiChar): PHunhandle; cdecl;
+  TCreate = function(affpath, dpath: pansichar): PHunhandle; cdecl;
   TDestroy = procedure(h: PHunhandle); cdecl;
-  TSpell = function(h: PHunhandle; word: PAnsiChar): LongInt; cdecl;
-  TGetEncoding = function(h: PHunhandle): PAnsiChar; cdecl;
-  TSuggest = function(h: PHunhandle; slst: PPAnsiCharArray; word: PAnsiChar): LongInt; cdecl;
-  TFreeList = procedure(h: PHunhandle; slst: PPAnsiCharArray; n: LongInt); cdecl;
-  TAdd = function(h: PHunhandle; word: PAnsiChar): LongInt; cdecl;
+  TSpell = function(h: PHunhandle; word: pansichar): LongInt; cdecl;
+  TGetEncoding = function(h: PHunhandle): pansichar; cdecl;
+  TSuggest = function(h: PHunhandle; slst: PPAnsiCharArray;
+    word: pansichar): LongInt; cdecl;
+  TFreeList = procedure(h: PHunhandle; slst: PPAnsiCharArray;
+    n: LongInt); cdecl;
+  TAdd = function(h: PHunhandle; word: pansichar): LongInt; cdecl;
 
 var
   Lib: TLibHandle = NilHandle;
   LibTried: Boolean = False;
-  LibError: string = '';
+  LibError: String = '';
   HCreate: TCreate;
   HDestroy: TDestroy;
   HSpell: TSpell;
@@ -90,7 +93,7 @@ var
 function DictionaryFolders: TStringArray;
 var
   Candidates: TStringArray;
-  D: string;
+  D: String;
 begin
   Candidates := [ProgramFolder + 'dict', AppDataFolder + 'dict'];
   {$IFNDEF WINDOWS}
@@ -98,15 +101,15 @@ begin
     '/usr/share/myspell/dicts', '/usr/local/share/hunspell']);
   {$ENDIF}
   Result := nil;
-  for D in Candidates do
-    if DirectoryExists(D) then
+  for D in Candidates do if DirectoryExists(D) then
       Result := Concat(Result, [IncludeTrailingPathDelimiter(D)]);
 end;
 
 function LibraryNames: TStringArray;
 begin
   {$IFDEF WINDOWS}
-  Result := [ProgramFolder + 'libhunspell.dll', ProgramFolder + 'hunspell.dll'];
+  Result := [ProgramFolder + 'libhunspell.dll', ProgramFolder +
+    'hunspell.dll'];
   {$ELSE}
   Result := [ProgramFolder + 'libhunspell.so', 'libhunspell-1.7.so.0',
     'libhunspell-1.7.so', 'libhunspell-1.6.so.0', 'libhunspell.so'];
@@ -115,10 +118,11 @@ end;
 
 { A path Hunspell can open: on Windows it takes a UTF-8 path when it starts
   with \\?\ (any other path goes through the ANSI code page). }
-function LibraryPath(const APath: string): RawByteString;
+function LibraryPath(const APath: String): rawbytestring;
 begin
   {$IFDEF WINDOWS}
-  Result := UTF8Encode('\\?\' + StringReplace(ExpandFileName(APath), '/', '\', [rfReplaceAll]));
+  Result := UTF8Encode('\\?\' + StringReplace(ExpandFileName(APath),
+    '/', '\', [rfReplaceAll]));
   {$ELSE}
   Result := UTF8Encode(UTF8Decode(APath));
   {$ENDIF}
@@ -126,7 +130,7 @@ end;
 
 procedure ListDictionaries(AList: TStrings);
 var
-  D, Base, N: string;
+  D, Base, n: String;
   R: TSearchRec;
   Sorted: TStringList;
   SortedOwner: specialize TOwned<TStringList>;
@@ -135,29 +139,28 @@ begin
   Sorted.Sorted := True;
   Sorted.Duplicates := dupIgnore;
   for D in DictionaryFolders do
-    if FindFirst(D + '*.dic', faAnyFile, R) = 0 then
-      try
-        repeat
-          Base := D + ChangeFileExt(R.Name, '');
-          N := ChangeFileExt(R.Name, '');
-          if FileExists(Base + '.aff') and (Sorted.IndexOfName(N) < 0) then
-            Sorted.Add(N + '=' + Base);
-        until FindNext(R) <> 0;
-      finally
-        FindClose(R);
-      end;
+    if FindFirst(D + '*.dic', faAnyFile, R) = 0 then try
+      repeat
+        Base := D + ChangeFileExt(R.Name, '');
+        n := ChangeFileExt(R.Name, '');
+        if FileExists(Base + '.aff') and (Sorted.IndexOfName(n) < 0) then
+          Sorted.Add(n + '=' + Base);
+      until FindNext(R) <> 0;
+    finally
+      FindClose(R);
+    end;
   AList.Assign(Sorted);
 end;
 
-function LoadHunspellLibrary(out AError: string): Boolean;
+function LoadHunspellLibrary(out AError: String): Boolean;
 var
-  Name: string;
+  Name: String;
 
-  function Need(const ASymbol: string): Pointer;
+  function Need(const ASymbol: String): Pointer;
   begin
     Result := GetProcedureAddress(Lib, ASymbol);
-    if Result = nil then
-      raise ESpellError.CreateFmt(rsErrSHasNoFunctionS, [Name, ASymbol]);
+    if Result = nil then raise ESpellError.CreateFmt(rsErrSHasNoFunctionS,
+        [Name, ASymbol]);
   end;
 
 begin
@@ -167,8 +170,7 @@ begin
     for Name in LibraryNames do
     begin
       Lib := SafeLoadLibrary(Name);
-      if Lib <> NilHandle then
-        Break;
+      if Lib <> NilHandle then Break;
     end;
     if Lib = NilHandle then
     begin
@@ -179,22 +181,22 @@ begin
       {$ENDIF}
     end
     else
-      try
-        Pointer(HCreate) := Need('Hunspell_create');
-        Pointer(HDestroy) := Need('Hunspell_destroy');
-        Pointer(HSpell) := Need('Hunspell_spell');
-        Pointer(HGetEncoding) := Need('Hunspell_get_dic_encoding');
-        Pointer(HSuggest) := Need('Hunspell_suggest');
-        Pointer(HFreeList) := Need('Hunspell_free_list');
-        Pointer(HAdd) := Need('Hunspell_add');
-      except
-        on E: ESpellError do
-        begin
-          LibError := E.Message;
-          UnloadLibrary(Lib);
-          Lib := NilHandle;
-        end;
+    try
+      Pointer(HCreate) := Need('Hunspell_create');
+      Pointer(HDestroy) := Need('Hunspell_destroy');
+      Pointer(HSpell) := Need('Hunspell_spell');
+      Pointer(HGetEncoding) := Need('Hunspell_get_dic_encoding');
+      Pointer(HSuggest) := Need('Hunspell_suggest');
+      Pointer(HFreeList) := Need('Hunspell_free_list');
+      Pointer(HAdd) := Need('Hunspell_add');
+    except
+      on E: ESpellError do
+      begin
+        LibError := E.Message;
+        UnloadLibrary(Lib);
+        Lib := NilHandle;
       end;
+    end;
   end;
   AError := LibError;
   Result := Lib <> NilHandle;
@@ -202,29 +204,28 @@ end;
 
 { ---- THunspellSpeller ---- }
 
-constructor THunspellSpeller.Create(const ABase: string);
+constructor THunspellSpeller.Create(const ABase: String);
 var
-  Err: string;
-  Aff, Dic: RawByteString;
-  Enc: string;
+  Err: String;
+  Aff, Dic: rawbytestring;
+  Enc: String;
   Mask: TFPUExceptionMask;
 begin
   inherited Create;
   FName := ExtractFileName(ABase);
-  if not LoadHunspellLibrary(Err) then
-    raise ESpellError.Create(Err);
+  if not LoadHunspellLibrary(Err) then raise ESpellError.Create(Err);
   if not FileExists(ABase + '.aff') or not FileExists(ABase + '.dic') then
     raise ESpellError.CreateFmt(rsErrTheDictionarySWasNotFound, [FName]);
   Aff := LibraryPath(ABase + '.aff');
   Dic := LibraryPath(ABase + '.dic');
   Mask := SetExceptionMask(AllMask);
   try
-    FHandle := HCreate(PAnsiChar(Aff), PAnsiChar(Dic));
+    FHandle := HCreate(pansichar(Aff), pansichar(Dic));
   finally
     SetExceptionMask(Mask);
   end;
-  if FHandle = nil then
-    raise ESpellError.CreateFmt(rsErrTheDictionarySCouldNotBe, [FName]);
+  if FHandle = nil then raise ESpellError.CreateFmt(
+      rsErrTheDictionarySCouldNotBe, [FName]);
   Enc := UpperCase(StrPas(HGetEncoding(FHandle)));
   Enc := StringReplace(Enc, '-', '', [rfReplaceAll]);
   { UTF-8, or else an 8-bit set; the ones in use for dictionaries are
@@ -232,28 +233,26 @@ begin
   FUtf8 := (Enc = 'UTF8') or (Enc = '');
 end;
 
-procedure THunspellSpeller.AddWord(const AWord: UnicodeString);
+procedure THunspellSpeller.AddWord(const AWord: unicodestring);
 var
-  S: RawByteString;
+  S: rawbytestring;
 begin
-  if Encode(DictionaryForm(AWord), S) then
-    HAdd(FHandle, PAnsiChar(S));
+  if Encode(DictionaryForm(AWord), S) then HAdd(FHandle, pansichar(S));
 end;
 
-function THunspellSpeller.Decode(P: PAnsiChar): UnicodeString;
+function THunspellSpeller.Decode(P: pansichar): unicodestring;
 var
-  S: RawByteString;
+  S: rawbytestring;
   I: Integer;
 begin
   S := StrPas(P);
-  if FUtf8 then
-    Exit(UTF8Decode(S));
+  if FUtf8 then Exit(UTF8Decode(S));
   SetLength(Result, Length(S));
-  for I := 1 to Length(S) do
-    Result[I] := WideChar(Ord(S[I]));
+  for I := 1 to Length(S) do Result[I] := widechar(Ord(S[I]));
 end;
 
-function THunspellSpeller.Encode(const AWord: UnicodeString; out S: RawByteString): Boolean;
+function THunspellSpeller.Encode(const AWord: unicodestring;
+  out S: rawbytestring): Boolean;
 var
   I: Integer;
 begin
@@ -265,60 +264,53 @@ begin
   SetLength(S, Length(AWord));
   for I := 1 to Length(AWord) do
   begin
-    if Ord(AWord[I]) > 255 then
-      Exit(False);
-    S[I] := AnsiChar(Ord(AWord[I]));
+    if Ord(AWord[I]) > 255 then Exit(False);
+    S[I] := ansichar(Ord(AWord[I]));
   end;
   Result := True;
 end;
 
-function THunspellSpeller.IsCorrect(const AWord: UnicodeString): Boolean;
+function THunspellSpeller.IsCorrect(const AWord: unicodestring): Boolean;
 var
-  S: RawByteString;
+  S: rawbytestring;
 begin
   { A word the dictionary's character set cannot even hold is not one it
     can judge: leave it alone. }
-  if not Encode(DictionaryForm(AWord), S) then
-    Exit(True);
-  Result := HSpell(FHandle, PAnsiChar(S)) <> 0;
+  if not Encode(DictionaryForm(AWord), S) then Exit(True);
+  Result := HSpell(FHandle, pansichar(S)) <> 0;
 end;
 
-function THunspellSpeller.Suggest(const AWord: UnicodeString): TWordList;
+function THunspellSpeller.Suggest(const AWord: unicodestring): TWordList;
 var
-  S: RawByteString;
+  S: rawbytestring;
   List: PPAnsiChar;
-  N, I: Integer;
+  n, I: Integer;
   Mask: TFPUExceptionMask;
 begin
   Result := nil;
-  if not Encode(DictionaryForm(AWord), S) then
-    Exit;
+  if not Encode(DictionaryForm(AWord), S) then Exit;
   List := nil;
   Mask := SetExceptionMask(AllMask);
   try
-    N := HSuggest(FHandle, @List, PAnsiChar(S));
+    n := HSuggest(FHandle, @List, pansichar(S));
   finally
     SetExceptionMask(Mask);
   end;
-  if (N <= 0) or (List = nil) then
-    Exit;
+  if (n <= 0) or (List = nil) then Exit;
   try
-    SetLength(Result, N);
-    for I := 0 to N - 1 do
-      Result[I] := Decode(List[I]);
+    SetLength(Result, n);
+    for I := 0 to n - 1 do Result[I] := Decode(List[I]);
   finally
-    HFreeList(FHandle, @List, N);
+    HFreeList(FHandle, @List, n);
   end;
 end;
 
 destructor THunspellSpeller.Destroy;
 begin
-  if FHandle <> nil then
-    HDestroy(FHandle);
+  if FHandle <> nil then HDestroy(FHandle);
   inherited Destroy;
 end;
 
 finalization
-  if Lib <> NilHandle then
-    UnloadLibrary(Lib);
+  if Lib <> NilHandle then UnloadLibrary(Lib);
 end.

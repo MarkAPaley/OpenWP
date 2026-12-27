@@ -11,12 +11,13 @@ unit GraphicDialog;
 interface
 
 uses
-  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, DocumentTokens, UIStrings;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls,
+  DocumentTokens, UIStrings;
 
 { AWidth is the width in points (0 fits) and receives the new one; APlace
   receives the anchor and position.  Returns True on OK; the width typed is
   checked, and a wrong one is reported and the dialog stays open. }
-function AskGraphic(const AName: string; var AWidth: Double;
+function AskGraphic(const AName: String; var AWidth: double;
   var APlace: TImagePlacement): Boolean;
 
 implementation
@@ -43,7 +44,7 @@ begin
   FSideLabel.Enabled := FFloat.Checked;
 end;
 
-function AskGraphic(const AName: string; var AWidth: Double;
+function AskGraphic(const AName: String; var AWidth: double;
   var APlace: TImagePlacement): Boolean;
 var
   F: TGraphicForm;
@@ -52,8 +53,8 @@ var
   Para: TRadioButton;
   Width: TEdit;
   Ok, Cancel: TBitBtn;
-  Value: Double;
-  Txt: string;
+  Value: double;
+  Txt: String;
   Inner: Integer;
 begin
   Result := False;
@@ -62,8 +63,10 @@ begin
   F.BorderStyle := bsDialog;
   F.Position := poScreenCenter;
   { Wide enough for the longest choice (measured: translations differ). }
-  F.ClientWidth := Max(460, 24 + 36 + DesignPx(F, Max(F.Canvas.TextWidth(rsAnchorParagraph),
-    Max(F.Canvas.TextWidth(rsAnchorFloat), F.Canvas.TextWidth(rsAnchorPage)))));
+  F.ClientWidth := Max(460, 24 + 36 +
+    DesignPx(F, Max(F.Canvas.TextWidth(rsAnchorParagraph),
+    Max(F.Canvas.TextWidth(rsAnchorFloat),
+    F.Canvas.TextWidth(rsAnchorPage)))));
   Inner := F.ClientWidth - 24;
 
   Lbl := TLabel.Create(F);
@@ -136,8 +139,7 @@ begin
   Width := TEdit.Create(F);
   Width.Parent := F;
   Width.SetBounds(200, 250, 140, 28);
-  if AWidth <= 0 then
-    Width.Text := 'fit'
+  if AWidth <= 0 then Width.Text := 'fit'
   else
     Width.Text := FormatFloat('0.####', AWidth / 72) + '"';
   Hint := TLabel.Create(F);
@@ -168,24 +170,23 @@ begin
   FitToText(F);
   repeat
     Ok.ModalResult := mrOk;
-    if F.ShowModal <> mrOk then
-      Exit;
+    if F.ShowModal <> mrOk then Exit;
     Txt := LowerCase(Trim(Width.Text));
-    if (Txt = '') or (Txt = 'fit') then
-      Value := 0
-    else if not (TryParseLength(UTF8Decode(Txt), Value) and (Value > 0) and
-      (Value <= 72 * 40)) then
+    if (Txt = '') or (Txt = 'fit') then Value := 0
+    else if not (TryParseLength(UTF8Decode(Txt), Value) and
+      (Value > 0) and (Value <= 72 * 40)) then
     begin
-      Application.MessageBox(PChar(rsNotAWidth), PChar(rsGraphicProperties), 0);
+      Application.MessageBox(PChar(rsNotAWidth),
+        PChar(rsGraphicProperties), 0);
       Continue;
     end;
     AWidth := Value;
     if F.FPage.Checked then
-      APlace := PagePlacement(TImageHPos(F.FHBox.ItemIndex), TImageVPos(F.FVBox.ItemIndex))
+      APlace := PagePlacement(TImageHPos(F.FHBox.ItemIndex),
+        TImageVPos(F.FVBox.ItemIndex))
     else if F.FFloat.Checked then
     begin
-      if F.FSideBox.ItemIndex = 1 then
-        APlace := FloatPlacement(ihRight)
+      if F.FSideBox.ItemIndex = 1 then APlace := FloatPlacement(ihRight)
       else
         APlace := FloatPlacement(ihLeft);
     end

@@ -9,13 +9,15 @@ unit PageNumDialog;
 interface
 
 uses
-  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, DocumentTokens, UIStrings;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls,
+  DocumentTokens, UIStrings;
 
 { APosition and AStyle are shown and receive the choice.  AWholeDocument is
   shown when AAskScope (a new code; not when changing one in Reveal Codes)
   and receives the choice.  Returns True on OK. }
-function AskPageNumbering(var APosition: TPageNumPosition; var AStyle: TPageNumStyle;
-  var AWholeDocument: Boolean; AAskScope: Boolean): Boolean;
+function AskPageNumbering(var APosition: TPageNumPosition;
+  var AStyle: TPageNumStyle; var AWholeDocument: Boolean;
+  AAskScope: Boolean): Boolean;
 
 { Page > Suppress: what a suppress code hides on its page.  AParts is shown
   and receives the choice (never empty).  Returns True on OK. }
@@ -38,12 +40,12 @@ procedure TSuppressBoxes.TickAll(Sender: TObject);
 var
   Sp: TSuppressPart;
 begin
-  for Sp := Low(Sp) to High(Sp) do
-    Boxes[Sp].Checked := True;
+  for Sp := Low(Sp) to High(Sp) do Boxes[Sp].Checked := True;
 end;
 
-function AskPageNumbering(var APosition: TPageNumPosition; var AStyle: TPageNumStyle;
-  var AWholeDocument: Boolean; AAskScope: Boolean): Boolean;
+function AskPageNumbering(var APosition: TPageNumPosition;
+  var AStyle: TPageNumStyle; var AWholeDocument: Boolean;
+  AAskScope: Boolean): Boolean;
 var
   F: TForm;
   FormOwner: specialize TOwned<TForm>;
@@ -133,16 +135,16 @@ begin
   begin
     APosition := TPageNumPosition(PosBox.ItemIndex);
     AStyle := TPageNumStyle(StyleBox.ItemIndex);
-    if AAskScope then
-      AWholeDocument := Whole.Checked;
+    if AAskScope then AWholeDocument := Whole.Checked;
     Result := True;
   end;
 end;
 
 function AskSuppress(var AParts: TSuppressSet): Boolean;
 const
-  Captions: array[TSuppressPart] of string = (rsSuppressHeaderA, rsSuppressHeaderB,
-    rsSuppressFooterA, rsSuppressFooterB, rsSuppressPageNumber);
+  Captions: array[TSuppressPart] of String =
+    (rsSuppressHeaderA, rsSuppressHeaderB, rsSuppressFooterA,
+    rsSuppressFooterB, rsSuppressPageNumber);
 var
   F: TForm;
   FormOwner: specialize TOwned<TForm>;
@@ -209,8 +211,7 @@ begin
   while F.ShowModal = mrOk do
   begin
     Got := [];
-    for Sp := Low(Sp) to High(Sp) do
-      if Helper.Boxes[Sp].Checked then
+    for Sp := Low(Sp) to High(Sp) do if Helper.Boxes[Sp].Checked then
         Include(Got, Sp);
     if Got = [] then
     begin

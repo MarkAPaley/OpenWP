@@ -9,19 +9,22 @@ unit MakeFitDialog;
 interface
 
 uses
-  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, Spin, Dialogs, DocumentTokens, MakeFit, UIStrings,
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, Spin,
+  Dialogs, DocumentTokens, MakeFit, UIStrings,
   DialogFit;
 
 { ACurrentPages is only shown.  AOptions holds the starting choices and
   receives the chosen ones.  Returns True on "Make It Fit". }
-function AskMakeItFit(ACurrentPages: Integer; var AOptions: TFitOptions): Boolean;
+function AskMakeItFit(ACurrentPages: Integer;
+  var AOptions: TFitOptions): Boolean;
 
 implementation
 
 uses
   OwnedObjects;
 
-function AskMakeItFit(ACurrentPages: Integer; var AOptions: TFitOptions): Boolean;
+function AskMakeItFit(ACurrentPages: Integer;
+  var AOptions: TFitOptions): Boolean;
 var
   F: TForm;
   FormOwner: specialize TOwned<TForm>;
@@ -32,9 +35,9 @@ var
   Ok, Cancel: TBitBtn;
   Y: Integer;
   Chosen: TFitOptions;
-  Problem: string;
+  Problem: String;
 
-  function Check(const ACaption: string; AValue: Boolean): TCheckBox;
+  function Check(const ACaption: String; AValue: Boolean): TCheckBox;
   begin
     Result := TCheckBox.Create(F);
     Result.Parent := F;
@@ -45,7 +48,7 @@ var
   end;
 
   { "not below [ 12 ] pt" to the right of the line above. }
-  function Minimum(AValue: Double; const AUnit: string): TEdit;
+  function Minimum(AValue: double; const AUnit: String): TEdit;
   var
     L: TLabel;
   begin
@@ -63,7 +66,7 @@ var
     L.SetBounds(472, Y - 26 + 2, 50, 20);
   end;
 
-  function Num(AEdit: TEdit; out V: Double): Boolean;
+  function Num(AEdit: TEdit; out V: double): Boolean;
   begin
     Result := TryParseNumber(UTF8Decode(AEdit.Text), V);
   end;
@@ -79,8 +82,7 @@ begin
 
   Lbl := TLabel.Create(F);
   Lbl.Parent := F;
-  if ACurrentPages = 1 then
-    Lbl.Caption := rsFitOnePage
+  if ACurrentPages = 1 then Lbl.Caption := rsFitOnePage
   else
     Lbl.Caption := Format(rsFitPages, [ACurrentPages]);
   Lbl.SetBounds(12, Y, 400, 20);
@@ -150,7 +152,8 @@ begin
     Chosen.SideMargins := CbSides.Checked;
     Chosen.TopBottomMargins := CbTopBottom.Checked;
     Chosen.AllowEnlarge := CbEnlarge.Checked;
-    if Num(EdFont, Chosen.MinFontSize) and Num(EdLine, Chosen.MinLineSpacing) and
+    if Num(EdFont, Chosen.MinFontSize) and
+      Num(EdLine, Chosen.MinLineSpacing) and
       Num(EdMargin, Chosen.MinMargin) then
     begin
       Chosen.MinMargin := Chosen.MinMargin * 72;

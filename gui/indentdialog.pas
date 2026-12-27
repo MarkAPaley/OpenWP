@@ -10,19 +10,22 @@ unit IndentDialog;
 interface
 
 uses
-  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, DocumentTokens, UIStrings;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls,
+  DocumentTokens, UIStrings;
 
 { APoints is the current first-line indent in points and receives the new one.
   AFromHere receives the scope.  Returns True on OK; the text typed is
   checked, and a wrong one is reported and the dialog stays open. }
-function AskFirstLineIndent(var APoints: Double; var AFromHere: Boolean): Boolean;
+function AskFirstLineIndent(var APoints: double;
+  var AFromHere: Boolean): Boolean;
 
 implementation
 
 uses
   OwnedObjects, DialogFit;
 
-function AskFirstLineIndent(var APoints: Double; var AFromHere: Boolean): Boolean;
+function AskFirstLineIndent(var APoints: double;
+  var AFromHere: Boolean): Boolean;
 var
   F: TForm;
   FormOwner: specialize TOwned<TForm>;
@@ -30,7 +33,7 @@ var
   Amount: TEdit;
   CbHere: TCheckBox;
   Ok, Cancel: TBitBtn;
-  Value: Double;
+  Value: double;
 begin
   Result := False;
   F := FormOwner.Own(TForm.CreateNew(nil));
@@ -81,16 +84,17 @@ begin
   FitToText(F);
   repeat
     Ok.ModalResult := mrOk;
-    if F.ShowModal <> mrOk then
-      Exit;
-    if TryParseLength(UTF8Decode(Amount.Text), Value) and (Abs(Value) <= 72 * 20) then
+    if F.ShowModal <> mrOk then Exit;
+    if TryParseLength(UTF8Decode(Amount.Text), Value) and
+      (Abs(Value) <= 72 * 20) then
     begin
       APoints := Value;
       AFromHere := CbHere.Checked;
       Result := True;
       Exit;
     end;
-    Application.MessageBox(PChar(rsNotALength), PChar(rsFirstLineIndentTitle), 0);
+    Application.MessageBox(PChar(rsNotALength),
+      PChar(rsFirstLineIndentTitle), 0);
   until False;
 end;
 

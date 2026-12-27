@@ -22,7 +22,8 @@ function AskNoteSeparator(var ASep: TNoteSeparator): Boolean;
 implementation
 
 uses
-  OwnedObjects, Buttons, Classes, SysUtils, Math, Forms, Controls, StdCtrls, DialogFit, UIStrings;
+  OwnedObjects, Buttons, Classes, SysUtils, Math, Forms, Controls,
+  StdCtrls, DialogFit, UIStrings;
 
 const
   { The positions offered, in the order of the list. }
@@ -43,23 +44,22 @@ function AlignIndex(AAlign: TLineAlign): Integer;
 var
   I: Integer;
 begin
-  for I := 0 to High(Aligns) do
-    if Aligns[I] = AAlign then
-      Exit(I);
+  for I := 0 to High(Aligns) do if Aligns[I] = AAlign then Exit(I);
   Result := 0;
 end;
 
 { A length in inches, as the boxes show it. }
-function LengthText(APoints: Double): string;
+function LengthText(APoints: double): String;
 begin
   Result := FormatFloat('0.####', APoints / 72) + '"';
 end;
 
 { The box's length; False when the text is empty, not a length, negative
   or over 50 inches. }
-function ReadLength(AEdit: TEdit; out APoints: Double): Boolean;
+function ReadLength(AEdit: TEdit; out APoints: double): Boolean;
 begin
-  Result := (Trim(AEdit.Text) <> '') and TryParseLength(UTF8Decode(AEdit.Text), APoints) and
+  Result := (Trim(AEdit.Text) <> '') and
+    TryParseLength(UTF8Decode(AEdit.Text), APoints) and
     (APoints >= 0) and (APoints <= 72 * 50);
 end;
 
@@ -101,7 +101,7 @@ var
   S: TNoteSeparator;
   Bad: TEdit;
 
-  function AddLabel(const ACaption: string; AFocus: TWinControl): TLabel;
+  function AddLabel(const ACaption: String; AFocus: TWinControl): TLabel;
   begin
     Result := TLabel.Create(F);
     Result.Parent := F;
@@ -208,22 +208,18 @@ begin
   FitToText(F);
   repeat
     Ok.ModalResult := mrOk;
-    if F.ShowModal <> mrOk then
-      Exit;
+    if F.ShowModal <> mrOk then Exit;
     S := ASep;
     S.Align := Aligns[Max(0, F.AlignBox.ItemIndex)];
     S.Style := TLineStyle(Max(0, F.StyleBox.ItemIndex));
     Bad := nil;
     { A full-width line keeps the length it had, for when it is moved
       back to one side. }
-    if (S.Align <> laFull) and (not ReadLength(F.LenEdit, S.Length) or (S.Length <= 0)) then
-      Bad := F.LenEdit;
-    if not ReadLength(F.AboveEdit, S.SpaceAbove) then
-      Bad := F.AboveEdit;
-    if not ReadLength(F.BelowEdit, S.SpaceBelow) then
-      Bad := F.BelowEdit;
-    if not ReadLength(F.SpacingEdit, S.NoteSpacing) then
-      Bad := F.SpacingEdit;
+    if (S.Align <> laFull) and (not ReadLength(F.LenEdit, S.Length) or
+      (S.Length <= 0)) then Bad := F.LenEdit;
+    if not ReadLength(F.AboveEdit, S.SpaceAbove) then Bad := F.AboveEdit;
+    if not ReadLength(F.BelowEdit, S.SpaceBelow) then Bad := F.BelowEdit;
+    if not ReadLength(F.SpacingEdit, S.NoteSpacing) then Bad := F.SpacingEdit;
     if Bad = nil then
     begin
       ASep := S;

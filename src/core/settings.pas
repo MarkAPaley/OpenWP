@@ -58,48 +58,50 @@ const
 type
   TAppSettings = class
   private
-    FFileName: string;
+    FFileName: String;
     FIni: TMemIniFile;
 
   public
-    constructor Create(const AFileName: string);
-    function ReadBool(const ASection, AKey: string; ADefault: Boolean): Boolean;
-    function ReadInt(const ASection, AKey: string; ADefault: Integer): Integer;
-    function ReadString(const ASection, AKey, ADefault: string): string;
+    constructor Create(const AFileName: String);
+    function ReadBool(const ASection, AKey: String;
+      ADefault: Boolean): Boolean;
+    function ReadInt(const ASection, AKey: String; ADefault: Integer): Integer;
+    function ReadString(const ASection, AKey, ADefault: String): String;
     { Writes the file (creating its folder).  False when that is impossible. }
     function Save: Boolean;
-    procedure WriteBool(const ASection, AKey: string; AValue: Boolean);
-    procedure WriteInt(const ASection, AKey: string; AValue: Integer);
-    procedure WriteString(const ASection, AKey, AValue: string);
+    procedure WriteBool(const ASection, AKey: String; AValue: Boolean);
+    procedure WriteInt(const ASection, AKey: String; AValue: Integer);
+    procedure WriteString(const ASection, AKey, AValue: String);
     destructor Destroy; override;
-    property FileName: string read FFileName;
+    property FileName: String read FFileName;
   end;
 
 { Writes ALines to AFileName (creating its folder) through a temporary file
   that is then renamed, so that a crash or a full disk cannot leave a
   half-written file behind.  False when that is impossible; never raises. }
-function WriteTextFileSafely(const AFileName: string; ALines: TStrings): Boolean;
+function WriteTextFileSafely(const AFileName: String;
+  ALines: TStrings): Boolean;
 
 { The settings file to use: next to the program when one is there, else in
   the per-user configuration folder. }
-function SettingsFileName: string;
+function SettingsFileName: String;
 
 { The program's folder, with a trailing separator: where the files that
   come with the program are (inside the AppImage when run from one). }
-function ProgramFolder: string;
+function ProgramFolder: String;
 
 { The folder that portable mode uses, with a trailing separator: the folder
   holding the AppImage file when the program runs from one, otherwise the
   program's folder. }
-function PortableFolder: string;
+function PortableFolder: String;
 
 { PortableFolder worked out from the APPIMAGE variable's value (the AppImage
   file, or '' when not run from one) and the program's folder. }
-function PortableFolderFor(const AAppImage, AProgramFolder: string): string;
+function PortableFolderFor(const AAppImage, AProgramFolder: String): String;
 
 { The per-user configuration folder, with a trailing separator, whether or
   not the program runs portably (it may not exist yet). }
-function UserConfigFolder: string;
+function UserConfigFolder: String;
 
 { True when an OpenWP.ini in PortableFolder makes it run portably. }
 function IsPortable: Boolean;
@@ -107,26 +109,27 @@ function IsPortable: Boolean;
 { Where the program keeps its other files, with a trailing separator (it may
   not exist yet): OpenWP-data in PortableFolder in portable mode, else the
   per-user configuration folder. }
-function AppDataFolder: string;
+function AppDataFolder: String;
 
 { True when both paths are on the same drive (Windows) or the same mounted
   file system (elsewhere).  False when either cannot be checked. }
-function SameVolume(const A, B: string): Boolean;
+function SameVolume(const A, B: String): Boolean;
 
 { A folder as it is written to the settings file: relative to ABase, with
   "/" between names, when APortable and the folder is on the same volume as
   ABase; otherwise unchanged. }
-function StorablePath(const APath, ABase: string; APortable: Boolean): string;
+function StorablePath(const APath, ABase: String; APortable: Boolean): String;
 
 { A folder read from the settings file as a full path: a relative one is
   taken from ABase. }
-function RestoredPath(const AStored, ABase: string): string;
+function RestoredPath(const AStored, ABase: String): String;
 
 { Moves and shrinks the window rectangle R so that it is on the desktop:
   at least AMinVisible pixels of its title area remain inside ADesktop, and
   it is no larger than the desktop.  Returns R unchanged when it already
   fits.  Used to recover from a monitor that is no longer connected. }
-function FitRectToDesktop(const R, ADesktop: TRect; AMinWidth, AMinHeight: Integer): TRect;
+function FitRectToDesktop(const R, ADesktop: TRect;
+  AMinWidth, AMinHeight: Integer): TRect;
 
 implementation
 
@@ -136,10 +139,10 @@ uses
 const
   Visible = 80;   { pixels of the window that must stay reachable }
 
-function AppDataFolder: string;
+function AppDataFolder: String;
 begin
-  if IsPortable then
-    Result := PortableFolder + PortableDataFolderName + DirectorySeparator
+  if IsPortable then Result :=
+      PortableFolder + PortableDataFolderName + DirectorySeparator
   else
     Result := UserConfigFolder;
 end;
@@ -149,49 +152,48 @@ begin
   Result := FileExists(PortableFolder + SettingsFileBaseName);
 end;
 
-function PortableFolder: string;
+function PortableFolder: String;
 var
-  AppImage: string;
+  AppImage: String;
 begin
   AppImage := '';
   {$IFDEF UNIX}
   { The AppImage runtime names the AppImage file in APPIMAGE; the program
     itself runs from a temporary, read-only mount. }
   AppImage := GetEnvironmentVariable('APPIMAGE');
-  if not FileExists(AppImage) then
-    AppImage := '';
+  if not FileExists(AppImage) then AppImage := '';
   {$ENDIF}
   Result := PortableFolderFor(AppImage, ProgramFolder);
 end;
 
-function PortableFolderFor(const AAppImage, AProgramFolder: string): string;
+function PortableFolderFor(const AAppImage, AProgramFolder: String): String;
 begin
-  if AAppImage <> '' then
-    Result := IncludeTrailingPathDelimiter(ExtractFilePath(ExpandFileName(AAppImage)))
+  if AAppImage <> '' then Result :=
+      IncludeTrailingPathDelimiter(ExtractFilePath(ExpandFileName(AAppImage)))
   else
     Result := AProgramFolder;
 end;
 
-function ProgramFolder: string;
+function ProgramFolder: String;
 begin
-  Result := IncludeTrailingPathDelimiter(ExtractFilePath(ExpandFileName(ParamStr(0))));
+  Result := IncludeTrailingPathDelimiter(ExtractFilePath(
+    ExpandFileName(ParamStr(0))));
 end;
 
-function ProgramName: string;
+function ProgramName: String;
 begin
   { The same folder name whichever program (the editor or a demo) runs. }
   Result := 'OpenWP';
 end;
 
-function SettingsFileName: string;
+function SettingsFileName: String;
 begin
-  if IsPortable then
-    Result := PortableFolder + SettingsFileBaseName
+  if IsPortable then Result := PortableFolder + SettingsFileBaseName
   else
     Result := UserConfigFolder + SettingsFileBaseName;
 end;
 
-function UserConfigFolder: string;
+function UserConfigFolder: String;
 var
   OldName: TGetAppNameEvent;
 begin
@@ -204,7 +206,7 @@ begin
   end;
 end;
 
-function SameVolume(const A, B: string): Boolean;
+function SameVolume(const A, B: String): Boolean;
 {$IFDEF UNIX}
 var
   SA, SB: Stat;
@@ -224,7 +226,8 @@ begin
 end;
 {$ENDIF}
 
-function FitRectToDesktop(const R, ADesktop: TRect; AMinWidth, AMinHeight: Integer): TRect;
+function FitRectToDesktop(const R, ADesktop: TRect;
+  AMinWidth, AMinHeight: Integer): TRect;
 var
   W, H, DW, DH: Integer;
 begin
@@ -244,60 +247,57 @@ begin
     Result.Left := ADesktop.Left + Visible - W;
   if Result.Left > ADesktop.Right - Visible then
     Result.Left := ADesktop.Right - Visible;
-  if Result.Top < ADesktop.Top then
-    Result.Top := ADesktop.Top;
+  if Result.Top < ADesktop.Top then Result.Top := ADesktop.Top;
   if Result.Top > ADesktop.Bottom - Visible then
     Result.Top := ADesktop.Bottom - Visible;
   Result.Right := Result.Left + W;
   Result.Bottom := Result.Top + H;
 end;
 
-function IsAbsolute(const APath: string): Boolean;
+function IsAbsolute(const APath: String): Boolean;
 begin
   Result := (APath <> '') and ((APath[1] = '/') or (APath[1] = '\') or
     ((Length(APath) >= 2) and (APath[2] = ':')));
 end;
 
-function RestoredPath(const AStored, ABase: string): string;
+function RestoredPath(const AStored, ABase: String): String;
 var
-  P: string;
+  P: String;
 begin
-  if (AStored = '') or IsAbsolute(AStored) then
-    Exit(AStored);
+  if (AStored = '') or IsAbsolute(AStored) then Exit(AStored);
   P := AStored;
   {$IFNDEF UNIX}
   P := StringReplace(P, '/', '\', [rfReplaceAll]);
   {$ENDIF}
-  Result := IncludeTrailingPathDelimiter(ExpandFileName(IncludeTrailingPathDelimiter(ABase) + P));
+  Result := IncludeTrailingPathDelimiter(
+    ExpandFileName(IncludeTrailingPathDelimiter(ABase) + P));
 end;
 
-function StorablePath(const APath, ABase: string; APortable: Boolean): string;
+function StorablePath(const APath, ABase: String; APortable: Boolean): String;
 var
-  Rel: string;
+  Rel: String;
 begin
   Result := APath;
-  if not APortable or (APath = '') or not SameVolume(APath, ABase) then
-    Exit;
-  Rel := ExtractRelativePath(IncludeTrailingPathDelimiter(ExpandFileName(ABase)),
-    IncludeTrailingPathDelimiter(ExpandFileName(APath)));
-  if IsAbsolute(Rel) then
-    Exit;                    { no relative form (another drive after all) }
-  if Rel = '' then
-    Rel := '.' + DirectorySeparator;
+  if not APortable or (APath = '') or not SameVolume(APath, ABase) then Exit;
+  Rel := ExtractRelativePath(IncludeTrailingPathDelimiter(
+    ExpandFileName(ABase)), IncludeTrailingPathDelimiter(
+    ExpandFileName(APath)));
+  if IsAbsolute(Rel) then Exit;
+  { no relative form (another drive after all) }
+  if Rel = '' then Rel := '.' + DirectorySeparator;
   Result := StringReplace(Rel, '\', '/', [rfReplaceAll]);
 end;
 
-function WriteTextFileSafely(const AFileName: string; ALines: TStrings): Boolean;
+function WriteTextFileSafely(const AFileName: String;
+  ALines: TStrings): Boolean;
 var
-  Dir, Temp: string;
+  Dir, Temp: String;
 begin
   Result := False;
-  if AFileName = '' then
-    Exit;
+  if AFileName = '' then Exit;
   try
     Dir := ExtractFilePath(AFileName);
-    if (Dir <> '') and not ForceDirectories(Dir) then
-      Exit;
+    if (Dir <> '') and not ForceDirectories(Dir) then Exit;
     Temp := AFileName + '.tmp';
     ALines.SaveToFile(Temp);
     if FileExists(AFileName) and not DeleteFile(AFileName) then
@@ -313,7 +313,7 @@ end;
 
 { ---- TAppSettings ---- }
 
-constructor TAppSettings.Create(const AFileName: string);
+constructor TAppSettings.Create(const AFileName: String);
 var
   Lines: TStringList;
   LinesOwner: specialize TOwned<TStringList>;
@@ -325,8 +325,7 @@ begin
     change, which would undo an edit made to the file in the meantime
     (Help > Edit settings file) and would skip Save's safe replacement. }
   FIni := TMemIniFile.Create('');
-  if not FileExists(AFileName) then
-    Exit;
+  if not FileExists(AFileName) then Exit;
   Lines := LinesOwner.Own(TStringList.Create);
   try
     Lines.LoadFromFile(AFileName);
@@ -337,25 +336,26 @@ begin
   end;
 end;
 
-function TAppSettings.ReadBool(const ASection, AKey: string; ADefault: Boolean): Boolean;
+function TAppSettings.ReadBool(const ASection, AKey: String;
+  ADefault: Boolean): Boolean;
 var
-  S: string;
+  S: String;
 begin
   S := LowerCase(Trim(FIni.ReadString(ASection, AKey, '')));
-  if (S = '1') or (S = 'true') or (S = 'yes') then
-    Result := True
-  else if (S = '0') or (S = 'false') or (S = 'no') then
-    Result := False
+  if (S = '1') or (S = 'true') or (S = 'yes') then Result := True
+  else if (S = '0') or (S = 'false') or (S = 'no') then Result := False
   else
     Result := ADefault;
 end;
 
-function TAppSettings.ReadInt(const ASection, AKey: string; ADefault: Integer): Integer;
+function TAppSettings.ReadInt(const ASection, AKey: String;
+  ADefault: Integer): Integer;
 begin
   Result := StrToIntDef(Trim(FIni.ReadString(ASection, AKey, '')), ADefault);
 end;
 
-function TAppSettings.ReadString(const ASection, AKey, ADefault: string): string;
+function TAppSettings.ReadString(
+  const ASection, AKey, ADefault: String): String;
 begin
   Result := FIni.ReadString(ASection, AKey, ADefault);
 end;
@@ -366,27 +366,26 @@ var
   LinesOwner: specialize TOwned<TStringList>;
 begin
   Result := False;
-  if FFileName = '' then
-    Exit;
+  if FFileName = '' then Exit;
   Lines := LinesOwner.Own(TStringList.Create);
   FIni.GetStrings(Lines);
   Result := WriteTextFileSafely(FFileName, Lines);
 end;
 
-procedure TAppSettings.WriteBool(const ASection, AKey: string; AValue: Boolean);
+procedure TAppSettings.WriteBool(const ASection, AKey: String;
+  AValue: Boolean);
 begin
-  if AValue then
-    FIni.WriteString(ASection, AKey, '1')
+  if AValue then FIni.WriteString(ASection, AKey, '1')
   else
     FIni.WriteString(ASection, AKey, '0');
 end;
 
-procedure TAppSettings.WriteInt(const ASection, AKey: string; AValue: Integer);
+procedure TAppSettings.WriteInt(const ASection, AKey: String; AValue: Integer);
 begin
   FIni.WriteString(ASection, AKey, IntToStr(AValue));
 end;
 
-procedure TAppSettings.WriteString(const ASection, AKey, AValue: string);
+procedure TAppSettings.WriteString(const ASection, AKey, AValue: String);
 begin
   FIni.WriteString(ASection, AKey, AValue);
 end;

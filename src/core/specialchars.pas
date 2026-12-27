@@ -18,9 +18,9 @@ type
     cgArrows, cgGreek, cgShapes, cgLetters);
 
   TSpecialChar = record
-    Code: Cardinal;
+    Code: cardinal;
     Group: TCharGroup;
-    Name: string;          { English, as Unicode names it, in lower case }
+    Name: String;          { English, as Unicode names it, in lower case }
   end;
 
   TIndexList = array of Integer;
@@ -34,10 +34,10 @@ function SpecialCharAt(AIndex: Integer): TSpecialChar;
   query may also be the character itself or its code, as "U+00A7", "u+a7"
   or "00a7".  An empty query matches everything in the group. }
 function FindSpecialChars(AGroup: TCharGroup; AAllGroups: Boolean;
-  const AQuery: string): TIndexList;
+  const AQuery: String): TIndexList;
 
 { "U+00A7" }
-function CodeText(ACode: Cardinal): string;
+function CodeText(ACode: cardinal): String;
 
 implementation
 
@@ -46,9 +46,9 @@ uses
 
 type
   TEntry = record
-    C: Word;
+    C: word;
     G: TCharGroup;
-    N: string;
+    N: String;
   end;
 
 const
@@ -60,15 +60,20 @@ const
     (C: $2015; G: cgPunctuation; N: 'horizontal bar (quotation dash)'),
     (C: $2026; G: cgPunctuation; N: 'horizontal ellipsis'),
     (C: $2018; G: cgPunctuation; N: 'left single quotation mark'),
-    (C: $2019; G: cgPunctuation; N: 'right single quotation mark (apostrophe)'),
+    (C: $2019; G: cgPunctuation;
+    N: 'right single quotation mark (apostrophe)'),
     (C: $201C; G: cgPunctuation; N: 'left double quotation mark'),
     (C: $201D; G: cgPunctuation; N: 'right double quotation mark'),
     (C: $201A; G: cgPunctuation; N: 'single low-9 quotation mark'),
     (C: $201E; G: cgPunctuation; N: 'double low-9 quotation mark'),
-    (C: $2039; G: cgPunctuation; N: 'single left-pointing angle quotation mark'),
-    (C: $203A; G: cgPunctuation; N: 'single right-pointing angle quotation mark'),
-    (C: $00AB; G: cgPunctuation; N: 'left-pointing double angle quotation mark (guillemet)'),
-    (C: $00BB; G: cgPunctuation; N: 'right-pointing double angle quotation mark (guillemet)'),
+    (C: $2039; G: cgPunctuation;
+    N: 'single left-pointing angle quotation mark'),
+    (C: $203A; G: cgPunctuation;
+    N: 'single right-pointing angle quotation mark'),
+    (C: $00AB; G: cgPunctuation;
+    N: 'left-pointing double angle quotation mark (guillemet)'),
+    (C: $00BB; G: cgPunctuation;
+    N: 'right-pointing double angle quotation mark (guillemet)'),
     (C: $2022; G: cgPunctuation; N: 'bullet'),
     (C: $25E6; G: cgPunctuation; N: 'white bullet'),
     (C: $2023; G: cgPunctuation; N: 'triangular bullet'),
@@ -207,7 +212,8 @@ const
     (C: $21D1; G: cgArrows; N: 'upwards double arrow'),
     (C: $21D3; G: cgArrows; N: 'downwards double arrow'),
     (C: $21D4; G: cgArrows; N: 'left right double arrow (if and only if)'),
-    (C: $21B5; G: cgArrows; N: 'downwards arrow with corner leftwards (return)'),
+    (C: $21B5; G: cgArrows;
+    N: 'downwards arrow with corner leftwards (return)'),
     { Greek }
     (C: $03B1; G: cgGreek; N: 'greek small letter alpha'),
     (C: $03B2; G: cgGreek; N: 'greek small letter beta'),
@@ -302,24 +308,23 @@ const
     (C: $0152; G: cgLetters; N: 'latin capital ligature oe'),
     (C: $00D8; G: cgLetters; N: 'latin capital letter o with stroke'),
     (C: $00C5; G: cgLetters; N: 'latin capital letter a with ring above')
-  );
+    );
 
-function CodeText(ACode: Cardinal): string;
+function CodeText(ACode: cardinal): String;
 begin
   Result := 'U+' + IntToHex(ACode, 4);
 end;
 
 { True when a word of AName (after a space, a hyphen or a bracket, or at
   the start) begins with AWord. }
-function NameHasWordStarting(const AName, AWord: string): Boolean;
+function NameHasWordStarting(const AName, AWord: String): Boolean;
 var
   I: Integer;
 begin
   I := Pos(AWord, AName);
   while I > 0 do
   begin
-    if (I = 1) or (AName[I - 1] in [' ', '-', '(']) then
-      Exit(True);
+    if (I = 1) or (AName[I - 1] in [' ', '-', '(']) then Exit(True);
     I := Pos(AWord, AName, I + 1);
   end;
   Result := False;
@@ -329,18 +334,18 @@ end;
   more hex digits on their own), or the character itself.  AOnly: nothing
   else is meant (U+ or the character); four hex digits alone might also be
   a word, such as "face". }
-function QueryCode(const AQuery: string; out ACode: Cardinal; out AOnly: Boolean): Boolean;
+function QueryCode(const AQuery: String; out ACode: cardinal;
+  out AOnly: Boolean): Boolean;
 var
-  S: string;
-  U: UnicodeString;
+  S: String;
+  U: unicodestring;
   V: LongInt;
 begin
   Result := False;
   ACode := 0;
   AOnly := True;
   S := Trim(AQuery);
-  if S = '' then
-    Exit;
+  if S = '' then Exit;
   U := UTF8Decode(S);
   if (Length(U) = 1) and (Ord(U[1]) > $7F) then
   begin
@@ -349,12 +354,10 @@ begin
   end;
   if (Length(S) > 2) and (UpCase(S[1]) = 'U') and (S[2] = '+') then
     S := Copy(S, 3, MaxInt)
-  else if Length(S) < 4 then
-    Exit
+  else if Length(S) < 4 then Exit
   else
     AOnly := False;
-  if (S = '') or (Length(S) > 6) then
-    Exit;
+  if (S = '') or (Length(S) > 6) then Exit;
   if TryStrToInt('$' + S, V) and (V > 0) then
   begin
     ACode := V;
@@ -363,12 +366,12 @@ begin
 end;
 
 function FindSpecialChars(AGroup: TCharGroup; AAllGroups: Boolean;
-  const AQuery: string): TIndexList;
+  const AQuery: String): TIndexList;
 var
-  Words: array of string;
-  Code: Cardinal;
+  Words: array of String;
+  Code: cardinal;
   ByCode, CodeOnly, Ok: Boolean;
-  Q, W: string;
+  Q, W: String;
   I, J, N: Integer;
 begin
   Result := nil;
@@ -379,8 +382,7 @@ begin
   while Q <> '' do
   begin
     I := Pos(' ', Q);
-    if I = 0 then
-      I := Length(Q) + 1;
+    if I = 0 then I := Length(Q) + 1;
     W := Copy(Q, 1, I - 1);
     Q := TrimLeft(Copy(Q, I + 1, MaxInt));
     if W <> '' then
@@ -393,12 +395,9 @@ begin
   SetLength(Result, Length(Chars));
   for I := 0 to High(Chars) do
   begin
-    if not AAllGroups and (Chars[I].G <> AGroup) then
-      Continue;
-    if ByCode and (Chars[I].C = Code) then
-      Ok := True
-    else if ByCode and CodeOnly then
-      Ok := False
+    if not AAllGroups and (Chars[I].G <> AGroup) then Continue;
+    if ByCode and (Chars[I].C = Code) then Ok := True
+    else if ByCode and CodeOnly then Ok := False
     else
     begin
       Ok := True;

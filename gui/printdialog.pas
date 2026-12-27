@@ -19,16 +19,16 @@ uses
   ('' if unknown).  APrinter is the name to preselect ('' for the system
   default) and receives the choice; ACopies likewise.  AToFile is True when
   "Print to file" was chosen.  True on Print. }
-function AskPrint(APrinters: TStrings; const ADefault: string;
-  var APrinter: string; var ACopies: Integer; out AToFile: Boolean): Boolean;
+function AskPrint(APrinters: TStrings; const ADefault: String;
+  var APrinter: String; var ACopies: Integer; out AToFile: Boolean): Boolean;
 
 implementation
 
 uses
   OwnedObjects, DialogFit;
 
-function AskPrint(APrinters: TStrings; const ADefault: string;
-  var APrinter: string; var ACopies: Integer; out AToFile: Boolean): Boolean;
+function AskPrint(APrinters: TStrings; const ADefault: String;
+  var APrinter: String; var ACopies: Integer; out AToFile: Boolean): Boolean;
 var
   F: TForm;
   FormOwner: specialize TOwned<TForm>;
@@ -37,7 +37,7 @@ var
   Copies: TSpinEdit;
   Ok, Cancel: TBitBtn;
   I, Y, Sel: Integer;
-  First: string;
+  First: String;
 begin
   Result := False;
   AToFile := False;
@@ -55,8 +55,7 @@ begin
   Inc(Y, 22);
 
   First := rsSystemDefault;
-  if ADefault <> '' then
-    First := First + ' (' + ADefault + ')';
+  if ADefault <> '' then First := First + ' (' + ADefault + ')';
   Box := TComboBox.Create(F);
   Box.Parent := F;
   Box.Style := csDropDownList;
@@ -66,8 +65,7 @@ begin
   for I := 0 to APrinters.Count - 1 do
   begin
     Box.Items.Add(APrinters[I]);
-    if (APrinter <> '') and (APrinters[I] = APrinter) then
-      Sel := I + 1;
+    if (APrinter <> '') and (APrinters[I] = APrinter) then Sel := I + 1;
   end;
   Box.Items.Add(rsPrintToFileItem);
   Box.ItemIndex := Sel;
@@ -115,10 +113,8 @@ begin
   FitToText(F);
   if F.ShowModal = mrOk then
   begin
-    if Box.ItemIndex = Box.Items.Count - 1 then
-      AToFile := True
-    else if Box.ItemIndex <= 0 then
-      APrinter := ''
+    if Box.ItemIndex = Box.Items.Count - 1 then AToFile := True
+    else if Box.ItemIndex <= 0 then APrinter := ''
     else
       APrinter := Box.Items[Box.ItemIndex];
     ACopies := Copies.Value;

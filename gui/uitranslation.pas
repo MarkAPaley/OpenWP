@@ -20,9 +20,9 @@ interface
 var
   { The [Interface] Language setting as read, kept so that saving the
     settings writes it back unchanged. }
-  UILanguageSetting: string = 'auto';
+  UILanguageSetting: String = 'auto';
   { The language whose file was loaded ("de", "pt_BR"), '' for English. }
-  UILanguageLoaded: string = '';
+  UILanguageLoaded: String = '';
 
 { Reads the setting and loads the translation it chooses. }
 procedure ApplyUILanguage;
@@ -30,7 +30,7 @@ procedure ApplyUILanguage;
 { Puts every translated string back to English, then loads the translation
   ASetting chooses ("auto", "en", "de", ...), and sets UILanguageSetting and
   UILanguageLoaded to match. }
-procedure LoadUILanguage(const ASetting: string);
+procedure LoadUILanguage(const ASetting: String);
 
 implementation
 
@@ -40,7 +40,7 @@ uses
 procedure ApplyUILanguage;
 var
   S: TAppSettings;
-  Setting: string;
+  Setting: String;
 begin
   S := TAppSettings.Create(SettingsFileName);
   try
@@ -51,56 +51,55 @@ begin
   LoadUILanguage(Setting);
 end;
 
-function TranslateChecked(Name, Value: AnsiString; Hash: Longint; Arg: Pointer): AnsiString;
+function TranslateChecked(Name, Value: ansistring; Hash: LongInt;
+  Arg: Pointer): ansistring;
 var
   Item: TPOFileItem;
 begin
   Result := Value;
   Item := TPOFile(Arg).FindPoItem(Name);
-  if (Item <> nil) and (Item.Translation <> '') and (Item.Original = Value) and
-    (Pos(sFuzzyFlag, Item.Flags) = 0) and FormatArgsMatch(Value, Item.Translation) then
-    Result := Item.Translation;
+  if (Item <> nil) and (Item.Translation <> '') and
+    (Item.Original = Value) and (Pos(sFuzzyFlag, Item.Flags) = 0) and
+    FormatArgsMatch(Value, Item.Translation) then Result := Item.Translation;
 end;
 
-function LoadInto(const AFileName: string; const AUnits: array of string): Boolean;
+function LoadInto(const AFileName: String;
+  const AUnits: array of String): Boolean;
 var
   Po: TPOFile;
   PoOwner: specialize TOwned<TPOFile>;
-  U: string;
+  U: String;
 begin
   Result := False;
   try
     Po := PoOwner.Own(TPOFile.Create(AFileName, True));
-    for U in AUnits do
-      SetUnitResourceStrings(U, @TranslateChecked, Po);
+    for U in AUnits do SetUnitResourceStrings(U, @TranslateChecked, Po);
     Result := True;
   except
     Result := False;   { a damaged file leaves the English }
   end;
 end;
 
-procedure LoadUILanguage(const ASetting: string);
+procedure LoadUILanguage(const ASetting: String);
 var
   Folders: TStringArray;
-  F, Suffix, LclSuffix: string;
+  F, Suffix, LclSuffix: String;
 begin
   UILanguageSetting := Trim(ASetting);
-  if UILanguageSetting = '' then
-    UILanguageSetting := 'auto';
+  if UILanguageSetting = '' then UILanguageSetting := 'auto';
   { Back to the English compiled in (the strings of every unit, the LCL's
     among them), so that a language with fewer entries, or English itself,
     leaves nothing of the one before. }
   ResetResourceTables;
   UILanguageLoaded := '';
   Folders := LanguageFolders;
-  F := FindTranslation(Folders, TranslationBaseName, UILanguageTags(UILanguageSetting), Suffix);
-  if (F = '') or not LoadInto(F, ['uistrings', 'corestrings']) then
-    Exit;
+  F := FindTranslation(Folders, TranslationBaseName,
+    UILanguageTags(UILanguageSetting), Suffix);
+  if (F = '') or not LoadInto(F, ['uistrings', 'corestrings']) then Exit;
   UILanguageLoaded := Suffix;
   { The LCL's strings in the same language, if its file is there. }
   F := FindTranslation(Folders, LclTranslationBaseName, [Suffix], LclSuffix);
-  if F <> '' then
-    LoadInto(F, ['lclstrconsts']);
+  if F <> '' then LoadInto(F, ['lclstrconsts']);
 end;
 
 end.

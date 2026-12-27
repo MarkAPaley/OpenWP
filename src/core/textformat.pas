@@ -29,15 +29,18 @@ type
   ETextError = class(Exception);
 
 { Decodes the bytes of a text file; AEncoding receives what was detected. }
-function DecodeText(const ABytes: TBytes; out AEncoding: TTextEncoding): UnicodeString;
+function DecodeText(const ABytes: TBytes;
+  out AEncoding: TTextEncoding): unicodestring;
 
 { Replaces the document with the text. }
-procedure LoadDocumentFromTextString(ADoc: TDocument; const AText: UnicodeString);
-function LoadDocumentFromText(ADoc: TDocument; const AFileName: string): TTextEncoding;
+procedure LoadDocumentFromTextString(ADoc: TDocument;
+  const AText: unicodestring);
+function LoadDocumentFromText(ADoc: TDocument;
+  const AFileName: String): TTextEncoding;
 
 { The text of the document, one line per paragraph. }
-function DocumentToText(ADoc: TDocument; const AEol: string): UnicodeString;
-procedure SaveDocumentAsText(ADoc: TDocument; const AFileName: string);
+function DocumentToText(ADoc: TDocument; const AEol: String): unicodestring;
+procedure SaveDocumentAsText(ADoc: TDocument; const AFileName: String);
 
 implementation
 
@@ -46,19 +49,21 @@ uses
 
 const
   { Windows-1252 from 0x80 to 0x9F; the five undefined bytes map to themselves. }
-  Cp1252: array[0..31] of Word = (
-    $20AC, $0081, $201A, $0192, $201E, $2026, $2020, $2021, $02C6, $2030, $0160, $2039,
-    $0152, $008D, $017D, $008F, $0090, $2018, $2019, $201C, $201D, $2022, $2013, $2014,
+  Cp1252: array[0..31] of word = (
+    $20AC, $0081, $201A, $0192, $201E, $2026, $2020, $2021,
+    $02C6, $2030, $0160, $2039,
+    $0152, $008D, $017D, $008F, $0090, $2018, $2019, $201C,
+    $201D, $2022, $2013, $2014,
     $02DC, $2122, $0161, $203A, $0153, $009D, $017E, $0178);
 
 { Drops control characters (except the tab), replaces stray surrogates and the
   object character, and removes a byte order mark inside the text. }
-function CleanLine(const S: UnicodeString): UnicodeString;
+function CleanLine(const S: unicodestring): unicodestring;
 var
   SB: TUnicodeStringBuilder;
   SBOwner: specialize TOwned<TUnicodeStringBuilder>;
   I: Integer;
-  C: WideChar;
+  C: widechar;
 begin
   SB := SBOwner.Own(TUnicodeStringBuilder.Create);
   I := 1;
@@ -71,27 +76,27 @@ begin
       SB.Append(S[I + 1]);
       Inc(I);
     end
-    else if IsHighSurrogate(C) or IsLowSurrogate(C) or (C = WideChar($FFFC)) then
-      SB.Append(WideChar($FFFD))
-    else if (C = #9) or (Ord(C) >= 32) and (C <> WideChar($7F)) and (C <> WideChar($FEFF)) then
-      SB.Append(C);
+    else if IsHighSurrogate(C) or IsLowSurrogate(C) or (C = widechar($FFFC))
+    then SB.Append(widechar($FFFD))
+    else if (C = #9) or (Ord(C) >= 32) and (C <> widechar($7F)) and
+      (C <> widechar($FEFF)) then SB.Append(C);
     Inc(I);
   end;
   Result := SB.ToString;
 end;
 
-function DocumentToText(ADoc: TDocument; const AEol: string): UnicodeString;
+function DocumentToText(ADoc: TDocument; const AEol: String): unicodestring;
 var
   I, J, EI: Integer;
-  T: UnicodeString;
+  T: unicodestring;
   SB: TUnicodeStringBuilder;
   SBOwner: specialize TOwned<TUnicodeStringBuilder>;
-  E, Marker: UnicodeString;
+  E, Marker: unicodestring;
   State, Fmt: TFormattingState;
   Counters: TListCounters;
   P: TParagraph;
 begin
-  E := UnicodeString(AEol);
+  E := unicodestring(AEol);
   State := DefaultFormattingState(ADoc.Defaults);
   ResetListCounters(Counters);
   SB := SBOwner.Own(TUnicodeStringBuilder.Create);
@@ -102,30 +107,25 @@ begin
       each level below the first; body text in a list is four spaces in
       for each level. }
     Fmt := State;
-    for EI := 0 to P.Count - 1 do
-      if P[EI].Kind in [ikList, ikStyle] then
+    for EI := 0 to P.Count - 1 do if P[EI].Kind in [ikList, ikStyle] then
         ApplyElement(Fmt, P[EI]);
-    for EI := 0 to P.Count - 1 do
-      ApplyElement(State, P[EI]);
+    for EI := 0 to P.Count - 1 do ApplyElement(State, P[EI]);
     EndParagraph(State);
-    Marker := NextListMarker(Counters, Fmt.ListStyle, Fmt.ListScheme, Fmt.ListLevel,
-      ParagraphListStart(P));
+    Marker := NextListMarker(Counters, Fmt.ListStyle, Fmt.ListScheme,
+      Fmt.ListLevel, ParagraphListStart(P));
     if Marker <> '' then
     begin
-      for J := 2 to Fmt.ListLevel do
-        SB.Append(UnicodeString('    '));
-      SB.Append(Marker).Append(WideChar(' '));
+      for J := 2 to Fmt.ListLevel do SB.Append(unicodestring('    '));
+      SB.Append(Marker).Append(widechar(' '));
     end
-    else if Fmt.ListStyle = lsBody then
-      for J := 1 to Fmt.ListLevel do
-        SB.Append(UnicodeString('    '));
+    else if Fmt.ListStyle = lsBody then for J := 1 to Fmt.ListLevel do
+        SB.Append(unicodestring('    '));
     T := P.PlainText;
     { Plain text has no soft hyphens (they would show up as stray
       characters) and a hard hyphen is written as an ordinary one. }
-    for J := 1 to Length(T) do
-      if T[J] = WideChar($2011) then
-        SB.Append(WideChar('-'))
-      else if (T[J] <> WideChar($FFFC)) and (T[J] <> WideChar($00AD)) then
+    for J := 1 to Length(T) do if T[J] = widechar($2011) then
+        SB.Append(widechar('-'))
+      else if (T[J] <> widechar($FFFC)) and (T[J] <> widechar($00AD)) then
         SB.Append(T[J]);
     SB.Append(E);
   end;
@@ -135,7 +135,7 @@ end;
 function IsValidUtf8(const B: TBytes; AStart: Integer): Boolean;
 var
   I, N, Need: Integer;
-  C: Byte;
+  C: byte;
 begin
   Result := False;
   I := AStart;
@@ -143,21 +143,16 @@ begin
   while I < N do
   begin
     C := B[I];
-    if C < $80 then
-      Need := 0
-    else if (C >= $C2) and (C <= $DF) then
-      Need := 1
-    else if (C >= $E0) and (C <= $EF) then
-      Need := 2
-    else if (C >= $F0) and (C <= $F4) then
-      Need := 3
+    if C < $80 then Need := 0
+    else if (C >= $C2) and (C <= $DF) then Need := 1
+    else if (C >= $E0) and (C <= $EF) then Need := 2
+    else if (C >= $F0) and (C <= $F4) then Need := 3
     else
       Exit;
     Inc(I);
     while Need > 0 do
     begin
-      if (I >= N) or ((B[I] and $C0) <> $80) then
-        Exit;
+      if (I >= N) or ((B[I] and $C0) <> $80) then Exit;
       Inc(I);
       Dec(Need);
     end;
@@ -165,7 +160,8 @@ begin
   Result := True;
 end;
 
-function LoadDocumentFromText(ADoc: TDocument; const AFileName: string): TTextEncoding;
+function LoadDocumentFromText(ADoc: TDocument;
+  const AFileName: String): TTextEncoding;
 var
   F: TFileStream;
   B: TBytes;
@@ -175,21 +171,19 @@ begin
     try
       B := nil;
       SetLength(B, F.Size);
-      if F.Size > 0 then
-        F.ReadBuffer(B[0], F.Size);
+      if F.Size > 0 then F.ReadBuffer(B[0], F.Size);
     finally
       F.Free;
     end;
   except
-    on E: EStreamError do
-      raise ETextError.Create(E.Message);
-    on E: EFOpenError do
-      raise ETextError.Create(E.Message);
+    on E: EStreamError do raise ETextError.Create(E.Message);
+    on E: EFOpenError do raise ETextError.Create(E.Message);
   end;
   LoadDocumentFromTextString(ADoc, DecodeText(B, Result));
 end;
 
-procedure LoadDocumentFromTextString(ADoc: TDocument; const AText: UnicodeString);
+procedure LoadDocumentFromTextString(ADoc: TDocument;
+  const AText: unicodestring);
 var
   I, Start: Integer;
   P: TParagraph;
@@ -197,16 +191,14 @@ var
 
   procedure Emit(AFrom, ATill: Integer);
   var
-    Line: UnicodeString;
+    Line: unicodestring;
   begin
-    if First then
-      First := False
+    if First then First := False
     else
       ADoc.AppendParagraph;
     P := ADoc.Paragraphs[ADoc.ParagraphCount - 1];
     Line := CleanLine(Copy(AText, AFrom, ATill - AFrom));
-    if Line <> '' then
-      ADoc.AppendText(P, Line);
+    if Line <> '' then ADoc.AppendText(P, Line);
   end;
 
 begin
@@ -227,60 +219,60 @@ begin
   end;
   { A last line without a line end; a file that ends with one has no extra
     empty paragraph. }
-  if Start <= Length(AText) then
-    Emit(Start, Length(AText) + 1);
+  if Start <= Length(AText) then Emit(Start, Length(AText) + 1);
 end;
 
-procedure SaveDocumentAsText(ADoc: TDocument; const AFileName: string);
+procedure SaveDocumentAsText(ADoc: TDocument; const AFileName: String);
 var
-  S: RawByteString;
+  S: rawbytestring;
   F: TFileStream;
   FileOwner: specialize TOwned<TFileStream>;
 begin
   S := UTF8Encode(DocumentToText(ADoc, LineEnding));
   F := FileOwner.Own(TFileStream.Create(AFileName, fmCreate));
-  if Length(S) > 0 then
-    F.WriteBuffer(S[1], Length(S));
+  if Length(S) > 0 then F.WriteBuffer(S[1], Length(S));
 end;
 
-function Utf16From(const B: TBytes; AStart: Integer; ABigEndian: Boolean): UnicodeString;
+function Utf16From(const B: TBytes; AStart: Integer;
+  ABigEndian: Boolean): unicodestring;
 var
   N, I: Integer;
-  U: Word;
+  U: word;
 begin
   N := (Length(B) - AStart) div 2;
   Result := '';
   SetLength(Result, N);
   for I := 0 to N - 1 do
   begin
-    if ABigEndian then
-      U := (Word(B[AStart + 2 * I]) shl 8) or B[AStart + 2 * I + 1]
+    if ABigEndian then U :=
+        (word(B[AStart + 2 * I]) shl 8) or B[AStart + 2 * I + 1]
     else
-      U := (Word(B[AStart + 2 * I + 1]) shl 8) or B[AStart + 2 * I];
-    Result[I + 1] := WideChar(U);
+      U := (word(B[AStart + 2 * I + 1]) shl 8) or B[AStart + 2 * I];
+    Result[I + 1] := widechar(U);
   end;
 end;
 
-function Utf8From(const B: TBytes; AStart: Integer): UnicodeString;
+function Utf8From(const B: TBytes; AStart: Integer): unicodestring;
 var
-  S: RawByteString;
+  S: rawbytestring;
 begin
   S := '';
   SetLength(S, Length(B) - AStart);
-  if Length(S) > 0 then
-    Move(B[AStart], S[1], Length(S));
+  if Length(S) > 0 then Move(B[AStart], S[1], Length(S));
   SetCodePage(S, CP_UTF8, False);
   Result := UTF8Decode(S);
 end;
 
-function DecodeText(const ABytes: TBytes; out AEncoding: TTextEncoding): UnicodeString;
+function DecodeText(const ABytes: TBytes;
+  out AEncoding: TTextEncoding): unicodestring;
 var
   I: Integer;
-  C: Byte;
+  C: byte;
   N: Integer;
 begin
   N := Length(ABytes);
-  if (N >= 3) and (ABytes[0] = $EF) and (ABytes[1] = $BB) and (ABytes[2] = $BF) then
+  if (N >= 3) and (ABytes[0] = $EF) and (ABytes[1] = $BB) and
+    (ABytes[2] = $BF) then
   begin
     AEncoding := teUtf8Bom;
     Exit(Utf8From(ABytes, 3));
@@ -306,9 +298,9 @@ begin
   begin
     C := ABytes[I];
     if (C >= $80) and (C <= $9F) then
-      Result[I + 1] := WideChar(Cp1252[C - $80])
+      Result[I + 1] := widechar(Cp1252[C - $80])
     else
-      Result[I + 1] := WideChar(C);
+      Result[I + 1] := widechar(C);
   end;
 end;
 

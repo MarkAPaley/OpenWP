@@ -34,22 +34,22 @@ type
 procedure ClearCounts(out C: TTextCounts);
 
 { Adds one paragraph's text (AText) to C. }
-procedure CountParagraphText(const AText: UnicodeString; var C: TTextCounts);
+procedure CountParagraphText(const AText: unicodestring; var C: TTextCounts);
 
 { Counts of AText, whose paragraphs are separated by line feeds. }
-function CountText(const AText: UnicodeString): TTextCounts;
+function CountText(const AText: unicodestring): TTextCounts;
 
 function CountDocument(Doc: TDocument): TDocumentCounts;
 
 { ADate as text in AFormat (FormatDateTime's format: 'mmmm d, yyyy' gives
   "November 29, 2026"); the default format when AFormat is empty.  ACapitals
   gives it all in capitals, as in the military "29 NOV 26". }
-function DateText(ADate: TDateTime; const AFormat: string = '';
-  ACapitals: Boolean = False): UnicodeString;
+function DateText(ADate: TDateTime; const AFormat: String = '';
+  ACapitals: Boolean = False): unicodestring;
 { The same with the month and day names of AFormatSettings (for instance the
   region's, see SystemLocale.RegionFormatSettings). }
-function DateText(ADate: TDateTime; const AFormat: string; ACapitals: Boolean;
-  const AFormatSettings: TFormatSettings): UnicodeString;
+function DateText(ADate: TDateTime; const AFormat: String;
+  ACapitals: Boolean; const AFormatSettings: TFormatSettings): unicodestring;
 
 const
   DefaultDateFormat = 'mmmm d, yyyy';
@@ -67,8 +67,8 @@ begin
   C.Paragraphs := 0;
 end;
 
-procedure CountInto(D: TDocument; var C: TTextCounts; var ANotes: TTextCounts;
-  var ANoteCount: Integer; AIsNote: Boolean);
+procedure CountInto(D: TDocument; var C: TTextCounts;
+  var ANotes: TTextCounts; var ANoteCount: Integer; AIsNote: Boolean);
 var
   PI, EI: Integer;
   P: TParagraph;
@@ -77,11 +77,11 @@ begin
   begin
     P := D.Paragraphs[PI];
     CountParagraphText(P.PlainText, C);
-    for EI := 0 to P.Count - 1 do
-      if P[EI].Kind = ikFootnote then
+    for EI := 0 to P.Count - 1 do if P[EI].Kind = ikFootnote then
       begin
         Inc(ANoteCount);
-        CountInto(TFootnoteElement(P[EI]).Content, ANotes, ANotes, ANoteCount, True);
+        CountInto(TFootnoteElement(P[EI]).Content, ANotes, ANotes,
+          ANoteCount, True);
       end;
   end;
 end;
@@ -94,7 +94,7 @@ begin
   CountInto(Doc, Result.Body, Result.Notes, Result.NoteCount, False);
 end;
 
-function CountText(const AText: UnicodeString): TTextCounts;
+function CountText(const AText: unicodestring): TTextCounts;
 var
   Start, I: Integer;
 begin
@@ -108,32 +108,30 @@ begin
     end;
 end;
 
-function DateText(ADate: TDateTime; const AFormat: string;
-  ACapitals: Boolean): UnicodeString;
+function DateText(ADate: TDateTime; const AFormat: String;
+  ACapitals: Boolean): unicodestring;
 begin
   Result := DateText(ADate, AFormat, ACapitals, DefaultFormatSettings);
 end;
 
-function DateText(ADate: TDateTime; const AFormat: string; ACapitals: Boolean;
-  const AFormatSettings: TFormatSettings): UnicodeString;
+function DateText(ADate: TDateTime; const AFormat: String;
+  ACapitals: Boolean; const AFormatSettings: TFormatSettings): unicodestring;
 var
-  F: string;
+  F: String;
 begin
   F := AFormat;
-  if Trim(F) = '' then
-    F := DefaultDateFormat;
+  if Trim(F) = '' then F := DefaultDateFormat;
   Result := UTF8Decode(FormatDateTime(F, ADate, AFormatSettings));
-  if ACapitals then
-    Result := WideUpperCase(Result);
+  if ACapitals then Result := WideUpperCase(Result);
 end;
 
-function IsGap(CP: Cardinal): Boolean;
+function IsGap(CP: cardinal): Boolean;
 begin
-  Result := (CP = 32) or (CP = 9) or (CP = $A0) or (CP = 10) or (CP = 13) or
-    (CP = $2028) or (CP = $2029);
+  Result := (CP = 32) or (CP = 9) or (CP = $A0) or (CP = 10) or
+    (CP = 13) or (CP = $2028) or (CP = $2029);
 end;
 
-procedure CountParagraphText(const AText: UnicodeString; var C: TTextCounts);
+procedure CountParagraphText(const AText: unicodestring; var C: TTextCounts);
 var
   CPs: TCodePoints;
   I: Integer;
@@ -145,14 +143,13 @@ begin
   Any := False;
   for I := 0 to High(CPs) do
   begin
-    if (CPs[I] = $AD) or (CPs[I] = $FFFC) then
-      Continue;                  { not characters: soft hyphen, object }
+    if (CPs[I] = $AD) or (CPs[I] = $FFFC) then Continue;
+    { not characters: soft hyphen, object }
     Any := True;
     Inc(C.Characters);
     if IsGap(CPs[I]) then
     begin
-      if InWord and HasWordChar then
-        Inc(C.Words);
+      if InWord and HasWordChar then Inc(C.Words);
       InWord := False;
       HasWordChar := False;
     end
@@ -160,14 +157,11 @@ begin
     begin
       Inc(C.CharactersNoSpaces);
       InWord := True;
-      if ClassOfCodePoint(CPs[I]) = ccWord then
-        HasWordChar := True;
+      if ClassOfCodePoint(CPs[I]) = ccWord then HasWordChar := True;
     end;
   end;
-  if InWord and HasWordChar then
-    Inc(C.Words);
-  if Any then
-    Inc(C.Paragraphs);
+  if InWord and HasWordChar then Inc(C.Words);
+  if Any then Inc(C.Paragraphs);
 end;
 
 end.

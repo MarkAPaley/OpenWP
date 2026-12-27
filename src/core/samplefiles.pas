@@ -38,32 +38,33 @@ const
 
 { The folders to look for the samples in, best first, for a program in
   AProgramFolder.  Full paths, without a trailing separator. }
-function SampleSourceCandidates(const AProgramFolder: string): TStringArray;
+function SampleSourceCandidates(const AProgramFolder: String): TStringArray;
 
 { The first of SampleSourceCandidates(ProgramFolder) that exists, with a
   trailing separator; '' when there is none. }
-function FindSampleSource: string;
+function FindSampleSource: String;
 
 { The folder the samples are copied to: ADataFolder/Samples when
   APortable, else ADocuments/OpenWP Samples.  With a trailing separator. }
-function SampleCopyFolderFor(const ADocuments, ADataFolder: string;
-  APortable: Boolean): string;
+function SampleCopyFolderFor(const ADocuments, ADataFolder: String;
+  APortable: Boolean): String;
 
 { SampleCopyFolderFor with this computer's Documents folder and the
   program's data folder. }
-function SampleCopyFolder: string;
+function SampleCopyFolder: String;
 
 { The user's Documents folder, without a trailing separator: on Windows the
   shell's; elsewhere XDG_DOCUMENTS_DIR from ~/.config/user-dirs.dirs, or
   ~/Documents.  The home folder when that does not exist. }
-function DocumentsFolder: string;
+function DocumentsFolder: String;
 
 { Copies every file in ASource that ADest does not have into ADest, making
   ADest when needed.  Folders and hidden files in ASource are passed over.
   Nothing in ADest is ever overwritten.  ACopied is the number of files
   copied.  False when ADest could not be made or a file could not be
   copied (the others are still copied); never raises. }
-function CopyMissingSamples(const ASource, ADest: string; out ACopied: Integer): Boolean;
+function CopyMissingSamples(const ASource, ADest: String;
+  out ACopied: Integer): Boolean;
 
 implementation
 
@@ -76,10 +77,10 @@ uses
 
 { Copies ASource to ADest through a temporary file, so that a copy cut short
   does not leave a file that would count as already there next time. }
-function CopyOneFile(const ASource, ADest: string): Boolean;
+function CopyOneFile(const ASource, ADest: String): Boolean;
 var
   Src, Dst: TFileStream;
-  Temp: string;
+  Temp: String;
 begin
   Result := False;
   Temp := ADest + '.part';
@@ -88,8 +89,7 @@ begin
     try
       Dst := TFileStream.Create(Temp, fmCreate);
       try
-        if Src.Size > 0 then
-          Dst.CopyFrom(Src, Src.Size);
+        if Src.Size > 0 then Dst.CopyFrom(Src, Src.Size);
       finally
         Dst.Free;
       end;
@@ -100,32 +100,27 @@ begin
   except
     Result := False;
   end;
-  if not Result then
-    SysUtils.DeleteFile(Temp);
+  if not Result then SysUtils.DeleteFile(Temp);
 end;
 
-function CopyMissingSamples(const ASource, ADest: string; out ACopied: Integer): Boolean;
+function CopyMissingSamples(const ASource, ADest: String;
+  out ACopied: Integer): Boolean;
 var
   SR: TSearchRec;
-  Src, Dst: string;
+  Src, Dst: String;
 begin
   ACopied := 0;
   Src := IncludeTrailingPathDelimiter(ASource);
   Dst := IncludeTrailingPathDelimiter(ADest);
-  if not ForceDirectories(ExcludeTrailingPathDelimiter(Dst)) then
-    Exit(False);
+  if not ForceDirectories(ExcludeTrailingPathDelimiter(Dst)) then Exit(False);
   Result := True;
-  if FindFirst(Src + '*', faAnyFile, SR) = 0 then
-  try
+  if FindFirst(Src + '*', faAnyFile, SR) = 0 then try
     repeat
-      if (SR.Attr and faDirectory) <> 0 then
-        Continue;
-      if (SR.Name = '') or (SR.Name[1] = '.') or ((SR.Attr and faHidden) <> 0) then
-        Continue;
-      if FileExists(Dst + SR.Name) then
-        Continue;
-      if CopyOneFile(Src + SR.Name, Dst + SR.Name) then
-        Inc(ACopied)
+      if (SR.Attr and faDirectory) <> 0 then Continue;
+      if (SR.Name = '') or (SR.Name[1] = '.') or ((SR.Attr and faHidden) <> 0)
+      then Continue;
+      if FileExists(Dst + SR.Name) then Continue;
+      if CopyOneFile(Src + SR.Name, Dst + SR.Name) then Inc(ACopied)
       else
         Result := False;
     until FindNext(SR) <> 0;
@@ -134,32 +129,30 @@ begin
   end;
 end;
 
-function FindSampleSource: string;
+function FindSampleSource: String;
 var
-  D: string;
+  D: String;
 begin
   for D in SampleSourceCandidates(ProgramFolder) do
-    if DirectoryExists(D) then
-      Exit(IncludeTrailingPathDelimiter(D));
+    if DirectoryExists(D) then Exit(IncludeTrailingPathDelimiter(D));
   Result := '';
 end;
 
-function HomeFolder: string;
+function HomeFolder: String;
 begin
   Result := ExcludeTrailingPathDelimiter(GetUserDir);
 end;
 
 {$IFDEF MSWINDOWS}
-function DocumentsFolder: string;
+function DocumentsFolder: String;
 var
-  Buf: array[0..MAX_PATH] of WideChar;
+  Buf: array[0..MAX_PATH] of widechar;
 begin
   Result := '';
   Buf[0] := #0;
   if SHGetSpecialFolderPathW(0, @Buf[0], CSIDL_PERSONAL, True) then
-    Result := UTF8Encode(UnicodeString(PWideChar(@Buf[0])));
-  if (Result = '') or not DirectoryExists(Result) then
-    Result := HomeFolder;
+    Result := UTF8Encode(unicodestring(pwidechar(@Buf[0])));
+  if (Result = '') or not DirectoryExists(Result) then Result := HomeFolder;
 end;
 {$ELSE}
 function DocumentsFolder: string;
@@ -188,33 +181,32 @@ begin
 end;
 {$ENDIF}
 
-function SampleCopyFolder: string;
+function SampleCopyFolder: String;
 begin
-  if IsPortable then
-    Result := SampleCopyFolderFor('', AppDataFolder, True)
+  if IsPortable then Result := SampleCopyFolderFor('', AppDataFolder, True)
   else
     Result := SampleCopyFolderFor(DocumentsFolder, '', False);
 end;
 
-function SampleCopyFolderFor(const ADocuments, ADataFolder: string;
-  APortable: Boolean): string;
+function SampleCopyFolderFor(const ADocuments, ADataFolder: String;
+  APortable: Boolean): String;
 begin
-  if APortable then
-    Result := CombinePath(ADataFolder, PortableSampleCopyFolderName)
+  if APortable then Result :=
+      CombinePath(ADataFolder, PortableSampleCopyFolderName)
   else
     Result := CombinePath(ADocuments, SampleCopyFolderName);
   Result := IncludeTrailingPathDelimiter(Result);
 end;
 
-function SampleSourceCandidates(const AProgramFolder: string): TStringArray;
+function SampleSourceCandidates(const AProgramFolder: String): TStringArray;
 var
-  P: string;
+  P: String;
 begin
   P := ExcludeTrailingPathDelimiter(AProgramFolder);
-  Result := [
-    CombinePath(P, SamplesFolderName),
-    ExpandFileName(CombinePath([P, '..', 'share', 'doc', 'openwp', SamplesFolderName])),
-    ExpandFileName(CombinePath([P, '..', 'share', 'openwp', SamplesFolderName])),
+  Result := [CombinePath(P, SamplesFolderName),
+    ExpandFileName(CombinePath([P, '..', 'share', 'doc', 'openwp',
+    SamplesFolderName])), ExpandFileName(
+    CombinePath([P, '..', 'share', 'openwp', SamplesFolderName])),
     ExpandFileName(CombinePath([P, '..', SamplesFolderName])),
     ExpandFileName(CombinePath([P, '..', '..', SamplesFolderName]))];
 end;

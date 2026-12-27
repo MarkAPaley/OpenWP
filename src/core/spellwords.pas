@@ -31,7 +31,7 @@ type
 
   TSpellWord = record
     From, Till: Integer;     { text columns [From, Till) in the paragraph }
-    Word: UnicodeString;     { as looked up: soft hyphens removed }
+    word: unicodestring;     { as looked up: soft hyphens removed }
   end;
 
 const
@@ -48,120 +48,113 @@ function NextSpellWord(const A: TCodePoints; AAfter: Integer;
   change can replace only the part between them (and leave codes outside
   that part where they are).  APrefix + ASuffix never exceeds the length of
   either word. }
-procedure CommonEnds(const AOld, ANew: TCodePoints; out APrefix, ASuffix: Integer);
+procedure CommonEnds(const AOld, ANew: TCodePoints;
+  out APrefix, ASuffix: Integer);
 
 { The form a dictionary knows: typographic apostrophes as plain ones. }
-function DictionaryForm(const AWord: UnicodeString): UnicodeString;
+function DictionaryForm(const AWord: unicodestring): unicodestring;
 { A suggestion written the way the document writes apostrophes: when the
   word in the document used U+2019, so does the suggestion. }
-function DocumentForm(const ASuggestion, AOriginal: UnicodeString): UnicodeString;
+function DocumentForm(const ASuggestion, AOriginal: unicodestring):
+  unicodestring;
 
 implementation
 
 uses
   unicodedata;
 
-function CategoryOf(CP: Cardinal): Byte; inline;
+function CategoryOf(CP: cardinal): byte; inline;
 begin
   Result := GetProps(CP)^.Category;
 end;
 
-procedure CommonEnds(const AOld, ANew: TCodePoints; out APrefix, ASuffix: Integer);
+procedure CommonEnds(const AOld, ANew: TCodePoints;
+  out APrefix, ASuffix: Integer);
 var
   M: Integer;
 begin
   M := Length(AOld);
-  if Length(ANew) < M then
-    M := Length(ANew);
+  if Length(ANew) < M then M := Length(ANew);
   APrefix := 0;
-  while (APrefix < M) and (AOld[APrefix] = ANew[APrefix]) do
-    Inc(APrefix);
+  while (APrefix < M) and (AOld[APrefix] = ANew[APrefix]) do Inc(APrefix);
   ASuffix := 0;
-  while (APrefix + ASuffix < M) and
-    (AOld[High(AOld) - ASuffix] = ANew[High(ANew) - ASuffix]) do
-    Inc(ASuffix);
+  while (APrefix + ASuffix < M) and (AOld[High(AOld) - ASuffix] =
+      ANew[High(ANew) - ASuffix]) do Inc(ASuffix);
 end;
 
-function DictionaryForm(const AWord: UnicodeString): UnicodeString;
+function DictionaryForm(const AWord: unicodestring): unicodestring;
 var
   I: Integer;
 begin
   Result := AWord;
   for I := 1 to Length(Result) do
-    if Ord(Result[I]) = TypographicApostropheCP then
-      Result[I] := '''';
+    if Ord(Result[I]) = TypographicApostropheCP then Result[I] := '''';
 end;
 
-function DocumentForm(const ASuggestion, AOriginal: UnicodeString): UnicodeString;
+function DocumentForm(const ASuggestion, AOriginal: unicodestring):
+unicodestring;
 var
   I: Integer;
 begin
   Result := ASuggestion;
-  if Pos(WideChar(TypographicApostropheCP), AOriginal) = 0 then
-    Exit;
-  for I := 1 to Length(Result) do
-    if Result[I] = '''' then
-      Result[I] := WideChar(TypographicApostropheCP);
+  if Pos(widechar(TypographicApostropheCP), AOriginal) = 0 then Exit;
+  for I := 1 to Length(Result) do if Result[I] = '''' then
+      Result[I] := widechar(TypographicApostropheCP);
 end;
 
 { True when the run of non-spaces around [AFrom, ATill) is an e-mail or
   web address; AEnd is the end of that run. }
-function InAddress(const A: TCodePoints; AFrom, ATill: Integer; out AEnd: Integer): Boolean;
+function InAddress(const A: TCodePoints; AFrom, ATill: Integer;
+  out AEnd: Integer): Boolean;
 var
   S, I: Integer;
 begin
   S := AFrom;
-  while (S > 0) and (ClassOfCodePoint(A[S - 1]) <> ccSpace) do
-    Dec(S);
+  while (S > 0) and (ClassOfCodePoint(A[S - 1]) <> ccSpace) do Dec(S);
   AEnd := ATill;
   while (AEnd < Length(A)) and (ClassOfCodePoint(A[AEnd]) <> ccSpace) do
     Inc(AEnd);
   Result := False;
   if (AEnd - S >= 4) and (FoldCodePoint(A[S]) = Ord('w')) and
-    (FoldCodePoint(A[S + 1]) = Ord('w')) and (FoldCodePoint(A[S + 2]) = Ord('w')) and
-    (A[S + 3] = Ord('.')) then
+    (FoldCodePoint(A[S + 1]) = Ord('w')) and
+    (FoldCodePoint(A[S + 2]) = Ord('w')) and (A[S + 3] = Ord('.')) then
     Exit(True);
   for I := S to AEnd - 1 do
   begin
-    if A[I] = Ord('@') then
-      Exit(True);
+    if A[I] = Ord('@') then Exit(True);
     if (A[I] = Ord(':')) and (I + 2 < AEnd) and (A[I + 1] = Ord('/')) and
-      (A[I + 2] = Ord('/')) then
-      Exit(True);
+      (A[I + 2] = Ord('/')) then Exit(True);
   end;
 end;
 
-function IsApostrophe(CP: Cardinal): Boolean; inline;
+function IsApostrophe(CP: cardinal): Boolean; inline;
 begin
   Result := (CP = Ord('''')) or (CP = TypographicApostropheCP);
 end;
 
-function IsCasedUpper(CP: Cardinal): Boolean;
+function IsCasedUpper(CP: cardinal): Boolean;
 begin
-  if CP < 128 then
-    Exit((CP >= Ord('A')) and (CP <= Ord('Z')));
+  if CP < 128 then Exit((CP >= Ord('A')) and (CP <= Ord('Z')));
   Result := CategoryOf(CP) in [UGC_UppercaseLetter, UGC_TitlecaseLetter];
 end;
 
-function IsDigit(CP: Cardinal): Boolean;
+function IsDigit(CP: cardinal): Boolean;
 begin
-  if CP < 128 then
-    Exit((CP >= Ord('0')) and (CP <= Ord('9')));
+  if CP < 128 then Exit((CP >= Ord('0')) and (CP <= Ord('9')));
   Result := CategoryOf(CP) in [UGC_DecimalNumber..UGC_OtherNumber];
 end;
 
-function IsLetter(CP: Cardinal): Boolean;
+function IsLetter(CP: cardinal): Boolean;
 begin
-  if CP < 128 then
-    Exit(((CP >= Ord('A')) and (CP <= Ord('Z'))) or ((CP >= Ord('a')) and (CP <= Ord('z'))));
+  if CP < 128 then Exit(((CP >= Ord('A')) and (CP <= Ord('Z'))) or
+      ((CP >= Ord('a')) and (CP <= Ord('z'))));
   Result := CategoryOf(CP) in [UGC_UppercaseLetter..UGC_OtherLetter,
     UGC_NonSpacingMark..UGC_EnclosingMark];
 end;
 
-function IsLowerLetter(CP: Cardinal): Boolean;
+function IsLowerLetter(CP: cardinal): Boolean;
 begin
-  if CP < 128 then
-    Exit((CP >= Ord('a')) and (CP <= Ord('z')));
+  if CP < 128 then Exit((CP >= Ord('a')) and (CP <= Ord('z')));
   Result := CategoryOf(CP) = UGC_LowercaseLetter;
 end;
 
@@ -170,12 +163,12 @@ function NextSpellWord(const A: TCodePoints; AAfter: Integer;
 var
   I, S, E, Letters, AddrEnd: Integer;
   HasDigit, HasLower, AllUpper: Boolean;
-  CP: Cardinal;
+  CP: cardinal;
 begin
   Result := False;
   AWord.From := 0;
   AWord.Till := 0;
-  AWord.Word := '';
+  AWord.word := '';
   I := 0;
   while I < Length(A) do
   begin
@@ -192,27 +185,22 @@ begin
     while E < Length(A) do
     begin
       CP := A[E];
-      if IsLetter(CP) then
-        Inc(E)
+      if IsLetter(CP) then Inc(E)
       else if IsDigit(CP) then
       begin
         HasDigit := True;
         Inc(E);
       end
       else if (CP = SoftHyphenCP) and (E + 1 < Length(A)) and
-        (IsLetter(A[E + 1]) or IsDigit(A[E + 1])) then
-        Inc(E)
+        (IsLetter(A[E + 1]) or IsDigit(A[E + 1])) then Inc(E)
       else if IsApostrophe(CP) and (E > S) and IsLetter(A[E - 1]) and
-        (E + 1 < Length(A)) and IsLetter(A[E + 1]) then
-        Inc(E)
+        (E + 1 < Length(A)) and IsLetter(A[E + 1]) then Inc(E)
       else
         Break;
     end;
     I := E;
-    if E <= AAfter then
-      Continue;
-    if HasDigit then
-      Continue;
+    if E <= AAfter then Continue;
+    if HasDigit then Continue;
     if InAddress(A, S, E, AddrEnd) then
     begin
       I := AddrEnd;
@@ -221,31 +209,27 @@ begin
     Letters := 0;
     HasLower := False;
     AllUpper := True;
-    AWord.Word := '';
+    AWord.word := '';
     for E := S to I - 1 do
     begin
       CP := A[E];
-      if CP = SoftHyphenCP then
-        Continue;
+      if CP = SoftHyphenCP then Continue;
       if IsLetter(CP) then
       begin
         Inc(Letters);
-        if IsLowerLetter(CP) then
-          HasLower := True;
-        if not IsCasedUpper(CP) and (CategoryOf(CP) in [UGC_UppercaseLetter..UGC_OtherLetter]) then
-          AllUpper := False;
+        if IsLowerLetter(CP) then HasLower := True;
+        if not IsCasedUpper(CP) and (CategoryOf(CP) in
+          [UGC_UppercaseLetter..UGC_OtherLetter]) then AllUpper := False;
       end;
-      AWord.Word := AWord.Word + FromCodePoints(A, E, 1);
+      AWord.word := AWord.word + FromCodePoints(A, E, 1);
     end;
-    if Letters < 2 then
-      Continue;
-    if AOptions.SkipAllCaps and AllUpper and not HasLower then
-      Continue;
+    if Letters < 2 then Continue;
+    if AOptions.SkipAllCaps and AllUpper and not HasLower then Continue;
     AWord.From := S;
     AWord.Till := I;
     Exit(True);
   end;
-  AWord.Word := '';
+  AWord.word := '';
 end;
 
 end.

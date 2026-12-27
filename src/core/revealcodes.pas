@@ -19,7 +19,7 @@ type
     ElementIndex: Integer;
     ElementID: QWord;
     IsCode: Boolean;
-    Text: UnicodeString;     { the text, or the code label without brackets }
+    Text: unicodestring;     { the text, or the code label without brackets }
   end;
   TRevealItems = array of TRevealItem;
 
@@ -33,27 +33,28 @@ function BuildRevealItems(P: TParagraph): TRevealItems;
     [BOLD ON]Hello[BOLD OFF][PARA] }
 { The label Reveal Codes shows for a character that looks like another
   (a hard space, a hard hyphen, a soft hyphen), or '' for any other. }
-function SpecialCharLabel(CP: Cardinal): UnicodeString;
+function SpecialCharLabel(CP: cardinal): unicodestring;
 
 { Text with those characters shown by their labels, e.g. Mr.[HSpace]Smith. }
-function RevealTextForm(const S: UnicodeString): UnicodeString;
+function RevealTextForm(const S: unicodestring): unicodestring;
 
-function RevealCodesLine(P: TParagraph): UnicodeString;
+function RevealCodesLine(P: TParagraph): unicodestring;
 
 { The whole document, one line per paragraph, joined with LF. }
-function RevealCodesText(Doc: TDocument): UnicodeString;
+function RevealCodesText(Doc: TDocument): unicodestring;
 
 { "Where did this come from?" for one property at a position, for example
     Bold = ON, set by [BOLD ON] (id 7)
     Font = Times New Roman, document default }
 function ExplainProperty(Doc: TDocument; const Pos: TDocumentPosition;
-  P: TFormattingProperty): UnicodeString;
+  P: TFormattingProperty): unicodestring;
 
 { Whether a paragraph runs right to left, as the page lays it out: the
   direction in effect at its first text, or at its end when it has none.
   AState is the formatting in effect where the paragraph starts; it comes
   back as it is at the paragraph's end, ready for EndParagraph. }
-function RevealParagraphRTL(P: TParagraph; var AState: TFormattingState): Boolean;
+function RevealParagraphRTL(P: TParagraph;
+  var AState: TFormattingState): Boolean;
 
 { The bidi level of each Reveal Codes slot of a paragraph, one per code
   point of text and one per code, so that the pane can show each line in
@@ -94,13 +95,12 @@ var
 begin
   for PI := 0 to Doc.ParagraphCount - 1 do
     for EI := 0 to Doc.Paragraphs[PI].Count - 1 do
-      if Doc.Paragraphs[PI][EI].ID = AID then
-        Exit(Doc.Paragraphs[PI][EI]);
+      if Doc.Paragraphs[PI][EI].ID = AID then Exit(Doc.Paragraphs[PI][EI]);
   Result := nil;
 end;
 
 function ExplainProperty(Doc: TDocument; const Pos: TDocumentPosition;
-  P: TFormattingProperty): UnicodeString;
+  P: TFormattingProperty): unicodestring;
 var
   State: TFormattingState;
   Src: TPropertySource;
@@ -114,30 +114,31 @@ begin
   else
   begin
     E := FindElementByID(Doc, Src.ElementID);
-    if E <> nil then
-      Result := Result + UTF8Decode(Format(rsExplainSetBy, [UTF8Encode(E.CodeLabel), Src.ElementID]))
+    if E <> nil then Result :=
+        Result + UTF8Decode(Format(rsExplainSetBy,
+        [UTF8Encode(E.CodeLabel), Src.ElementID]))
     else
       Result := Result + UTF8Decode(rsExplainGone);
   end;
 end;
 
-function RevealCodesLine(P: TParagraph): UnicodeString;
+function RevealCodesLine(P: TParagraph): unicodestring;
 var
   SB: TUnicodeStringBuilder;
   SBOwner: specialize TOwned<TUnicodeStringBuilder>;
   I: Integer;
 begin
   SB := SBOwner.Own(TUnicodeStringBuilder.Create);
-  for I := 0 to P.Count - 1 do
-    if P[I].IsCode then
-      SB.Append(UnicodeString('[')).Append(P[I].CodeLabel).Append(UnicodeString(']'))
+  for I := 0 to P.Count - 1 do if P[I].IsCode then
+      SB.Append(unicodestring('[')).Append(P[I].CodeLabel).Append(
+        unicodestring(']'))
     else
       SB.Append(RevealTextForm(P[I].CodeLabel));
-  SB.Append(UnicodeString(RevealParagraphEnd));
+  SB.Append(unicodestring(RevealParagraphEnd));
   Result := SB.ToString;
 end;
 
-function RevealCodesText(Doc: TDocument): UnicodeString;
+function RevealCodesText(Doc: TDocument): unicodestring;
 var
   SB: TUnicodeStringBuilder;
   SBOwner: specialize TOwned<TUnicodeStringBuilder>;
@@ -146,31 +147,28 @@ begin
   SB := SBOwner.Own(TUnicodeStringBuilder.Create);
   for I := 0 to Doc.ParagraphCount - 1 do
   begin
-    if I > 0 then
-      SB.Append(WideChar(#10));
+    if I > 0 then SB.Append(widechar(#10));
     SB.Append(RevealCodesLine(Doc.Paragraphs[I]));
   end;
   Result := SB.ToString;
 end;
 
-function RevealParagraphRTL(P: TParagraph; var AState: TFormattingState): Boolean;
+function RevealParagraphRTL(P: TParagraph;
+  var AState: TFormattingState): Boolean;
 var
   I: Integer;
   SawText: Boolean;
 begin
   Result := False;
   SawText := False;
-  for I := 0 to P.Count - 1 do
-    if P[I].Kind = ikText then
+  for I := 0 to P.Count - 1 do if P[I].Kind = ikText then
     begin
-      if not SawText then
-        Result := AState.Direction = tdRTL;
+      if not SawText then Result := AState.Direction = tdRTL;
       SawText := True;
     end
     else
       ApplyElement(AState, P[I]);
-  if not SawText then
-    Result := AState.Direction = tdRTL;
+  if not SawText then Result := AState.Direction = tdRTL;
 end;
 
 function RevealSlotLevels(P: TParagraph; BaseRTL: Boolean): TByteDynArray;
@@ -186,8 +184,7 @@ begin
     begin
       TextCPs := ToCodePoints(TTextElement(P[I]).Text);
       SetLength(CPs, N + Length(TextCPs));
-      for J := 0 to High(TextCPs) do
-        CPs[N + J] := TextCPs[J];
+      for J := 0 to High(TextCPs) do CPs[N + J] := TextCPs[J];
     end
     else
     begin
@@ -198,30 +195,29 @@ begin
   Result := ResolveLevels(CPs, BaseRTL);
 end;
 
-function RevealTextForm(const S: UnicodeString): UnicodeString;
+function RevealTextForm(const S: unicodestring): unicodestring;
 var
   I: Integer;
-  L: UnicodeString;
+  L: unicodestring;
 begin
   Result := '';
   for I := 1 to Length(S) do
   begin
     L := SpecialCharLabel(Ord(S[I]));
-    if L <> '' then
-      Result := Result + '[' + L + ']'
+    if L <> '' then Result := Result + '[' + L + ']'
     else
       Result := Result + S[I];
   end;
 end;
 
-function SpecialCharLabel(CP: Cardinal): UnicodeString;
+function SpecialCharLabel(CP: cardinal): unicodestring;
 begin
   case CP of
     $00A0: Result := 'HSpace';
     $2011: Result := 'Hard Hyphen';
     $00AD: Result := 'Soft Hyphen';
-  else
-    Result := '';
+    else
+      Result := '';
   end;
 end;
 

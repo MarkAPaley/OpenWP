@@ -9,11 +9,13 @@ unit DocSettingsDialog;
 interface
 
 uses
-  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, DocumentTokens, UIStrings;
+  Buttons, Classes, SysUtils, Forms, Controls, StdCtrls,
+  DocumentTokens, UIStrings;
 
 { The arguments hold the current settings and receive the chosen ones.
   Returns True on OK. }
-function AskDocumentSettings(var ATitle: UnicodeString; var ALegalFiling: Boolean;
+function AskDocumentSettings(var ATitle: unicodestring;
+  var ALegalFiling: Boolean;
   var AFootnoteStyle, AEndnoteStyle: TPageNumStyle): Boolean;
 
 implementation
@@ -21,7 +23,8 @@ implementation
 uses
   OwnedObjects, Math, DialogFit;
 
-function AskDocumentSettings(var ATitle: UnicodeString; var ALegalFiling: Boolean;
+function AskDocumentSettings(var ATitle: unicodestring;
+  var ALegalFiling: Boolean;
   var AFootnoteStyle, AEndnoteStyle: TPageNumStyle): Boolean;
 var
   F: TForm;
@@ -33,7 +36,7 @@ var
   Ok, Cancel: TBitBtn;
   Y, LabelW: Integer;
 
-  function StyleBox(const ACaption: string; AStyle: TPageNumStyle): TComboBox;
+  function StyleBox(const ACaption: String; AStyle: TPageNumStyle): TComboBox;
   var
     S: TPageNumStyle;
   begin

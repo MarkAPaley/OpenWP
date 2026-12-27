@@ -20,7 +20,8 @@ function AskHorzLine(var AOptions: THorzLineOptions): Boolean;
 implementation
 
 uses
-  OwnedObjects, Buttons, Classes, SysUtils, Forms, Controls, StdCtrls, DialogFit, UIStrings;
+  OwnedObjects, Buttons, Classes, SysUtils, Forms, Controls,
+  StdCtrls, DialogFit, UIStrings;
 
 type
   TLineForm = class(TForm)
@@ -40,25 +41,25 @@ begin
 end;
 
 { A length in inches, as the boxes show it; '' for none. }
-function LengthText(APoints: Double; AShown: Boolean): string;
+function LengthText(APoints: double; AShown: Boolean): String;
 begin
-  if AShown then
-    Result := FormatFloat('0.####', APoints / 72) + '"'
+  if AShown then Result := FormatFloat('0.####', APoints / 72) + '"'
   else
     Result := '';
 end;
 
 { The box's length: AEmpty when the box is empty; False when the text is
   not a length, or is negative. }
-function ReadLength(AEdit: TEdit; AEmpty: Double; out APoints: Double): Boolean;
+function ReadLength(AEdit: TEdit; AEmpty: double;
+  out APoints: double): Boolean;
 begin
   if Trim(AEdit.Text) = '' then
   begin
     APoints := AEmpty;
     Exit(True);
   end;
-  Result := TryParseLength(UTF8Decode(AEdit.Text), APoints) and (APoints >= 0) and
-    (APoints <= 72 * 50);
+  Result := TryParseLength(UTF8Decode(AEdit.Text), APoints) and
+    (APoints >= 0) and (APoints <= 72 * 50);
 end;
 
 function AskHorzLine(var AOptions: THorzLineOptions): Boolean;
@@ -77,7 +78,7 @@ var
   O: THorzLineOptions;
   Bad: TEdit;
 
-  function AddLabel(const ACaption: string; AFocus: TWinControl): TLabel;
+  function AddLabel(const ACaption: String; AFocus: TWinControl): TLabel;
   begin
     Result := TLabel.Create(F);
     Result.Parent := F;
@@ -89,7 +90,7 @@ var
     Result.SetBounds(12, Y + 4, LabelW, 20);
   end;
 
-  function AddEdit(const AText: string): TEdit;
+  function AddEdit(const AText: String): TEdit;
   begin
     Result := TEdit.Create(F);
     Result.Parent := F;
@@ -150,11 +151,13 @@ begin
   AddLabel(rsLineThickness, ThickEdit);
   Inc(Y, RowH);
 
-  AboveEdit := AddEdit(LengthText(AOptions.SpaceAbove, AOptions.SpaceAbove >= 0));
+  AboveEdit := AddEdit(LengthText(AOptions.SpaceAbove,
+    AOptions.SpaceAbove >= 0));
   AddLabel(rsLineSpaceAbove, AboveEdit);
   Inc(Y, RowH);
 
-  BelowEdit := AddEdit(LengthText(AOptions.SpaceBelow, AOptions.SpaceBelow >= 0));
+  BelowEdit := AddEdit(LengthText(AOptions.SpaceBelow,
+    AOptions.SpaceBelow >= 0));
   AddLabel(rsLineSpaceBelow, BelowEdit);
   Inc(Y, RowH);
 
@@ -186,29 +189,23 @@ begin
   FitToText(F);
   repeat
     Ok.ModalResult := mrOk;
-    if F.ShowModal <> mrOk then
-      Exit;
+    if F.ShowModal <> mrOk then Exit;
     O := AOptions;
     O.Align := TLineAlign(F.AlignBox.ItemIndex);
     O.Style := TLineStyle(F.StyleBox.ItemIndex);
     Bad := nil;
     if O.Align = laSet then
     begin
-      if (Trim(F.PosEdit.Text) = '') or not ReadLength(F.PosEdit, 0, O.Position) then
-        Bad := F.PosEdit;
+      if (Trim(F.PosEdit.Text) = '') or not
+        ReadLength(F.PosEdit, 0, O.Position) then Bad := F.PosEdit;
     end
     else
       O.Position := 0;
-    if O.Align = laFull then
-      O.Length := 0
-    else if not ReadLength(F.LenEdit, 0, O.Length) then
-      Bad := F.LenEdit;
-    if not ReadLength(ThickEdit, 0, O.Thickness) then
-      Bad := ThickEdit;
-    if not ReadLength(AboveEdit, -1, O.SpaceAbove) then
-      Bad := AboveEdit;
-    if not ReadLength(BelowEdit, -1, O.SpaceBelow) then
-      Bad := BelowEdit;
+    if O.Align = laFull then O.Length := 0
+    else if not ReadLength(F.LenEdit, 0, O.Length) then Bad := F.LenEdit;
+    if not ReadLength(ThickEdit, 0, O.Thickness) then Bad := ThickEdit;
+    if not ReadLength(AboveEdit, -1, O.SpaceAbove) then Bad := AboveEdit;
+    if not ReadLength(BelowEdit, -1, O.SpaceBelow) then Bad := BelowEdit;
     if Bad = nil then
     begin
       AOptions := O;
