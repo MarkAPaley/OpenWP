@@ -647,11 +647,11 @@ procedure TBlockProtectTests.LinesAreMarked;
 begin
   Paras(['aaaaaaaaa|aaaaaaaaa|{bbbbbbbbb|bbbbbbbbb}|aaaaaaaaa', 'ccccccccc']);
   Make(0);
-  AssertFalse('before', L.Paragraphs[0].Lines[1].Protected);
-  AssertTrue('on here', L.Paragraphs[0].Lines[2].Protected);
-  AssertTrue('off inside', L.Paragraphs[0].Lines[3].Protected);
-  AssertFalse('after', L.Paragraphs[0].Lines[4].Protected);
-  AssertFalse('next paragraph', L.Paragraphs[1].Lines[0].Protected);
+  AssertFalse('before', L.Paragraphs[0].Lines[1].BlockProtected);
+  AssertTrue('on here', L.Paragraphs[0].Lines[2].BlockProtected);
+  AssertTrue('off inside', L.Paragraphs[0].Lines[3].BlockProtected);
+  AssertFalse('after', L.Paragraphs[0].Lines[4].BlockProtected);
+  AssertFalse('next paragraph', L.Paragraphs[1].Lines[0].BlockProtected);
 end;
 
 procedure TBlockProtectTests.BlockMovesToTheNextPageWhole;
