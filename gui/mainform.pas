@@ -4396,9 +4396,15 @@ const
   {$ENDIF}
 var
   Heap: TFPCHeapStatus;
+  Build: String;
 begin
   Heap := GetFPCHeapStatus;
-  ShowAbout(AppName + ' ' + AppVersion + BuildTag,
+  { The Store package holds the same OpenWP.exe as the other Windows
+    downloads, so only Windows can tell them apart.  Like BuildTag, not
+    translated: it is copied into bug reports. }
+  Build := BuildTag;
+  if RunningAsStoreApp then Build := Build + ' [Microsoft Store package]';
+  ShowAbout(AppName + ' ' + AppVersion + Build,
     Format(rsAboutBuilt, [{$I %FPCVERSION%}, {$I %FPCTARGETCPU%} +
     '-' + {$I %FPCTARGETOS%}, WidgetSetName]) + LineEnding +
     Format(rsAboutSettings, [FSettings.FileName]) + LineEnding +
