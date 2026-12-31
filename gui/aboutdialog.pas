@@ -168,7 +168,7 @@ begin
     { Right under the subtitle for now; moved below the icon once the
       title's height is known. }
     Y := M + 4 + 4 + 4 + Gap;
-    First := AddText(F, 'Copyright (C) 2026 Mark A Paley', M, Y, W - 2 * M);
+    First := AddText(F, 'Copyright (C) 2026–2027 Mark A Paley', M, Y, W - 2 * M);
     Inc(Y, 4 + Gap);
     AddText(F, rsAboutLicense, M, Y, W - 2 * M);
     Inc(Y, 4 + 4);
